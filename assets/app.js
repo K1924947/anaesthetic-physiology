@@ -2,8 +2,12 @@
    - Top bar on every page: Back (or the brand), the page title on phones,
      the main nav on wide screens, Save on tools, the colour-blind toggle
      (wide screens), the light/dark toggle and the account (Profile) button.
-   - Bottom tab bar on phones: Learn, Practise, Resus, Progress, Profile.
-   - Home dashboard, Learn, Practise, Progress, Profile and Saved pages.
+   - Bottom tab bar on phones: Home, Learn, Practise, Resus, Progress.
+     Profile is reached from the account button in the top bar.
+   - Home is a tool-first front page (Cardiac and Resus first, then the other tools).
+     Continue, today's case and the progress summary live on Progress.
+     A small continue link appears on Home only when there is saved progress.
+   - Progress history opens a review of each attempt (log, missed, late, done well).
    - Resus: the Case menu sheet, the docked actions, the monitor style switch, deep links
      (#case=ID, #random, #challenge) and saving each attempt to Progress.
    Data goes through window.PhysioStore (assets/store.js). */
@@ -40,11 +44,11 @@
     "MI_Timeline": { title: "MI timeline", section: "learn", parent: "cardiac" }
   };
   var TABS = [
+    { id: "home", label: "Home", href: "./", icon: "home" },
     { id: "learn", label: "Learn", href: "learn", icon: "learn" },
     { id: "practise", label: "Practise", href: "practise", icon: "target" },
     { id: "resus", label: "Resus", href: "Resus_Scenarios", icon: "resus" },
-    { id: "progress", label: "Progress", href: "progress", icon: "chart" },
-    { id: "profile", label: "Profile", href: "profile", icon: "person" }
+    { id: "progress", label: "Progress", href: "progress", icon: "chart" }
   ];
   var QUICK = ["Resus_Scenarios", "ECG_Rhythm_Quiz", "ECG_Basics", "ECG_3D", "ECG_Conduction", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs"];
 
@@ -146,9 +150,22 @@
     complete: { label: "Completed", icon: "check", tag: "blue" },
     harm: { label: "Patient harmed", icon: "cross", tag: "orange" },
     missed: { label: "Key step missed", icon: "cross", tag: "orange" },
+    missedShock: { label: "First shock missed", icon: "cross", tag: "orange" },
+    handsOff: { label: "Compressions interrupted", icon: "cross", tag: "orange" },
     cap: { label: "Time limit", icon: "clock", tag: "magenta" },
     ended: { label: "Ended early", icon: "clock", tag: "grey" }
   };
+  var VERDICT = {
+    ok: { label: "Correct", icon: "check", tag: "blue" },
+    late: { label: "Correct but late", icon: "clock", tag: "magenta" },
+    bad: { label: "Not quite", icon: "cross", tag: "orange" },
+    part: { label: "Partly right", icon: "info", tag: "grey" },
+    info: { label: "Noted", icon: "info", tag: "grey" }
+  };
+  function verdictOf(v, label) {
+    var look = VERDICT[v] || VERDICT.info;
+    return { label: label || look.label, icon: look.icon, tag: look.tag };
+  }
   function outcomeOf(r) { return r.completed ? OUTCOME.complete : (OUTCOME[r.outcome] || OUTCOME.ended); }
   function tag(o) { return '<span class="ds-tag ds-tag--' + o.tag + '">' + svg(o.icon, 14) + esc(o.label) + "</span>"; }
   function stats() { return window.PhysioProgress ? window.PhysioProgress.stats() : { attempts: 0, completed: 0, tried: 0, days: 0, streak: 0, last: null }; }
@@ -247,11 +264,7 @@
     document.body.appendChild(nav);
   }
 
-  /* ---------- Home dashboard ---------- */
-  function greeting(now) {
-    var h = new Date(now || Date.now()).getHours();
-    return h < 5 ? "Working late?" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-  }
+  /* ---------- Today's case card (Progress and Practise) ---------- */
   function todayCard(extra) {
     var c = todaysCase();
     if (!c) return "";
@@ -273,31 +286,30 @@
       '<div class="ds-stat" role="listitem"><span class="ds-stat__val">' + st.attempts + '</span><span class="ds-stat__lab">' + svg("resus", 14) + " Attempts</span></div>" +
       '<div class="ds-stat" role="listitem"><span class="ds-stat__val">' + st.streak + '</span><span class="ds-stat__lab">' + svg("flame", 14) + " Day streak</span></div></div>";
   }
-  function buildHome() {
-    var host = $("appHome");
-    if (!host) return;
+  function hasSavedProgress() {
     var last = recent()[0];
     var st = stats();
-    var html = '<div class="app-hello"><p class="ds-kicker">The Physio Lab</p><h1 class="ds-h1" id="appGreeting">' + greeting() + "</h1>" +
-      '<p class="ds-lede">Interactive physiology for anaesthesia: learn it, practise it, then run the resus cases.</p></div>' +
-      '<div class="app-dash">' +
-        '<section aria-labelledby="appContinueH"><h2 class="ds-kicker" id="appContinueH">' + (last ? "Pick up where you left off" : "Start here") + "</h2>" +
-          toolCard(last ? last.slug : "ECG_Basics", "ds-card--strong app-continue") + "</section>" +
-        '<section aria-labelledby="appTodayH"><h2 class="ds-kicker visually-hidden" id="appTodayH">Today\'s case</h2>' + todayCard() + "</section>" +
-        '<section class="app-dash-wide" aria-labelledby="appProgH"><div class="ds-section-head"><h2 class="ds-h3" id="appProgH">Your progress</h2><a class="ds-link" href="progress">See all</a></div>' +
-          statsStrip() +
-          (st.last ? '<p class="ds-small" style="margin:8px 0 0">Last case: ' + esc(st.last.title) + ", " + st.last.pct + "% (" + fmtDate(st.last.at) + ")</p>" : '<p class="ds-small" style="margin:8px 0 0">Finish a Resus case and your score is saved here, on this device.</p>') +
-        "</section>" +
-        '<section class="app-dash-wide" aria-labelledby="appQuickH"><h2 class="ds-h3" id="appQuickH">Quick links</h2><div class="app-quick">' +
-          '<a href="learn">' + svg("learn", 24) + 'Learn<span class="ds-small">ECG and heart tools</span></a>' +
-          '<a href="practise">' + svg("target", 24) + 'Practise<span class="ds-small">Rhythm quiz and drills</span></a>' +
-          '<a href="Resus_Scenarios">' + svg("resus", 24) + "Resus<span class=\"ds-small\">" + cases().length + " cases</span></a>" +
-          '<a href="Resus_Scenarios#random">' + svg("dice", 24) + 'Random case<span class="ds-small">Name revealed at the end</span></a>' +
-        "</div></section>" +
-        '<section class="app-dash-wide" aria-labelledby="appToolsH"><h2 class="ds-h3" id="appToolsH">Jump to a tool</h2><p class="ds-small app-swipe-hint">Swipe sideways for more.</p>' +
-          '<ul class="app-swipe" role="list">' + QUICK.map(function (s) { return "<li>" + toolCard(s) + "</li>"; }).join("") + "</ul></section>" +
-      "</div>";
-    host.innerHTML = html;
+    return !!(last || (st && st.attempts));
+  }
+  function buildHome() {
+    var host = $("appContinueMini");
+    if (!host) return;
+    var last = recent()[0];
+    if (!hasSavedProgress()) {
+      host.hidden = true;
+      host.innerHTML = "";
+      return;
+    }
+    var dest, label;
+    if (last) {
+      dest = href(last.slug);
+      label = (PAGES[last.slug] && PAGES[last.slug].title) || last.slug;
+    } else {
+      dest = "progress";
+      label = "your progress";
+    }
+    host.hidden = false;
+    host.innerHTML = '<a class="app-continue" href="' + dest + '">Continue where you left off: ' + esc(label) + "</a>";
   }
 
   /* ---------- Learn and Saved lists ---------- */
@@ -339,14 +351,93 @@
   }
 
   /* ---------- Progress ---------- */
+  function reviewHash() {
+    var m = /^review=(.+)$/.exec((location.hash || "").replace(/^#/, ""));
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+  function markList(items, empty, look) {
+    if (!items || !items.length) return '<p class="app-empty">' + esc(empty) + "</p>";
+    return '<ul class="ds-list app-review-list" role="list">' + items.map(function (item) {
+      var text = typeof item === "string" ? item : (item.text || item.label || "");
+      var lab = typeof item === "string" ? look.label : (item.label || look.label);
+      var o = { label: lab, icon: look.icon, tag: look.tag };
+      return '<li class="ds-row app-review-item"><span class="app-review-item__tag">' + tag(o) + '</span><span class="ds-row__body"><span class="ds-row__title">' + esc(text) + "</span></span></li>";
+    }).join("") + "</ul>";
+  }
+  function renderReview(r) {
+    var o = outcomeOf(r);
+    var ended = r.ended || o.label;
+    var hasLog = Array.isArray(r.log) && r.log.length;
+    var logHtml;
+    if (hasLog) {
+      logHtml = '<ol class="ds-list app-review-log" role="list">' + r.log.map(function (l) {
+        var look = verdictOf(l.v, l.label);
+        return '<li class="ds-row app-review-item" data-v="' + esc(l.v || "info") + '"><span class="app-review-item__tag">' + tag(look) + "</span>" +
+          '<span class="ds-row__body"><span class="ds-row__title">' + esc(l.text || "Event") + "</span>" +
+          '<span class="ds-row__sub">' + fmtClock(l.t) + (look.label ? " · " + esc(look.label) : "") + "</span></span></li>";
+      }).join("") + "</ol>";
+    } else {
+      logHtml = '<p class="app-empty">This attempt was saved before full reviews were kept. The score and outcome are shown here; the event log is not available.</p>';
+    }
+    return '<p><a class="ds-link" id="appReviewBack" href="#history">Back to history</a></p>' +
+      "<h2 class=\"ds-h2\" id=\"appReviewTitle\" tabindex=\"-1\">" + esc(r.title || r.id) + "</h2>" +
+      '<p class="ds-small">' + esc(fmtDate(r.at)) + " · sim time " + fmtClock(r.simSec) + (r.random ? " · random" : "") + (r.challenge ? " · challenge" : "") + (r.solution ? " · solution on" : "") + "</p>" +
+      '<p class="app-review-score">' + tag(o) + ' <span class="app-score">' + fmtPts(r.pts) + " / " + fmtPts(r.of) + " · " + r.pct + "%</span></p>" +
+      (ended ? "<p>" + esc(ended) + "</p>" : "") +
+      '<section class="ds-section" aria-labelledby="appReviewMissedH"><h3 class="ds-h3" id="appReviewMissedH">Key steps missed</h3>' +
+        markList(r.missed, "No key steps were missed.", { label: "Missed", icon: "cross", tag: "orange" }) + "</section>" +
+      '<section class="ds-section" aria-labelledby="appReviewLateH"><h3 class="ds-h3" id="appReviewLateH">Key steps done late</h3>' +
+        markList(r.late, "Nothing was marked as late.", VERDICT.late) + "</section>" +
+      '<section class="ds-section" aria-labelledby="appReviewWellH"><h3 class="ds-h3" id="appReviewWellH">What was done well</h3>' +
+        markList(r.well, "No correctly timed key actions were recorded.", VERDICT.ok) + "</section>" +
+      '<section class="ds-section" aria-labelledby="appReviewLogH"><h3 class="ds-h3" id="appReviewLogH">Full scenario log</h3>' + logHtml + "</section>" +
+      '<p><a class="ds-link" href="Resus_Scenarios#case=' + encodeURIComponent(r.id) + '">Try this scenario again</a></p>';
+  }
   function buildProgress() {
     var sHost = $("appProgStats"), bHost = $("appProgBest"), hHost = $("appProgHistory");
-    if (!sHost && !bHost && !hHost) return;
+    var cHost = $("appProgContinue"), tHost = $("appProgToday"), rHost = $("appProgReview");
+    if (!sHost && !bHost && !hHost && !cHost && !tHost && !rHost) return;
+    function showReview() {
+      var uid = reviewHash();
+      var browse = $("appProgBrowse");
+      if (!rHost) return;
+      if (!uid) {
+        rHost.hidden = true;
+        rHost.innerHTML = "";
+        if (browse) browse.hidden = false;
+        return;
+      }
+      var found = null;
+      (window.PhysioProgress ? window.PhysioProgress.attempts() : []).forEach(function (a) {
+        if (String(a.at) === String(uid)) found = a;
+      });
+      if (browse) browse.hidden = true;
+      rHost.hidden = false;
+      if (!found) {
+        rHost.innerHTML = '<p><a class="ds-link" id="appReviewBack" href="#history">Back to history</a></p><p class="app-empty">That attempt was not found. It may have been cleared.</p>';
+        return;
+      }
+      rHost.innerHTML = renderReview(found);
+      var title = $("appReviewTitle");
+      if (title && title.focus) try { title.focus({ preventScroll: false }); } catch (e) { title.focus(); }
+    }
     function paint() {
       var P = window.PhysioProgress;
       var list = P ? P.attempts().slice().reverse() : [];
       var bests = P ? P.bests() : {};
       var st = stats();
+      var cSec = $("appProgContinueSec");
+      if (cHost) {
+        var last = recent()[0];
+        if (last) {
+          cHost.innerHTML = toolCard(last.slug, "ds-card--strong app-continue");
+          if (cSec) cSec.hidden = false;
+        } else {
+          cHost.innerHTML = "";
+          if (cSec) cSec.hidden = true;
+        }
+      }
+      if (tHost) tHost.innerHTML = todayCard();
       if (sHost) {
         var total = cases().length || 28;
         var pct = Math.round(st.completed / total * 100);
@@ -374,18 +465,23 @@
         hHost.innerHTML = list.length
           ? '<ul class="ds-list" role="list" id="appHistoryList">' + list.slice(0, 50).map(function (r) {
               var o = outcomeOf(r);
-              return '<li class="ds-row app-attempt" data-case="' + esc(r.id) + '"><span class="ds-row__body"><span class="ds-row__title">' + esc(r.title || r.id) + "</span>" +
+              return '<li><a class="ds-row app-attempt" href="#review=' + encodeURIComponent(String(r.at)) + '" data-case="' + esc(r.id) + '" data-at="' + esc(String(r.at)) + '"><span class="ds-row__body"><span class="ds-row__title">' + esc(r.title || r.id) + "</span>" +
                 '<span class="ds-row__sub">' + fmtDate(r.at) + " &middot; sim time " + fmtClock(r.simSec) + (r.random ? " &middot; random" : "") + (r.challenge ? " &middot; challenge" : "") + (r.solution ? " &middot; solution on" : "") + "</span>" +
                 '<span style="margin-top:4px">' + tag(o) + "</span></span>" +
-                '<span class="ds-row__end"><span class="app-score">' + fmtPts(r.pts) + " / " + fmtPts(r.of) + '<span class="ds-small" style="display:block;text-align:right">' + r.pct + "%</span></span></span></li>";
-            }).join("") + "</ul>" + (list.length > 50 ? '<p class="ds-small">Showing your latest 50 of ' + list.length + " attempts.</p>" : "")
+                '<span class="ds-row__end"><span class="app-score">' + fmtPts(r.pts) + " / " + fmtPts(r.of) + '<span class="ds-small" style="display:block;text-align:right">' + r.pct + "%</span></span>" + svg("arrow", 18) + "</span></a></li>";
+            }).join("") + "</ul>"
           : '<p class="app-empty">No attempts yet. Finish or end a Resus case and it shows up here with the score and time.</p>';
         var clr = $("appClearHistory");
         if (clr) clr.hidden = !list.length;
       }
     }
     paint();
-    if (S) S.subscribe("resus.attempts", paint);
+    showReview();
+    if (S) {
+      S.subscribe("resus.attempts", function () { paint(); showReview(); });
+      S.subscribe("tools.recent", paint);
+    }
+    window.addEventListener("hashchange", showReview);
     var clr = $("appClearHistory");
     if (clr) clr.addEventListener("click", function () {
       if (window.confirm("Clear your Resus history on this device? This cannot be undone.")) { if (window.PhysioProgress) window.PhysioProgress.clear(); }

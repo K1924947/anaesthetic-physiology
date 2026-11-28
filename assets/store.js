@@ -129,10 +129,25 @@
   };
 
   /* ---------- Progress: Resus attempts ---------- */
-  var MAX_ATTEMPTS = 500;
+  var MAX_ATTEMPTS = 50;
   function attempts() { var a = get("resus.attempts", []); return Array.isArray(a) ? a : []; }
   function dayKey(ts) { var d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function compactLog(list) {
+    if (!Array.isArray(list)) return [];
+    return list.slice(0, 200).map(function (l) {
+      l = l || {};
+      return { t: Number(l.t) || 0, text: String(l.text || ""), act: String(l.act || ""), v: String(l.v || "info"), label: String(l.label || "") };
+    });
+  }
+  function compactMarks(list) {
+    if (!Array.isArray(list)) return [];
+    return list.slice(0, 40).map(function (x) {
+      if (x && typeof x === "object") return { t: Number(x.t) || 0, text: String(x.text || x.label || ""), label: String(x.label || "") };
+      return { t: 0, text: String(x || ""), label: "" };
+    });
+  }
   window.PhysioProgress = {
+    MAX: MAX_ATTEMPTS,
     record: function (a) {
       if (!a || !a.id) return null;
       var rec = {
@@ -140,7 +155,12 @@
         pts: Number(a.pts) || 0, of: Number(a.of) || 0,
         pct: a.of ? Math.round((Number(a.pts) || 0) / Number(a.of) * 100) : 0,
         simSec: Number(a.simSec) || 0, completed: !!a.completed, outcome: String(a.outcome || ""),
-        random: !!a.random, solution: !!a.solution, challenge: !!a.challenge, at: a.at || Date.now()
+        random: !!a.random, solution: !!a.solution, challenge: !!a.challenge, at: a.at || Date.now(),
+        ended: String(a.ended || ""),
+        log: compactLog(a.log),
+        missed: compactMarks(a.missed),
+        late: compactMarks(a.late),
+        well: compactMarks(a.well)
       };
       update("resus.attempts", function (list) { list = Array.isArray(list) ? list : []; list.push(rec); return list.slice(-MAX_ATTEMPTS); }, []);
       return rec;

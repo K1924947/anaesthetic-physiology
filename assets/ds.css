@@ -373,6 +373,26 @@ html[data-scheme="dark"][data-ds="app"] textarea { background: var(--surface-2);
 :root { --pl-tab-h: var(--ds-tab-h); --pl-safe-b: var(--ds-safe-b); }
 .pl-sheet-backdrop, .pl-act-tabs, .pl-sheet-close { display: none; }
 
+/* ---------- Home: tool-first front page ---------- */
+.home-featured-wrap { display: grid; gap: 28px; margin: 0 0 40px; }
+@media (min-width: 720px) {
+  .home-featured-wrap { grid-template-columns: 1fr 1fr; align-items: start; gap: 24px 28px; }
+}
+.home-featured-wrap .home-section { margin: 0; }
+.jcard-grid.home-featured { margin: 0; }
+@media (min-width: 720px) {
+  .jcard-grid.home-featured { grid-template-columns: 1fr; }
+}
+.app-continue-mini { margin: 8px 0 0; font-family: var(--font-sans); font-size: 15px; font-weight: 600; }
+.app-continue-mini a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.app-continue-mini[hidden] { display: none !important; }
+
+.app-review-score { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 12px; font-family: var(--font-sans); }
+.app-review-item { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
+.app-review-item__tag { flex: 0 0 auto; }
+.app-review-item .ds-row__body { flex: 1 1 12rem; min-width: 0; }
+#history { scroll-margin-top: 72px; }
+
 /* ---------- Resus: Case menu ---------- */
 .app-case-btn { display: none; }
 .app-case-sheet[hidden] { display: none; }

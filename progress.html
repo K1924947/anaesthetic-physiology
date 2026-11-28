@@ -18,10 +18,10 @@
 <link rel="stylesheet" href="assets/layout.css?v=20261127b">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
-<link rel="stylesheet" href="assets/ds.css?v=20261128d">
-<script src="assets/store.js?v=20261128a" defer></script>
+<link rel="stylesheet" href="assets/ds.css?v=20261128e">
+<script src="assets/store.js?v=20261128b" defer></script>
 <script src="assets/resus-index.js?v=20261128a" defer></script>
-<script src="assets/app.js?v=20261128d" defer></script>
+<script src="assets/app.js?v=20261128e" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -42,11 +42,21 @@
   </header>
 
   <main id="main" class="app-page">
+    <div id="appProgBrowse">
     <div class="app-hello">
       <p class="ds-kicker">Progress</p>
       <h1 class="ds-h1">Your progress</h1>
-      <p class="ds-lede">Every Resus case you finish or end is saved here with the score and simulated time. It is kept on this device only.</p>
+      <p class="ds-lede">Every Resus case you finish or end is saved here with the score and simulated time. Open an attempt in History to review the log and the key steps you missed or did late. It is kept on this device only.</p>
     </div>
+    <section class="ds-section" id="appProgContinueSec" aria-labelledby="progContH" hidden>
+      <h2 class="ds-h2" id="progContH">Continue where you left off</h2>
+      <div id="appProgContinue"></div>
+    </section>
+
+    <section class="ds-section" aria-labelledby="appTodayH">
+      <h2 class="ds-h2" id="appTodayH">Today's case</h2>
+      <div id="appProgToday"></div>
+    </section>
 
     <section class="ds-section" aria-labelledby="progSumH">
       <h2 class="ds-h2" id="progSumH">Summary</h2>
@@ -62,8 +72,12 @@
     <section class="ds-section" id="history" aria-labelledby="progHistH">
       <div class="ds-section-head"><h2 class="ds-h2" id="progHistH">History</h2></div>
       <div id="appProgHistory"></div>
+      <p class="ds-small" id="appHistCap">The last 50 attempts are kept on this device.</p>
       <p><button type="button" class="ds-btn ds-btn--danger" id="appClearHistory" hidden>Clear Resus history</button></p>
     </section>
+    </div>
+
+    <section class="ds-section" id="appProgReview" aria-labelledby="appReviewTitle" hidden></section>
   </main>
 
   <footer>

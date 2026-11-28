@@ -124,6 +124,7 @@ for (const cs of ["light", "dark"]) {
   const rec = await p.evaluate(() => ({ list: window.PhysioProgress.attempts(), note: !!document.querySelector("#scnDebrief .app-saved-note a[href^='progress']"), box: document.getElementById("scnSourceBox").open }));
   const a0 = rec.list[0] || {};
   check("finishing or ending a case saves one attempt with id, title, score and time (score unchanged)", rec.list.length === 1 && a0.id === "s1" && a0.title.length > 3 && a0.pts === live.pts && a0.of === live.of && typeof a0.simSec === "number" && a0.at > 0 && a0.solution === false && rec.note, { rec, live });
+  check("saved attempt includes the timestamped log and missed or late steps for review", Array.isArray(a0.log) && a0.log.length >= 1 && Array.isArray(a0.missed) && Array.isArray(a0.late) && Array.isArray(a0.well) && typeof a0.ended === "string", { log: a0.log, missed: a0.missed, late: a0.late, well: a0.well, ended: a0.ended });
   check("debrief opens Learn from the source again", rec.box === true, rec);
 
   await p.goto(BASE + "/progress.html", { waitUntil: "load" });
@@ -137,9 +138,63 @@ for (const cs of ["light", "dark"]) {
   }));
   check("Progress page lists the attempt in history and as the best for that case, with all 28 cases", prog.rows === 1 && /%/.test(prog.first) && /Best/.test(prog.best) && prog.bestRows === 28 && /Attempts/.test(prog.stat) && prog.cur === "Progress", prog);
 
+  const hist = await p.evaluate(() => {
+    const a = document.querySelector("#appHistoryList .app-attempt");
+    return { href: a && a.getAttribute("href"), tag: a && a.tagName, today: !!document.getElementById("appTodayCase"), todayHref: document.getElementById("appTodayCase") && document.getElementById("appTodayCase").getAttribute("href") };
+  });
+  check("Progress history entries are links to a review, and today's case is on Progress", hist.tag === "A" && /^#review=/.test(hist.href || "") && hist.today && hist.todayHref && hist.todayHref.indexOf("Resus_Scenarios#case=") === 0, hist);
+  await p.click("#appHistoryList .app-attempt");
+  await p.waitForTimeout(200);
+  const review = await p.evaluate(() => {
+    const host = document.getElementById("appProgReview");
+    const log = host ? host.querySelectorAll(".app-review-log li").length : 0;
+    return {
+      open: host && !host.hidden,
+      title: (document.getElementById("appReviewTitle") || {}).textContent || "",
+      score: (host && host.querySelector(".app-review-score") || {}).innerText || "",
+      missedH: !!document.getElementById("appReviewMissedH"),
+      lateH: !!document.getElementById("appReviewLateH"),
+      wellH: !!document.getElementById("appReviewWellH"),
+      logH: !!document.getElementById("appReviewLogH"),
+      log,
+      browseHidden: !!(document.getElementById("appProgBrowse") && document.getElementById("appProgBrowse").hidden)
+    };
+  });
+  check("clicking a history entry opens a review with outcome, score, missed or late steps, what was done well, and the full log", review.open && review.title.length > 3 && /%/.test(review.score) && review.missedH && review.lateH && review.wellH && review.logH && review.log >= 1 && review.browseHidden, review);
+
+  const cap = await p.evaluate(() => {
+    const P = window.PhysioProgress;
+    for (let i = 0; i < 55; i++) P.record({ id: "cap" + i, title: "Cap " + i, pts: 1, of: 1, simSec: 1, completed: true, outcome: "complete", ended: "Scenario completed", log: [{ t: 0, text: "Start", v: "info", label: "Noted" }], missed: [], late: [], well: [] });
+    return { n: P.attempts().length, max: P.MAX, first: P.attempts()[0] && P.attempts()[0].id, last: P.attempts().slice(-1)[0] && P.attempts().slice(-1)[0].id };
+  });
+  check("Resus history keeps only the last 50 attempts", cap.n === 50 && cap.max === 50 && cap.first !== "s1" && cap.last === "cap54", cap);
+  // restore the single real attempt for later Profile clear-data checks
+  await p.evaluate((rec) => { window.PhysioStore.set("resus.attempts", [rec]); }, a0);
+
+  const today = await p.evaluate(() => ({ href: document.getElementById("appTodayCase").getAttribute("href"), id: document.getElementById("appTodayCase").dataset.case, pick: window.PhysioApp.todaysCase().id, again: window.PhysioApp.todaysCase(Date.now()).id, other: window.PhysioApp.todaysCase(Date.now() + 86400000 * 3).id }));
+  check("Progress: today's case is a fixed daily pick from the Resus list", today.id === today.pick && today.pick === today.again && today.href === "Resus_Scenarios#case=" + today.id && today.pick !== today.other, today);
+
   await p.goto(BASE + "/index.html", { waitUntil: "load" });
-  const today = await p.evaluate(() => ({ href: document.getElementById("appTodayCase").getAttribute("href"), id: document.getElementById("appTodayCase").dataset.case, pick: window.PhysioApp.todaysCase().id, again: window.PhysioApp.todaysCase(Date.now()).id, other: window.PhysioApp.todaysCase(Date.now() + 86400000 * 3).id, prog: document.querySelector("#appProgH").closest("section").innerText }));
-  check("Home: today's case is a fixed daily pick from the Resus list", today.id === today.pick && today.pick === today.again && today.href === "Resus_Scenarios#case=" + today.id && /Attempts/.test(today.prog), today);
+  const home = await p.evaluate(() => {
+    const cardiac = document.querySelector('a.jcard[href="cardiac"]');
+    const resus = document.querySelector('a.jcard[href="Resus_Scenarios"]');
+    const cont = document.querySelector("#appContinueMini a.app-continue");
+    const h1 = (document.querySelector(".ds-h1") || {}).textContent || "";
+    const lede = (document.querySelector(".ds-lede") || {}).textContent || "";
+    return {
+      h1, lede,
+      today: !!document.getElementById("appTodayCase"),
+      progH: !!document.getElementById("appProgH"),
+      cardiac: !!(cardiac && /Cardiac/.test(cardiac.innerText)),
+      resus: !!(resus && /28 cases/.test(resus.innerText)),
+      cardiacTop: cardiac && cardiac.getBoundingClientRect().top,
+      cont: cont ? { href: cont.getAttribute("href"), text: cont.innerText, hidden: !!(cont.closest("[hidden]")) } : null,
+      homeTab: (document.querySelector(".app-tab[aria-current='page']") || {}).innerText || ""
+    };
+  });
+  check("Home is tool-first: Teaching tools lede, Cardiac and Resus cards, no today's case or progress summary", home.h1.indexOf("Teaching tools") !== -1 && /medical students and foundation doctors/.test(home.lede) && home.cardiac && home.resus && !home.today && !home.progH && home.cardiacTop < 520 && home.homeTab === "Home", home);
+  check("Home shows a small continue link only because there is saved progress", home.cont && home.cont.href === "Resus_Scenarios" && /Continue where you left off/.test(home.cont.text) && !home.cont.hidden, home);
+
   await p.goto(BASE + "/" + today.href.replace("Resus_Scenarios", "Resus_Scenarios.html"), { waitUntil: "load" });
   await p.waitForFunction(() => document.body.classList.contains("scn-case-running"), null, { timeout: 8000 }).catch(() => {});
   const deep = await p.evaluate(() => ({ running: document.body.classList.contains("scn-case-running"), title: document.getElementById("scnTitle").textContent, hash: location.hash }));
@@ -157,7 +212,7 @@ for (const cs of ["light", "dark"]) {
 }
 
 // ---------- Tab bar and overflow on every page, both themes ----------
-const TABS = { learn: "Learn", cardiac: "Learn", respiratory: "Learn", saved: "Learn", ECG_Basics: "Learn", ECG_Conduction: "Learn", ECG_3D: "Learn", Cardiac_Action_Potential: "Learn", PV_Loop: "Learn", Cardiac_Murmurs: "Learn", HF_Notes: "Learn", MI_Timeline: "Learn", Arterial_Waveform: "Learn", practise: "Practise", ECG_Rhythm_Quiz: "Practise", Resus_Scenarios: "Resus", progress: "Progress", profile: "Profile", privacy: "Profile", index: "" };
+const TABS = { learn: "Learn", cardiac: "Learn", respiratory: "Learn", saved: "Learn", ECG_Basics: "Learn", ECG_Conduction: "Learn", ECG_3D: "Learn", Cardiac_Action_Potential: "Learn", PV_Loop: "Learn", Cardiac_Murmurs: "Learn", HF_Notes: "Learn", MI_Timeline: "Learn", Arterial_Waveform: "Learn", practise: "Practise", ECG_Rhythm_Quiz: "Practise", Resus_Scenarios: "Resus", progress: "Progress", profile: "", privacy: "", index: "Home" };
 for (const cs of ["light", "dark"]) {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: cs, isMobile: true, hasTouch: true });
   const bad = [], tabsBad = [];
@@ -183,7 +238,7 @@ for (const cs of ["light", "dark"]) {
   const p = await c.newPage(); watch(p);
   const pairs = [];
   for (const [page, sels] of [
-    ["index", [".ds-h1", ".ds-lede", ".ds-card__title", ".ds-card__desc", ".ds-card__meta", ".ds-stat__lab", ".app-tab", ".app-brand-name", ".ds-link", ".jcard-meta", ".home-section-lede"]],
+    ["index", [".ds-h1", ".ds-lede", ".ds-card__title", ".ds-card__desc", ".app-tab", ".app-brand-name", ".ds-link", ".jcard-meta", ".home-section-lede"]],
     ["progress", [".app-tab[aria-current]", ".ds-row__title", ".ds-row__sub", ".ds-small", ".ds-kicker"]],
     ["profile", [".ds-seg label", ".app-setting-text span", ".ds-switch__state", ".ds-row__sub"]],
     ["Cardiac_Action_Potential", ["h1", ".subtitle", ".tool-section-title", ".try-btn", ".disclaimer"]],

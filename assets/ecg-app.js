@@ -8514,19 +8514,31 @@ function showDebrief() {
   var raw = score.raw, regN = SIM.regCalls || 0, pts = score.pts;
   var classified = classifyReqSteps(SIM);
   var missed = classified.missed, notReached = classified.notReached;
+  var ended = SIM.endReason === "harm" ? "Patient harmed: scenario ended" : SIM.endReason === "handsOff" ? "Scenario ended: prolonged interruption to compressions" : SIM.endReason === "missedShock" ? "Scenario ended: the first shock was missed" : SIM.endReason === "missed" ? (function () { var n = (SIM.endedDue || []).map(function (d) { return d.name; }).filter(Boolean); return n.length ? "Scenario ended: key step missed. Missed: " + n.join("; ") : "Scenario ended: key step missed"; }()) : SIM.endReason === "cap" ? "Scenario ended: too many cycles without a resolution" : (SIM.completed ? "Scenario completed" : "Scenario ended early");
   /* Progress: tell the app frame about this attempt once (it saves it through the store). Scoring is unchanged. */
   if (!SIM.resultSent && !(typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING)) {
     SIM.resultSent = true;
     try {
+      var late = [], well = [];
+      var log = (SIM.log || []).map(function (l) {
+        var o = l.o, v = o ? o.v : "info", lab = o ? (logVerdictLabel(o) || "") : "";
+        if (o && !o.isNudge && !o.notAction && !o.isReg) {
+          if (v === "late") late.push({ t: l.t, text: l.text || "", label: lab });
+          if (v === "ok") well.push({ t: l.t, text: l.text || "", label: lab });
+        }
+        return { t: l.t, text: l.text || "", act: l.act || "", v: v || "info", label: lab };
+      });
       window.dispatchEvent(new CustomEvent("physio:resus-result", { detail: {
         id: s.id, title: listTitle(s), n: listIndex(s) + 1, pts: pts, of: score.of, simSec: SIM.clock,
         completed: !!SIM.completed, outcome: SIM.endReason || (SIM.completed ? "complete" : "ended"),
-        random: !!SIM.random, solution: !!hintsOn(), challenge: !!(challenge && challenge.on)
+        random: !!SIM.random, solution: !!hintsOn(), challenge: !!(challenge && challenge.on),
+        ended: ended, log: log,
+        missed: missed.map(function (r) { return r[1] || ""; }),
+        late: late, well: well
       } }));
     } catch (e) {}
   }
   var html = "<p class='explain-kicker'>Debrief</p><h2 class='explain-title' id='scnDebriefTitle' tabindex='-1'>" + (SIM.random ? "Random case revealed: " : "") + esc(s.title) + "</h2>";
-  var ended = SIM.endReason === "harm" ? "Patient harmed: scenario ended" : SIM.endReason === "handsOff" ? "Scenario ended: prolonged interruption to compressions" : SIM.endReason === "missedShock" ? "Scenario ended: the first shock was missed" : SIM.endReason === "missed" ? (function () { var n = (SIM.endedDue || []).map(function (d) { return d.name; }).filter(Boolean); return n.length ? "Scenario ended: key step missed. Missed: " + n.join("; ") : "Scenario ended: key step missed"; }()) : SIM.endReason === "cap" ? "Scenario ended: too many cycles without a resolution" : (SIM.completed ? "Scenario completed" : "Scenario ended early");
   var hasAtroCollapse = (SIM.log || []).some(function (l) { return l.o && l.act === "atro" && (l.o.notScoredAgain || l.o.logVerdict); });
   var hasOtherCollapse = (SIM.log || []).some(function (l) { return l.o && l.o.notScoredAgain && l.act !== "atro"; });
   var atroScoreNote = "";

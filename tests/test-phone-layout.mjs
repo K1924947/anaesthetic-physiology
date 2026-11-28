@@ -1,5 +1,5 @@
-// Phone app layout (app v2): top bar, bottom tab bar (Learn, Practise, Resus,
-// Progress, Profile), save, home dashboard, Saved page, Resus docked actions,
+// Phone app layout (app v2): top bar, bottom tab bar (Home, Learn, Practise, Resus,
+// Progress), save, tool-first Home, Saved page, Resus docked actions,
 // slide-up sheet and Case menu; desktop gets the same nav in the top bar.
 // Run from the worktree root: PHYSIO_BASE=http://127.0.0.1:<port> node tests/test-phone-layout.mjs
 import pkg from "/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core/index.js";
@@ -29,9 +29,9 @@ const home = await page.evaluate(() => {
   return { shown: !!bar && getComputedStyle(bar).display !== "none", top: r && r.top, bottom: r && r.bottom, vh: innerHeight, tabs, quick: document.querySelectorAll(".app-swipe .ds-card").length, cont: (document.querySelector(".app-continue") || {}).getAttribute ? document.querySelector(".app-continue").getAttribute("href") : null, sw: document.documentElement.scrollWidth, vw: innerWidth };
 });
 check("home: tab bar is fixed at the bottom of the screen", home.shown && Math.abs(home.bottom - home.vh) <= 1, home);
-check("home: five tabs, each with a text label and at least 44 px to tap", home.tabs.length === 5 && home.tabs.map((t) => t.label).join(",") === "Learn,Practise,Resus,Progress,Profile" && home.tabs.every((t) => t.h >= 44 && t.w >= 44), home.tabs);
-check("home: no tab is marked current on Home (Home is not one of the five)", home.tabs.filter((t) => t.cur).length === 0, home.tabs);
-check("home: swipe row of tools; before any tool is used the start card is ECG Basics", home.quick >= 6 && home.cont === "ECG_Basics", home);
+check("home: five tabs, each with a text label and at least 44 px to tap", home.tabs.length === 5 && home.tabs.map((t) => t.label).join(",") === "Home,Learn,Practise,Resus,Progress" && home.tabs.every((t) => t.h >= 44 && t.w >= 44), home.tabs);
+check("home: Home tab is marked current", home.tabs.filter((t) => t.cur).map((t) => t.label).join() === "Home", home.tabs);
+check("home: no continue link before any progress is saved", !home.cont, home);
 check("home: no sideways overflow", home.sw <= home.vw, home);
 
 // Resus chooser
@@ -163,7 +163,7 @@ const desk = await dk.evaluate(() => {
   const nav = Array.from(document.querySelectorAll(".app-nav a")).map((a) => ({ label: a.innerText.trim(), cur: a.getAttribute("aria-current") }));
   return { tab: hidden(".app-tabbar"), chips: hidden(".pl-act-tabs"), caseBtn: hidden("#appCaseBtn"), toolsInline: !hidden("#scnStage .strip-tools") && !!document.querySelector("#scnStage .strip-head > .strip-tools"), dock: getComputedStyle(document.querySelector(".scn-actions-card")).position, groups: Array.from(document.querySelectorAll(".act-group")).filter((g) => getComputedStyle(g).display !== "none").length, nav, cb: !hidden(".app-topbar #colour-blind-toggle"), oldTop: hidden(".site-header-top") };
 });
-check("desktop: no tab bar or action tabs; nav of five in the top bar with Resus current; case buttons inline; colour-blind toggle in the top bar", desk.tab && desk.chips && desk.caseBtn && desk.toolsInline && desk.dock !== "fixed" && desk.groups >= 4 && desk.nav.map((n) => n.label).join(",") === "Learn,Practise,Resus,Progress,Profile" && desk.nav.filter((n) => n.cur).map((n) => n.label).join() === "Resus" && desk.cb && desk.oldTop, desk);
+check("desktop: no tab bar or action tabs; nav of five in the top bar with Resus current; case buttons inline; colour-blind toggle in the top bar", desk.tab && desk.chips && desk.caseBtn && desk.toolsInline && desk.dock !== "fixed" && desk.groups >= 4 && desk.nav.map((n) => n.label).join(",") === "Home,Learn,Practise,Resus,Progress" && desk.nav.filter((n) => n.cur).map((n) => n.label).join() === "Resus" && desk.cb && desk.oldTop, desk);
 
 check("no page errors", errors.length === 0, errors);
 await browser.close();

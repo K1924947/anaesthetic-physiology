@@ -17,10 +17,10 @@
 <link rel="stylesheet" href="assets/layout.css?v=20261127b">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
-<link rel="stylesheet" href="assets/ds.css?v=20261128d">
-<script src="assets/store.js?v=20261128a" defer></script>
+<link rel="stylesheet" href="assets/ds.css?v=20261128e">
+<script src="assets/store.js?v=20261128b" defer></script>
 <script src="assets/resus-index.js?v=20261128a" defer></script>
-<script src="assets/app.js?v=20261128d" defer></script>
+<script src="assets/app.js?v=20261128e" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -42,40 +42,55 @@
   </header>
 
   <main id="main">
-    <section id="appHome" class="app-home" aria-label="Your dashboard">
-      <div class="app-hello">
-        <p class="ds-kicker">The Physio Lab</p>
-        <h1 class="ds-h1" id="appGreeting">Teaching tools</h1>
-        <p class="ds-lede">Interactive physiology for anaesthesia: learn it, practise it, then run the resus cases.</p>
-      </div>
-    </section>
+    <div class="app-hello">
+      <p class="ds-kicker">The Physio Lab</p>
+      <h1 class="ds-h1">Teaching tools</h1>
+      <p class="ds-lede">Core physiology teaching tools for medical students and foundation doctors.</p>
+      <p class="app-continue-mini" id="appContinueMini" hidden></p>
+    </div>
 
-    <section class="home-section" aria-labelledby="home-learn-h">
-      <h2 class="home-section-title" id="home-learn-h">Learn</h2>
-      <p class="home-section-lede">Physiology topics, starting with the heart.</p>
-      <div class="jcard-grid topics">
-<a class="jcard" href="cardiac">
-        <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 42S8 32 4.5 22.5C2 15 6.5 8 13.5 8c4.5 0 7.5 2.5 10.5 6.5C27 10.5 30 8 34.5 8 41.5 8 46 15 43.5 22.5 40 32 24 42 24 42z"/></svg></span>
-        <h3 class="jcard-title">Cardiac</h3>
-        <p class="jcard-desc">Interactive ECG tools, loops, waveforms and notes for the heart.</p>
-        <p class="jcard-meta">7 tools</p>
-        <span class="jcard-open">Open topic <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
-      </a>
-      </div>
-    </section>
+    <div class="home-featured-wrap">
+      <section class="home-section" aria-labelledby="home-learn-h">
+        <h2 class="home-section-title" id="home-learn-h">Learn</h2>
+        <p class="home-section-lede">Physiology topics, starting with the heart.</p>
+        <div class="jcard-grid home-featured">
+          <a class="jcard" href="cardiac">
+            <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 42S8 32 4.5 22.5C2 15 6.5 8 13.5 8c4.5 0 7.5 2.5 10.5 6.5C27 10.5 30 8 34.5 8 41.5 8 46 15 43.5 22.5 40 32 24 42 24 42z"/></svg></span>
+            <h3 class="jcard-title">Cardiac</h3>
+            <p class="jcard-desc">Interactive ECG tools, loops, waveforms and notes for the heart.</p>
+            <p class="jcard-meta">7 tools</p>
+            <span class="jcard-open">Open topic <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
+          </a>
+        </div>
+      </section>
 
-    <section class="home-section" aria-labelledby="home-practise-h">
-      <h2 class="home-section-title" id="home-practise-h">Practise</h2>
-      <p class="home-section-lede">Cases to work through.</p>
-      <div class="jcard-grid topics">
-<a class="jcard" href="Resus_Scenarios">
-        <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="9" width="38" height="26" rx="3"/><path d="M9 24h7l3-7 4 13 3-9 2 3h11"/><path d="M18 41h12M24 35v6"/></svg></span>
-        <h3 class="jcard-title">Resus Scenarios</h3>
-        <p class="jcard-desc">Cardiac arrest and peri-arrest cases based on the RCUK algorithms, with a live monitor, event log and debrief.</p>
-        <p class="jcard-meta">28 cases</p>
-        <span class="jcard-open">Start a scenario <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
-      </a>
-      </div>
+      <section class="home-section" aria-labelledby="home-practise-h">
+        <h2 class="home-section-title" id="home-practise-h">Practise</h2>
+        <p class="home-section-lede">Cases to work through.</p>
+        <div class="jcard-grid home-featured">
+          <a class="jcard" href="Resus_Scenarios">
+            <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="9" width="38" height="26" rx="3"/><path d="M9 24h7l3-7 4 13 3-9 2 3h11"/><path d="M18 41h12M24 35v6"/></svg></span>
+            <h3 class="jcard-title">Resus Scenarios</h3>
+            <p class="jcard-desc">Cardiac arrest and peri-arrest cases based on the RCUK algorithms, with a live monitor, event log and debrief.</p>
+            <p class="jcard-meta">28 cases</p>
+            <span class="jcard-open">Start a scenario <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <section class="home-section" aria-labelledby="home-tools-h">
+      <h2 class="home-section-title" id="home-tools-h">Tools</h2>
+      <p class="home-section-lede">Jump straight into an ECG or heart tool. The full cardiac set is on the <a class="ds-link" href="cardiac">Cardiac topic page</a>.</p>
+      <ul class="ds-grid ds-grid--3 app-cards" role="list">
+        <li><a class="ds-card ds-card--row" href="ECG_Basics"><span class="ds-card__icon"><svg class="app-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M5 12h3l1.5-3.5 2.5 7 2-3.5H19"/></svg></span><span class="ds-card__body"><span class="ds-card__title">ECG Basics</span><span class="ds-card__desc">Waves, intervals and rate</span></span><span class="ds-card__go"><svg class="app-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h14M13 6.5l5.5 5.5-5.5 5.5"/></svg></span></a></li>
+        <li><a class="ds-card ds-card--row" href="ECG_Conduction"><span class="ds-card__icon"><svg class="app-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M5 12h3l1.5-3.5 2.5 7 2-3.5H19"/></svg></span><span class="ds-card__body"><span class="ds-card__title">ECG Conduction</span><span class="ds-card__desc">How the heart's wiring draws each wave</span></span><span class="ds-card__go"><svg class="app-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h14M13 6.5l5.5 5.5-5.5 5.5"/></svg></span></a></li>
+        <li><a class="ds-card ds-card--row" href="ECG_3D"><span class="ds-card__icon"><svg class="app-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M12 12 20 7.5M12 12 4 7.5M12 12v9"/></svg></span><span class="ds-card__body"><span class="ds-card__title">ECG in 3D</span><span class="ds-card__desc">A heart in 3D drawing all 12 leads</span></span><span class="ds-card__go"><svg class="app-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h14M13 6.5l5.5 5.5-5.5 5.5"/></svg></span></a></li>
+        <li><a class="ds-card ds-card--row" href="ECG_Rhythm_Quiz"><span class="ds-card__icon"><svg class="app-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M6 12h2.5l1.2-3 2 6 1.3-3H18"/></svg></span><span class="ds-card__body"><span class="ds-card__title">ECG Rhythms</span><span class="ds-card__desc">Name the rhythm on the strip</span></span><span class="ds-card__go"><svg class="app-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h14M13 6.5l5.5 5.5-5.5 5.5"/></svg></span></a></li>
+        <li><a class="ds-card ds-card--row" href="Cardiac_Action_Potential"><span class="ds-card__icon"><svg class="app-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 16h3l2-10 2 3h4l3 7h4"/></svg></span><span class="ds-card__body"><span class="ds-card__title">Cardiac Action Potential</span><span class="ds-card__desc">Ionic foundations</span></span><span class="ds-card__go"><svg class="app-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h14M13 6.5l5.5 5.5-5.5 5.5"/></svg></span></a></li>
+        <li><a class="ds-card ds-card--row" href="PV_Loop"><span class="ds-card__icon"><svg class="app-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 18V8c0-2 1-3 3-3h7c1.5 0 2 1 2 2.5V18z"/></svg></span><span class="ds-card__body"><span class="ds-card__title">Pressure-Volume Loop</span><span class="ds-card__desc">The cardiac cycle</span></span><span class="ds-card__go"><svg class="app-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h14M13 6.5l5.5 5.5-5.5 5.5"/></svg></span></a></li>
+        <li><a class="ds-card ds-card--row" href="Cardiac_Murmurs"><span class="ds-card__icon"><svg class="app-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20S4 14.8 2.6 10.4C1.5 7.2 3.5 4 7 4c2 0 3.4 1.1 5 3.1C13.6 5.1 15 4 17 4c3.5 0 5.5 3.2 4.4 6.4C20 14.8 12 20 12 20z"/></svg></span><span class="ds-card__body"><span class="ds-card__title">Cardiac Murmurs</span><span class="ds-card__desc">Sounds and haemodynamics</span></span><span class="ds-card__go"><svg class="app-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h14M13 6.5l5.5 5.5-5.5 5.5"/></svg></span></a></li>
+      </ul>
     </section>
 
     <section class="home-section waitlist" aria-labelledby="waitlist-h">
