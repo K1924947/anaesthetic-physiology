@@ -222,6 +222,51 @@ for (const cs of ["light", "dark"]) {
   const m = await p.evaluate(() => ({ mon: getComputedStyle(document.getElementById("scnDefib")).backgroundColor, paper: getComputedStyle(document.documentElement).getPropertyValue("--ecg-paper").trim() }));
   const dark = (s) => { const v = s.match(/\d+/g).map(Number); return v[0] + v[1] + v[2] < 200; };
   check("Resus " + cs + ": the monitor stays dark and ECG paper stays light paper", dark(m.mon) && /#FFF9F5/i.test(m.paper), m);
+  const style = await p.evaluate(() => ({
+    attr: document.documentElement.getAttribute("data-monitor"),
+    bg: getComputedStyle(document.getElementById("scnDefib")).backgroundColor,
+    profileOnPage: !!document.getElementById("appMonSeg"),
+    bar: !!document.getElementById("appMonStyleBarClassic")
+  }));
+  check("Resus " + cs + ": defaults to Bedside black (#000)", style.attr === "bedside" && style.bg === "rgb(0, 0, 0)" && style.bar, style);
+  await c.close();
+}
+
+// ---------- Monitor style: Profile control, persistence, both looks ----------
+{
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "light", isMobile: true, hasTouch: true });
+  const p = await c.newPage(); watch(p);
+  await p.goto(BASE + "/profile.html", { waitUntil: "load" });
+  const prof = await p.evaluate(() => {
+    const seg = document.getElementById("appMonSeg");
+    const vals = seg ? Array.from(seg.querySelectorAll("input")).map((i) => i.value + ":" + i.checked).join(",") : "";
+    return { has: !!seg, vals, attr: document.documentElement.getAttribute("data-monitor") };
+  });
+  check("Profile has a Resus monitor Classic / Bedside black control, default Bedside black",
+    prof.has && prof.vals === "classic:false,bedside:true" && prof.attr === "bedside", prof);
+  await p.click("label[for=appMonClassicProfile]");
+  const after = await p.evaluate(() => ({ attr: document.documentElement.getAttribute("data-monitor"), stored: localStorage.getItem("physiolab:v1:prefs.monitorStyle") }));
+  check("Profile Classic is stored under prefs.monitorStyle", after.attr === "classic" && after.stored === '"classic"', after);
+  await p.goto(BASE + "/Resus_Scenarios.html", { waitUntil: "load" });
+  await p.waitForFunction(() => window.__scn && window.__scn.all);
+  await p.evaluate(() => { window.__scn.setHints(false); window.__scn.start("s1"); });
+  await p.waitForTimeout(250);
+  const mid = await p.evaluate(() => ({
+    first: document.documentElement.getAttribute("data-monitor"),
+    bg: getComputedStyle(document.getElementById("scnDefib")).backgroundColor,
+    caseSeg: !!document.getElementById("appMonStyleCaseClassic")
+  }));
+  check("Classic persists onto a mid-case Resus monitor (#111) and the Case menu has the switch",
+    mid.first === "classic" && mid.bg === "rgb(17, 17, 17)" && mid.caseSeg, mid);
+  await p.click("#appCaseBtn");
+  await p.waitForTimeout(200);
+  await p.click("label[for=appMonStyleCaseBedside]");
+  const back = await p.evaluate(() => ({
+    attr: document.documentElement.getAttribute("data-monitor"),
+    bg: getComputedStyle(document.getElementById("scnDefib")).backgroundColor,
+    stored: localStorage.getItem("physiolab:v1:prefs.monitorStyle")
+  }));
+  check("Case menu can switch back to Bedside black mid-case", back.attr === "bedside" && back.bg === "rgb(0, 0, 0)" && back.stored === '"bedside"', back);
   await c.close();
 }
 

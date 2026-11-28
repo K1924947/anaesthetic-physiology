@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118f">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#184A63">
-<script src="assets/boot.js?v=20261128b"></script>
+<script src="assets/boot.js?v=20261128c"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118f">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,10 +20,10 @@
 <link rel="stylesheet" href="assets/pv-tool.css?v=20261118f">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
-<link rel="stylesheet" href="assets/ds.css?v=20261128b">
+<link rel="stylesheet" href="assets/ds.css?v=20261128c">
 <script src="assets/store.js?v=20261128a" defer></script>
 <script src="assets/resus-index.js?v=20261128a" defer></script>
-<script src="assets/app.js?v=20261128b" defer></script>
+<script src="assets/app.js?v=20261128c" defer></script>
 
 
 <style>
@@ -325,6 +325,43 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
   .defib-num:nth-child(2n) { border-right: 0; }
   .defib-num:nth-last-child(-n+2) { border-bottom: 0; }
   .defib-num:nth-child(n+5) { border-bottom: 0; }
+}
+
+/* Bedside black: default. Pure black screen, grey bezel, slightly thicker
+   traces. Same labelled colour families as Classic (white or light grey ECG,
+   blue SpO2, orange ETCO2, magenta NIBP, grey RR). Classic is html[data-monitor="classic"]. */
+html:not([data-monitor="classic"]) .defib-mon {
+  --mon-bg: #000000;
+  --ecg-paper: #000000;
+  --ecg-minor: #0A0A0A;
+  --ecg-major: #1A1A1A;
+  --mon-grid: #1A1A1A;
+  --mon-rule: #2A2A2A;
+  background: var(--mon-bg);
+  border: 8px solid #3A3A3A;
+  border-bottom-width: 11px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px #5A5A5A;
+}
+html:not([data-monitor="classic"]) .defib-mon .ecg-trace { stroke-width: 0.55; }
+html:not([data-monitor="classic"]) .defib-mon .defib-lane-wave { stroke-width: 0.58; }
+html:not([data-monitor="classic"]) .defib-mon-caption { color: #E0E0E0; }
+html:not([data-monitor="classic"]) .defib-mon-review { color: #D0D0D0; }
+@media (max-width: 699px) {
+  html:not([data-monitor="classic"]) .defib-mon {
+    border-width: 6px;
+    border-bottom-width: 8px;
+  }
+}
+
+/* Monitor-bar style switch: dark tokens so it stays readable on the screen. */
+.defib-mon .app-mon-style { color: var(--mon-fg); flex: 1 1 auto; justify-content: flex-end; }
+.defib-mon .app-mon-style-lab { color: var(--mon-fg); }
+.defib-mon .ds-seg { background: #1A1A1A; border-color: #5A5A5A; }
+.defib-mon .ds-seg label { color: #EDEDED; min-height: 36px; padding: 0 10px; font-size: 12px; }
+.defib-mon .ds-seg input:checked + label { background: #000000; border-color: #EDEDED; color: #EDEDED; }
+@media (max-width: 720px) {
+  .defib-mon .app-mon-style { display: none; }
 }
 
 

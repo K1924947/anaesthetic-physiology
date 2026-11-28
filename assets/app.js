@@ -4,7 +4,7 @@
      (wide screens), the light/dark toggle and the account (Profile) button.
    - Bottom tab bar on phones: Learn, Practise, Resus, Progress, Profile.
    - Home dashboard, Learn, Practise, Progress, Profile and Saved pages.
-   - Resus: the Case menu sheet, the docked actions, deep links
+   - Resus: the Case menu sheet, the docked actions, the monitor style switch, deep links
      (#case=ID, #random, #challenge) and saving each attempt to Progress.
    Data goes through window.PhysioStore (assets/store.js). */
 (function () {
@@ -392,6 +392,54 @@
     });
   }
 
+  /* ---------- Resus monitor style (Classic / Bedside black) ---------- */
+  function monitorStyle() {
+    return window.PhysioMonitor ? window.PhysioMonitor.current() : "bedside";
+  }
+  function setMonitorStyle(v) {
+    var p = v === "classic" ? "classic" : "bedside";
+    if (window.PhysioMonitor) window.PhysioMonitor.set(p);
+    if (S) S.set("prefs.monitorStyle", p);
+    paintMonitorStyle();
+    return p;
+  }
+  function paintMonitorStyle() {
+    var cur = monitorStyle();
+    Array.prototype.forEach.call(document.querySelectorAll(".app-mon-style input[type=radio], #appMonSeg input[type=radio]"), function (r) {
+      r.checked = r.value === cur;
+    });
+  }
+  function buildMonitorStyleSeg(prefix, compact) {
+    var wrap = document.createElement("div");
+    wrap.className = "app-mon-style";
+    var labId = prefix + "Lab";
+    wrap.innerHTML = '<p class="app-mon-style-lab" id="' + labId + '">Monitor</p>' +
+      '<div class="ds-seg" role="radiogroup" aria-labelledby="' + labId + '">' +
+      '<input type="radio" name="' + prefix + '" id="' + prefix + 'Classic" value="classic">' +
+      '<label for="' + prefix + 'Classic">Classic</label>' +
+      '<input type="radio" name="' + prefix + '" id="' + prefix + 'Bedside" value="bedside">' +
+      '<label for="' + prefix + 'Bedside">' + (compact ? "Bedside" : "Bedside black") + "</label></div>";
+    if (compact) {
+      var bed = wrap.querySelector("#" + prefix + "Bedside");
+      var lab = wrap.querySelector("label[for='" + prefix + "Bedside']");
+      if (bed) bed.setAttribute("aria-label", "Bedside black");
+      if (lab) lab.setAttribute("title", "Bedside black");
+    }
+    Array.prototype.forEach.call(wrap.querySelectorAll("input[type=radio]"), function (r) {
+      r.checked = r.value === monitorStyle();
+      r.addEventListener("change", function () { if (r.checked) setMonitorStyle(r.value); });
+    });
+    return wrap;
+  }
+  function bindMonitorStyle() {
+    paintMonitorStyle();
+    if (S) S.subscribe("prefs.monitorStyle", function () {
+      if (window.PhysioMonitor) window.PhysioMonitor.apply();
+      paintMonitorStyle();
+    });
+    window.addEventListener("monitorchange", paintMonitorStyle);
+  }
+
   /* ---------- Profile ---------- */
   function buildProfile() {
     var seg = $("appThemeSeg");
@@ -404,6 +452,13 @@
       window.addEventListener("schemechange", function () {
         var p = window.PhysioScheme.pref();
         Array.prototype.forEach.call(seg.querySelectorAll("input[name=appTheme]"), function (r) { r.checked = r.value === p; });
+      });
+    }
+    var mon = $("appMonSeg");
+    if (mon) {
+      Array.prototype.forEach.call(mon.querySelectorAll("input[name=appMonStyleProfile]"), function (r) {
+        r.checked = r.value === monitorStyle();
+        r.addEventListener("change", function () { if (r.checked) setMonitorStyle(r.value); });
       });
     }
     var cbs = $("appCbSwitch");
@@ -427,6 +482,8 @@
       if (window.PhysioTheme && window.PhysioTheme.setColourBlind) window.PhysioTheme.setColourBlind(false);
       try { localStorage.removeItem("anaesthetic-physiology-colour-blind"); } catch (e) {}
       if (window.PhysioScheme) window.PhysioScheme.apply();
+      if (window.PhysioMonitor) window.PhysioMonitor.apply();
+      paintMonitorStyle();
       var msg = $("appClearMsg");
       if (msg) { msg.hidden = false; msg.textContent = "Cleared. This device now has no saved progress or settings."; }
       window.dispatchEvent(new CustomEvent("schemechange"));
@@ -588,10 +645,13 @@
     sheet.hidden = true;
     sheet.innerHTML = '<div class="ds-sheet-grip" aria-hidden="true"></div><div class="ds-sheet-head"><h2 class="ds-sheet-title" id="appCaseSheetTitle">Case</h2>' +
       '<button type="button" class="ds-btn ds-btn--quiet app-case-close" aria-label="Close case menu">' + svg("cross", 20) + "<span>Close</span></button></div>" +
-      '<div class="app-case-slot"></div><a class="ds-btn app-case-history" href="progress#history">' + svg("chart", 20) + "<span>Your results and history</span></a>";
+      '<div class="app-case-slot"></div><div class="app-case-mon"></div><a class="ds-btn app-case-history" href="progress#history">' + svg("chart", 20) + "<span>Your results and history</span></a>";
     document.body.appendChild(backdrop);
     document.body.appendChild(sheet);
     var slot = sheet.querySelector(".app-case-slot");
+    sheet.querySelector(".app-case-mon").appendChild(buildMonitorStyleSeg("appMonStyleCase", false));
+    var bar = document.querySelector("#scnDefib .defib-mon-bar");
+    if (bar && !bar.querySelector(".app-mon-style")) bar.appendChild(buildMonitorStyleSeg("appMonStyleBar", true));
 
     function paintSol() {
       var h = $("scnHints");
@@ -624,7 +684,7 @@
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && !sheet.hidden) { e.preventDefault(); closeSheet(true); }
       if (e.key === "Tab" && !sheet.hidden) {
-        var f = Array.prototype.slice.call(sheet.querySelectorAll("button, a[href]")).filter(function (x) { return !x.disabled && x.offsetParent !== null; });
+        var f = Array.prototype.slice.call(sheet.querySelectorAll("button, a[href], input:not([type=hidden])")).filter(function (x) { return !x.disabled && x.offsetParent !== null; });
         if (!f.length) return;
         if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
         else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
@@ -778,6 +838,7 @@
     buildPractise();
     buildProgress();
     buildProfile();
+    bindMonitorStyle();
     buildResusAbout();
     buildToolControlsSheet();
     if (SLUG === "Resus_Scenarios" || $("scnStage")) {

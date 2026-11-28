@@ -53,11 +53,14 @@ const start = await page.evaluate(() => {
     etco2: box(".stat-etco2"),
     labels: Array.from(document.querySelectorAll(".defib-num-lab")).map((e) => e.textContent),
     caption,
-    notesInBoxes: document.querySelectorAll("#scnVitals .defib-num-note, #scnVitals .stat-note").length
+    notesInBoxes: document.querySelectorAll("#scnVitals .defib-num-note, #scnVitals .stat-note").length,
+    style: document.documentElement.getAttribute("data-monitor"),
+    stored: localStorage.getItem("physiolab:v1:prefs.monitorStyle")
   };
 });
 check("page loads without console errors", errors.length === 0, errors);
-check("s1 starts with pads on and a visible ECG on a dark monitor", start.attached.pads && start.ecgDrawn && rgbToHex(start.dark) === "#111111" && rgbToHex(start.head) === "#ededed", start);
+check("s1 starts with pads on and a visible ECG on a dark Bedside black monitor", start.attached.pads && start.ecgDrawn && rgbToHex(start.dark) === "#000000" && rgbToHex(start.head) === "#ededed" && start.style === "bedside", start);
+
 check("s1: SpO2, NIBP and ETCO2 stay off until attached, with --- and a text label",
   start.spo2 && start.spo2.val === "---" && /Probe off/i.test(start.spo2.unit + " " + start.caption)
   && start.nibp && start.nibp.val === "---" && /Cuff off/i.test(start.nibp.unit + " " + start.caption)
@@ -188,7 +191,32 @@ check("disabled defibrillator actions are labelled when pads are off",
   && ui.withPads.shock && !ui.withPads.shock.disabled && ui.withPads.shock.label === "Shock"
   && ui.withPads.charge && !ui.withPads.charge.disabled && ui.withPads.charge.label === "Charge", ui);
 
+const styleSwitch = await page.evaluate(() => {
+  const bg = () => getComputedStyle(document.getElementById("scnDefib")).backgroundColor;
+  const border = () => getComputedStyle(document.getElementById("scnDefib")).borderTopWidth;
+  const colours = () => {
+    const box = (sel) => getComputedStyle(document.querySelector(sel)).color;
+    return { hr: box(".defib-num-ecg"), spo2: box(".defib-num-spo2"), etco2: box(".defib-num-etco2"), nibp: box(".defib-num-nibp"), rr: box(".defib-num-rr") };
+  };
+  const caption = () => getComputedStyle(document.getElementById("scnMonCaption")).color;
+  const start = { attr: document.documentElement.getAttribute("data-monitor"), bg: bg(), border: border(), colours: colours(), caption: caption() };
+  const classicBtn = document.getElementById("appMonStyleBarClassic") || document.querySelector('input[value="classic"]');
+  if (classicBtn) { classicBtn.checked = true; classicBtn.dispatchEvent(new Event("change", { bubbles: true })); }
+  const classic = { attr: document.documentElement.getAttribute("data-monitor"), bg: bg(), border: border(), colours: colours(), caption: caption(), stored: localStorage.getItem("physiolab:v1:prefs.monitorStyle") };
+  const bedsideBtn = document.getElementById("appMonStyleBarBedside") || document.querySelector('input[value="bedside"]');
+  if (bedsideBtn) { bedsideBtn.checked = true; bedsideBtn.dispatchEvent(new Event("change", { bubbles: true })); }
+  const bedside = { attr: document.documentElement.getAttribute("data-monitor"), bg: bg(), border: border(), colours: colours(), stored: localStorage.getItem("physiolab:v1:prefs.monitorStyle") };
+  return { start, classic, bedside };
+});
+const hex = (c) => rgbToHex(c);
+const sameFamilies = (c) => hex(c.hr) === "#ededed" && hex(c.spo2) === "#4c8ddb" && hex(c.etco2) === "#e07a00" && hex(c.nibp) === "#c44aa8" && hex(c.rr) === "#c8c8c8";
+check("switching to Classic restores the established #111 monitor and is remembered",
+  styleSwitch.classic.attr === "classic" && hex(styleSwitch.classic.bg) === "#111111" && parseFloat(styleSwitch.classic.border) <= 3 && styleSwitch.classic.stored === '"classic"' && sameFamilies(styleSwitch.classic.colours), styleSwitch.classic);
+check("switching back to Bedside black is a pure black screen with a thicker bezel, same labelled colours",
+  styleSwitch.bedside.attr === "bedside" && hex(styleSwitch.bedside.bg) === "#000000" && parseFloat(styleSwitch.bedside.border) >= 6 && styleSwitch.bedside.stored === '"bedside"' && sameFamilies(styleSwitch.bedside.colours) && sameFamilies(styleSwitch.start.colours), styleSwitch);
+
 await page.setViewportSize({ width: 390, height: 844 });
+
 await page.evaluate(() => { window.__scn.start("s1"); });
 const phoneLayout = await page.evaluate(() => {
   const overflow = ["#scnDefib", "#scnVitals", "#scnMonCaption", "#scnActions"].map((sel) => {

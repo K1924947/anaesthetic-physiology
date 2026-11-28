@@ -36,4 +36,30 @@
     },
     apply: apply
   };
+
+  /* Resus monitor style: "classic" is the established teaching look,
+     "bedside" is a black clinical-monitor screen with a grey bezel.
+     Default is bedside, which stands out in both light and dark themes.
+     Kept under prefs.monitorStyle; applied before first paint. */
+  var MON_KEY = "physiolab:v1:prefs.monitorStyle";
+  function monPref() {
+    try { var v = JSON.parse(localStorage.getItem(MON_KEY) || "null"); return v === "classic" ? "classic" : "bedside"; } catch (e) { return "bedside"; }
+  }
+  function applyMon() {
+    root.setAttribute("data-monitor", monPref());
+    return monPref();
+  }
+  applyMon();
+  window.PhysioMonitor = {
+    pref: monPref,
+    current: function () { return root.getAttribute("data-monitor") || "bedside"; },
+    set: function (v) {
+      var p = v === "classic" ? "classic" : "bedside";
+      try { localStorage.setItem(MON_KEY, JSON.stringify(p)); } catch (e) {}
+      applyMon();
+      try { window.dispatchEvent(new CustomEvent("monitorchange", { detail: { style: p } })); } catch (e) {}
+      return p;
+    },
+    apply: applyMon
+  };
 })();

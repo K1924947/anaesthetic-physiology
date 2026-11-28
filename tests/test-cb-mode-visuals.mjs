@@ -213,7 +213,7 @@ if (SHOTS_DIR) await mkdir(SHOTS_DIR, { recursive: true });
   }));
 
   check("Resus_Scenarios clinical monitor is dark with a light grey ECG sweep head, unchanged in CB mode",
-    rgbToHex(defResus.monHead) === "#ededed" && rgbToHex(cbResus.monHead) === "#ededed" && rgbToHex(defResus.monBg) === "#111111",
+    rgbToHex(defResus.monHead) === "#ededed" && rgbToHex(cbResus.monHead) === "#ededed" && rgbToHex(defResus.monBg) === "#000000" && rgbToHex(cbResus.monBg) === "#000000",
     { defResus, cbResus });
   check("Resus_Scenarios monitor ECG paper remains light orange in CB mode",
     cbResus.paperMinor === "#f8dfd2" && cbResus.paperMajor === "#edb497", cbResus);
