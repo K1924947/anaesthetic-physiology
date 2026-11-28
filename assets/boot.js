@@ -37,13 +37,12 @@
     apply: apply
   };
 
-  /* Resus monitor style: "classic" is the established teaching look,
+  /* Resus monitor style: "classic" (the default) is the light ECG-paper look;
      "bedside" is a black clinical-monitor screen with a grey bezel.
-     Default is bedside, which stands out in both light and dark themes.
      Kept under prefs.monitorStyle; applied before first paint. */
   var MON_KEY = "physiolab:v1:prefs.monitorStyle";
   function monPref() {
-    try { var v = JSON.parse(localStorage.getItem(MON_KEY) || "null"); return v === "classic" ? "classic" : "bedside"; } catch (e) { return "bedside"; }
+    try { var v = JSON.parse(localStorage.getItem(MON_KEY) || "null"); return v === "bedside" ? "bedside" : "classic"; } catch (e) { return "classic"; }
   }
   function applyMon() {
     root.setAttribute("data-monitor", monPref());
@@ -52,7 +51,7 @@
   applyMon();
   window.PhysioMonitor = {
     pref: monPref,
-    current: function () { return root.getAttribute("data-monitor") || "bedside"; },
+    current: function () { return root.getAttribute("data-monitor") || "classic"; },
     set: function (v) {
       var p = v === "classic" ? "classic" : "bedside";
       try { localStorage.setItem(MON_KEY, JSON.stringify(p)); } catch (e) {}

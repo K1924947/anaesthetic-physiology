@@ -212,8 +212,8 @@ if (SHOTS_DIR) await mkdir(SHOTS_DIR, { recursive: true });
     paperMajor: getComputedStyle(document.documentElement).getPropertyValue("--ecg-major").trim().toLowerCase()
   }));
 
-  check("Resus_Scenarios clinical monitor is dark with a light grey ECG sweep head, unchanged in CB mode",
-    rgbToHex(defResus.monHead) === "#ededed" && rgbToHex(cbResus.monHead) === "#ededed" && rgbToHex(defResus.monBg) === "#000000" && rgbToHex(cbResus.monBg) === "#000000",
+  check("Resus_Scenarios Classic monitor is light paper with a black ECG sweep head, unchanged in CB mode",
+    rgbToHex(defResus.monHead) === "#111111" && rgbToHex(cbResus.monHead) === "#111111" && rgbToHex(defResus.monBg) === "#fff9f5" && rgbToHex(cbResus.monBg) === "#fff9f5",
     { defResus, cbResus });
   check("Resus_Scenarios monitor ECG paper remains light orange in CB mode",
     cbResus.paperMinor === "#f8dfd2" && cbResus.paperMajor === "#edb497", cbResus);

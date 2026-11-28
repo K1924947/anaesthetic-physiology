@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118f">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#184A63">
-<script src="assets/boot.js?v=20261128c"></script>
+<script src="assets/boot.js?v=20261128d"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118f">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,10 +20,10 @@
 <link rel="stylesheet" href="assets/pv-tool.css?v=20261118f">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
-<link rel="stylesheet" href="assets/ds.css?v=20261128c">
+<link rel="stylesheet" href="assets/ds.css?v=20261128d">
 <script src="assets/store.js?v=20261128a" defer></script>
 <script src="assets/resus-index.js?v=20261128a" defer></script>
-<script src="assets/app.js?v=20261128c" defer></script>
+<script src="assets/app.js?v=20261128d" defer></script>
 
 
 <style>
@@ -215,24 +215,29 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
 .scn-clock { margin: 0; font-family: var(--font-sans); font-weight: 700; font-size: 15px; padding: 4px 10px; border: 2px solid var(--text); border-radius: var(--radius-pill); justify-self: start; font-variant-numeric: tabular-nums; max-width: 100%; }
 .scn-monitor { min-width: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 
-/* Clinical defibrillator / patient monitor. One colour per family, always labelled. */
+/* Clinical defibrillator / patient monitor. One colour per family, always labelled.
+   Classic (default): light ECG paper, pink square grid, black trace, beige
+   vitals tiles with dark text. Colours are hardcoded so the paper stays light
+   in the dark app theme too. */
 .defib-mon {
-  --mon-bg: #111111;
-  --mon-fg: #EDEDED;
-  --mon-ecg: #EDEDED;
-  --mon-spo2: #4C8DDB;
-  --mon-etco2: #E07A00;
-  --mon-nibp: #C44AA8;
-  --mon-rr: #C8C8C8;
-  --mon-grid: #2A2A2A;
-  --mon-rule: #3A3A3A;
-  --ecg-paper: var(--mon-bg);
-  --ecg-minor: #1C1C1C;
-  --ecg-major: var(--mon-grid);
-  --ecg-ink: var(--mon-ecg);
+  --mon-bg: #FFF9F5;
+  --mon-fg: #111111;
+  --mon-ecg: #111111;
+  --mon-spo2: #005A9E;
+  --mon-etco2: #B34700;
+  --mon-nibp: #B01070;
+  --mon-rr: #4E5968;
+  --mon-grid: #EDB497;
+  --mon-rule: #E4C9B8;
+  --mon-tile: #F3E6DC;
+  --mon-val: #111111;
+  --ecg-paper: #FFF9F5;
+  --ecg-minor: #F8DFD2;
+  --ecg-major: #EDB497;
+  --ecg-ink: #111111;
   background: var(--mon-bg);
   color: var(--mon-fg);
-  border: 2px solid #2A2A2A;
+  border: 2px solid #EDB497;
   border-radius: 8px;
   overflow: hidden;
   min-width: 0;
@@ -245,7 +250,7 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
   font-family: var(--font-sans);
   font-size: 12px; font-weight: 700;
 }
-.defib-mon-review { font-weight: 600; color: #C8C8C8; }
+.defib-mon-review { font-weight: 600; color: #4E5968; }
 .defib-mon-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -276,7 +281,7 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
   min-width: 0;
   margin: 0;
 }
-.defib-num { padding: 6px 8px 8px; border-right: 1px solid var(--mon-rule); min-width: 0; overflow: hidden; }
+.defib-num { padding: 6px 8px 8px; border-right: 1px solid var(--mon-rule); min-width: 0; overflow: hidden; background: var(--mon-tile); }
 .defib-num:last-child { border-right: 0; }
 .defib-num-lab { font-family: var(--font-sans); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.2; }
 .defib-num-read { display: flex; align-items: baseline; gap: 4px; min-width: 0; margin-top: 2px; }
@@ -287,10 +292,10 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: inherit;
+  color: var(--mon-val, inherit);
   white-space: nowrap;
 }
-.defib-num-unit { font-size: 12px; font-weight: 700; line-height: 1.1; white-space: nowrap; flex-shrink: 0; }
+.defib-num-unit { font-size: 12px; font-weight: 700; line-height: 1.1; white-space: nowrap; flex-shrink: 0; color: var(--mon-val, inherit); }
 .defib-num-ecg { color: var(--mon-ecg); }
 .defib-num-spo2 { color: var(--mon-spo2); }
 .defib-num-etco2 { color: var(--mon-etco2); }
@@ -304,7 +309,7 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
   font-size: 11px;
   font-weight: 600;
   line-height: 1.4;
-  color: #D4D4D4;
+  color: #111111;
 }
 .scn-clinical { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .scn-clinical .stat-val { font-size: 15px; overflow-wrap: anywhere; }
@@ -327,39 +332,52 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
   .defib-num:nth-child(n+5) { border-bottom: 0; }
 }
 
-/* Bedside black: default. Pure black screen, grey bezel, slightly thicker
-   traces. Same labelled colour families as Classic (white or light grey ECG,
-   blue SpO2, orange ETCO2, magenta NIBP, grey RR). Classic is html[data-monitor="classic"]. */
-html:not([data-monitor="classic"]) .defib-mon {
+/* Bedside black: only when the user picks it. Pure black screen, grey bezel,
+   slightly thicker traces. Same layout as Classic; lighter family colours so
+   they read on black (white or light grey ECG, blue SpO2, orange ETCO2,
+   magenta NIBP, grey RR). */
+html[data-monitor="bedside"] .defib-mon {
   --mon-bg: #000000;
+  --mon-fg: #EDEDED;
+  --mon-ecg: #EDEDED;
+  --mon-spo2: #4C8DDB;
+  --mon-etco2: #E07A00;
+  --mon-nibp: #C44AA8;
+  --mon-rr: #C8C8C8;
+  --mon-grid: #1A1A1A;
+  --mon-rule: #2A2A2A;
+  --mon-tile: #000000;
+  --mon-val: inherit;
   --ecg-paper: #000000;
   --ecg-minor: #0A0A0A;
   --ecg-major: #1A1A1A;
-  --mon-grid: #1A1A1A;
-  --mon-rule: #2A2A2A;
+  --ecg-ink: #EDEDED;
   background: var(--mon-bg);
   border: 8px solid #3A3A3A;
   border-bottom-width: 11px;
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px #5A5A5A;
 }
-html:not([data-monitor="classic"]) .defib-mon .ecg-trace { stroke-width: 0.55; }
-html:not([data-monitor="classic"]) .defib-mon .defib-lane-wave { stroke-width: 0.58; }
-html:not([data-monitor="classic"]) .defib-mon-caption { color: #E0E0E0; }
-html:not([data-monitor="classic"]) .defib-mon-review { color: #D0D0D0; }
+html[data-monitor="bedside"] .defib-mon .ecg-trace { stroke-width: 0.55; }
+html[data-monitor="bedside"] .defib-mon .defib-lane-wave { stroke-width: 0.58; }
+html[data-monitor="bedside"] .defib-mon-caption { color: #E0E0E0; }
+html[data-monitor="bedside"] .defib-mon-review { color: #D0D0D0; }
 @media (max-width: 699px) {
-  html:not([data-monitor="classic"]) .defib-mon {
+  html[data-monitor="bedside"] .defib-mon {
     border-width: 6px;
     border-bottom-width: 8px;
   }
 }
 
-/* Monitor-bar style switch: dark tokens so it stays readable on the screen. */
+/* Monitor-bar style switch: paper tokens on Classic, dark tokens on Bedside. */
 .defib-mon .app-mon-style { color: var(--mon-fg); flex: 1 1 auto; justify-content: flex-end; }
 .defib-mon .app-mon-style-lab { color: var(--mon-fg); }
-.defib-mon .ds-seg { background: #1A1A1A; border-color: #5A5A5A; }
-.defib-mon .ds-seg label { color: #EDEDED; min-height: 36px; padding: 0 10px; font-size: 12px; }
-.defib-mon .ds-seg input:checked + label { background: #000000; border-color: #EDEDED; color: #EDEDED; }
+.defib-mon .ds-seg { background: #F3E6DC; border-color: #C9A892; }
+.defib-mon .ds-seg label { color: #111111; min-height: 36px; padding: 0 10px; font-size: 12px; }
+.defib-mon .ds-seg input:checked + label { background: #FFF9F5; border-color: #111111; color: #111111; }
+html[data-monitor="bedside"] .defib-mon .ds-seg { background: #1A1A1A; border-color: #5A5A5A; }
+html[data-monitor="bedside"] .defib-mon .ds-seg label { color: #EDEDED; }
+html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { background: #000000; border-color: #EDEDED; color: #EDEDED; }
 @media (max-width: 720px) {
   .defib-mon .app-mon-style { display: none; }
 }

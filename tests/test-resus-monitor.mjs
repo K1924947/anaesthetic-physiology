@@ -59,19 +59,19 @@ const start = await page.evaluate(() => {
   };
 });
 check("page loads without console errors", errors.length === 0, errors);
-check("s1 starts with pads on and a visible ECG on a dark Bedside black monitor", start.attached.pads && start.ecgDrawn && rgbToHex(start.dark) === "#000000" && rgbToHex(start.head) === "#ededed" && start.style === "bedside", start);
+check("s1 starts with pads on and a visible ECG on the Classic light-paper monitor", start.attached.pads && start.ecgDrawn && rgbToHex(start.dark) === "#fff9f5" && rgbToHex(start.head) === "#111111" && start.style === "classic", start);
 
 check("s1: SpO2, NIBP and ETCO2 stay off until attached, with --- and a text label",
   start.spo2 && start.spo2.val === "---" && /Probe off/i.test(start.spo2.unit + " " + start.caption)
   && start.nibp && start.nibp.val === "---" && /Cuff off/i.test(start.nibp.unit + " " + start.caption)
   && start.etco2 && start.etco2.val === "---" && /No capnography/i.test(start.caption) && /Off/i.test(start.etco2.unit), start);
 check("every parameter box is labelled with text", ["HR", "NIBP", "SpO2", "RR", "ETCO2"].every((l) => start.labels.includes(l)), start.labels);
-check("parameter colours are one per family (ECG light grey, NIBP magenta, SpO2 blue, RR grey, ETCO2 orange)",
-  start.hr && rgbToHex(start.hr.color) === "#ededed"
-  && start.nibp && rgbToHex(start.nibp.color) === "#c44aa8"
-  && start.spo2 && rgbToHex(start.spo2.color) === "#4c8ddb"
-  && start.rr && rgbToHex(start.rr.color) === "#c8c8c8"
-  && start.etco2 && rgbToHex(start.etco2.color) === "#e07a00",
+check("parameter colours are one per family (ECG black, NIBP magenta, SpO2 blue, RR grey, ETCO2 orange), dark enough for light paper",
+  start.hr && rgbToHex(start.hr.color) === "#111111"
+  && start.nibp && rgbToHex(start.nibp.color) === "#b01070"
+  && start.spo2 && rgbToHex(start.spo2.color) === "#005a9e"
+  && start.rr && rgbToHex(start.rr.color) === "#4e5968"
+  && start.etco2 && rgbToHex(start.etco2.color) === "#b34700",
   { hr: start.hr, nibp: start.nibp, spo2: start.spo2, rr: start.rr, etco2: start.etco2 });
 
 const attach = await page.evaluate(() => {
@@ -199,21 +199,22 @@ const styleSwitch = await page.evaluate(() => {
     return { hr: box(".defib-num-ecg"), spo2: box(".defib-num-spo2"), etco2: box(".defib-num-etco2"), nibp: box(".defib-num-nibp"), rr: box(".defib-num-rr") };
   };
   const caption = () => getComputedStyle(document.getElementById("scnMonCaption")).color;
-  const start = { attr: document.documentElement.getAttribute("data-monitor"), bg: bg(), border: border(), colours: colours(), caption: caption() };
-  const classicBtn = document.getElementById("appMonStyleBarClassic") || document.querySelector('input[value="classic"]');
-  if (classicBtn) { classicBtn.checked = true; classicBtn.dispatchEvent(new Event("change", { bubbles: true })); }
-  const classic = { attr: document.documentElement.getAttribute("data-monitor"), bg: bg(), border: border(), colours: colours(), caption: caption(), stored: localStorage.getItem("physiolab:v1:prefs.monitorStyle") };
+  const start = { attr: document.documentElement.getAttribute("data-monitor"), bg: bg(), border: border(), colours: colours(), caption: caption(), tile: getComputedStyle(document.querySelector(".defib-num")).backgroundColor, val: getComputedStyle(document.querySelector(".defib-num-val")).color };
   const bedsideBtn = document.getElementById("appMonStyleBarBedside") || document.querySelector('input[value="bedside"]');
   if (bedsideBtn) { bedsideBtn.checked = true; bedsideBtn.dispatchEvent(new Event("change", { bubbles: true })); }
-  const bedside = { attr: document.documentElement.getAttribute("data-monitor"), bg: bg(), border: border(), colours: colours(), stored: localStorage.getItem("physiolab:v1:prefs.monitorStyle") };
+  const bedside = { attr: document.documentElement.getAttribute("data-monitor"), bg: bg(), border: border(), colours: colours(), stored: localStorage.getItem("physiolab:v1:prefs.monitorStyle"), val: getComputedStyle(document.querySelector(".defib-num-val")).color };
+  const classicBtn = document.getElementById("appMonStyleBarClassic") || document.querySelector('input[value="classic"]');
+  if (classicBtn) { classicBtn.checked = true; classicBtn.dispatchEvent(new Event("change", { bubbles: true })); }
+  const classic = { attr: document.documentElement.getAttribute("data-monitor"), bg: bg(), border: border(), colours: colours(), caption: caption(), stored: localStorage.getItem("physiolab:v1:prefs.monitorStyle"), tile: getComputedStyle(document.querySelector(".defib-num")).backgroundColor, val: getComputedStyle(document.querySelector(".defib-num-val")).color };
   return { start, classic, bedside };
 });
 const hex = (c) => rgbToHex(c);
-const sameFamilies = (c) => hex(c.hr) === "#ededed" && hex(c.spo2) === "#4c8ddb" && hex(c.etco2) === "#e07a00" && hex(c.nibp) === "#c44aa8" && hex(c.rr) === "#c8c8c8";
-check("switching to Classic restores the established #111 monitor and is remembered",
-  styleSwitch.classic.attr === "classic" && hex(styleSwitch.classic.bg) === "#111111" && parseFloat(styleSwitch.classic.border) <= 3 && styleSwitch.classic.stored === '"classic"' && sameFamilies(styleSwitch.classic.colours), styleSwitch.classic);
-check("switching back to Bedside black is a pure black screen with a thicker bezel, same labelled colours",
-  styleSwitch.bedside.attr === "bedside" && hex(styleSwitch.bedside.bg) === "#000000" && parseFloat(styleSwitch.bedside.border) >= 6 && styleSwitch.bedside.stored === '"bedside"' && sameFamilies(styleSwitch.bedside.colours) && sameFamilies(styleSwitch.start.colours), styleSwitch);
+const paperFamilies = (c) => hex(c.hr) === "#111111" && hex(c.spo2) === "#005a9e" && hex(c.etco2) === "#b34700" && hex(c.nibp) === "#b01070" && hex(c.rr) === "#4e5968";
+const blackFamilies = (c) => hex(c.hr) === "#ededed" && hex(c.spo2) === "#4c8ddb" && hex(c.etco2) === "#e07a00" && hex(c.nibp) === "#c44aa8" && hex(c.rr) === "#c8c8c8";
+check("switching to Bedside black is a pure black screen with a thicker bezel, and is remembered",
+  styleSwitch.bedside.attr === "bedside" && hex(styleSwitch.bedside.bg) === "#000000" && parseFloat(styleSwitch.bedside.border) >= 6 && styleSwitch.bedside.stored === '"bedside"' && blackFamilies(styleSwitch.bedside.colours), styleSwitch.bedside);
+check("switching back to Classic restores light paper, a pink grid, beige tiles and dark text, same labelled families",
+  styleSwitch.classic.attr === "classic" && hex(styleSwitch.classic.bg) === "#fff9f5" && parseFloat(styleSwitch.classic.border) <= 3 && styleSwitch.classic.stored === '"classic"' && paperFamilies(styleSwitch.classic.colours) && paperFamilies(styleSwitch.start.colours) && hex(styleSwitch.classic.tile) === "#f3e6dc" && hex(styleSwitch.classic.val) === "#111111" && hex(styleSwitch.start.tile) === "#f3e6dc", styleSwitch);
 
 await page.setViewportSize({ width: 390, height: 844 });
 

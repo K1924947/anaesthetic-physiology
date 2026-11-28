@@ -13,7 +13,7 @@
    dark. Tool pages (data-ds="tool") draw their charts from the light tokens,
    so in dark mode only the frame goes dark and the tool sits on light paper
    until each tool gets its own dark version. ECG paper is always light paper
-   and the Resus monitor is always dark (Classic or Bedside black). */
+   and the Resus Classic monitor stays light ECG paper in both themes; Bedside black is a dark clinical monitor. */
 
 :root {
   --ds-s1: 4px; --ds-s2: 8px; --ds-s3: 12px; --ds-s4: 16px; --ds-s5: 20px; --ds-s6: 24px; --ds-s8: 32px; --ds-s10: 40px;

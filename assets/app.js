@@ -394,7 +394,7 @@
 
   /* ---------- Resus monitor style (Classic / Bedside black) ---------- */
   function monitorStyle() {
-    return window.PhysioMonitor ? window.PhysioMonitor.current() : "bedside";
+    return window.PhysioMonitor ? window.PhysioMonitor.current() : "classic";
   }
   function setMonitorStyle(v) {
     var p = v === "classic" ? "classic" : "bedside";
