@@ -49,8 +49,9 @@ if (jsClips.length === 23 && missingFiles.length === 0) pass("catalogue lists al
 else fail("catalogue lists all 23 official MP3 filenames", { count: jsClips.length, missingFiles });
 
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-if (/Cardiac_Murmurs/.test(sw) && /assets\/heart-sounds\.js/.test(sw) && /assets\/heart-sounds\.css/.test(sw) &&
-    !sw.includes("assets/audio/heart-sounds") && /CACHE_VERSION = "20261129-9"/.test(sw)) {
+if (/Cardiac_Murmurs/.test(sw) && /assets\/heart-sounds\.js/.test(sw) && /assets\/heart-sounds-sync\.js/.test(sw) &&
+    /assets\/heart-sounds\.css/.test(sw) &&
+    !sw.includes("assets/audio/heart-sounds") && /CACHE_VERSION = "20261129-10"/.test(sw)) {
   pass("service worker precaches Cardiac Murmurs scripts, but not the audio");
 } else fail("service worker precaches Cardiac Murmurs scripts, but not the audio");
 
@@ -262,6 +263,32 @@ if (topPlayVal.text === "Stop" && topPlayVal.pressed === "true" && topPlayVal.an
     topPlayVal.current === "15" && topPlayVal.playing) {
   pass("Play sound starts the AS recording, shows Stop, and turns the animation on", topPlayVal);
 } else fail("Play sound starts the AS recording, shows Stop, and turns the animation on", topPlayVal);
+
+const lock = await page.evaluate(async () => {
+  const T = window.MurmurTool.T;
+  const clip = window.HeartSoundSync.clips["15"];
+  const errs = [];
+  const t0 = performance.now();
+  await new Promise((resolve) => {
+    function tick() {
+      const t = window.__heartSounds.currentTime();
+      const mt = window.MurmurTool.audioModelTime();
+      const expected = window.HeartSoundSync.modelTime(t, clip, T, 0.03, null);
+      let d = (mt == null || expected == null) ? 99 : mt - expected;
+      const half = T / 2;
+      if (d > half) d -= T;
+      if (d < -half) d += T;
+      errs.push(Math.abs(d) * 1000);
+      if (performance.now() - t0 > 700) resolve();
+      else requestAnimationFrame(tick);
+    }
+    tick();
+  });
+  return { maxErr: Math.max.apply(null, errs), n: errs.length, playing: window.__heartSounds.isPlaying() };
+});
+if (lock.playing && lock.n >= 10 && lock.maxErr < 50) {
+  pass("AS playhead stays within 50 ms of the clip timing map", lock);
+} else fail("AS playhead stays within 50 ms of the clip timing map", lock);
 
 await selectMurmur("mr");
 const topMr = await page.evaluate(() => {

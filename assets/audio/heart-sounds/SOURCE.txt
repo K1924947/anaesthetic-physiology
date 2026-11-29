@@ -39,3 +39,24 @@ ea933d03a39f55b572aeb4c4d20096f39543b7308d9926fbb421cfa453bd36cf  16_aortic_earl
 f31a7e71c682b633f3e9f199932dba10384cf693e85c201078813bf3f371a355  05_apex_s3_lld_bell.mp3
 f700d872173a562e9823d413f06acbc24d223350911f2c1885c15f3ca821150c  06_apex_early_sys_mur_supine_bell.mp3
 f9ae1af1c6592f939c93408a7cbced12ebd99bfe2f8646de0bcd16447c160223  22_pulm_split_s2__eject_sys_mur_supine_diaph.mp3
+
+Animation timing (top viewer)
+-----------------------------
+S1 times for the six primary clips used in the murmur viewer (01, 09, 13,
+15, 16 and 23) were measured from these unmodified MP3s. Method: ffmpeg
+decode to PCM at 44.1 kHz, band-pass 20 to 180 Hz, 16 ms RMS envelope,
+peak picking, then S1 versus S2 classification by folding on the beat
+period (systole is the shorter interval). The stored times are S1 (and,
+where reliable, S2) envelope peaks, about 20 to 26 ms after the 25% rise
+of the sound. One interpolated beat at the start of clip 16 and one at
+the end of clip 23 fell in silence and were discarded. Clip 15 (severe
+aortic stenosis, absent S2) has S1 times only. The MP3s themselves were
+not changed. The map is in assets/heart-sounds-sync.js.
+
+Detected heart rates (median beat interval):
+  01 normal apex          74.8 beats per minute
+  09 holosystolic MR      63.7 beats per minute
+  13 mitral stenosis      73.9 beats per minute
+  15 AS, absent S2        82.8 beats per minute
+  16 aortic regurgitation 74.9 beats per minute
+  23 pulmonary stenosis   69.7 beats per minute

@@ -264,6 +264,7 @@
   var current = null;
   var looping = {};
   var viewerLoop = false;
+  var viewerLoopRaf = null;
   var quiz = { on: false, clip: null, answered: false, score: 0, total: 0 };
 
   var SOUND_ICON = {
@@ -341,8 +342,38 @@
     }
   }
 
-  function stop() {
+  function currentTime() {
+    try { return audio.currentTime || 0; } catch (e) { return 0; }
+  }
+
+  function syncMap(id) {
+    var maps = window.HeartSoundSync && window.HeartSoundSync.clips;
+    return (maps && id && maps[id]) || null;
+  }
+
+  function stopViewerLoop() {
     viewerLoop = false;
+    if (viewerLoopRaf) { cancelAnimationFrame(viewerLoopRaf); viewerLoopRaf = null; }
+  }
+
+  function tickViewerLoop() {
+    viewerLoopRaf = requestAnimationFrame(tickViewerLoop);
+    if (!viewerLoop || audio.paused) return;
+    var map = syncMap(current);
+    if (!map) return;
+    var t = currentTime();
+    if (t >= map.loopEnd) {
+      try { audio.currentTime = map.loopStart + (t - map.loopEnd); } catch (e) {}
+    }
+  }
+
+  function startViewerLoop() {
+    if (viewerLoopRaf) cancelAnimationFrame(viewerLoopRaf);
+    viewerLoopRaf = requestAnimationFrame(tickViewerLoop);
+  }
+
+  function stop() {
+    stopViewerLoop();
     audio.loop = false;
     audio.pause();
     try { audio.currentTime = 0; } catch (e) {}
@@ -355,9 +386,10 @@
     if (!clip) return;
     if (quizLocked() && !fromQuiz) return;
     if (opts && opts.viewerLoop) viewerLoop = true;
-    else if (current !== id) viewerLoop = false;
+    else if (current !== id) stopViewerLoop();
     if (current === id && !audio.paused) { audio.pause(); setPlaying(id, false); return; }
-    audio.loop = !!looping[id] || !!viewerLoop;
+    var map = (opts && opts.viewerLoop) ? syncMap(id) : null;
+    audio.loop = map ? false : (!!looping[id] || !!viewerLoop);
     if (current !== id) {
       audio.src = BASE + encodeURI(clip.file);
       current = id;
@@ -365,9 +397,17 @@
     var p = audio.play();
     if (p && p.catch) p.catch(function () {});
     setPlaying(id, true);
+    if (map) startViewerLoop();
   }
 
   audio.addEventListener("ended", function () {
+    var map = viewerLoop ? syncMap(current) : null;
+    if (map) {
+      try { audio.currentTime = map.loopStart; } catch (e) {}
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () {});
+      return;
+    }
     if (!audio.loop) setPlaying(current, false);
   });
   audio.addEventListener("pause", function () {
@@ -438,8 +478,8 @@
     if (icon) icon.innerHTML = on ? SOUND_ICON.stop : SOUND_ICON.play;
     if (note) {
       note.textContent = on
-        ? "Playing " + clip.title + ". The recording loops with the animation, and is not timed to the 72-per-minute drawing."
-        : "A University of Michigan library recording, looped so you can listen with the animation. The clip is not timed to the 72-per-minute drawing.";
+        ? "Playing " + clip.title + ". The drawing follows this recording, and loops with it."
+        : "A University of Michigan library recording. The drawing follows the recording while it plays, then returns to 72 beats per minute.";
     }
   }
 
@@ -675,6 +715,7 @@
     syncTopPlayer: syncTopPlayer,
     isPlaying: isPlaying,
     currentId: currentId,
+    currentTime: currentTime,
     quiz: quiz
   };
 })();

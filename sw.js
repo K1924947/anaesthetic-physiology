@@ -7,7 +7,7 @@
    - Only same-origin GET requests are handled. Everything else, including the
      waitlist POST to Supabase, goes straight to the network and is never cached.
    Bump CACHE_VERSION whenever you want old caches thrown away. */
-var CACHE_VERSION = "20261129-9";
+var CACHE_VERSION = "20261129-10";
 var CACHE = "physiolab-" + CACHE_VERSION;
 
 var PAGES = [
@@ -24,7 +24,7 @@ var ASSETS = [
   "assets/ecg-conduction.css", "assets/ecg-conduction.js",
   "assets/ecg3d.css", "assets/ecg3d-revamp.css", "assets/ecg3d.js",
   "assets/graph-tween.js", "assets/murmurs.css", "assets/murmurs.js",
-  "assets/heart-sounds.css", "assets/heart-sounds.js",
+  "assets/heart-sounds.css", "assets/heart-sounds.js", "assets/heart-sounds-sync.js",
   "assets/pv-core.css", "assets/pv-tool.css", "assets/pv-tool.js",
   "assets/vendor/three/three.module.min.js", "assets/vendor/three/LICENSE.txt"
 ];

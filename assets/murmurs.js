@@ -889,8 +889,37 @@
   }
 
   /* ---------- animation ---------- */
-  var t0 = performance.now(), raf = null;
-  function phase() { return (((performance.now() - t0) / 1000) % T) / T; }
+  var t0 = performance.now(), raf = null, lastPhase = 0, wasSynced = false;
+  function s1ModelOf(md) { return (md && md.ev && md.ev.s1) ? md.ev.s1[1] : 0.03; }
+  function s2ModelOf(md) { return (md && md.ev && md.ev.s2) ? md.ev.s2[1] : 0.30; }
+  function audioModelTime() {
+    if (S.test) return null;
+    var hs = window.__heartSounds, sync = window.HeartSoundSync;
+    if (!hs || !sync || typeof hs.isPlaying !== "function" || !hs.isPlaying()) return null;
+    if (hs.quiz && hs.quiz.on) return null;
+    var id = hs.currentId && hs.currentId();
+    var clip = id && sync.clips[id];
+    if (!clip) return null;
+    var primary = hs.primaryClipForLesion && hs.primaryClipForLesion(S.id);
+    if (!primary || primary.id !== id) return null;
+    var md = graphTw && typeof graphTw.state === "function" ? graphTw.state() : null;
+    if (!md) md = model(S.id, S.man);
+    var t = hs.currentTime ? hs.currentTime() : 0;
+    return sync.modelTime(t, clip, T, s1ModelOf(md), s2ModelOf(md));
+  }
+  function phase() {
+    var synced = audioModelTime();
+    if (synced != null) {
+      lastPhase = synced / T;
+      wasSynced = true;
+      return lastPhase;
+    }
+    if (wasSynced) {
+      t0 = performance.now() - lastPhase * T * 1000;
+      wasSynced = false;
+    }
+    return (((performance.now() - t0) / 1000) % T) / T;
+  }
   function loop() {
     var ph = $("mmPlayhead");
     if (ph) ph.setAttribute("visibility", S.anim ? "visible" : "hidden");
@@ -1053,6 +1082,7 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   window.MurmurTool = {
     model: model, M: M, T: T, N: N, state: S, render: render,
+    phase: phase, audioModelTime: audioModelTime,
     preview: function (fromId, fromMan, toId, toMan, t) {
       var a = model(fromId, fromMan), b = model(toId, toMan);
       var e = (window.GraphTween ? GraphTween.easeInOut : function (x) { return x; })(Math.max(0, Math.min(1, t)));
