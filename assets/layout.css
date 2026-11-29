@@ -366,7 +366,7 @@ footer .footer-left { margin: 0; gap: 4px 0; line-height: 1.5; }
 .about-card:not([open]) .about-toggle::before { top: 45%; transform: translate(-50%, -50%) rotate(45deg); }
 .about-summary:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; border-radius: 6px; }
 .about-card[open] .about-summary { margin-bottom: 6px; }
-.about-note a { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.about-note a { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .about-note a:hover { text-decoration-thickness: 2px; }
 .about-note a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 @media (max-width: 640px) { .site-header-top > .crumb, .site-header .crumb { flex: 1 1 100%; } }

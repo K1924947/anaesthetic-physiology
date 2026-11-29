@@ -543,6 +543,7 @@ footer,
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
+  white-space: nowrap;
 }
 .footer-feedback:hover { text-decoration-thickness: 2px; }
 .footer-feedback:focus-visible {
