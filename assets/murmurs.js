@@ -374,6 +374,12 @@
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function tok() { return window.PhysioTheme ? PhysioTheme.tokens() : { a: "#184A63", b: "#0B6B5F", c: "#9A3412", d: "#1A2330", e: "#5C4A2E", text: "#1A2330", muted: "#4E5968", border: "#D4D0C8", grid: "#E4DFD6", surface: "#FFFFFF" }; }
 
+  function showPlayhead() {
+    if (S.test) return false;
+    var hs = window.__heartSounds;
+    return !!(hs && typeof hs.primaryClipForLesion === "function" && hs.primaryClipForLesion(S.id));
+  }
+
   /* ---------- drawing ---------- */
   var geo = null;
   function spindle(svg, cx, base, hw, hh, fill) {
@@ -567,7 +573,7 @@
     el("text", { x: W - R, y: ay + 30, "text-anchor": "end", "font-size": fs - 1, fill: c.muted, "class": "mm-sans" }, svg, "Time (s), one beat");
 
     /* playhead */
-    var ph = el("g", { id: "mmPlayhead", visibility: S.anim ? "visible" : "hidden" }, svg);
+    var ph = el("g", { id: "mmPlayhead", visibility: showPlayhead() ? "visible" : "hidden" }, svg);
     el("line", { x1: 0, x2: 0, y1: pTop, y2: phTop + phH, stroke: c.text, "stroke-width": 2 }, ph);
     el("path", { d: "M -6 " + (pTop - 2) + " L 6 " + (pTop - 2) + " L 0 " + (pTop + 6) + " Z", fill: c.text }, ph);
 
@@ -862,13 +868,17 @@
       btn.setAttribute("data-hidden", S.test ? "true" : "false");
     }
     if (hs) {
-      if (!S.test && hs.isPlaying && hs.isPlaying() && prev !== next) {
-        var cur = hs.currentId ? hs.currentId() : null;
-        var wasLesion = hs.clipsForLesion(prev).some(function (c) { return c.id === cur; });
-        if (wasLesion) {
-          var clip = hs.primaryClipForLesion(next);
-          if (clip) hs.play(clip.id, false, { viewerLoop: true });
-          else hs.stop();
+      var nextClip = hs.primaryClipForLesion ? hs.primaryClipForLesion(next) : null;
+      var wasPlaying = hs.viewerIsPlaying && hs.viewerIsPlaying();
+      if (S.test) {
+        if (hs.stopViewer) hs.stopViewer();
+      } else if (prev !== next) {
+        if (!nextClip) {
+          if (hs.stopViewer) hs.stopViewer();
+        } else if (wasPlaying) {
+          hs.playViewer(nextClip.id);
+        } else if (hs.stopViewer) {
+          hs.stopViewer();
         }
       }
       if (typeof hs.syncButtons === "function") hs.syncButtons();
@@ -888,50 +898,50 @@
     } else graphTw.go(target);
   }
 
-  /* ---------- animation ---------- */
-  var t0 = performance.now(), raf = null, lastPhase = 0, wasSynced = false;
+  /* ---------- playhead: a pure function of the recording time ---------- */
+  var raf = null;
   function s1ModelOf(md) { return (md && md.ev && md.ev.s1) ? md.ev.s1[1] : 0.03; }
   function s2ModelOf(md) { return (md && md.ev && md.ev.s2) ? md.ev.s2[1] : 0.30; }
   function audioModelTime() {
     if (S.test) return null;
     var hs = window.__heartSounds, sync = window.HeartSoundSync;
-    if (!hs || !sync || typeof hs.isPlaying !== "function" || !hs.isPlaying()) return null;
+    if (!hs || !sync) return null;
     if (hs.quiz && hs.quiz.on) return null;
-    var id = hs.currentId && hs.currentId();
-    var clip = id && sync.clips[id];
-    if (!clip) return null;
     var primary = hs.primaryClipForLesion && hs.primaryClipForLesion(S.id);
-    if (!primary || primary.id !== id) return null;
+    if (!primary) return null;
+    var map = sync.clips[primary.id];
+    if (!map) return null;
+    var t = 0;
+    if (hs.viewerClipId && hs.viewerClipId() === primary.id && typeof hs.viewerTime === "function") {
+      t = hs.viewerTime() || 0;
+    }
     var md = graphTw && typeof graphTw.state === "function" ? graphTw.state() : null;
     if (!md) md = model(S.id, S.man);
-    var t = hs.currentTime ? hs.currentTime() : 0;
-    return sync.modelTime(t, clip, T, s1ModelOf(md), s2ModelOf(md));
+    return sync.modelTime(t, map, T, s1ModelOf(md), s2ModelOf(md));
   }
   function phase() {
-    var synced = audioModelTime();
-    if (synced != null) {
-      lastPhase = synced / T;
-      wasSynced = true;
-      return lastPhase;
-    }
-    if (wasSynced) {
-      t0 = performance.now() - lastPhase * T * 1000;
-      wasSynced = false;
-    }
-    return (((performance.now() - t0) / 1000) % T) / T;
+    var mt = audioModelTime();
+    if (mt == null) return 0;
+    return mt / T;
+  }
+  function updatePlayhead() {
+    var p = $("mmPlayhead");
+    if (!p || !geo) return;
+    var show = showPlayhead();
+    p.setAttribute("visibility", show ? "visible" : "hidden");
+    if (!show) return;
+    p.setAttribute("transform", "translate(" + geo.x(phase() * T).toFixed(1) + ",0)");
   }
   function loop() {
-    var ph = $("mmPlayhead");
-    if (ph) ph.setAttribute("visibility", S.anim ? "visible" : "hidden");
-    if (raf) cancelAnimationFrame(raf); raf = null;
-    if (!S.anim || !geo) return;
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
+    updatePlayhead();
+    var hs = window.__heartSounds;
+    if (!showPlayhead() || !hs || !hs.viewerIsPlaying || !hs.viewerIsPlaying()) return;
     (function step() {
-      var p = $("mmPlayhead"); if (p && geo) p.setAttribute("transform", "translate(" + geo.x(phase() * T).toFixed(1) + ",0)");
-      raf = requestAnimationFrame(step);
+      updatePlayhead();
+      if (hs.updateViewerScrub) hs.updateViewerScrub();
+      if (hs.viewerIsPlaying && hs.viewerIsPlaying()) raf = requestAnimationFrame(step);
     })();
-  }
-  function setAnim(on) {
-    S.anim = on; var b = $("animSwitch"); b.setAttribute("aria-checked", String(on)); $("animState").textContent = on ? "on" : "off"; loop();
   }
   function status(msg) { var s = $("mmStatus"); s.hidden = !msg; s.textContent = msg || ""; }
 
@@ -1053,7 +1063,6 @@
   /* ---------- init ---------- */
   function init() {
     renderControls(); refresh(true); renderRevise();
-    $("animSwitch").addEventListener("click", function () { setAnim(!S.anim); });
     $("testToggle").addEventListener("click", function () { if (S.test) stopTest(); else startTest(); });
     var soundBtn = $("mmSoundBtn");
     if (soundBtn) {
@@ -1063,12 +1072,12 @@
         if (!hs || typeof hs.primaryClipForLesion !== "function") return;
         var clip = hs.primaryClipForLesion(S.id);
         if (!clip) return;
-        if (hs.isPlaying() && hs.currentId() === clip.id) {
-          hs.stop();
+        if (hs.viewerIsPlaying && hs.viewerIsPlaying() && hs.viewerClipId && hs.viewerClipId() === clip.id) {
+          hs.pauseViewer();
+          loop();
           return;
         }
-        if (!S.anim) setAnim(true);
-        hs.play(clip.id, false, { viewerLoop: true });
+        hs.playViewer(clip.id).then(function () { loop(); });
       });
     }
     document.querySelectorAll(".try-btn[data-murmur]").forEach(function (b) {
@@ -1077,12 +1086,17 @@
     var rt = null;
     window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { render(graphTw && graphTw.state()); loop(); }, 120); });
     window.addEventListener("themechange", function () { render(graphTw && graphTw.state()); renderExplain(); loop(); });
-    document.addEventListener("visibilitychange", function () { if (document.hidden && S.anim) setAnim(false); });
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && window.__heartSounds && window.__heartSounds.resumeContext) {
+        window.__heartSounds.resumeContext();
+        loop();
+      }
+    });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   window.MurmurTool = {
     model: model, M: M, T: T, N: N, state: S, render: render,
-    phase: phase, audioModelTime: audioModelTime,
+    phase: phase, audioModelTime: audioModelTime, tickPlayhead: loop, showPlayhead: showPlayhead,
     preview: function (fromId, fromMan, toId, toMan, t) {
       var a = model(fromId, fromMan), b = model(toId, toMan);
       var e = (window.GraphTween ? GraphTween.easeInOut : function (x) { return x; })(Math.max(0, Math.min(1, t)));

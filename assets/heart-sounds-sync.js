@@ -202,9 +202,24 @@
     return lo;
   }
 
+  /* Same wrap as AudioBufferSourceNode: play linearly until loopEnd, then
+     jump to loopStart. Phase is always recomputed from this position. */
+  function wrapTime(t, clip) {
+    if (!clip || t == null || !isFinite(t)) return 0;
+    if (t < 0) t = 0;
+    var start = clip.loopStart, end = clip.loopEnd;
+    if (start == null || end == null || !(end > start)) {
+      if (clip.duration && t > clip.duration) return clip.duration;
+      return t;
+    }
+    if (t < end) return t;
+    return start + ((t - start) % (end - start));
+  }
+
   /* Map audio time t onto the schematic cycle [0, T). At each S1 the
      model is at s1Model; if S2 times exist, S2 is also locked. */
   function modelTime(t, clip, T, s1Model, s2Model) {
+    t = wrapTime(t, clip);
     if (!clip || !clip.s1 || !clip.s1.length || !T) return 0;
     var s1 = clip.s1, period = clip.period, n = s1.length;
     var i = findBeat(s1, period, t);
@@ -263,6 +278,7 @@
   var api = {
     clips: CLIPS,
     modelTime: modelTime,
+    wrapTime: wrapTime,
     eventOffset: eventOffset,
     findBeat: findBeat
   };

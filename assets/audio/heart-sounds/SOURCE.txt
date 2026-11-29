@@ -60,3 +60,10 @@ Detected heart rates (median beat interval):
   15 AS, absent S2        82.8 beats per minute
   16 aortic regurgitation 74.9 beats per minute
   23 pulmonary stenosis   69.7 beats per minute
+
+The top viewer plays a decoded AudioBuffer through an AudioBufferSourceNode
+(loopStart and loopEnd from the map above). The playhead is computed each
+frame from the AudioContext clock minus the context outputLatency, not from
+an independent timer. Pause stores that heard position and resume starts a
+new source there.
+

@@ -263,14 +263,13 @@
   audio.preload = "none";
   var current = null;
   var looping = {};
-  var viewerLoop = false;
-  var viewerLoopRaf = null;
   var quiz = { on: false, clip: null, answered: false, score: 0, total: 0 };
 
   var SOUND_ICON = {
     play: '<path d="M3 10v4h4l5 4V6L7 10H3z"></path><path d="M16 9.5a4 4 0 0 1 0 5"></path><path d="M18.5 7a7 7 0 0 1 0 10"></path>',
-    stop: '<path d="M3 10v4h4l5 4V6L7 10H3z"></path><rect x="16" y="8" width="6" height="8" rx="1" fill="currentColor" stroke="none"></rect>',
-    none: '<path d="M3 10v4h4l5 4V6L7 10H3z"></path><path d="M16 9l6 6M22 9l-6 6"></path>'
+    pause: '<rect x="6" y="5" width="4" height="14" fill="currentColor" stroke="none"></rect><rect x="14" y="5" width="4" height="14" fill="currentColor" stroke="none"></rect>',
+    none: '<path d="M3 10v4h4l5 4V6L7 10H3z"></path><path d="M16 9l6 6M22 9l-6 6"></path>',
+    restart: '<path d="M4 12a8 8 0 1 0 2-5.3"></path><path d="M4 4v5h5"></path>'
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -342,38 +341,261 @@
     }
   }
 
-  function currentTime() {
-    try { return audio.currentTime || 0; } catch (e) { return 0; }
-  }
-
   function syncMap(id) {
     var maps = window.HeartSoundSync && window.HeartSoundSync.clips;
     return (maps && id && maps[id]) || null;
   }
 
-  function stopViewerLoop() {
-    viewerLoop = false;
-    if (viewerLoopRaf) { cancelAnimationFrame(viewerLoopRaf); viewerLoopRaf = null; }
+  /* ---------- Top-viewer player (Web Audio, sample-accurate loop) ---------- */
+  var Viewer = {
+    ctx: null,
+    gain: null,
+    buffers: {},
+    loading: {},
+    source: null,
+    id: null,
+    playing: false,
+    playOffset: 0,
+    startedAt: 0,
+    pausedAt: 0,
+    scrubbing: false
+  };
+
+  function ensureCtx() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!Viewer.ctx) {
+      Viewer.ctx = new AC();
+      Viewer.gain = Viewer.ctx.createGain();
+      Viewer.gain.connect(Viewer.ctx.destination);
+    }
+    if (Viewer.ctx.state === "suspended") {
+      var p = Viewer.ctx.resume();
+      if (p && p.catch) p.catch(function () {});
+    }
+    return Viewer.ctx;
   }
 
-  function tickViewerLoop() {
-    viewerLoopRaf = requestAnimationFrame(tickViewerLoop);
-    if (!viewerLoop || audio.paused) return;
-    var map = syncMap(current);
-    if (!map) return;
-    var t = currentTime();
-    if (t >= map.loopEnd) {
-      try { audio.currentTime = map.loopStart + (t - map.loopEnd); } catch (e) {}
+  function resumeContext() {
+    if (Viewer.ctx && Viewer.ctx.state === "suspended") {
+      var p = Viewer.ctx.resume();
+      if (p && p.catch) p.catch(function () {});
     }
   }
 
-  function startViewerLoop() {
-    if (viewerLoopRaf) cancelAnimationFrame(viewerLoopRaf);
-    viewerLoopRaf = requestAnimationFrame(tickViewerLoop);
+  function latency() {
+    var ctx = Viewer.ctx;
+    if (!ctx) return 0;
+    if (typeof ctx.outputLatency === "number" && ctx.outputLatency > 0) return ctx.outputLatency;
+    return 0;
+  }
+
+  function clipDuration(id) {
+    if (id && Viewer.buffers[id]) return Viewer.buffers[id].duration;
+    var map = syncMap(id);
+    return (map && map.duration) || 0;
+  }
+
+  function wrapViewerTime(t, id) {
+    var sync = window.HeartSoundSync;
+    var map = syncMap(id);
+    if (sync && typeof sync.wrapTime === "function" && map) return sync.wrapTime(t, map);
+    return t < 0 ? 0 : t;
+  }
+
+  function rawBufferTime() {
+    if (!Viewer.playing || !Viewer.ctx) return Viewer.pausedAt;
+    var elapsed = Viewer.ctx.currentTime - Viewer.startedAt;
+    return wrapViewerTime(Viewer.playOffset + elapsed, Viewer.id);
+  }
+
+  /* Position used for the drawing: the buffer time currently at the speakers.
+     Clamp elapsed so the first outputLatency of a start does not jump backwards. */
+  function viewerTime() {
+    if (!Viewer.playing || !Viewer.ctx) return Viewer.pausedAt;
+    var elapsed = Viewer.ctx.currentTime - Viewer.startedAt - latency();
+    if (elapsed < 0) elapsed = 0;
+    return wrapViewerTime(Viewer.playOffset + elapsed, Viewer.id);
+  }
+
+  function stopSource() {
+    if (Viewer.source) {
+      try { Viewer.source.onended = null; } catch (e) {}
+      try { Viewer.source.stop(); } catch (e) {}
+      try { Viewer.source.disconnect(); } catch (e) {}
+      Viewer.source = null;
+    }
+  }
+
+  function decodeClip(id) {
+    if (Viewer.buffers[id]) return Promise.resolve(Viewer.buffers[id]);
+    if (Viewer.loading[id]) return Viewer.loading[id];
+    var clip = clipById(id);
+    if (!clip) return Promise.reject(new Error("no clip"));
+    var ctx = ensureCtx();
+    if (!ctx) return Promise.reject(new Error("no AudioContext"));
+    Viewer.loading[id] = fetch(BASE + encodeURI(clip.file))
+      .then(function (res) {
+        if (!res.ok) throw new Error("fetch " + res.status);
+        return res.arrayBuffer();
+      })
+      .then(function (buf) { return ctx.decodeAudioData(buf.slice(0)); })
+      .then(function (audioBuf) {
+        Viewer.buffers[id] = audioBuf;
+        delete Viewer.loading[id];
+        return audioBuf;
+      })
+      .catch(function (err) {
+        delete Viewer.loading[id];
+        throw err;
+      });
+    return Viewer.loading[id];
+  }
+
+  function startSource(offset) {
+    var ctx = ensureCtx();
+    var buf = Viewer.buffers[Viewer.id];
+    if (!ctx || !buf) return;
+    stopSource();
+    var map = syncMap(Viewer.id);
+    var src = ctx.createBufferSource();
+    src.buffer = buf;
+    if (map && map.loopEnd > map.loopStart) {
+      src.loop = true;
+      src.loopStart = Math.max(0, map.loopStart);
+      src.loopEnd = Math.min(buf.duration, map.loopEnd);
+      if (!(src.loopEnd > src.loopStart)) src.loop = false;
+    }
+    src.connect(Viewer.gain);
+    var startAt = offset;
+    if (startAt < 0) startAt = 0;
+    if (startAt >= buf.duration) startAt = wrapViewerTime(startAt, Viewer.id);
+    Viewer.playOffset = startAt;
+    Viewer.startedAt = ctx.currentTime;
+    Viewer.playing = true;
+    src.start(0, startAt);
+    Viewer.source = src;
+    src.onended = function () {
+      if (Viewer.source !== src) return;
+      Viewer.playing = false;
+      Viewer.pausedAt = buf.duration;
+      Viewer.source = null;
+      syncTopPlayer();
+      if (window.MurmurTool && typeof window.MurmurTool.tickPlayhead === "function") {
+        window.MurmurTool.tickPlayhead();
+      }
+    };
+  }
+
+  function pauseHtmlAudio() {
+    if (!audio.paused) {
+      audio.pause();
+    }
+  }
+
+  function pauseViewer() {
+    if (!Viewer.playing) {
+      syncTopPlayer();
+      return;
+    }
+    Viewer.pausedAt = viewerTime();
+    Viewer.playing = false;
+    stopSource();
+    syncTopPlayer();
+    if (window.MurmurTool && typeof window.MurmurTool.tickPlayhead === "function") {
+      window.MurmurTool.tickPlayhead();
+    }
+  }
+
+  function stopViewer() {
+    Viewer.playing = false;
+    Viewer.pausedAt = 0;
+    Viewer.playOffset = 0;
+    stopSource();
+    syncTopPlayer();
+    if (window.MurmurTool && typeof window.MurmurTool.tickPlayhead === "function") {
+      window.MurmurTool.tickPlayhead();
+    }
+  }
+
+  function seekViewer(t) {
+    if (t == null || !isFinite(t)) t = 0;
+    if (t < 0) t = 0;
+    var dur = clipDuration(Viewer.id);
+    if (dur && t > dur) t = dur;
+    t = wrapViewerTime(t, Viewer.id);
+    if (Viewer.playing) startSource(t);
+    else Viewer.pausedAt = t;
+    syncTopPlayer();
+    if (window.MurmurTool && typeof window.MurmurTool.tickPlayhead === "function") {
+      window.MurmurTool.tickPlayhead();
+    }
+  }
+
+  function playViewer(id) {
+    var clip = clipById(id);
+    if (!clip) return Promise.resolve();
+    if (quiz.on) return Promise.resolve();
+    pauseHtmlAudio();
+    current = null;
+    var same = Viewer.id === id;
+    var offset = same ? Viewer.pausedAt : 0;
+    if (!same) {
+      stopSource();
+      Viewer.playing = false;
+      Viewer.id = id;
+      Viewer.pausedAt = 0;
+      offset = 0;
+    }
+    setViewerLoading(true);
+    return decodeClip(id).then(function () {
+      setViewerLoading(false);
+      if (Viewer.id !== id) return;
+      startSource(offset);
+      syncTopPlayer();
+      if (window.MurmurTool && typeof window.MurmurTool.tickPlayhead === "function") {
+        window.MurmurTool.tickPlayhead();
+      }
+    }).catch(function () {
+      setViewerLoading(false);
+      var note = document.getElementById("mmSoundNote");
+      if (note) note.textContent = "The recording could not be loaded. The drawing is static.";
+    });
+  }
+
+  function setViewerLoading(on) {
+    var btn = document.getElementById("mmSoundBtn");
+    if (!btn) return;
+    var label = btn.querySelector(".mm-sound-label");
+    btn.setAttribute("data-loading", on ? "true" : "false");
+    if (on) {
+      btn.disabled = true;
+      if (label) label.textContent = "Loading";
+      btn.setAttribute("aria-label", "Loading recording");
+    }
+  }
+
+  function formatTime(s) {
+    if (!isFinite(s) || s < 0) s = 0;
+    var m = Math.floor(s / 60);
+    var sec = Math.floor(s % 60);
+    return m + ":" + (sec < 10 ? "0" : "") + sec;
+  }
+
+  function updateViewerScrub() {
+    if (Viewer.scrubbing) return;
+    var scrub = document.getElementById("mmSoundScrub");
+    var time = document.getElementById("mmSoundTime");
+    var dur = clipDuration(Viewer.id);
+    var t = viewerTime();
+    if (scrub && !scrub.disabled && dur) {
+      if (Math.abs(Number(scrub.value) - t) > 0.03) scrub.value = String(t);
+    }
+    if (time && Viewer.id) time.textContent = formatTime(t) + " / " + formatTime(dur);
   }
 
   function stop() {
-    stopViewerLoop();
+    stopViewer();
     audio.loop = false;
     audio.pause();
     try { audio.currentTime = 0; } catch (e) {}
@@ -381,15 +603,13 @@
     setPlaying("", false);
   }
 
-  function play(id, fromQuiz, opts) {
+  function play(id, fromQuiz) {
     var clip = clipById(id);
     if (!clip) return;
     if (quizLocked() && !fromQuiz) return;
-    if (opts && opts.viewerLoop) viewerLoop = true;
-    else if (current !== id) stopViewerLoop();
+    pauseViewer();
     if (current === id && !audio.paused) { audio.pause(); setPlaying(id, false); return; }
-    var map = (opts && opts.viewerLoop) ? syncMap(id) : null;
-    audio.loop = map ? false : (!!looping[id] || !!viewerLoop);
+    audio.loop = !!looping[id];
     if (current !== id) {
       audio.src = BASE + encodeURI(clip.file);
       current = id;
@@ -397,17 +617,9 @@
     var p = audio.play();
     if (p && p.catch) p.catch(function () {});
     setPlaying(id, true);
-    if (map) startViewerLoop();
   }
 
   audio.addEventListener("ended", function () {
-    var map = viewerLoop ? syncMap(current) : null;
-    if (map) {
-      try { audio.currentTime = map.loopStart; } catch (e) {}
-      var p = audio.play();
-      if (p && p.catch) p.catch(function () {});
-      return;
-    }
     if (!audio.loop) setPlaying(current, false);
   });
   audio.addEventListener("pause", function () {
@@ -440,6 +652,25 @@
   function isPlaying() { return !!(current && audio && !audio.paused); }
   function currentId() { return current; }
 
+  function setScrubEnabled(on, duration) {
+    var scrub = document.getElementById("mmSoundScrub");
+    var restart = document.getElementById("mmSoundRestart");
+    var time = document.getElementById("mmSoundTime");
+    if (scrub) {
+      scrub.disabled = !on;
+      if (duration) {
+        scrub.max = String(duration);
+        if (!Viewer.scrubbing) scrub.value = String(viewerTime());
+      } else if (!on) {
+        scrub.value = "0";
+        scrub.max = "1";
+      }
+    }
+    if (restart) restart.disabled = !on;
+    if (time && !on) time.textContent = "0:00 / 0:00";
+    if (time && on) updateViewerScrub();
+  }
+
   function syncTopPlayer() {
     var btn = document.getElementById("mmSoundBtn");
     if (!btn) return;
@@ -449,7 +680,10 @@
     var bar = document.getElementById("mmSoundBar");
     var hidden = btn.getAttribute("data-hidden") === "true";
     if (bar) bar.hidden = hidden;
-    if (hidden) return;
+    if (hidden) {
+      setScrubEnabled(false);
+      return;
+    }
     var lesion = btn.getAttribute("data-lesion") || "";
     var clip = primaryClipForLesion(lesion);
     var blocked = quiz.on;
@@ -466,22 +700,34 @@
           ? "Stop the quiz to play the recording for the murmur selected above."
           : "No recording available for this murmur.";
       }
+      setScrubEnabled(false);
       return;
     }
-    btn.disabled = false;
-    btn.removeAttribute("aria-disabled");
+    var loading = btn.getAttribute("data-loading") === "true";
+    if (!loading) {
+      btn.disabled = false;
+      btn.removeAttribute("aria-disabled");
+    }
     btn.setAttribute("data-clip", clip.id);
-    var on = isPlaying() && current === clip.id;
+    var on = Viewer.playing && Viewer.id === clip.id;
     btn.setAttribute("aria-pressed", on ? "true" : "false");
-    if (label) label.textContent = on ? "Stop" : "Play sound";
-    btn.setAttribute("aria-label", on ? "Stop sound" : "Play sound: " + clip.title);
-    if (icon) icon.innerHTML = on ? SOUND_ICON.stop : SOUND_ICON.play;
+    if (!loading) {
+      if (label) label.textContent = on ? "Pause" : "Play";
+      btn.setAttribute("aria-label", on ? "Pause" : "Play: " + clip.title);
+      if (icon) icon.innerHTML = on ? SOUND_ICON.pause : SOUND_ICON.play;
+    }
     if (note) {
       note.textContent = on
-        ? "Playing " + clip.title + ". The drawing follows this recording, and loops with it."
-        : "A University of Michigan library recording. The drawing follows the recording while it plays, then returns to 72 beats per minute.";
+        ? "Playing " + clip.title + ". The drawing is tied to this recording and freezes when you pause."
+        : "A University of Michigan library recording, tied to this drawing. Play starts or resumes; pause keeps the place.";
     }
+    if (!sameClipPrepared(clip.id)) {
+      /* Keep the scrubber on this clip even before the buffer is loaded. */
+    }
+    setScrubEnabled(true, clipDuration(Viewer.id === clip.id ? Viewer.id : clip.id) || (syncMap(clip.id) && syncMap(clip.id).duration) || 1);
   }
+
+  function sameClipPrepared(id) { return Viewer.id === id; }
 
   function compactHtml(clip) {
     var label = clip.label
@@ -695,9 +941,45 @@
     });
   }
 
+  function bindViewerControls() {
+    var restart = document.getElementById("mmSoundRestart");
+    if (restart) {
+      restart.addEventListener("click", function () {
+        var btn = document.getElementById("mmSoundBtn");
+        var id = (btn && btn.getAttribute("data-clip")) || Viewer.id;
+        if (!id || restart.disabled) return;
+        var was = Viewer.playing && Viewer.id === id;
+        Viewer.id = id;
+        Viewer.pausedAt = 0;
+        if (was) playViewer(id);
+        else { stopSource(); Viewer.playing = false; seekViewer(0); }
+      });
+    }
+    var scrub = document.getElementById("mmSoundScrub");
+    if (scrub) {
+      scrub.addEventListener("pointerdown", function () { Viewer.scrubbing = true; });
+      scrub.addEventListener("pointerup", function () { Viewer.scrubbing = false; });
+      scrub.addEventListener("input", function () {
+        var btn = document.getElementById("mmSoundBtn");
+        var id = (btn && btn.getAttribute("data-clip")) || Viewer.id;
+        if (!id || scrub.disabled) return;
+        if (Viewer.id !== id) Viewer.id = id;
+        Viewer.scrubbing = true;
+        seekViewer(Number(scrub.value) || 0);
+        var time = document.getElementById("mmSoundTime");
+        if (time) time.textContent = formatTime(viewerTime()) + " / " + formatTime(clipDuration(Viewer.id));
+      });
+      scrub.addEventListener("change", function () {
+        Viewer.scrubbing = false;
+        if (!scrub.disabled) seekViewer(Number(scrub.value) || 0);
+      });
+    }
+  }
+
   function init() {
     renderLibrary();
     bind();
+    bindViewerControls();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
@@ -715,7 +997,18 @@
     syncTopPlayer: syncTopPlayer,
     isPlaying: isPlaying,
     currentId: currentId,
-    currentTime: currentTime,
-    quiz: quiz
+    quiz: quiz,
+    playViewer: playViewer,
+    pauseViewer: pauseViewer,
+    stopViewer: stopViewer,
+    seekViewer: seekViewer,
+    viewerTime: viewerTime,
+    viewerBufferTime: rawBufferTime,
+    viewerIsPlaying: function () { return !!(Viewer.playing && Viewer.source); },
+    viewerClipId: function () { return Viewer.id; },
+    viewerLatency: latency,
+    viewerDuration: function () { return clipDuration(Viewer.id); },
+    updateViewerScrub: updateViewerScrub,
+    resumeContext: resumeContext
   };
 })();

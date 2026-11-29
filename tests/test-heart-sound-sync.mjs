@@ -94,6 +94,17 @@ for (const id of have) {
   else fail("clip " + id + " stays within 50 ms over a full loop", extra);
 }
 
+
+{
+  const clip = Sync.clips["15"];
+  const a = Sync.wrapTime(clip.loopEnd + 0.013, clip);
+  const b = clip.loopStart + 0.013;
+  const c = Sync.wrapTime(clip.loopStart + 0.2, clip);
+  if (Math.abs(a - b) < 1e-9 && Math.abs(c - (clip.loopStart + 0.2)) < 1e-9 && Sync.wrapTime(-1, clip) === 0) {
+    pass("wrapTime matches AudioBufferSourceNode looping");
+  } else fail("wrapTime matches AudioBufferSourceNode looping", { a, b, c });
+}
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length} passed, ${failed.length} failed, ${results.length} total`);
 process.exit(failed.length ? 1 : 0);

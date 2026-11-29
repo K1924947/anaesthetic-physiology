@@ -51,7 +51,7 @@ else fail("catalogue lists all 23 official MP3 filenames", { count: jsClips.leng
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 if (/Cardiac_Murmurs/.test(sw) && /assets\/heart-sounds\.js/.test(sw) && /assets\/heart-sounds-sync\.js/.test(sw) &&
     /assets\/heart-sounds\.css/.test(sw) &&
-    !sw.includes("assets/audio/heart-sounds") && /CACHE_VERSION = "20261129-10"/.test(sw)) {
+    !sw.includes("assets/audio/heart-sounds") && /CACHE_VERSION = "20261129-11"/.test(sw)) {
   pass("service worker precaches Cardiac Murmurs scripts, but not the audio");
 } else fail("service worker precaches Cardiac Murmurs scripts, but not the audio");
 
@@ -202,7 +202,8 @@ const topAs = await page.evaluate(() => {
   const note = document.getElementById("mmSoundNote");
   const icon = btn && btn.querySelector(".mm-sound-icon");
   const label = btn && btn.querySelector(".mm-sound-label");
-  const cs = btn ? getComputedStyle(btn) : null;
+  const scrub = document.getElementById("mmSoundScrub");
+  const restart = document.getElementById("mmSoundRestart");
   return {
     present: !!btn,
     disabled: !!(btn && btn.disabled),
@@ -212,57 +213,61 @@ const topAs = await page.evaluate(() => {
     hasNote: !!(note && /Michigan|library recording/i.test(note.textContent)),
     clip: btn ? btn.getAttribute("data-clip") : null,
     minH: btn ? btn.getBoundingClientRect().height : 0,
-    colorOnly: cs ? (cs.backgroundColor !== "rgba(0, 0, 0, 0)" && !label) : false
+    hasScrub: !!(scrub && !scrub.disabled),
+    hasRestart: !!(restart && !restart.disabled),
+    noAnimToggle: !document.getElementById("animSwitch")
   };
 });
-if (topAs.present && !topAs.disabled && topAs.pressed === "false" && topAs.text === "Play sound" &&
-    topAs.hasIcon && topAs.hasNote && topAs.clip === "15" && topAs.minH >= 40) {
-  pass("top viewer has a Play sound control for AS, with icon and text", topAs);
-} else fail("top viewer has a Play sound control for AS, with icon and text", topAs);
+if (topAs.present && !topAs.disabled && topAs.pressed === "false" && topAs.text === "Play" &&
+    topAs.hasIcon && topAs.hasNote && topAs.clip === "15" && topAs.minH >= 40 &&
+    topAs.hasScrub && topAs.hasRestart && topAs.noAnimToggle) {
+  pass("top viewer has a Play control, scrubber and Start again for AS, and no separate animation toggle", topAs);
+} else fail("top viewer has a Play control, scrubber and Start again for AS, and no separate animation toggle", topAs);
 
 await selectMurmur("vsd");
 const topVsd = await page.evaluate(() => {
   const btn = document.getElementById("mmSoundBtn");
   const label = btn && btn.querySelector(".mm-sound-label");
+  const ph = document.getElementById("mmPlayhead");
   return {
     disabled: !!(btn && btn.disabled),
     text: label ? label.textContent.trim() : "",
     pressed: btn ? btn.getAttribute("aria-pressed") : null,
-    hidden: !!(document.getElementById("mmSoundBar") && document.getElementById("mmSoundBar").hidden)
+    hidden: !!(document.getElementById("mmSoundBar") && document.getElementById("mmSoundBar").hidden),
+    playhead: ph ? ph.getAttribute("visibility") : "missing",
+    noIndependentClock: window.MurmurTool.audioModelTime() == null
   };
 });
-if (topVsd.disabled && topVsd.text === "No recording available" && topVsd.pressed === "false" && !topVsd.hidden) {
-  pass("murmurs without a clip show a disabled No recording available control", topVsd);
-} else fail("murmurs without a clip show a disabled No recording available control", topVsd);
+if (topVsd.disabled && topVsd.text === "No recording available" && topVsd.pressed === "false" &&
+    !topVsd.hidden && topVsd.playhead === "hidden" && topVsd.noIndependentClock) {
+  pass("murmurs without a clip show a static diagram and No recording available", topVsd);
+} else fail("murmurs without a clip show a static diagram and No recording available", topVsd);
 
 await selectMurmur("as");
 await page.locator("#mmSoundBtn").click();
 await page.waitForFunction(() => {
   const btn = document.getElementById("mmSoundBtn");
   const label = btn && btn.querySelector(".mm-sound-label");
-  const anim = document.getElementById("animSwitch");
   return !!(btn && !btn.disabled && btn.getAttribute("aria-pressed") === "true" &&
-    label && label.textContent.trim() === "Stop" &&
-    anim && anim.getAttribute("aria-checked") === "true" &&
-    window.__heartSounds && window.__heartSounds.isPlaying() &&
-    window.__heartSounds.currentId() === "15");
-}, { timeout: 8000 });
+    label && label.textContent.trim() === "Pause" &&
+    window.__heartSounds && window.__heartSounds.viewerIsPlaying() &&
+    window.__heartSounds.viewerClipId() === "15");
+}, { timeout: 15000 });
 const topPlayVal = await page.evaluate(() => {
   const btn = document.getElementById("mmSoundBtn");
   const label = btn && btn.querySelector(".mm-sound-label");
-  const anim = document.getElementById("animSwitch");
   return {
     text: label ? label.textContent.trim() : "",
     pressed: btn ? btn.getAttribute("aria-pressed") : null,
-    anim: anim ? anim.getAttribute("aria-checked") : null,
-    current: window.__heartSounds && window.__heartSounds.currentId(),
-    playing: window.__heartSounds && window.__heartSounds.isPlaying()
+    current: window.__heartSounds && window.__heartSounds.viewerClipId(),
+    playing: window.__heartSounds && window.__heartSounds.viewerIsPlaying(),
+    t: window.__heartSounds && window.__heartSounds.viewerTime()
   };
 });
-if (topPlayVal.text === "Stop" && topPlayVal.pressed === "true" && topPlayVal.anim === "true" &&
+if (topPlayVal.text === "Pause" && topPlayVal.pressed === "true" &&
     topPlayVal.current === "15" && topPlayVal.playing) {
-  pass("Play sound starts the AS recording, shows Stop, and turns the animation on", topPlayVal);
-} else fail("Play sound starts the AS recording, shows Stop, and turns the animation on", topPlayVal);
+  pass("Play starts the AS recording and shows Pause", topPlayVal);
+} else fail("Play starts the AS recording and shows Pause", topPlayVal);
 
 const lock = await page.evaluate(async () => {
   const T = window.MurmurTool.T;
@@ -271,7 +276,7 @@ const lock = await page.evaluate(async () => {
   const t0 = performance.now();
   await new Promise((resolve) => {
     function tick() {
-      const t = window.__heartSounds.currentTime();
+      const t = window.__heartSounds.viewerTime();
       const mt = window.MurmurTool.audioModelTime();
       const expected = window.HeartSoundSync.modelTime(t, clip, T, 0.03, null);
       let d = (mt == null || expected == null) ? 99 : mt - expected;
@@ -284,13 +289,20 @@ const lock = await page.evaluate(async () => {
     }
     tick();
   });
-  return { maxErr: Math.max.apply(null, errs), n: errs.length, playing: window.__heartSounds.isPlaying() };
+  return { maxErr: Math.max.apply(null, errs), n: errs.length, playing: window.__heartSounds.viewerIsPlaying() };
 });
-if (lock.playing && lock.n >= 10 && lock.maxErr < 50) {
-  pass("AS playhead stays within 50 ms of the clip timing map", lock);
-} else fail("AS playhead stays within 50 ms of the clip timing map", lock);
+if (lock.playing && lock.n >= 10 && lock.maxErr < 30) {
+  pass("AS playhead stays within 30 ms of the clip timing map", lock);
+} else fail("AS playhead stays within 30 ms of the clip timing map", lock);
 
 await selectMurmur("mr");
+await page.waitForFunction(() => {
+  const btn = document.getElementById("mmSoundBtn");
+  const label = btn && btn.querySelector(".mm-sound-label");
+  return !!(window.__heartSounds && window.__heartSounds.viewerIsPlaying() &&
+    window.__heartSounds.viewerClipId() === "09" &&
+    label && label.textContent.trim() === "Pause");
+}, { timeout: 15000 });
 const topMr = await page.evaluate(() => {
   const btn = document.getElementById("mmSoundBtn");
   const label = btn && btn.querySelector(".mm-sound-label");
@@ -298,11 +310,11 @@ const topMr = await page.evaluate(() => {
     clip: btn ? btn.getAttribute("data-clip") : null,
     text: label ? label.textContent.trim() : "",
     pressed: btn ? btn.getAttribute("aria-pressed") : null,
-    current: window.__heartSounds && window.__heartSounds.currentId(),
-    playing: window.__heartSounds && window.__heartSounds.isPlaying()
+    current: window.__heartSounds && window.__heartSounds.viewerClipId(),
+    playing: window.__heartSounds && window.__heartSounds.viewerIsPlaying()
   };
 });
-if (topMr.clip === "09" && topMr.text === "Stop" && topMr.pressed === "true" && topMr.current === "09" && topMr.playing) {
+if (topMr.clip === "09" && topMr.text === "Pause" && topMr.pressed === "true" && topMr.current === "09" && topMr.playing) {
   pass("switching murmur while playing moves to that murmur's primary clip", topMr);
 } else fail("switching murmur while playing moves to that murmur's primary clip", topMr);
 
@@ -310,33 +322,77 @@ await selectMurmur("asd");
 const topAsd = await page.evaluate(() => {
   const btn = document.getElementById("mmSoundBtn");
   const label = btn && btn.querySelector(".mm-sound-label");
+  const ph = document.getElementById("mmPlayhead");
   return {
     disabled: !!(btn && btn.disabled),
     text: label ? label.textContent.trim() : "",
-    playing: window.__heartSounds && window.__heartSounds.isPlaying(),
-    hidden: !!(document.getElementById("mmSoundBar") && document.getElementById("mmSoundBar").hidden)
+    playing: window.__heartSounds && window.__heartSounds.viewerIsPlaying(),
+    hidden: !!(document.getElementById("mmSoundBar") && document.getElementById("mmSoundBar").hidden),
+    playhead: ph ? ph.getAttribute("visibility") : "missing"
   };
 });
-if (topAsd.disabled && topAsd.text === "No recording available" && !topAsd.playing && !topAsd.hidden) {
-  pass("switching to a murmur with no clip stops playback and shows No recording available", topAsd);
-} else fail("switching to a murmur with no clip stops playback and shows No recording available", topAsd);
+if (topAsd.disabled && topAsd.text === "No recording available" && !topAsd.playing && !topAsd.hidden && topAsd.playhead === "hidden") {
+  pass("switching to a murmur with no clip stops playback and shows a static diagram", topAsd);
+} else fail("switching to a murmur with no clip stops playback and shows a static diagram", topAsd);
 
 await selectMurmur("as");
 await page.locator("#mmSoundBtn").click();
-await page.waitForFunction(() => window.__heartSounds && window.__heartSounds.isPlaying() && window.__heartSounds.currentId() === "15", { timeout: 8000 });
+await page.waitForFunction(() => window.__heartSounds && window.__heartSounds.viewerIsPlaying() && window.__heartSounds.viewerClipId() === "15" && window.__heartSounds.viewerTime() > 0.25, { timeout: 15000 });
+const beforePause = await page.evaluate(() => window.__heartSounds.viewerTime());
 await page.locator("#mmSoundBtn").click();
-const topStop = await page.evaluate(() => {
+await page.waitForFunction(() => window.__heartSounds && !window.__heartSounds.viewerIsPlaying(), { timeout: 5000 });
+await page.waitForTimeout(400);
+const topPause = await page.evaluate((before) => {
   const btn = document.getElementById("mmSoundBtn");
   const label = btn && btn.querySelector(".mm-sound-label");
+  const t = window.__heartSounds.viewerTime();
   return {
     text: label ? label.textContent.trim() : "",
     pressed: btn ? btn.getAttribute("aria-pressed") : null,
-    playing: window.__heartSounds && window.__heartSounds.isPlaying()
+    playing: window.__heartSounds.viewerIsPlaying(),
+    before,
+    t,
+    drift: Math.abs(t - before)
+  };
+}, beforePause);
+if (topPause.text === "Play" && topPause.pressed === "false" && !topPause.playing && topPause.t > 0.2 && topPause.drift < 0.08) {
+  pass("Pause freezes the playhead and keeps the place in the recording", topPause);
+} else fail("Pause freezes the playhead and keeps the place in the recording", topPause);
+
+await page.locator("#mmSoundBtn").click();
+await page.waitForFunction(() => window.__heartSounds && window.__heartSounds.viewerIsPlaying(), { timeout: 8000 });
+const resumed = await page.evaluate((pausedAt) => {
+  const t = window.__heartSounds.viewerTime();
+  return { t, pausedAt, stillAheadOrClose: t + 0.05 >= pausedAt };
+}, topPause.t);
+if (resumed.stillAheadOrClose) pass("Play resumes from the paused place", resumed);
+else fail("Play resumes from the paused place", resumed);
+await page.locator("#mmSoundBtn").click();
+await page.waitForFunction(() => window.__heartSounds && !window.__heartSounds.viewerIsPlaying(), { timeout: 5000 });
+
+await page.locator("#testToggle").click();
+await page.waitForFunction(() => {
+  const bar = document.getElementById("mmSoundBar");
+  const ph = document.getElementById("mmPlayhead");
+  return !!(bar && bar.hidden && ph && ph.getAttribute("visibility") === "hidden");
+}, { timeout: 5000 });
+const testHide = await page.evaluate(() => {
+  const bar = document.getElementById("mmSoundBar");
+  const ph = document.getElementById("mmPlayhead");
+  return {
+    hidden: !!(bar && bar.hidden),
+    playhead: ph ? ph.getAttribute("visibility") : "missing",
+    playing: window.__heartSounds && window.__heartSounds.viewerIsPlaying()
   };
 });
-if (topStop.text === "Play sound" && topStop.pressed === "false" && !topStop.playing) {
-  pass("Stop ends the top-viewer recording and restores Play sound", topStop);
-} else fail("Stop ends the top-viewer recording and restores Play sound", topStop);
+if (testHide.hidden && testHide.playhead === "hidden" && !testHide.playing) {
+  pass("Test yourself hides the sound bar and playhead", testHide);
+} else fail("Test yourself hides the sound bar and playhead", testHide);
+await page.locator("#testToggle").click();
+await page.waitForFunction(() => {
+  const bar = document.getElementById("mmSoundBar");
+  return !!(bar && !bar.hidden);
+}, { timeout: 5000 });
 
 await page.locator("#hsLibrary .hs-play").first().click();
 await page.waitForFunction(() => {

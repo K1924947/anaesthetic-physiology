@@ -36,8 +36,8 @@
 <link rel="stylesheet" href="assets/layout.css?v=20261129d">
 <link rel="stylesheet" href="assets/pv-core.css?v=20261118">
 <link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
-<link rel="stylesheet" href="assets/murmurs.css?v=20261129j">
-<link rel="stylesheet" href="assets/heart-sounds.css?v=20261129j">
+<link rel="stylesheet" href="assets/murmurs.css?v=20261129k">
+<link rel="stylesheet" href="assets/heart-sounds.css?v=20261129k">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
 <link rel="stylesheet" href="assets/ds.css?v=20261128e">
@@ -98,10 +98,6 @@
             <div class="mm-mans" id="manButtons" role="group" aria-labelledby="man-heading"></div>
             <div class="mm-man-row">
               <p class="mm-man-note" id="manNote"></p>
-              <button type="button" class="mode-switch" id="animSwitch" role="switch" aria-checked="false">
-                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-                <span>Animation <span class="switch-state" id="animState">off</span></span>
-              </button>
             </div>
           </div>
           <details class="mm-try">
@@ -131,9 +127,15 @@
                   <path d="M16 9.5a4 4 0 0 1 0 5"></path>
                   <path d="M18.5 7a7 7 0 0 1 0 10"></path>
                 </svg>
-                <span class="mm-sound-label">Play sound</span>
+                <span class="mm-sound-label">Play</span>
               </button>
-              <p class="mm-sound-note" id="mmSoundNote">A University of Michigan library recording. The drawing follows the recording while it plays, then returns to 72 beats per minute.</p>
+              <button type="button" class="ds-btn mm-sound-restart" id="mmSoundRestart">Start again</button>
+              <div class="mm-sound-scrub">
+                <label class="visually-hidden" for="mmSoundScrub">Position in the recording</label>
+                <input type="range" id="mmSoundScrub" min="0" max="61.8" step="0.01" value="0">
+                <span class="mm-sound-time" id="mmSoundTime">0:00 / 1:01</span>
+              </div>
+              <p class="mm-sound-note" id="mmSoundNote">A University of Michigan library recording, tied to this drawing. Play starts or resumes; pause keeps the place.</p>
             </div>
             <div class="mm-svg-box" id="mmSvgBox">
               <svg id="mmSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mm-svg-title mm-svg-desc"></svg>
@@ -277,8 +279,8 @@
   </footer>
 </div>
 <script src="assets/graph-tween.js?v=20261118" defer></script>
-<script src="assets/heart-sounds-sync.js?v=20261129j" defer></script>
-<script src="assets/heart-sounds.js?v=20261129j" defer></script>
-<script src="assets/murmurs.js?v=20261129j" defer></script>
+<script src="assets/heart-sounds-sync.js?v=20261129k" defer></script>
+<script src="assets/heart-sounds.js?v=20261129k" defer></script>
+<script src="assets/murmurs.js?v=20261129k" defer></script>
 </body>
 </html>
