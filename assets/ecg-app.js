@@ -281,11 +281,28 @@ GEN.svt = function (s, R, o) {
   s.meta = { qrs: 0.08 };
 };
 GEN.vt = function (s, R, o) {
-  var rate = R.u(150, 190), rr = 60 / rate, t = R.u(0.05, rr), type = R.pick(["veUp", "veDown"]), f = null;
+  var rate = o.rate || R.u(150, 190), rr = 60 / rate, t = R.u(0.05, rr), type = o.type || R.pick(["veUp", "veDown"]), f = null;
+  s.lock = { rate: rate, type: type }; /* the live monitor keeps these across sweeps, so the shape and rate never flip */
   while (t < DUR + 0.6) { var m = vBeat(s, t, { rr: rr, type: type }); if (!f && t > 1) f = { t: t, m: m }; t += rr * (1 + R.u(-0.01, 0.01)); }
   s.a(f.t, "Broad, regular, identical");
   s.span(f.m.on, f.m.off, "QRS " + f.m.wide.toFixed(2) + " s");
   s.meta = { qrs: 0.16 };
+};
+/* SVT with aberrant conduction (rate-related or fixed LBBB pattern), lead II: regular, QRS about 0.14 s,
+   broad upright notched R with a discordant T and an isoelectric gap before the next QRS, no visible P. */
+GEN.svt_bbb = function (s, R, o) {
+  var rate = o.rate || R.u(150, 180), rr = 60 / rate, t = R.u(0.05, rr), f = null;
+  while (t < DUR + 0.6) {
+    var m = qrsMorph(s, "lbbbII", t);
+    s.g(t + 0.15, -0.24, 0.045, 0.035);
+    s.qrs.push(t);
+    if (!f && t > 1) f = { t: t, m: m };
+    t += rr * (1 + R.u(-0.003, 0.003));
+  }
+  s.a(f.t, "Regular broad, no visible P");
+  s.span(f.m.on, f.m.off, "QRS " + f.m.wide.toFixed(2) + " s");
+  s.lock = { rate: rate };
+  s.meta = { qrs: 0.14 };
 };
 GEN.vf = function (s, R, o) {
   /* Chaotic: many components 3 to 8 Hz (about 180 to 480 /min) with drifting frequency and amplitude,
@@ -3484,7 +3501,7 @@ Object.assign(TXT, {
   h21_aden: T("Adenosine is not the treatment for atrial fibrillation with pre-excitation. The poster lists procainamide or cardioversion, and adenosine is listed for regular narrow-complex tachycardia if there is no pre-excitation.", "Tachyarrhythmia: adenosine if no pre-excitation", "tachy", { whyWrong: "Do not give adenosine when pre-excitation is present." }),
   h21_verap: T("Verapamil is contraindicated in atrial flutter or fibrillation associated with accessory conducting pathways (for example Wolff-Parkinson-White syndrome).", "BNF: verapamil hydrochloride, contraindications", "tachy", { whyWrong: "Do not give verapamil in pre-excited atrial fibrillation." }),
   h22_assess: T("Regular broad-complex tachycardia in a patient with known SVT. Previous recordings during SVT showed the same wide complexes. The poster says: if known SVT with aberrant conduction, treat as for narrow complex regular tachycardia.", "Tachyarrhythmia: known SVT with aberrant conduction, treat as narrow regular", "narrow", { outcome: "Known SVT with aberrant conduction." }),
-  h22_partVT: T("This is known SVT with aberrant conduction, so start with vagal manoeuvres and adenosine, as for regular narrow-complex tachycardia, rather than treating it as VT first.", "Tachyarrhythmia: known SVT with aberrant conduction", "narrow", { outcome: "Treatment given.", whyWrong: "Treat as for regular narrow-complex tachycardia." })
+  h22_partVT: T("Treating this as VT is a safe choice if you are unsure: the RCUK tachyarrhythmia algorithm says to treat a regular broad-complex tachycardia as VT. Here, previous 12-leads during SVT showed the same wide complexes, which confirms known SVT with aberrant conduction, so the preferred route is vagal manoeuvres, then adenosine, as for a regular narrow-complex tachycardia.", "Tachyarrhythmia: broad and regular, treat as VT; known SVT with aberrant conduction, treat as narrow regular", "broad", { outcome: "Treatment given.", whyWrong: "Acceptable if unsure, because RCUK says to treat a regular broad-complex tachycardia as VT. Here previous ECGs confirm SVT with aberrant conduction, so vagal manoeuvres then adenosine are preferred." })
 });
 if (TXT.s3_iso) {
   TXT.s3_iso.full += " Teaching note: this is the Resuscitation Council UK and BNF starting rate of 5 micrograms per minute. Local protocols often start lower and titrate under expert supervision.";
@@ -4232,7 +4249,7 @@ var SCN_EXTRAS = {
   h19: { kind: "tachy", causes: ["ischaemia"], harm: [], mon: { hr: 150, spo2: 97, rr: 16, sys: 124, dia: 72, trend: 0 } },
   h20: { kind: "tachy", causes: ["ischaemia"], harm: ["aden"], mon: { hr: 190, spo2: 92, rr: 24, sys: 78, dia: 42, trend: -1 } },
   h21: { kind: "tachy", causes: [], harm: [], mon: { hr: 200, spo2: 97, rr: 18, sys: 108, dia: 70, trend: 0 } },
-  h22: { kind: "tachy", causes: [], harm: [], mon: { hr: 180, spo2: 99, rr: 16, sys: 122, dia: 76, trend: 0 } }
+  h22: { kind: "tachy", causes: [], harm: [], mon: { hr: 160, spo2: 99, rr: 16, sys: 122, dia: 76, trend: 0 } }
 };
 
 var ECG12_TEXTS = {
@@ -4263,7 +4280,7 @@ var ECG12_TEXTS = {
   h19: "12-lead ECG: regular broad-complex tachycardia at about 150 /min, consistent with monomorphic ventricular tachycardia. The patient is stable, but sedation or anaesthesia risk is too high. Simulation simplification: this is a scripted 12-lead description for this case.",
   h20: "12-lead ECG: regular broad-complex tachycardia at about 190 /min, consistent with monomorphic ventricular tachycardia. The patient is unstable, so this is treated as VT. Simulation simplification: this is a scripted 12-lead description for this case.",
   h21: "12-lead ECG: irregular broad-complex tachycardia at a very rapid rate. A delta-wave pattern is described in this simulation, and the case is treated as pre-excited atrial fibrillation. Simulation simplification: this is a scripted 12-lead description for this case.",
-  h22: "12-lead ECG: regular broad-complex tachycardia at about 180 /min. Previous recordings during known SVT showed the same wide complexes, so this is treated as known SVT with aberrant conduction. Simulation simplification: this is a scripted 12-lead description for this case."
+  h22: "12-lead ECG: regular broad-complex tachycardia at about 160 /min, QRS about 0.14 s with a left bundle branch block pattern, no visible P waves. Previous recordings during known SVT showed the same wide complexes, so this is treated as known SVT with aberrant conduction. Simulation simplification: this is a scripted 12-lead description for this case."
 };
 
 (function applyEcg12() {
@@ -4585,15 +4602,37 @@ function attachOutcome(a, st) {
   st.attached[flag] = true;
   return O("ok", key);
 }
+/* Pleth pulse for one beat, x seconds after its QRS, rr the interval before that beat.
+   Foot about 0.18 s after the R wave, fast smooth upstroke, rounded peak, then a gradual
+   downslope with one dicrotic notch (two-Gaussian pulse model). Timings shorten and the
+   pulse gets smaller at fast rates or after a short RR. Illustrative teaching shape. */
+function plethPulse(x, rr) {
+  var k = Math.max(0.5, Math.min(1.15, rr / 0.8));
+  var amp = Math.max(0.42, Math.min(1, 0.45 + 0.6 * (rr - 0.3) / 0.5));
+  var x0 = x - 0.18, v = 0, d;
+  if (x0 < -0.15) return 0;
+  d = x0 - 0.13 * k; v += Math.exp(-0.5 * Math.pow(d / (d < 0 ? 0.05 * k : 0.1 * k), 2));
+  d = x0 - 0.36 * k; v += 0.42 * Math.exp(-0.5 * Math.pow(d / (0.075 * k), 2));
+  return amp * 0.82 * v;
+}
+function plethBeats() {
+  /* QRS times on the monitor's own clock: this sweep's beats, plus the last sweep's shifted back
+     one window so the pulse runs on unbroken across the sweep gap. */
+  if (typeof monitor === "undefined" || !monitor || !monitor.beats) return null;
+  return monitor.beats;
+}
 function spo2Sample(st, t) {
   if (!hasSpo2(st)) return null;
   if (!st.pulse) return 0.04 + 0.03 * Math.sin(t * 13);
-  var hr = (st.mon && st.mon.hr) || (st.sig && st.sig.measure && st.sig.measure.rate) || 70;
-  var ph = ((t * hr / 60) % 1 + 1) % 1;
-  if (ph < 0.12) return Math.sin((ph / 0.12) * Math.PI);
-  var down = Math.exp(-((ph - 0.12) / 0.28) * 3) * 0.7;
-  if (ph > 0.22 && ph < 0.32) down += 0.12 * Math.sin(((ph - 0.22) / 0.1) * Math.PI);
-  return down;
+  var b = plethBeats();
+  if (!b || !b.length) return 0;
+  var v = 0;
+  for (var i = 0; i < b.length; i++) {
+    var x = t - b[i][0];
+    if (x < -0.2) break;
+    if (x < 1.6) v += plethPulse(x, b[i][1]);
+  }
+  return v;
 }
 function capnoSample(st, t) {
   var es = typeof etco2State === "function" ? etco2State(st) : { on: false };
@@ -4639,7 +4678,7 @@ SweepLane.prototype.setSampler = function (fn, offText, win) {
 SweepLane.prototype.rebuild = function (keepOld) {
   var win = this.win, fn = this.sample, pts = [], i, n, t, y;
   if (fn) {
-    n = Math.max(80, Math.round(win * 40));
+    n = Math.max(200, Math.round(win * 100));
     for (i = 0; i <= n; i++) {
       t = i * win / n;
       y = fn(t);
@@ -4683,7 +4722,16 @@ function syncSweepLanes(st) {
   if (st.plethLane) {
     st.plethLane.win = win;
     st.plethLane.running = !!(typeof monitor !== "undefined" && monitor && monitor.running);
-    st.plethLane.setSampler(hasSpo2(st) ? function (t) { return spo2Sample(st, t); } : null, "Probe off", win);
+    /* Rebuild only when something that shapes the trace changes (probe, pulse, beats, window),
+       so the drawn sweep and the previous sweep never jump on a routine vitals refresh. */
+    var pk = [hasSpo2(st) ? 1 : 0, st.pulse ? 1 : 0, (monitor && monitor.beatsV) || 0, win].join("|");
+    if (st.plethLane._key !== pk) {
+      var had = !!st.plethLane.sample;
+      st.plethLane._key = pk;
+      st.plethLane.sample = hasSpo2(st) ? function (t) { return spo2Sample(st, t); } : null;
+      st.plethLane.offText = "Probe off";
+      st.plethLane.rebuild(had && !!st.plethLane.sample);
+    }
   }
   if (st.capnoLane) {
     st.capnoLane.win = win;
@@ -7111,7 +7159,7 @@ HIDDEN_SCENARIOS.push(
     listTitle: "Regular broad-complex tachycardia in a patient with known SVT",
     blurb: "Palpitations in someone whose previous SVT ECGs already showed wide complexes.",
     scene: "A 29-year-old with known SVT attends with sudden palpitations. Alert and talking, no chest pain, no breathlessness. Blood pressure is 122/76 mmHg. Previous 12-leads recorded during SVT showed the same wide complexes. Monitoring and a large IV cannula are in place.",
-    start: { rhythm: { gen: "vt" }, pulse: true, vit: { pulse: "Present, regular", bp: "122/76 mmHg", consc: "Alert, talking", threats: "None" } },
+    start: { rhythm: { gen: "svt_bbb", opts: { rate: 160 } }, pulse: true, vit: { pulse: "Present, regular", bp: "122/76 mmHg", consc: "Alert, talking", threats: "None" } },
     req: [["vagal", "Vagal manoeuvres first, as for regular narrow-complex tachycardia", "narrow"], ["aden", "Adenosine 6 mg, then 12 mg, as for known SVT with aberrant conduction", "aden"]],
     due: function (st) {
       var out = [], hadChance = (st.actionN || 0) >= 1 || st.checked;
@@ -7320,10 +7368,18 @@ Monitor.prototype.build = function (spec, cpr, seed) {
   if (cpr) pts = pts.map(function (p) { var ph = (p[0] * 1.8) % 1, art = ph < 0.5 ? Math.pow(Math.sin(ph * 2 * Math.PI), 2) : 0; return [p[0], p[1] * 0.6 + 1.1 * art - 0.25]; });
   return { pts: pts, s: s };
 };
+Monitor.prototype.locked = function (spec) {
+  /* One recording per rhythm: rate and QRS shape chosen once (s.lock) are reused on every sweep. */
+  var key = spec.gen + "|" + JSON.stringify(spec.opts || {});
+  if (this.lockKey !== key) return spec;
+  return { gen: spec.gen, opts: Object.assign({}, spec.opts || {}, this.lock || {}) };
+};
 Monitor.prototype.set = function (spec, cpr, keepDrawn) {
   this.spec = spec; this.cprOn = cpr;
-  var b = this.build(spec, cpr, Math.floor(Math.random() * 2147483647)), t = this.t;
+  var b = this.build(this.locked(spec), cpr, Math.floor(Math.random() * 2147483647)), t = this.t;
   this.lastSig = b.s;
+  this.lockKey = spec.gen + "|" + JSON.stringify(spec.opts || {}); this.lock = b.s.lock || null;
+  this.setBeats(b.s, keepDrawn && this.running ? t : null);
   var connected = typeof hasEcgSource !== "function" || hasEcgSource(typeof SIM !== "undefined" ? SIM : null);
   if (!connected) {
     this.cur = []; this.old = [];
@@ -7336,6 +7392,20 @@ Monitor.prototype.set = function (spec, cpr, keepDrawn) {
   this.tag.textContent = cpr ? "Compressions in progress: artefact on the trace" : (this.theme === "clinical" ? "ECG lead II" : "");
   this.draw();
   return b.s;
+};
+/* Beat list [[tR, rrBefore], ...] for the current sweep, on the monitor clock. */
+Monitor.prototype.setBeats = function (s, keepBefore, wrapped) {
+  var win = this.win, prev = [], cur = (this.beats || []);
+  var q = (s && s.qrs ? s.qrs.slice() : []).sort(function (a, b) { return a - b; }).filter(function (x) { return x <= win + 0.05; });
+  if (wrapped) prev = cur.filter(function (b) { return b[0] >= 0 && b[0] <= win; }).map(function (b) { return [b[0] - win, b[1]]; }).filter(function (b) { return b[0] > -2; });
+  else if (keepBefore != null) { prev = cur.filter(function (b) { return b[0] < keepBefore; }); q = q.filter(function (x) { return x >= keepBefore; }); }
+  var out = prev.slice(), last = out.length ? out[out.length - 1][0] : null;
+  for (var i = 0; i < q.length; i++) {
+    var rr = last != null ? q[i] - last : (i + 1 < q.length ? q[i + 1] - q[i] : 0.8);
+    if (last != null && q[i] - last < 0.12) continue;
+    out.push([q[i], Math.max(0.25, Math.min(2, rr))]); last = q[i];
+  }
+  this.beats = out; this.beatsV = (this.beatsV || 0) + 1;
 };
 Monitor.prototype.draw = function () {
   var win = this.win, f = function (pts) { return pts ? pathFrom(pts.filter(function (p) { return p[0] <= win; }), PAD) : ""; };
@@ -7359,7 +7429,13 @@ Monitor.prototype.start = function () {
   function tick(now) {
     if (!self.running) return;
     self.t += Math.min(0.1, (now - last) / 1000); last = now;
-    if (self.t >= self.win) { self.t -= self.win; self.old = self.cur; self.cur = (self.spec && (typeof hasEcgSource !== "function" || hasEcgSource(typeof SIM !== "undefined" ? SIM : null))) ? self.build(self.spec, self.cprOn, Math.floor(Math.random() * 2147483647)).pts : []; self.draw(); if (self.onWrap) self.onWrap(self.t, self.win); }
+    if (self.t >= self.win) {
+      self.t -= self.win; self.old = self.cur;
+      var nb = self.spec ? self.build(self.locked(self.spec), self.cprOn, Math.floor(Math.random() * 2147483647)) : null;
+      self.setBeats(nb ? nb.s : null, null, true);
+      self.cur = (nb && (typeof hasEcgSource !== "function" || hasEcgSource(typeof SIM !== "undefined" ? SIM : null))) ? nb.pts : [];
+      self.draw(); if (self.onWrap) self.onWrap(self.t, self.win);
+    }
     self.frame();
     if (self.onFrame) self.onFrame(self.t, self.win);
     self.raf = requestAnimationFrame(tick);
@@ -8491,7 +8567,7 @@ function rhythmLabel(gen) {
     sinus: "sinus rhythm", sinus_tachy: "sinus tachycardia", sinus_brady: "sinus bradycardia",
     chb: "complete heart block", pace_v: "ventricular paced rhythm", pace_a: "atrial paced rhythm",
     pace_dual: "dual-chamber paced rhythm", af: "atrial fibrillation", flutter21: "atrial flutter",
-    flutter_var: "atrial flutter", svt: "narrow complex tachycardia", hyperk: "wide-complex rhythm",
+    flutter_var: "atrial flutter", svt: "narrow complex tachycardia", svt_bbb: "regular broad complex tachycardia", hyperk: "wide-complex rhythm",
     pre_af: "pre-excited atrial fibrillation", wpw: "WPW pattern", junctional: "junctional rhythm"
   };
   return names[gen] || String(gen || "").replace(/_/g, " ");
