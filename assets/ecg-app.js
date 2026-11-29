@@ -281,11 +281,28 @@ GEN.svt = function (s, R, o) {
   s.meta = { qrs: 0.08 };
 };
 GEN.vt = function (s, R, o) {
-  var rate = R.u(150, 190), rr = 60 / rate, t = R.u(0.05, rr), type = R.pick(["veUp", "veDown"]), f = null;
+  var rate = o.rate || R.u(150, 190), rr = 60 / rate, t = R.u(0.05, rr), type = o.type || R.pick(["veUp", "veDown"]), f = null;
+  s.lock = { rate: rate, type: type }; /* the live monitor keeps these across sweeps, so the shape and rate never flip */
   while (t < DUR + 0.6) { var m = vBeat(s, t, { rr: rr, type: type }); if (!f && t > 1) f = { t: t, m: m }; t += rr * (1 + R.u(-0.01, 0.01)); }
   s.a(f.t, "Broad, regular, identical");
   s.span(f.m.on, f.m.off, "QRS " + f.m.wide.toFixed(2) + " s");
   s.meta = { qrs: 0.16 };
+};
+/* SVT with aberrant conduction (rate-related or fixed LBBB pattern), lead II: regular, QRS about 0.14 s,
+   broad upright notched R with a discordant T and an isoelectric gap before the next QRS, no visible P. */
+GEN.svt_bbb = function (s, R, o) {
+  var rate = o.rate || R.u(150, 180), rr = 60 / rate, t = R.u(0.05, rr), f = null;
+  while (t < DUR + 0.6) {
+    var m = qrsMorph(s, "lbbbII", t);
+    s.g(t + 0.15, -0.24, 0.045, 0.035);
+    s.qrs.push(t);
+    if (!f && t > 1) f = { t: t, m: m };
+    t += rr * (1 + R.u(-0.003, 0.003));
+  }
+  s.a(f.t, "Regular broad, no visible P");
+  s.span(f.m.on, f.m.off, "QRS " + f.m.wide.toFixed(2) + " s");
+  s.lock = { rate: rate };
+  s.meta = { qrs: 0.14 };
 };
 GEN.vf = function (s, R, o) {
   /* Chaotic: many components 3 to 8 Hz (about 180 to 480 /min) with drifting frequency and amplitude,
@@ -3466,7 +3483,7 @@ Object.assign(TXT, {
   h21_aden: T("Adenosine is not the treatment for atrial fibrillation with pre-excitation. The poster lists procainamide or cardioversion, and adenosine is listed for regular narrow-complex tachycardia if there is no pre-excitation.", "Tachyarrhythmia: adenosine if no pre-excitation", "tachy", { whyWrong: "Do not give adenosine when pre-excitation is present." }),
   h21_verap: T("Verapamil is contraindicated in atrial flutter or fibrillation associated with accessory conducting pathways (for example Wolff-Parkinson-White syndrome).", "BNF: verapamil hydrochloride, contraindications", "tachy", { whyWrong: "Do not give verapamil in pre-excited atrial fibrillation." }),
   h22_assess: T("Regular broad-complex tachycardia in a patient with known SVT. Previous recordings during SVT showed the same wide complexes. The poster says: if known SVT with aberrant conduction, treat as for narrow complex regular tachycardia.", "Tachyarrhythmia: known SVT with aberrant conduction, treat as narrow regular", "narrow", { outcome: "Known SVT with aberrant conduction." }),
-  h22_partVT: T("This is known SVT with aberrant conduction, so start with vagal manoeuvres and adenosine, as for regular narrow-complex tachycardia, rather than treating it as VT first.", "Tachyarrhythmia: known SVT with aberrant conduction", "narrow", { outcome: "Treatment given.", whyWrong: "Treat as for regular narrow-complex tachycardia." })
+  h22_partVT: T("Treating this as VT is a safe choice if you are unsure: the RCUK tachyarrhythmia algorithm says to treat a regular broad-complex tachycardia as VT. Here, previous 12-leads during SVT showed the same wide complexes, which confirms known SVT with aberrant conduction, so the preferred route is vagal manoeuvres, then adenosine, as for a regular narrow-complex tachycardia.", "Tachyarrhythmia: broad and regular, treat as VT; known SVT with aberrant conduction, treat as narrow regular", "broad", { outcome: "Treatment given.", whyWrong: "Acceptable if unsure, because RCUK says to treat a regular broad-complex tachycardia as VT. Here previous ECGs confirm SVT with aberrant conduction, so vagal manoeuvres then adenosine are preferred." })
 });
 if (TXT.s3_iso) {
   TXT.s3_iso.full += " Teaching note: this is the Resuscitation Council UK and BNF starting rate of 5 micrograms per minute. Local protocols often start lower and titrate under expert supervision.";
@@ -4208,7 +4225,7 @@ var SCN_EXTRAS = {
   h19: { kind: "tachy", causes: ["ischaemia"], harm: [], mon: { hr: 150, spo2: 97, rr: 16, sys: 124, dia: 72, trend: 0 } },
   h20: { kind: "tachy", causes: ["ischaemia"], harm: ["aden"], mon: { hr: 190, spo2: 92, rr: 24, sys: 78, dia: 42, trend: -1 } },
   h21: { kind: "tachy", causes: [], harm: [], mon: { hr: 200, spo2: 97, rr: 18, sys: 108, dia: 70, trend: 0 } },
-  h22: { kind: "tachy", causes: [], harm: [], mon: { hr: 180, spo2: 99, rr: 16, sys: 122, dia: 76, trend: 0 } }
+  h22: { kind: "tachy", causes: [], harm: [], mon: { hr: 160, spo2: 99, rr: 16, sys: 122, dia: 76, trend: 0 } }
 };
 
 var ECG12_TEXTS = {
@@ -4239,7 +4256,7 @@ var ECG12_TEXTS = {
   h19: "12-lead ECG: regular broad-complex tachycardia at about 150 /min, consistent with monomorphic ventricular tachycardia. The patient is stable, but sedation or anaesthesia risk is too high. Simulation simplification: this is a scripted 12-lead description for this case.",
   h20: "12-lead ECG: regular broad-complex tachycardia at about 190 /min, consistent with monomorphic ventricular tachycardia. The patient is unstable, so this is treated as VT. Simulation simplification: this is a scripted 12-lead description for this case.",
   h21: "12-lead ECG: irregular broad-complex tachycardia at a very rapid rate. A delta-wave pattern is described in this simulation, and the case is treated as pre-excited atrial fibrillation. Simulation simplification: this is a scripted 12-lead description for this case.",
-  h22: "12-lead ECG: regular broad-complex tachycardia at about 180 /min. Previous recordings during known SVT showed the same wide complexes, so this is treated as known SVT with aberrant conduction. Simulation simplification: this is a scripted 12-lead description for this case."
+  h22: "12-lead ECG: regular broad-complex tachycardia at about 160 /min, QRS about 0.14 s with a left bundle branch block pattern, no visible P waves. Previous recordings during known SVT showed the same wide complexes, so this is treated as known SVT with aberrant conduction. Simulation simplification: this is a scripted 12-lead description for this case."
 };
 
 (function applyEcg12() {
@@ -6507,7 +6524,7 @@ HIDDEN_SCENARIOS.push(
     listTitle: "Regular broad-complex tachycardia in a patient with known SVT",
     blurb: "Palpitations in someone whose previous SVT ECGs already showed wide complexes.",
     scene: "A 29-year-old with known SVT attends with sudden palpitations. Alert and talking, no chest pain, no breathlessness. Blood pressure is 122/76 mmHg. Previous 12-leads recorded during SVT showed the same wide complexes. Monitoring and a large IV cannula are in place.",
-    start: { rhythm: { gen: "vt" }, pulse: true, vit: { pulse: "Present, regular", bp: "122/76 mmHg", consc: "Alert, talking", threats: "None" } },
+    start: { rhythm: { gen: "svt_bbb", opts: { rate: 160 } }, pulse: true, vit: { pulse: "Present, regular", bp: "122/76 mmHg", consc: "Alert, talking", threats: "None" } },
     req: [["vagal", "Vagal manoeuvres first, as for regular narrow-complex tachycardia", "narrow"], ["aden", "Adenosine 6 mg, then 12 mg, as for known SVT with aberrant conduction", "aden"]],
     due: function (st) {
       var out = [], hadChance = (st.actionN || 0) >= 1 || st.checked;
@@ -6672,10 +6689,17 @@ Monitor.prototype.build = function (spec, cpr, seed) {
   if (cpr) pts = pts.map(function (p) { var ph = (p[0] * 1.8) % 1, art = ph < 0.5 ? Math.pow(Math.sin(ph * 2 * Math.PI), 2) : 0; return [p[0], p[1] * 0.6 + 1.1 * art - 0.25]; });
   return { pts: pts, s: s };
 };
+Monitor.prototype.locked = function (spec) {
+  /* One recording per rhythm: rate and QRS shape chosen once (s.lock) are reused on every sweep. */
+  var key = spec.gen + "|" + JSON.stringify(spec.opts || {});
+  if (this.lockKey !== key) return spec;
+  return { gen: spec.gen, opts: Object.assign({}, spec.opts || {}, this.lock || {}) };
+};
 Monitor.prototype.set = function (spec, cpr, keepDrawn) {
   this.spec = spec; this.cprOn = cpr;
-  var b = this.build(spec, cpr, Math.floor(Math.random() * 2147483647)), t = this.t;
+  var b = this.build(this.locked(spec), cpr, Math.floor(Math.random() * 2147483647)), t = this.t;
   this.lastSig = b.s;
+  this.lockKey = spec.gen + "|" + JSON.stringify(spec.opts || {}); this.lock = b.s.lock || null;
   if (keepDrawn && this.cur && this.running) this.cur = this.cur.filter(function (p) { return p[0] < t; }).concat(b.pts.filter(function (p) { return p[0] >= t; }));
   else this.cur = b.pts;
   this.tag.textContent = cpr ? "Compressions in progress: artefact on the trace" : "";
@@ -6702,7 +6726,7 @@ Monitor.prototype.start = function () {
   function tick(now) {
     if (!self.running) return;
     self.t += Math.min(0.1, (now - last) / 1000); last = now;
-    if (self.t >= self.win) { self.t -= self.win; self.old = self.cur; self.cur = self.build(self.spec, self.cprOn, Math.floor(Math.random() * 2147483647)).pts; self.draw(); }
+    if (self.t >= self.win) { self.t -= self.win; self.old = self.cur; self.cur = self.build(self.locked(self.spec), self.cprOn, Math.floor(Math.random() * 2147483647)).pts; self.draw(); }
     self.frame();
     self.raf = requestAnimationFrame(tick);
   }
@@ -7497,7 +7521,7 @@ function rhythmLabel(gen) {
     sinus: "sinus rhythm", sinus_tachy: "sinus tachycardia", sinus_brady: "sinus bradycardia",
     chb: "complete heart block", pace_v: "ventricular paced rhythm", pace_a: "atrial paced rhythm",
     pace_dual: "dual-chamber paced rhythm", af: "atrial fibrillation", flutter21: "atrial flutter",
-    flutter_var: "atrial flutter", svt: "narrow complex tachycardia", hyperk: "wide-complex rhythm",
+    flutter_var: "atrial flutter", svt: "narrow complex tachycardia", svt_bbb: "regular broad complex tachycardia", hyperk: "wide-complex rhythm",
     pre_af: "pre-excited atrial fibrillation", wpw: "WPW pattern", junctional: "junctional rhythm"
   };
   return names[gen] || String(gen || "").replace(/_/g, " ");
