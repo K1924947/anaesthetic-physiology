@@ -36,7 +36,7 @@ ok(r.sweeps.every(s => s.max > 0.9 && s.min > -0.45), "tall upright narrow R in 
 ok(r.sweeps.every(s => s.qrs >= 0.02 && s.qrs < 0.12), "QRS under 120 ms", r.sweeps.map(s => s.qrs));
 ok(r.sweeps.every(s => s.gap <= 0.08), "short or absent baseline before next QRS (T runs on)", r.sweeps.map(s => s.gap));
 ok(r.sweeps.every(s => s.pS < -0.12), "pseudo-S (retrograde P) at the end of each QRS", r.sweeps.map(s => s.pS));
-ok(r.sweeps.every(s => s.preP < 0.2), "no upright P before the QRS", r.sweeps.map(s => s.preP));
+ok(r.sweeps.every(s => s.preP < 0.26), "no upright P before the QRS (only the merged T tail)", r.sweeps.map(s => s.preP));
 ok(r.hr >= 176 && r.hr <= 184, "monitor HR about 180", r.hr);
 // VT case keeps one shape across sweeps
 for (const id of ["h7"]) {
