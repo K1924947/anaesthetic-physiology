@@ -7407,6 +7407,12 @@ Monitor.prototype.setBeats = function (s, keepBefore, wrapped) {
   var q = (s && s.qrs ? s.qrs.slice() : []).sort(function (a, b) { return a - b; }).filter(function (x) { return x <= win + 0.05; });
   if (wrapped) prev = cur.filter(function (b) { return b[0] >= 0 && b[0] <= win; }).map(function (b) { return [b[0] - win, b[1]]; }).filter(function (b) { return b[0] > -2; });
   else if (keepBefore != null) { prev = cur.filter(function (b) { return b[0] < keepBefore; }); q = q.filter(function (x) { return x >= keepBefore; }); }
+  if (wrapped && q.length > 1) {
+    /* Each sweep is drawn fresh at the left edge, so drop a carried-over beat that would sit
+       closer than about 0.6 RR to the first new beat (avoids a double pulse there). */
+    var rr0 = q[1] - q[0];
+    prev = prev.filter(function (b) { return q[0] - b[0] >= 0.6 * rr0; });
+  }
   var out = prev.slice(), last = out.length ? out[out.length - 1][0] : null;
   for (var i = 0; i < q.length; i++) {
     var rr = last != null ? q[i] - last : (i + 1 < q.length ? q[i + 1] - q[i] : 0.8);
