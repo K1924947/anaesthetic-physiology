@@ -5005,6 +5005,7 @@ function popupForMenu(id) {
   if (id === "scnDrugList") return $("scnDrugPopup");
   if (id === "scnShockList") return $("scnShockPopup");
   if (id === "scnLogList") return $("scnLogPopup");
+  if (id === "scnAbgList") return $("scnAbgPopup");
   return $(id);
 }
 function openerForMenu(id) {
@@ -5027,7 +5028,7 @@ function setMenuExpanded(id, open) {
 }
 function positionScnPopup(panel, opener) {
   if (!panel) return;
-  if (panel.classList && (panel.classList.contains("scn-drug-panel") || panel.classList.contains("scn-shock-panel") || panel.classList.contains("scn-log-panel"))) {
+  if (panel.classList && (panel.classList.contains("scn-drug-panel") || panel.classList.contains("scn-shock-panel") || panel.classList.contains("scn-log-panel") || panel.classList.contains("scn-abg-panel"))) {
     panel.style.top = "";
     panel.style.left = "";
     panel.style.right = "";
@@ -5064,7 +5065,7 @@ function positionScnPopup(panel, opener) {
   panel.style.width = Math.round(width) + "px";
 }
 function scnPopupKey(e) {
-  var openId = isScnMenuOpen("scnDrugList") ? "scnDrugList" : (isScnMenuOpen("scnAskList") ? "scnAskList" : (isScnMenuOpen("scnCauseList") ? "scnCauseList" : (isScnMenuOpen("scnShockList") ? "scnShockList" : (isScnMenuOpen("scnLogList") ? "scnLogList" : null))));
+  var openId = isScnMenuOpen("scnDrugList") ? "scnDrugList" : (isScnMenuOpen("scnAskList") ? "scnAskList" : (isScnMenuOpen("scnCauseList") ? "scnCauseList" : (isScnMenuOpen("scnShockList") ? "scnShockList" : (isScnMenuOpen("scnLogList") ? "scnLogList" : (isScnMenuOpen("scnAbgList") ? "scnAbgList" : null)))));
   if (!openId) return;
   if (openId === "scnDrugList" && typeof drugTypeahead === "function") drugTypeahead(e);
   if (e.key === "Escape") { e.preventDefault(); closeScnMenu(openId); return; }
@@ -5090,8 +5091,18 @@ function closeScnMenu(id) {
   var opener = (panel && panel._opener) || openerForMenu(id);
   if (opener && opener.focus && document.contains(opener)) opener.focus();
 }
+function closeAllScnMenus() {
+  ["scnCauseList", "scnAskList", "scnDrugList", "scnShockList", "scnLogList", "scnAbgList"].forEach(function (id) {
+    if (typeof closeScnMenu === "function") closeScnMenu(id);
+  });
+}
+function clearScnOverlays() {
+  if (typeof hideScnToast === "function") hideScnToast();
+  closeAllScnMenus();
+}
+
 function openScnMenu(id, opener) {
-  ["scnCauseList", "scnAskList", "scnDrugList", "scnShockList", "scnLogList"].forEach(function (other) { if (other !== id) closeScnMenu(other); });
+  ["scnCauseList", "scnAskList", "scnDrugList", "scnShockList", "scnLogList", "scnAbgList"].forEach(function (other) { if (other !== id) closeScnMenu(other); });
   var pop = popupForMenu(id), panel = $(id);
   if (!pop || !panel) return;
   opener = opener || openerForMenu(id);
@@ -5339,6 +5350,7 @@ function deliverPending(p) {
     if (!quiet) {
       if (typeof renderFeedback === "function") renderFeedback(o, false);
       if ($("scnLive")) $("scnLive").textContent = p.label + " result: " + p.text;
+      if (p.id === "gas" && typeof showAbgToast === "function") showAbgToast(o, p);
     }
   }
   renderPending();
@@ -7387,6 +7399,7 @@ function setHints(on) {
   }
   if (typeof refreshOpenDrugChooser === "function") refreshOpenDrugChooser();
   if (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnShockList") && typeof fillShockHint === "function") fillShockHint();
+  if (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnAbgList") && typeof fillAbgSheet === "function") fillAbgSheet();
 }
 function syncHintsToggle() {
   var b = $("scnHints"); if (!b) return;
@@ -7880,7 +7893,7 @@ function renderScene() {
   el.innerHTML = "<strong>Scene</strong>" + esc(text);
 }
 function startScenario(id, random) {
-  if (typeof closeScnMenu === "function") closeScnMenu("scnLogList");
+  if (typeof clearScnOverlays === "function") clearScnOverlays();
   if (typeof clearAskPending === "function") clearAskPending();
   if (!random && challenge.on) {
     challenge.on = false;
@@ -7976,6 +7989,7 @@ function toastHost() {
       var act = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-toast-act");
       if (act === "assess") { ev.stopPropagation(); hideScnToast(); doAction("assess"); return; }
       if (act === "log") { ev.stopPropagation(); hideScnToast(); if (typeof openLiveLog === "function") openLiveLog(); return; }
+      if (act === "abg") { ev.stopPropagation(); hideScnToast(); if (typeof openAbgSheet === "function") openAbgSheet(); return; }
       if (act === "debrief") { ev.stopPropagation(); hideScnToast(); if (SIM && !SIM.done) { if (typeof openLiveLog === "function") openLiveLog(); return; } if (typeof showDebrief === "function") showDebrief(); return; }
       hideScnToast();
     });
@@ -8003,10 +8017,10 @@ function toastLook(v) {
 }
 function showScnToast(o, opts) {
   if (typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING) return;
-  if (window.innerWidth >= 900) return;
-  if (!o) return;
   opts = opts || {};
-  var persist = !!(o.signsOfLife || o.end || opts.ended || (o.harm && o.endReason === "harm"));
+  if (window.innerWidth >= 900 && !opts.allowDesktop) return;
+  if (!o) return;
+  var persist = !!(o.signsOfLife || o.end || opts.ended || opts.persist || (o.harm && o.endReason === "harm"));
   var el = toastHost();
   if (el.dataset.persist === "1" && !persist && !el.hidden) return;
   if (scnToastTimer) { clearTimeout(scnToastTimer); scnToastTimer = null; }
@@ -8023,7 +8037,7 @@ function showScnToast(o, opts) {
   if (o.signsOfLife && SIM && !SIM.done) html += "<button type='button' class='scn-toast__act' data-toast-act='assess'>Rhythm check</button>";
   else if (SIM && !SIM.done && !o.end && !opts.ended) html += "<button type='button' class='scn-toast__act' data-toast-act='log'>View event log</button>";
   if ((o.end || opts.ended) && SIM && SIM.done && $("scnDebriefBtn")) html += "<button type='button' class='scn-toast__act' data-toast-act='debrief'>Open the debrief</button>";
-  el.className = "scn-toast " + look.cls + (persist ? " scn-toast--persist" : "");
+  el.className = "scn-toast " + look.cls + (persist ? " scn-toast--persist" : "") + (opts.extraClass ? " " + opts.extraClass : "");
   el.innerHTML = html;
   el.hidden = false;
   if (persist) el.setAttribute("data-persist", "1");
@@ -8046,6 +8060,92 @@ function openLiveLog(opener) {
   if (!SIM || SIM.done) return;
   syncLiveLog();
   openScnMenu("scnLogList", opener || document.querySelector("[data-toast-act='log']"));
+}
+
+
+var ABG_SPEC = [
+  { re: /pH\s+(-?[\d.]+)/i, label: "pH", unit: "", lo: 7.35, hi: 7.45 },
+  { re: /PaCO2\s+(-?[\d.]+)/i, label: "PaCO2", unit: "kPa", lo: 4.7, hi: 6.0 },
+  { re: /PaO2\s+(-?[\d.]+)/i, label: "PaO2", unit: "kPa", lo: 11, hi: 13 },
+  { re: /lactate\s+(-?[\d.]+)/i, label: "Lactate", unit: "mmol/L", lo: null, hi: 1.999 },
+  { re: /K\+\s+(-?[\d.]+)/i, label: "K+", unit: "mmol/L", lo: 3.5, hi: 5.3 },
+  { re: /Na\+\s+(-?[\d.]+)/i, label: "Na+", unit: "mmol/L", lo: 135, hi: 145 },
+  { re: /ionised Ca\s+(-?[\d.]+)/i, label: "Ionised Ca", unit: "mmol/L", lo: 1.10, hi: 1.30 },
+  { re: /Hb\s+(-?[\d.]+)/i, label: "Hb", unit: "g/L", lo: 120, hi: 170 }
+];
+function parseAbgText(text) {
+  var src = String(text || "");
+  var out = [];
+  ABG_SPEC.forEach(function (spec) {
+    var m = spec.re.exec(src);
+    if (!m) return;
+    var val = parseFloat(m[1]);
+    if (!isFinite(val)) return;
+    var flag = null;
+    if (spec.lo != null && val < spec.lo) flag = { dir: "low", arrow: "\u2193", word: "low" };
+    else if (spec.hi != null && val > spec.hi) flag = { dir: "high", arrow: "\u2191", word: "high" };
+    out.push({ label: spec.label, value: m[1], unit: spec.unit, flag: flag });
+  });
+  return out;
+}
+function formatAbgItem(item, compact) {
+  var val = item.value + (item.unit ? " " + item.unit : "");
+  var flag = "";
+  if (item.flag) {
+    flag = " <span class='scn-abg-flag' aria-label='" + esc(item.flag.word) + "'>" + esc(item.flag.arrow + " " + item.flag.word) + "</span>";
+  }
+  if (compact) return esc(item.label) + " " + esc(val) + flag;
+  return "<span class='scn-abg-name'>" + esc(item.label) + "</span><span class='scn-abg-val'>" + esc(val) + "</span>" + (flag || "<span></span>");
+}
+function abgHintText(rec) {
+  if (!rec || !hintsOn()) return "";
+  if (rec.relevant) return "This result may help you identify a reversible cause. Name it using Identify reversible causes.";
+  return "";
+}
+function fillAbgSheet() {
+  var list = $("scnAbgValues");
+  var note = $("scnAbgNote");
+  if (!list) return;
+  var rec = SIM && SIM.lastAbg;
+  var items = rec ? parseAbgText(rec.text) : [];
+  list.innerHTML = items.map(function (item) { return "<li>" + formatAbgItem(item, false) + "</li>"; }).join("");
+  var hint = abgHintText(rec);
+  if (note) {
+    if (hint) { note.hidden = false; note.textContent = hint; }
+    else { note.hidden = true; note.textContent = ""; }
+  }
+}
+function openAbgSheet(opener) {
+  if (!SIM || SIM.done || !SIM.lastAbg) return;
+  fillAbgSheet();
+  openScnMenu("scnAbgList", opener || document.querySelector("[data-toast-act='abg']"));
+}
+function showAbgToast(o, p) {
+  if (typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING) return;
+  if (!SIM || !p) return;
+  SIM.lastAbg = { text: p.text, relevant: !!p.relevant, label: p.label || "Blood gas" };
+  var items = parseAbgText(p.text);
+  var el = toastHost();
+  if (scnToastTimer) { clearTimeout(scnToastTimer); scnToastTimer = null; }
+  var look = toastLook("info");
+  var html = "<span class='scn-toast__icon'>" + look.icon + "</span><span class='scn-toast__body'><strong class='scn-toast__verdict'>Blood gas result</strong>";
+  if (items.length) {
+    html += "<ul class='scn-toast__abg'>";
+    items.forEach(function (item) { html += "<li>" + formatAbgItem(item, true) + "</li>"; });
+    html += "</ul>";
+  } else if (p.text) {
+    html += "<span class='scn-toast__text'>" + esc(p.text) + "</span>";
+  }
+  html += "</span>";
+  if (SIM && !SIM.done) html += "<button type='button' class='scn-toast__act' data-toast-act='abg'>View full ABG</button>";
+  el.className = "scn-toast scn-toast--info scn-toast--persist scn-toast--abg";
+  el.innerHTML = html;
+  el.hidden = false;
+  el.setAttribute("data-persist", "1");
+  var spoken = items.map(function (item) {
+    return item.label + " " + item.value + (item.unit ? " " + item.unit : "") + (item.flag ? " " + item.flag.word : "");
+  }).join(", ");
+  el.setAttribute("aria-label", "Blood gas result" + (spoken ? ": " + spoken : "") + ". View full ABG, or tap to dismiss.");
 }
 
 function fillShockHint() {
@@ -8458,7 +8558,7 @@ function renderFeedback(o, changed) {
 }
 function finishScenario(completed, reason) {
   if (!SIM || SIM.done) return;
-  if (typeof closeScnMenu === "function") closeScnMenu("scnLogList");
+  if (typeof clearScnOverlays === "function") clearScnOverlays();
   SIM.done = true; SIM.completed = completed; SIM.endReason = reason || (completed ? "complete" : "early");
   if (!MODEL_RUNNING) {
     clearInterval(simTimer);
@@ -8769,7 +8869,8 @@ function debriefEntryBody(l) {
   return parts.join("");
 }
 function showDebrief() {
-  if (typeof closeScnMenu === "function") closeScnMenu("scnLogList");
+  if (typeof closeAllScnMenus === "function") closeAllScnMenus();
+  else if (typeof closeScnMenu === "function") closeScnMenu("scnLogList");
   var s = SIM.scn, acts = SIM.log.filter(function (l) { return l.o; });
   var score = decisionScoreFromLog(SIM.log, SIM.regCalls || 0, SIM);
   var counted = scoredDecisionEntries(SIM.log);
@@ -8861,7 +8962,7 @@ function showDebrief() {
   $("scnDebriefTitle").focus({ preventScroll: false });
 }
 function showChooser() {
-  if (typeof closeScnMenu === "function") closeScnMenu("scnLogList");
+  if (typeof clearScnOverlays === "function") clearScnOverlays();
   if (monitor) monitor.stop();
   clearInterval(simTimer); SIM = null;
   if (challenge.on) stopChallenge(true);
@@ -8921,18 +9022,20 @@ var srcBtn = $("scnSourcesBtn"), srcClose = $("scnSourcesClose"), srcBg = $("scn
 if (srcBtn) srcBtn.addEventListener("click", openSourcesModal);
 if (srcClose) srcClose.addEventListener("click", closeSourcesModal);
 if (srcBg) srcBg.addEventListener("click", closeSourcesModal);
-var causeClose = $("scnCauseClose"), askClose = $("scnAskClose"), drugClose = $("scnDrugClose"), shockClose = $("scnShockClose"), logClose = $("scnLogClose");
+var causeClose = $("scnCauseClose"), askClose = $("scnAskClose"), drugClose = $("scnDrugClose"), shockClose = $("scnShockClose"), logClose = $("scnLogClose"), abgClose = $("scnAbgClose");
 if (causeClose) causeClose.addEventListener("click", function () { closeScnMenu("scnCauseList"); });
 if (askClose) askClose.addEventListener("click", function () { closeScnMenu("scnAskList"); });
 if (drugClose) drugClose.addEventListener("click", function () { closeScnMenu("scnDrugList"); });
 if (shockClose) shockClose.addEventListener("click", function () { closeScnMenu("scnShockList"); });
 if (logClose) logClose.addEventListener("click", function () { closeScnMenu("scnLogList"); });
-var causeBg = $("scnCauseBackdrop"), askBg = $("scnAskBackdrop"), drugBg = $("scnDrugBackdrop"), shockBg = $("scnShockBackdrop"), logBg = $("scnLogBackdrop");
+if (abgClose) abgClose.addEventListener("click", function () { closeScnMenu("scnAbgList"); });
+var causeBg = $("scnCauseBackdrop"), askBg = $("scnAskBackdrop"), drugBg = $("scnDrugBackdrop"), shockBg = $("scnShockBackdrop"), logBg = $("scnLogBackdrop"), abgBg = $("scnAbgBackdrop");
 if (causeBg) causeBg.addEventListener("click", function () { closeScnMenu("scnCauseList"); });
 if (askBg) askBg.addEventListener("click", function () { closeScnMenu("scnAskList"); });
 if (drugBg) drugBg.addEventListener("click", function () { closeScnMenu("scnDrugList"); });
 if (shockBg) shockBg.addEventListener("click", function () { closeScnMenu("scnShockList"); });
 if (logBg) logBg.addEventListener("click", function () { closeScnMenu("scnLogList"); });
+if (abgBg) abgBg.addEventListener("click", function () { closeScnMenu("scnAbgList"); });
 if ($("scnShockCancel")) $("scnShockCancel").addEventListener("click", function () { closeScnMenu("scnShockList"); });
 if ($("scnShockForm")) $("scnShockForm").addEventListener("submit", submitShockChooser);
 window.addEventListener("resize", function () {
@@ -8963,7 +9066,7 @@ if ($("scnReg")) $("scnReg").addEventListener("click", callReg);
   });
 })();
 if ($("scnHints")) syncHintsToggle();
-window.__scn = { start: startScenario, random: randomScenario, openShock: openShockChooser, openLog: openLiveLog, shockPlan: function () { return recommendedShock(SIM); }, startChallenge: startChallenge, challenge: function () { return { on: challenge.on, score: challenge.score, best: challengeBest(), justEnded: challenge.justEnded, lastScore: challenge.lastScore }; }, setChallengeBest: function (n) { saveChallengeBest(n); }, act: doAction, enter: enterScenarioMode, exit: exitScenarioMode, debrief: showDebrief, finish: finishScenario, hints: hintsOn, setHints: setHints, callReg: callReg, restart: function () { if (SIM) startScenario(SIM.scn.id, SIM.random); }, pickCause: pickCause, ask: doAsk, due: function () { return outstandingSteps(SIM); }, useFakeTimers: function (on) { if (typeof useFakeAskTimers === "function") useFakeAskTimers(!!on); }, advanceTimers: function (ms) { if (typeof advanceAskTimers === "function") advanceAskTimers(ms); }, pending: function () { return typeof listAskPending === "function" ? listAskPending() : []; }, requestNibp: function () { if (typeof requestNIBPCycle === "function") requestNIBPCycle(); }, get sim() { return SIM; }, get base() { return SCENARIOS; }, get hidden() { return HIDDEN_SCENARIOS; }, get all() { return ALL_SCENARIOS; }, get listed() { return listedScenarios(); }, listTitle: listTitle, listIndex: listIndex, classify: function () { return classifyReqSteps(SIM); }, caps: function () { return SIM ? { reviews: SIM.reviews || 0, actions: SIM.actionN || 0, reviewSafety: reviewSafetyCap(SIM), actionSafety: actionSafetyCap(SIM), reviewsWhenReady: SIM.reviewsWhenReady, actionsWhenReady: SIM.actionsWhenReady, allRequiredAvailable: allRequiredAvailable(SIM) } : null; }, setClock: function (s) { if (SIM) { SIM.clock = s; if (typeof checkHandsOff === "function") checkHandsOff(); } }, score: function () { return decisionScoreFromLog((SIM && SIM.log) || [], (SIM && SIM.regCalls) || 0, SIM); }, markPacingPartlyRightAfterFourFailedAtropine: function (on) { if (arguments.length) MARK_PACING_PARTLY_RIGHT_AFTER_FOUR_FAILED_ATROPINE = !!on; return MARK_PACING_PARTLY_RIGHT_AFTER_FOUR_FAILED_ATROPINE; }, timing: { repeat: repeatIntervalWindow, cycle: cycleDrugWindow, adrRepeat: function () { return adrRepeatStatus(SIM); }, firstAdr: function () { return SIM ? (SIM.adrT && SIM.adrT.length ? adrRepeatStatus(SIM) : ((SIM.shocks || 0) >= 3 ? cycleDrugWindow(SIM.checksAfter3 || 0, SIM) : cycleDrugWindow(SIM.rhythmChecks || 0, SIM))) : null; }, dueSeverity: function () { return (outstandingSteps(SIM) || []).map(function (d) { return { id: d.id, severity: dueSeverity(SIM, d) }; }); } } };
+window.__scn = { start: startScenario, random: randomScenario, openShock: openShockChooser, openLog: openLiveLog, openAbg: openAbgSheet, shockPlan: function () { return recommendedShock(SIM); }, startChallenge: startChallenge, challenge: function () { return { on: challenge.on, score: challenge.score, best: challengeBest(), justEnded: challenge.justEnded, lastScore: challenge.lastScore }; }, setChallengeBest: function (n) { saveChallengeBest(n); }, act: doAction, enter: enterScenarioMode, exit: exitScenarioMode, debrief: showDebrief, finish: finishScenario, hints: hintsOn, setHints: setHints, callReg: callReg, restart: function () { if (SIM) startScenario(SIM.scn.id, SIM.random); }, pickCause: pickCause, ask: doAsk, due: function () { return outstandingSteps(SIM); }, useFakeTimers: function (on) { if (typeof useFakeAskTimers === "function") useFakeAskTimers(!!on); }, advanceTimers: function (ms) { if (typeof advanceAskTimers === "function") advanceAskTimers(ms); }, pending: function () { return typeof listAskPending === "function" ? listAskPending() : []; }, requestNibp: function () { if (typeof requestNIBPCycle === "function") requestNIBPCycle(); }, get sim() { return SIM; }, get base() { return SCENARIOS; }, get hidden() { return HIDDEN_SCENARIOS; }, get all() { return ALL_SCENARIOS; }, get listed() { return listedScenarios(); }, listTitle: listTitle, listIndex: listIndex, classify: function () { return classifyReqSteps(SIM); }, caps: function () { return SIM ? { reviews: SIM.reviews || 0, actions: SIM.actionN || 0, reviewSafety: reviewSafetyCap(SIM), actionSafety: actionSafetyCap(SIM), reviewsWhenReady: SIM.reviewsWhenReady, actionsWhenReady: SIM.actionsWhenReady, allRequiredAvailable: allRequiredAvailable(SIM) } : null; }, setClock: function (s) { if (SIM) { SIM.clock = s; if (typeof checkHandsOff === "function") checkHandsOff(); } }, score: function () { return decisionScoreFromLog((SIM && SIM.log) || [], (SIM && SIM.regCalls) || 0, SIM); }, markPacingPartlyRightAfterFourFailedAtropine: function (on) { if (arguments.length) MARK_PACING_PARTLY_RIGHT_AFTER_FOUR_FAILED_ATROPINE = !!on; return MARK_PACING_PARTLY_RIGHT_AFTER_FOUR_FAILED_ATROPINE; }, timing: { repeat: repeatIntervalWindow, cycle: cycleDrugWindow, adrRepeat: function () { return adrRepeatStatus(SIM); }, firstAdr: function () { return SIM ? (SIM.adrT && SIM.adrT.length ? adrRepeatStatus(SIM) : ((SIM.shocks || 0) >= 3 ? cycleDrugWindow(SIM.checksAfter3 || 0, SIM) : cycleDrugWindow(SIM.rhythmChecks || 0, SIM))) : null; }, dueSeverity: function () { return (outstandingSteps(SIM) || []).map(function (d) { return { id: d.id, severity: dueSeverity(SIM, d) }; }); } } };
 /* ===== Ideal pathway for each scenario (shown only in the debrief) ===== */
 var SRC_ALS = "RCUK 2025 Adult ALS guideline";
 var SRC_ALS_A = "RCUK 2025 Adult ALS algorithm";

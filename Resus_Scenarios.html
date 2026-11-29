@@ -506,8 +506,20 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
 .scn-toast--info { border-style: solid; }
 .scn-toast--persist { cursor: pointer; }
 @media (min-width: 900px) {
-  .scn-toast { display: none !important; }
+  .scn-toast:not(.scn-toast--abg) { display: none !important; }
 }
+.scn-toast__abg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.scn-toast__abg li { margin: 0; }
+.scn-abg-flag { font-weight: 700; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .scn-toast { transition: none; }
 }
@@ -1145,6 +1157,51 @@ body.scn-popup-open { overflow: hidden; }
 .act-btn[data-a="drugs"] { font-weight: 700; }
 
 
+
+/* Full ABG result sheet. Phone: top sheet. Does not end the case. */
+.scn-popup-panel.scn-abg-panel { display: flex; flex-direction: column; }
+.scn-abg-panel .scn-abg-body { flex: 1; min-height: 0; overflow: auto; }
+.scn-abg-list { list-style: none; margin: 0; padding: 0; }
+.scn-abg-list li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.9fr) minmax(0, 1.1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  min-height: 40px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+}
+.scn-abg-name { font-weight: 700; }
+.scn-abg-val { font-variant-numeric: tabular-nums; }
+.scn-abg-note {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border: 2px dashed var(--text);
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+@media (min-width: 700px) {
+  .scn-popup-panel.scn-abg-panel {
+    left: 50%;
+    top: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    width: min(32rem, calc(100vw - 32px));
+    max-height: min(80vh, 40rem);
+  }
+}
+@media (max-width: 699px) {
+  .scn-popup-panel.scn-abg-panel {
+    left: 0; right: 0; top: 0; bottom: auto; width: 100%;
+    max-height: min(88vh, calc(100dvh - 12px));
+    border-radius: 0 0 16px 16px;
+    border-left: 0; border-right: 0; border-top: 0;
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+}
+
 /* Live event log sheet. Phone: top sheet so the page does not jump. Does not end the case. */
 .scn-popup-panel.scn-log-panel { display: flex; flex-direction: column; }
 .scn-log-panel .scn-log-scroll { flex: 1; min-height: 0; overflow: auto; max-height: none; }
@@ -1650,6 +1707,24 @@ body.scn-popup-open { overflow: hidden; }
         </div>
 
 
+
+        <div class="scn-popup" id="scnAbgPopup" hidden>
+          <div class="scn-popup-backdrop" id="scnAbgBackdrop" tabindex="-1"></div>
+          <div class="scn-popup-panel scn-abg-panel" id="scnAbgList" role="dialog" aria-modal="true" aria-labelledby="scnAbgTitle">
+            <div class="scn-popup-head">
+              <h2 class="scn-popup-title" id="scnAbgTitle">Blood gas</h2>
+              <button type="button" class="scn-popup-close" id="scnAbgClose" aria-label="Close blood gas result">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+            <p class="scn-popup-lead">The case is still running. This is the blood gas result, not the debrief.</p>
+            <div class="scn-abg-body">
+              <ul class="scn-abg-list" id="scnAbgValues"></ul>
+              <div id="scnAbgNote" class="scn-abg-note" hidden></div>
+            </div>
+          </div>
+        </div>
+
         <div class="scn-popup" id="scnLogPopup" hidden>
           <div class="scn-popup-backdrop" id="scnLogBackdrop" tabindex="-1"></div>
           <div class="scn-popup-panel scn-log-panel" id="scnLogList" role="dialog" aria-modal="true" aria-labelledby="scnLogTitle">
@@ -1686,6 +1761,6 @@ body.scn-popup-open { overflow: hidden; }
     <p class="footer-disc">I really appreciate feedback: spotted an error in a case, a step that felt unfair, have an idea, or just want to say how useful you found it? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
   </footer>
 </div>
-<script src="assets/ecg-app.js?v=20261129d" defer></script>
+<script src="assets/ecg-app.js?v=20261129e" defer></script>
 </body>
 </html>
