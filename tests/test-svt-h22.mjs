@@ -28,10 +28,10 @@ const r = await page.evaluate(() => {
   for (let i = 0; i < 6; i++) out.push(sweep(m.build(m.locked(m.spec), false, Math.floor(Math.random() * 2e9))));
   return { gen: m.spec.gen, sweeps: out, hr: window.__scn.sim.sig.measure.rate };
 });
-ok(r.gen === "svt_bbb", "h22 uses SVT with aberrancy generator", r.gen);
+ok(r.gen === "svt", "h22 uses the narrow SVT generator", r.gen);
 ok(r.sweeps.every(s => s.rate >= 157 && s.rate <= 163), "rate about 160 on every sweep", r.sweeps.map(s => s.rate));
-ok(r.sweeps.every(s => s.max > 0.6 && s.min > -0.3), "upright broad R (LBBB pattern in II) on every sweep", r.sweeps.map(s => [s.max, s.min]));
-ok(r.sweeps.every(s => s.qrs >= 0.11 && s.qrs <= 0.15), "QRS 110 to 150 ms", r.sweeps.map(s => s.qrs));
+ok(r.sweeps.every(s => s.max > 0.9 && s.min > -0.45), "tall upright narrow R in II on every sweep", r.sweeps.map(s => [s.max, s.min]));
+ok(r.sweeps.every(s => s.qrs >= 0.02 && s.qrs < 0.12), "QRS under 120 ms", r.sweeps.map(s => s.qrs));
 ok(r.sweeps.every(s => s.gap >= 0.03), "isoelectric gap before next QRS", r.sweeps.map(s => s.gap));
 // VT case keeps one shape across sweeps
 for (const id of ["h7"]) {
@@ -45,8 +45,10 @@ await page.evaluate(() => window.__scn.start("h22"));
 await page.evaluate(() => window.__scn.act("amio300"));
 await page.waitForTimeout(300);
 const fb = await page.evaluate(() => { const l = window.__scn.sim.log; return JSON.stringify(l[l.length - 1] || {}); });
-ok(/Acceptable if unsure|safe choice if you are unsure/.test(fb + await page.content()), "amiodarone feedback explains treat-as-VT rule");
-ok(!/Treat as for regular narrow-complex tachycardia\."/.test(fb), "old wording gone");
+ok(/Not first line here/.test(fb + await page.content()), "amiodarone feedback explains the stable narrow regular branch");
+ok(!/same wide complexes|aberran/i.test(fb + await page.evaluate(() => document.getElementById("scnStage").innerText)), "no aberrancy or wide-complex wording in the case");
+const nv = await page.evaluate(() => { const n = document.querySelector(".scn-under-review"); const st = document.getElementById("scnStage"); return n && n.offsetParent !== null && /Under review/.test(n.textContent) && !!n.querySelector("svg") && !st.classList.contains("hidden"); });
+ok(nv, "Under review notice with icon is visible in the scenario view");
 ok(errs.length === 0, "no page errors", errs);
 if (SHOT) {
   await page.evaluate(() => window.__scn.start("h22"));
