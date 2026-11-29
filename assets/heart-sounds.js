@@ -263,7 +263,14 @@
   audio.preload = "none";
   var current = null;
   var looping = {};
+  var viewerLoop = false;
   var quiz = { on: false, clip: null, answered: false, score: 0, total: 0 };
+
+  var SOUND_ICON = {
+    play: '<path d="M3 10v4h4l5 4V6L7 10H3z"></path><path d="M16 9.5a4 4 0 0 1 0 5"></path><path d="M18.5 7a7 7 0 0 1 0 10"></path>',
+    stop: '<path d="M3 10v4h4l5 4V6L7 10H3z"></path><rect x="16" y="8" width="6" height="8" rx="1" fill="currentColor" stroke="none"></rect>',
+    none: '<path d="M3 10v4h4l5 4V6L7 10H3z"></path><path d="M16 9l6 6M22 9l-6 6"></path>'
+  };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function clipById(id) {
@@ -300,6 +307,7 @@
         }
       });
       setQuizPlayer(!!(on && current === id));
+      syncTopPlayer();
       return;
     }
     document.querySelectorAll(".hs-card").forEach(function (el) {
@@ -312,11 +320,13 @@
     });
     if (quiz.on && quiz.clip && quiz.clip.id === id) setQuizPlayer(!!on);
     else if (!quiz.on) setQuizPlayer(false);
+    syncTopPlayer();
   }
 
   function syncButtons() {
     var playing = !!(current && audio && !audio.paused);
     setPlaying(current, playing);
+    syncTopPlayer();
     document.querySelectorAll(".hs-loop").forEach(function (btn) {
       var id = btn.getAttribute("data-clip");
       var on = !!looping[id];
@@ -332,18 +342,22 @@
   }
 
   function stop() {
+    viewerLoop = false;
+    audio.loop = false;
     audio.pause();
     try { audio.currentTime = 0; } catch (e) {}
     current = null;
     setPlaying("", false);
   }
 
-  function play(id, fromQuiz) {
+  function play(id, fromQuiz, opts) {
     var clip = clipById(id);
     if (!clip) return;
     if (quizLocked() && !fromQuiz) return;
+    if (opts && opts.viewerLoop) viewerLoop = true;
+    else if (current !== id) viewerLoop = false;
     if (current === id && !audio.paused) { audio.pause(); setPlaying(id, false); return; }
-    audio.loop = !!looping[id];
+    audio.loop = !!looping[id] || !!viewerLoop;
     if (current !== id) {
       audio.src = BASE + encodeURI(clip.file);
       current = id;
@@ -376,6 +390,57 @@
       return ap - bp;
     });
     return list;
+  }
+
+  function primaryClipForLesion(id) {
+    var list = clipsForLesion(id);
+    return list.length ? list[0] : null;
+  }
+
+  function isPlaying() { return !!(current && audio && !audio.paused); }
+  function currentId() { return current; }
+
+  function syncTopPlayer() {
+    var btn = document.getElementById("mmSoundBtn");
+    if (!btn) return;
+    var icon = btn.querySelector(".mm-sound-icon");
+    var label = btn.querySelector(".mm-sound-label");
+    var note = document.getElementById("mmSoundNote");
+    var bar = document.getElementById("mmSoundBar");
+    var hidden = btn.getAttribute("data-hidden") === "true";
+    if (bar) bar.hidden = hidden;
+    if (hidden) return;
+    var lesion = btn.getAttribute("data-lesion") || "";
+    var clip = primaryClipForLesion(lesion);
+    var blocked = quiz.on;
+    if (!clip || blocked) {
+      btn.disabled = true;
+      btn.setAttribute("aria-disabled", "true");
+      btn.setAttribute("aria-pressed", "false");
+      btn.removeAttribute("data-clip");
+      if (label) label.textContent = blocked ? "Recording paused in the quiz" : "No recording available";
+      btn.setAttribute("aria-label", blocked ? "Recording paused in the quiz" : "No recording available");
+      if (icon) icon.innerHTML = SOUND_ICON.none;
+      if (note) {
+        note.textContent = blocked
+          ? "Stop the quiz to play the recording for the murmur selected above."
+          : "No recording available for this murmur.";
+      }
+      return;
+    }
+    btn.disabled = false;
+    btn.removeAttribute("aria-disabled");
+    btn.setAttribute("data-clip", clip.id);
+    var on = isPlaying() && current === clip.id;
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    if (label) label.textContent = on ? "Stop" : "Play sound";
+    btn.setAttribute("aria-label", on ? "Stop sound" : "Play sound: " + clip.title);
+    if (icon) icon.innerHTML = on ? SOUND_ICON.stop : SOUND_ICON.play;
+    if (note) {
+      note.textContent = on
+        ? "Playing " + clip.title + ". The recording loops with the animation, and is not timed to the 72-per-minute drawing."
+        : "A University of Michigan library recording, looped so you can listen with the animation. The clip is not timed to the 72-per-minute drawing.";
+    }
   }
 
   function compactHtml(clip) {
@@ -481,6 +546,7 @@
   }
 
   function startQuiz() {
+    stop();
     quiz.on = true;
     quiz.score = 0;
     quiz.total = 0;
@@ -602,9 +668,13 @@
     play: play,
     stop: stop,
     clipsForLesion: clipsForLesion,
+    primaryClipForLesion: primaryClipForLesion,
     remainingClips: remainingClips,
     renderLesionClips: renderLesionClips,
     syncButtons: syncButtons,
+    syncTopPlayer: syncTopPlayer,
+    isPlaying: isPlaying,
+    currentId: currentId,
     quiz: quiz
   };
 })();

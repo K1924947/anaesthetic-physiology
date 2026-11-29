@@ -851,11 +851,36 @@
 
   function select(id) { S.id = id; refresh(); }
   function setMan(man) { S.man = man; refresh(); }
+  var soundLesion = "as";
+  function syncSound(id) {
+    var btn = $("mmSoundBtn");
+    var hs = window.__heartSounds;
+    var next = id || S.id;
+    var prev = soundLesion;
+    if (btn) {
+      btn.setAttribute("data-lesion", next);
+      btn.setAttribute("data-hidden", S.test ? "true" : "false");
+    }
+    if (hs) {
+      if (!S.test && hs.isPlaying && hs.isPlaying() && prev !== next) {
+        var cur = hs.currentId ? hs.currentId() : null;
+        var wasLesion = hs.clipsForLesion(prev).some(function (c) { return c.id === cur; });
+        if (wasLesion) {
+          var clip = hs.primaryClipForLesion(next);
+          if (clip) hs.play(clip.id, false, { viewerLoop: true });
+          else hs.stop();
+        }
+      }
+      if (typeof hs.syncButtons === "function") hs.syncButtons();
+    }
+    soundLesion = next;
+  }
   function refresh(instant) {
     document.querySelectorAll(".mm-btn").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-id") === S.id)); });
     document.querySelectorAll(".mm-man").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-man") === S.man)); });
     $("manNote").textContent = MANS.filter(function (x) { return x.id === S.man; })[0].note;
     renderExplain();
+    syncSound(S.id);
     var target = model(S.id, S.man);
     if (!graphTw || instant) {
       if (graphTw) graphTw.jump(target);
@@ -891,6 +916,7 @@
     S.id = id; S.man = "rest";
   }
   function startTest() {
+    if (window.__heartSounds && typeof window.__heartSounds.stop === "function") window.__heartSounds.stop();
     S.test = { order: shuffle(POOL), i: 0, score: 0, done: 0 };
     newQuestion();
     $("testBanner").classList.add("is-on");
@@ -1000,6 +1026,22 @@
     renderControls(); refresh(true); renderRevise();
     $("animSwitch").addEventListener("click", function () { setAnim(!S.anim); });
     $("testToggle").addEventListener("click", function () { if (S.test) stopTest(); else startTest(); });
+    var soundBtn = $("mmSoundBtn");
+    if (soundBtn) {
+      soundBtn.addEventListener("click", function () {
+        if (S.test || soundBtn.disabled) return;
+        var hs = window.__heartSounds;
+        if (!hs || typeof hs.primaryClipForLesion !== "function") return;
+        var clip = hs.primaryClipForLesion(S.id);
+        if (!clip) return;
+        if (hs.isPlaying() && hs.currentId() === clip.id) {
+          hs.stop();
+          return;
+        }
+        if (!S.anim) setAnim(true);
+        hs.play(clip.id, false, { viewerLoop: true });
+      });
+    }
     document.querySelectorAll(".try-btn[data-murmur]").forEach(function (b) {
       b.addEventListener("click", function () { S.id = b.getAttribute("data-murmur"); S.man = b.getAttribute("data-man"); refresh(); });
     });

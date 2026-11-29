@@ -50,7 +50,7 @@ else fail("catalogue lists all 23 official MP3 filenames", { count: jsClips.leng
 
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 if (/Cardiac_Murmurs/.test(sw) && /assets\/heart-sounds\.js/.test(sw) && /assets\/heart-sounds\.css/.test(sw) &&
-    !sw.includes("assets/audio/heart-sounds") && /CACHE_VERSION = "20261129-8"/.test(sw)) {
+    !sw.includes("assets/audio/heart-sounds") && /CACHE_VERSION = "20261129-9"/.test(sw)) {
   pass("service worker precaches Cardiac Murmurs scripts, but not the audio");
 } else fail("service worker precaches Cardiac Murmurs scripts, but not the audio");
 
@@ -195,6 +195,122 @@ const asd = await page.evaluate(() => {
 if (!/Arterial Septal Defect/.test(asd)) pass("ASD is not forced onto the Arterial Septal Defect library label");
 else fail("ASD is not forced onto the Arterial Septal Defect library label", asd);
 
+await selectMurmur("as");
+const topAs = await page.evaluate(() => {
+  const btn = document.getElementById("mmSoundBtn");
+  const note = document.getElementById("mmSoundNote");
+  const icon = btn && btn.querySelector(".mm-sound-icon");
+  const label = btn && btn.querySelector(".mm-sound-label");
+  const cs = btn ? getComputedStyle(btn) : null;
+  return {
+    present: !!btn,
+    disabled: !!(btn && btn.disabled),
+    pressed: btn ? btn.getAttribute("aria-pressed") : null,
+    text: label ? label.textContent.trim() : (btn ? btn.textContent.trim() : ""),
+    hasIcon: !!(icon && icon.querySelector("path, rect")),
+    hasNote: !!(note && /Michigan|library recording/i.test(note.textContent)),
+    clip: btn ? btn.getAttribute("data-clip") : null,
+    minH: btn ? btn.getBoundingClientRect().height : 0,
+    colorOnly: cs ? (cs.backgroundColor !== "rgba(0, 0, 0, 0)" && !label) : false
+  };
+});
+if (topAs.present && !topAs.disabled && topAs.pressed === "false" && topAs.text === "Play sound" &&
+    topAs.hasIcon && topAs.hasNote && topAs.clip === "15" && topAs.minH >= 40) {
+  pass("top viewer has a Play sound control for AS, with icon and text", topAs);
+} else fail("top viewer has a Play sound control for AS, with icon and text", topAs);
+
+await selectMurmur("vsd");
+const topVsd = await page.evaluate(() => {
+  const btn = document.getElementById("mmSoundBtn");
+  const label = btn && btn.querySelector(".mm-sound-label");
+  return {
+    disabled: !!(btn && btn.disabled),
+    text: label ? label.textContent.trim() : "",
+    pressed: btn ? btn.getAttribute("aria-pressed") : null,
+    hidden: !!(document.getElementById("mmSoundBar") && document.getElementById("mmSoundBar").hidden)
+  };
+});
+if (topVsd.disabled && topVsd.text === "No recording available" && topVsd.pressed === "false" && !topVsd.hidden) {
+  pass("murmurs without a clip show a disabled No recording available control", topVsd);
+} else fail("murmurs without a clip show a disabled No recording available control", topVsd);
+
+await selectMurmur("as");
+await page.locator("#mmSoundBtn").click();
+await page.waitForFunction(() => {
+  const btn = document.getElementById("mmSoundBtn");
+  const label = btn && btn.querySelector(".mm-sound-label");
+  const anim = document.getElementById("animSwitch");
+  return !!(btn && !btn.disabled && btn.getAttribute("aria-pressed") === "true" &&
+    label && label.textContent.trim() === "Stop" &&
+    anim && anim.getAttribute("aria-checked") === "true" &&
+    window.__heartSounds && window.__heartSounds.isPlaying() &&
+    window.__heartSounds.currentId() === "15");
+}, { timeout: 8000 });
+const topPlayVal = await page.evaluate(() => {
+  const btn = document.getElementById("mmSoundBtn");
+  const label = btn && btn.querySelector(".mm-sound-label");
+  const anim = document.getElementById("animSwitch");
+  return {
+    text: label ? label.textContent.trim() : "",
+    pressed: btn ? btn.getAttribute("aria-pressed") : null,
+    anim: anim ? anim.getAttribute("aria-checked") : null,
+    current: window.__heartSounds && window.__heartSounds.currentId(),
+    playing: window.__heartSounds && window.__heartSounds.isPlaying()
+  };
+});
+if (topPlayVal.text === "Stop" && topPlayVal.pressed === "true" && topPlayVal.anim === "true" &&
+    topPlayVal.current === "15" && topPlayVal.playing) {
+  pass("Play sound starts the AS recording, shows Stop, and turns the animation on", topPlayVal);
+} else fail("Play sound starts the AS recording, shows Stop, and turns the animation on", topPlayVal);
+
+await selectMurmur("mr");
+const topMr = await page.evaluate(() => {
+  const btn = document.getElementById("mmSoundBtn");
+  const label = btn && btn.querySelector(".mm-sound-label");
+  return {
+    clip: btn ? btn.getAttribute("data-clip") : null,
+    text: label ? label.textContent.trim() : "",
+    pressed: btn ? btn.getAttribute("aria-pressed") : null,
+    current: window.__heartSounds && window.__heartSounds.currentId(),
+    playing: window.__heartSounds && window.__heartSounds.isPlaying()
+  };
+});
+if (topMr.clip === "09" && topMr.text === "Stop" && topMr.pressed === "true" && topMr.current === "09" && topMr.playing) {
+  pass("switching murmur while playing moves to that murmur's primary clip", topMr);
+} else fail("switching murmur while playing moves to that murmur's primary clip", topMr);
+
+await selectMurmur("asd");
+const topAsd = await page.evaluate(() => {
+  const btn = document.getElementById("mmSoundBtn");
+  const label = btn && btn.querySelector(".mm-sound-label");
+  return {
+    disabled: !!(btn && btn.disabled),
+    text: label ? label.textContent.trim() : "",
+    playing: window.__heartSounds && window.__heartSounds.isPlaying(),
+    hidden: !!(document.getElementById("mmSoundBar") && document.getElementById("mmSoundBar").hidden)
+  };
+});
+if (topAsd.disabled && topAsd.text === "No recording available" && !topAsd.playing && !topAsd.hidden) {
+  pass("switching to a murmur with no clip stops playback and shows No recording available", topAsd);
+} else fail("switching to a murmur with no clip stops playback and shows No recording available", topAsd);
+
+await selectMurmur("as");
+await page.locator("#mmSoundBtn").click();
+await page.waitForFunction(() => window.__heartSounds && window.__heartSounds.isPlaying() && window.__heartSounds.currentId() === "15", { timeout: 8000 });
+await page.locator("#mmSoundBtn").click();
+const topStop = await page.evaluate(() => {
+  const btn = document.getElementById("mmSoundBtn");
+  const label = btn && btn.querySelector(".mm-sound-label");
+  return {
+    text: label ? label.textContent.trim() : "",
+    pressed: btn ? btn.getAttribute("aria-pressed") : null,
+    playing: window.__heartSounds && window.__heartSounds.isPlaying()
+  };
+});
+if (topStop.text === "Play sound" && topStop.pressed === "false" && !topStop.playing) {
+  pass("Stop ends the top-viewer recording and restores Play sound", topStop);
+} else fail("Stop ends the top-viewer recording and restores Play sound", topStop);
+
 await page.locator("#hsLibrary .hs-play").first().click();
 await page.waitForFunction(() => {
   const card = document.querySelector("#hsLibrary .hs-card.is-playing");
@@ -272,10 +388,14 @@ const phone = await page.evaluate(() => {
   const oneCol = !grid || cols.split(" ").filter(Boolean).length === 1;
   const play = document.querySelector("#hsQuizPlay, .hs-play");
   const playH = play ? play.getBoundingClientRect().height : 0;
-  return { overflow, oneCol, playH };
+  const top = document.getElementById("mmSoundBtn");
+  const topH = top ? top.getBoundingClientRect().height : 0;
+  const topLabel = top && top.querySelector(".mm-sound-label");
+  return { overflow, oneCol, playH, topH, topText: topLabel ? topLabel.textContent.trim() : "" };
 });
-if (!phone.overflow && phone.oneCol && phone.playH >= 40) pass("on a phone, Listen cards are one column, play is large enough, and there is no overflow", phone);
-else fail("on a phone, Listen cards are one column, play is large enough, and there is no overflow", phone);
+if (!phone.overflow && phone.oneCol && phone.playH >= 40 && phone.topH >= 40 && phone.topText) {
+  pass("on a phone, Listen cards are one column, play is large enough, and there is no overflow", phone);
+} else fail("on a phone, Listen cards are one column, play is large enough, and there is no overflow", phone);
 
 if (errors.length === 0) pass("no page errors"); else fail("no page errors", errors);
 
