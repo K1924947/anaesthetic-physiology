@@ -2172,6 +2172,15 @@ var TXT = {
     nextStep: "Give the unsynchronised shock, then immediately resume CPR.",
     event: "Compressions stopped; all clear."
   },
+  a_shockEnergy: {
+    full: "The shock was delivered, but the energy was not in the stated range for this rhythm. RCUK 2025 figures used here: a first biphasic defibrillation shock should be at least 150 J; for ventricular tachycardia with a pulse the initial synchronised shock is 120 to 150 J; for unstable atrial flutter the initial synchronised shock is 70 to 120 J; for unstable atrial fibrillation an initial synchronised shock at maximum defibrillator output is a reasonable strategy. Later shocks may use a stepwise increase where the text says to consider that.",
+    guideline: "ALS: first biphasic shock at least 150 J; VT with a pulse 120 to 150 J initially; unstable flutter 70 to 120 J; AF, maximum output is reasonable",
+    src: "shock",
+    flag: 1,
+    outcome: "Shock delivered.",
+    whyWrong: "The energy chosen was not in the stated range for this rhythm.",
+    nextStep: ""
+  },
   a_shockNoSeq: {
     full: "The shock was delivered, but the safe sequence is to charge the defibrillator first (continuing CPR if it is already in progress), then check all is clear, and shock. Do not defibrillate during manual chest compressions. If CPR is in progress, resume it immediately after an unsynchronised shock.",
     guideline: "ALS: do not defibrillate during manual chest compressions; immediately resume CPR after a defibrillation shock. Teaching choice: the same charge-then-all-clear sequence is used before a synchronised shock.",
@@ -5003,12 +5012,14 @@ function popupForMenu(id) {
   if (id === "scnAskList") return $("scnAskPopup");
   if (id === "scnCauseList") return $("scnCausePopup");
   if (id === "scnDrugList") return $("scnDrugPopup");
+  if (id === "scnShockList") return $("scnShockPopup");
   return $(id);
 }
 function openerForMenu(id) {
   if (id === "scnAskList") return document.querySelector("[data-a='ask']");
   if (id === "scnCauseList") return document.querySelector("[data-a='causes']");
   if (id === "scnDrugList") return document.querySelector("[data-a='drugs']");
+  if (id === "scnShockList") return document.querySelector("[data-a='shock']");
   return null;
 }
 function isScnMenuOpen(id) {
@@ -5024,11 +5035,12 @@ function setMenuExpanded(id, open) {
 }
 function positionScnPopup(panel, opener) {
   if (!panel) return;
-  if (panel.classList && panel.classList.contains("scn-drug-panel")) {
+  if (panel.classList && (panel.classList.contains("scn-drug-panel") || panel.classList.contains("scn-shock-panel"))) {
     panel.style.top = "";
     panel.style.left = "";
     panel.style.right = "";
     panel.style.width = "";
+    panel.style.transform = "";
     return;
   }
   if (window.matchMedia("(max-width: 699px)").matches) {
@@ -5060,7 +5072,7 @@ function positionScnPopup(panel, opener) {
   panel.style.width = Math.round(width) + "px";
 }
 function scnPopupKey(e) {
-  var openId = isScnMenuOpen("scnDrugList") ? "scnDrugList" : (isScnMenuOpen("scnAskList") ? "scnAskList" : (isScnMenuOpen("scnCauseList") ? "scnCauseList" : null));
+  var openId = isScnMenuOpen("scnDrugList") ? "scnDrugList" : (isScnMenuOpen("scnAskList") ? "scnAskList" : (isScnMenuOpen("scnCauseList") ? "scnCauseList" : (isScnMenuOpen("scnShockList") ? "scnShockList" : null)));
   if (!openId) return;
   if (openId === "scnDrugList" && typeof drugTypeahead === "function") drugTypeahead(e);
   if (e.key === "Escape") { e.preventDefault(); closeScnMenu(openId); return; }
@@ -5087,7 +5099,7 @@ function closeScnMenu(id) {
   if (opener && opener.focus && document.contains(opener)) opener.focus();
 }
 function openScnMenu(id, opener) {
-  ["scnCauseList", "scnAskList", "scnDrugList"].forEach(function (other) { if (other !== id) closeScnMenu(other); });
+  ["scnCauseList", "scnAskList", "scnDrugList", "scnShockList"].forEach(function (other) { if (other !== id) closeScnMenu(other); });
   var pop = popupForMenu(id), panel = $(id);
   if (!pop || !panel) return;
   opener = opener || openerForMenu(id);
@@ -7193,6 +7205,91 @@ function applyDefibSafetyToShock(o, st) {
   }
   return o;
 }
+function shockEnergyName(id) {
+  if (id === "70") return "70 J";
+  if (id === "120") return "120 J";
+  if (id === "150") return "150 J";
+  if (id === "max") return "maximum output";
+  return "";
+}
+function shockActionLabel(mode, energy) {
+  var base = mode === "sync" ? "Synchronised shock" : "Unsynchronised shock";
+  var en = shockEnergyName(energy);
+  return en ? (base + ", " + en) : base;
+}
+function resolveShockAction(raw) {
+  if (!raw || typeof raw !== "string") return null;
+  if (raw === "shock" || raw === "sync") {
+    return { raw: raw, id: raw, mode: raw === "sync" ? "sync" : "unsync", energy: null, label: ACT[raw] ? ACT[raw].label : raw, event: raw === "sync" ? "Synchronised shock delivered." : "Unsynchronised shock delivered." };
+  }
+  var m = /^shock:(unsync|sync)(?::(70|120|150|max))?$/.exec(raw);
+  if (!m) return null;
+  var mode = m[1], energy = m[2] || null, id = mode === "sync" ? "sync" : "shock";
+  var lab = shockActionLabel(mode, energy);
+  return {
+    raw: raw, id: id, mode: mode, energy: energy, label: lab,
+    event: lab + " delivered."
+  };
+}
+function recommendedShock(st) {
+  if (!st) return { mode: null, energies: null, note: "" };
+  var gen = (st.rhythm && st.rhythm.gen) || "";
+  var pulse = !!st.pulse;
+  var shockable = gen === "vf" || gen === "vt" || gen === "torsades";
+  if ((!pulse || st.arrest) && shockable) {
+    return {
+      mode: "unsync",
+      energies: ["150", "max"],
+      note: "Unsynchronised defibrillation is indicated. The first biphasic shock should be at least 150 J; it is reasonable to increase the energy for later shocks."
+    };
+  }
+  if (pulse && electricalShockIndicated(st)) {
+    var n = st.sync || 0;
+    if (gen === "vt") {
+      if (!n) return { mode: "sync", energies: ["120", "150"], note: "Synchronised cardioversion is indicated. For ventricular tachycardia with a pulse, the initial shock is 120 to 150 J." };
+      if (st.lastSyncEnergy === "120") return { mode: "sync", energies: ["150", "max"], note: "A further synchronised shock, considering a stepwise increase in energy." };
+      if (st.lastSyncEnergy === "150" || st.lastSyncEnergy === "max") return { mode: "sync", energies: ["max"], note: "A further synchronised shock, considering a stepwise increase in energy." };
+      return { mode: "sync", energies: ["150", "max"], note: "A further synchronised shock, considering a stepwise increase in energy." };
+    }
+    if (gen === "af" || gen === "pre_af") {
+      return { mode: "sync", energies: ["max"], note: "Synchronised cardioversion is indicated. For atrial fibrillation, an initial synchronised shock at maximum defibrillator output is a reasonable strategy." };
+    }
+    if (gen === "flutter" || gen === "flutter_var" || gen === "svt") {
+      return { mode: "sync", energies: ["70", "120"], note: "Synchronised cardioversion is indicated. For this unstable narrow tachycardia, the stated initial energy is 70 to 120 J." };
+    }
+    return { mode: "sync", energies: null, note: "Synchronised cardioversion is indicated." };
+  }
+  return { mode: null, energies: null, note: "" };
+}
+function applyShockEnergy(o, st, resolved, plan) {
+  if (!o || !resolved || !resolved.energy) return o;
+  if (resolved.id === "sync") st.lastSyncEnergy = resolved.energy;
+  st.lastShockEnergy = resolved.energy;
+  if (!plan || !plan.energies || !plan.energies.length) return o;
+  var chosenMode = resolved.id === "sync" ? "sync" : "unsync";
+  if (plan.mode && chosenMode !== plan.mode) return o;
+  if (plan.energies.indexOf(resolved.energy) !== -1) return o;
+  if (o.v === "ok") o.v = "part";
+  o.keys = (o.keys || []).concat(["a_shockEnergy"]);
+  o.incorrect = { kind: "energy", text: "Shock energy was not in the stated range for this rhythm (" + shockEnergyName(resolved.energy) + " chosen)." };
+  return o;
+}
+function annotateShockChoice(o, a, plan, resolved) {
+  if (!o || (a !== "shock" && a !== "sync")) return o;
+  if (o.incorrect && o.incorrect.kind) return o;
+  var chosen = a === "sync" ? "sync" : "unsync";
+  if (plan && plan.mode && chosen !== plan.mode) {
+    o.incorrect = {
+      kind: "mode",
+      text: chosen === "unsync"
+        ? "Unsynchronised shock when synchronised cardioversion was indicated"
+        : "Synchronised cardioversion when unsynchronised defibrillation was indicated"
+    };
+  } else if (o.harm && (o.harm.id === "harm_shockPulse" || o.harm.id === "harm_shockAsys")) {
+    o.incorrect = { kind: "mode", text: o.harm.label || "Incorrect shock mode" };
+  }
+  return o;
+}
 function genericOutcome(a, st) {
   if (a === "charge" || a === "clear") return handleDefibSafety(a, st);
   if (!st.pulse) {
@@ -7339,6 +7436,7 @@ function setHints(on) {
     announceFeedback(SIM.lastFb.o);
   }
   if (typeof refreshOpenDrugChooser === "function") refreshOpenDrugChooser();
+  if (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnShockList") && typeof fillShockHint === "function") fillShockHint();
 }
 function syncHintsToggle() {
   var b = $("scnHints"); if (!b) return;
@@ -7982,6 +8080,39 @@ function showScnToast(o, opts) {
   }
 }
 
+
+function fillShockHint() {
+  var hint = $("scnShockHint");
+  if (!hint) return;
+  var plan = (SIM && typeof recommendedShock === "function") ? recommendedShock(SIM) : null;
+  if (!hintsOn() || !plan || !plan.note) {
+    hint.hidden = true;
+    hint.textContent = "";
+    return;
+  }
+  hint.hidden = false;
+  hint.textContent = "Suggested in this case: " + plan.note;
+}
+function openShockChooser(opener) {
+  if (!SIM || SIM.done) return;
+  var form = $("scnShockForm");
+  if (form) form.reset();
+  fillShockHint();
+  openScnMenu("scnShockList", opener || document.querySelector("[data-a='shock']"));
+}
+function submitShockChooser(e) {
+  if (e) e.preventDefault();
+  if (!SIM || SIM.done) { closeScnMenu("scnShockList"); return; }
+  var form = $("scnShockForm");
+  if (!form) return;
+  var modeEl = form.querySelector("input[name='scnShockMode']:checked");
+  var energyEl = form.querySelector("input[name='scnShockEnergy']:checked");
+  if (!modeEl || !energyEl) return;
+  var raw = "shock:" + modeEl.value + ":" + energyEl.value;
+  closeScnMenu("scnShockList");
+  doAction(raw);
+}
+
 function actionButtonState(a) {
   var lab = a.label, disabled = !!(SIM && SIM.done);
   var pads = typeof hasPads === "function" ? hasPads(SIM) : !!(SIM && SIM.attached && SIM.attached.pads);
@@ -8011,6 +8142,7 @@ function actionButtonHtml(a, extraClass) {
   else if (a.id === "causes") aria = " aria-label='" + esc(st.lab) + "' aria-haspopup='dialog' aria-controls='scnCauseList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnCauseList") ? "true" : "false") + "'";
   else if (a.id === "ask") aria = " aria-label='" + esc(st.lab) + "' aria-haspopup='dialog' aria-controls='scnAskList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnAskList") ? "true" : "false") + "'";
   else if (a.id === "drugs") aria = " aria-label='" + esc(st.lab) + "' aria-haspopup='dialog' aria-controls='scnDrugList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnDrugList") ? "true" : "false") + "'";
+  else if (a.id === "shock") aria = " aria-label='" + esc(st.lab) + "' aria-haspopup='dialog' aria-controls='scnShockList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnShockList") ? "true" : "false") + "'";
   var cls = "act-btn" + (a.id === "ff" ? " act-ff" : "") + (extraClass ? " " + extraClass : "");
   var inner = (a.id === "ff" ? FF_ICON : "") + esc(st.lab);
   return "<button type='button' class='" + cls + "' data-a='" + a.id + "'" + aria + (st.disabled ? " disabled" : "") + ">" + inner + "</button>";
@@ -8028,6 +8160,7 @@ function renderActions() {
   var ffPrimary = !!(ffAct && cprCycleRunning() && !deskFf);
   var ffClock = !!(ffAct && cprCycleRunning() && deskFf);
   if (ffPrimary || ffClock) skipId.ff = 1;
+  skipId.sync = 1;
   var html = "<div class='act-primary' role='group' aria-label='Common actions'>" + primary.map(function (a) { return actionButtonHtml(a); }).join("") + (ffPrimary ? actionButtonHtml(ffAct, "act-ff-primary") : "") + "</div>";
   html += groups.map(function (g, gi) {
     var acts = ACTIONS.filter(function (a) { return a.g === g && !skipId[a.id]; });
@@ -8036,7 +8169,7 @@ function renderActions() {
       acts.map(function (a) { return actionButtonHtml(a); }).join("") + "</div></div>";
   }).join("");
   host.innerHTML = html;
-  host.querySelectorAll(".act-btn").forEach(function (b) { b.addEventListener("click", function () { doAction(b.dataset.a); }); });
+  host.querySelectorAll(".act-btn").forEach(function (b) { b.addEventListener("click", function () { if (b.dataset.a === "shock") { openShockChooser(b); return; } doAction(b.dataset.a); }); });
   var skipHost = $("scnSkipHost");
   if (skipHost) {
     skipHost.innerHTML = "<button type='button' class='scn-skip' id='scnSkip' aria-label='Skip time, advances the clock by 1 minute, not an algorithm action'" + (SIM.done ? " disabled" : "") + ">Skip time</button>";
@@ -8124,6 +8257,8 @@ function doAction(a) {
   if (a === "ask") { fillAskList(); openScnMenu("scnAskList", document.querySelector("[data-a='ask']")); return; }
   if (a === "drugs") { fillDrugPanel(); openScnMenu("scnDrugList", document.querySelector("[data-a='drugs']")); return; }
   var resolved = typeof resolveDrugAction === "function" ? resolveDrugAction(a) : { raw: a, id: a };
+  var shockRes = typeof resolveShockAction === "function" ? resolveShockAction(a) : null;
+  if (shockRes) resolved = shockRes;
   SIM._act = resolved;
   var rawAct = a;
   a = resolved.id || a;
@@ -8151,9 +8286,13 @@ function doAction(a) {
     return;
   }
   var label = (resolved && resolved.label) || (a === "aden" && resolved && resolved.dose ? ("Adenosine " + resolved.dose + " mg rapid IV") : (ACT[a] ? ACT[a].label : (rawAct || a)));
+  var shockPlan = (a === "shock" || a === "sync") ? recommendedShock(SIM) : null;
   var o = (typeof attachOutcome === "function" && attachOutcome(a, SIM)) || (AIRWAY_ACTS[a] && airwayOutcome(a, SIM)) || SIM.scn.step(a, SIM) || genericOutcome(a, SIM);
   var blockedByPads = !!(o && o.keys && o.keys.indexOf("a_noPads") >= 0);
-  if (!blockedByPads && (a === "shock" || a === "sync")) o = applyDefibSafetyToShock(o, SIM);
+  if (!blockedByPads && (a === "shock" || a === "sync")) {
+    o = applyDefibSafetyToShock(o, SIM);
+    o = applyShockEnergy(o, SIM, resolved, shockPlan);
+  }
   var harm = (!blockedByPads && typeof detectHarm === "function") ? detectHarm(a, SIM) : null;
   if (a === "ff" && !SIM.cpr && !SIM.pulse && SIM.phase !== "organised" && o.keys && o.keys.indexOf("a_ffNoCPR") >= 0) {
     o = O("ok", "n_skip", { cprStart: true, cprStop: true, cycleCheck: true });
@@ -8176,6 +8315,7 @@ function doAction(a) {
   }
   if (!o.label) o.label = label;
   if (resolved && resolved.event && o.event == null) o.event = resolved.event;
+  if (!blockedByPads && (a === "shock" || a === "sync")) annotateShockChoice(o, a, shockPlan, resolved);
   doActionFinish(a, o, null, rawAct);
 }
 function startCprIfNeeded() {
@@ -8216,6 +8356,7 @@ function checkHandsOff() {
 function doActionFinish(a, o, timeCost, rawAct) {
   if (!SIM || !o) return;
   var logAct = rawAct || a;
+  if (a === "shock" || a === "sync") logAct = a;
   var label = o.label || (ACT[a] ? ACT[a].label : (rawAct || a));
   if (timeCost == null) {
     if (a === "ff") {
@@ -8669,6 +8810,13 @@ function showDebrief() {
   var raw = score.raw, regN = SIM.regCalls || 0, pts = score.pts;
   var classified = classifyReqSteps(SIM);
   var missed = classified.missed, notReached = classified.notReached;
+  var incorrect = [];
+  (SIM.log || []).forEach(function (l) {
+    var o = l.o;
+    if (o && o.incorrect && o.incorrect.text && !o.isNudge && !o.notAction && !o.isReg) {
+      incorrect.push({ t: l.t, text: o.incorrect.text, label: "Incorrect" });
+    }
+  });
   var ended = SIM.endReason === "harm" ? "Patient harmed: scenario ended" : SIM.endReason === "handsOff" ? "Scenario ended: prolonged interruption to compressions" : SIM.endReason === "missedShock" ? "Scenario ended: the first shock was missed" : SIM.endReason === "missed" ? (function () { var n = (SIM.endedDue || []).map(function (d) { return d.name; }).filter(Boolean); return n.length ? "Scenario ended: key step missed. Missed: " + n.join("; ") : "Scenario ended: key step missed"; }()) : SIM.endReason === "cap" ? "Scenario ended: too many cycles without a resolution" : (SIM.completed ? "Scenario completed" : "Scenario ended early");
   /* Progress: tell the app frame about this attempt once (it saves it through the store). Scoring is unchanged. */
   if (!SIM.resultSent && !(typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING)) {
@@ -8689,6 +8837,7 @@ function showDebrief() {
         random: !!SIM.random, solution: !!hintsOn(), challenge: !!(challenge && challenge.on),
         ended: ended, log: log,
         missed: missed.map(function (r) { return r[1] || ""; }),
+        incorrect: incorrect,
         late: late, well: well
       } }));
     } catch (e) {}
@@ -8703,6 +8852,7 @@ function showDebrief() {
   html += "<p class='big-score'>" + pts + " of " + score.of + " decisions</p><p>" + ended + " at a simulated time of " + mmss(SIM.clock) + ". Correct and correct but late score 1, partly right 0.5, not quite 0; noted actions are not scored." + atroScoreNote + " Each time you call the reg, 0.5 is deducted from the decision score (minimum 0). Reg called: " + regN + "." + airwayNote + (missed.length ? " Missed steps are listed below." : "") + (notReached.length ? " Steps that were not yet due, including undone airway teaching steps, are listed as not reached." : "") + "</p>";
   html += posterLineFor(s);
   html += renderLogCompare(s, SIM.log);
+  if (incorrect.length) html += "<h3 class='viva-group'>Incorrect actions</h3><ul class='debrief-list'>" + incorrect.map(function (it) { return "<li>" + esc(it.text) + "</li>"; }).join("") + "</ul>";
   if (missed.length) html += "<h3 class='viva-group'>Missed steps</h3><ul class='debrief-list'>" + missed.map(function (r) { return debriefReqItem(s, r, "missed"); }).join("") + "</ul>";
   if (notReached.length) html += "<h3 class='viva-group'>Not reached</h3><ul class='debrief-list'>" + notReached.map(function (r) { return debriefReqItem(s, r, "notReached"); }).join("") + "</ul>";
   ([].concat(s.extra || [])).forEach(function (xk) {
@@ -8804,19 +8954,24 @@ var srcBtn = $("scnSourcesBtn"), srcClose = $("scnSourcesClose"), srcBg = $("scn
 if (srcBtn) srcBtn.addEventListener("click", openSourcesModal);
 if (srcClose) srcClose.addEventListener("click", closeSourcesModal);
 if (srcBg) srcBg.addEventListener("click", closeSourcesModal);
-var causeClose = $("scnCauseClose"), askClose = $("scnAskClose"), drugClose = $("scnDrugClose");
+var causeClose = $("scnCauseClose"), askClose = $("scnAskClose"), drugClose = $("scnDrugClose"), shockClose = $("scnShockClose");
 if (causeClose) causeClose.addEventListener("click", function () { closeScnMenu("scnCauseList"); });
 if (askClose) askClose.addEventListener("click", function () { closeScnMenu("scnAskList"); });
 if (drugClose) drugClose.addEventListener("click", function () { closeScnMenu("scnDrugList"); });
-var causeBg = $("scnCauseBackdrop"), askBg = $("scnAskBackdrop"), drugBg = $("scnDrugBackdrop");
+if (shockClose) shockClose.addEventListener("click", function () { closeScnMenu("scnShockList"); });
+var causeBg = $("scnCauseBackdrop"), askBg = $("scnAskBackdrop"), drugBg = $("scnDrugBackdrop"), shockBg = $("scnShockBackdrop");
 if (causeBg) causeBg.addEventListener("click", function () { closeScnMenu("scnCauseList"); });
 if (askBg) askBg.addEventListener("click", function () { closeScnMenu("scnAskList"); });
 if (drugBg) drugBg.addEventListener("click", function () { closeScnMenu("scnDrugList"); });
+if (shockBg) shockBg.addEventListener("click", function () { closeScnMenu("scnShockList"); });
+if ($("scnShockCancel")) $("scnShockCancel").addEventListener("click", function () { closeScnMenu("scnShockList"); });
+if ($("scnShockForm")) $("scnShockForm").addEventListener("submit", submitShockChooser);
 window.addEventListener("resize", function () {
   if (typeof isScnMenuOpen === "function" && typeof positionScnPopup === "function") {
     if (isScnMenuOpen("scnAskList")) positionScnPopup($("scnAskList"), openerForMenu("scnAskList"));
     if (isScnMenuOpen("scnCauseList")) positionScnPopup($("scnCauseList"), openerForMenu("scnCauseList"));
     if (isScnMenuOpen("scnDrugList")) positionScnPopup($("scnDrugList"), openerForMenu("scnDrugList"));
+    if (isScnMenuOpen("scnShockList")) positionScnPopup($("scnShockList"), openerForMenu("scnShockList"));
   }
 });
 
@@ -8839,7 +8994,7 @@ if ($("scnReg")) $("scnReg").addEventListener("click", callReg);
   });
 })();
 if ($("scnHints")) syncHintsToggle();
-window.__scn = { start: startScenario, random: randomScenario, startChallenge: startChallenge, challenge: function () { return { on: challenge.on, score: challenge.score, best: challengeBest(), justEnded: challenge.justEnded, lastScore: challenge.lastScore }; }, setChallengeBest: function (n) { saveChallengeBest(n); }, act: doAction, enter: enterScenarioMode, exit: exitScenarioMode, debrief: showDebrief, finish: finishScenario, hints: hintsOn, setHints: setHints, callReg: callReg, restart: function () { if (SIM) startScenario(SIM.scn.id, SIM.random); }, pickCause: pickCause, ask: doAsk, due: function () { return outstandingSteps(SIM); }, useFakeTimers: function (on) { if (typeof useFakeAskTimers === "function") useFakeAskTimers(!!on); }, advanceTimers: function (ms) { if (typeof advanceAskTimers === "function") advanceAskTimers(ms); }, pending: function () { return typeof listAskPending === "function" ? listAskPending() : []; }, requestNibp: function () { if (typeof requestNIBPCycle === "function") requestNIBPCycle(); }, get sim() { return SIM; }, get base() { return SCENARIOS; }, get hidden() { return HIDDEN_SCENARIOS; }, get all() { return ALL_SCENARIOS; }, get listed() { return listedScenarios(); }, listTitle: listTitle, listIndex: listIndex, classify: function () { return classifyReqSteps(SIM); }, caps: function () { return SIM ? { reviews: SIM.reviews || 0, actions: SIM.actionN || 0, reviewSafety: reviewSafetyCap(SIM), actionSafety: actionSafetyCap(SIM), reviewsWhenReady: SIM.reviewsWhenReady, actionsWhenReady: SIM.actionsWhenReady, allRequiredAvailable: allRequiredAvailable(SIM) } : null; }, setClock: function (s) { if (SIM) { SIM.clock = s; if (typeof checkHandsOff === "function") checkHandsOff(); } }, score: function () { return decisionScoreFromLog((SIM && SIM.log) || [], (SIM && SIM.regCalls) || 0, SIM); }, markPacingPartlyRightAfterFourFailedAtropine: function (on) { if (arguments.length) MARK_PACING_PARTLY_RIGHT_AFTER_FOUR_FAILED_ATROPINE = !!on; return MARK_PACING_PARTLY_RIGHT_AFTER_FOUR_FAILED_ATROPINE; }, timing: { repeat: repeatIntervalWindow, cycle: cycleDrugWindow, adrRepeat: function () { return adrRepeatStatus(SIM); }, firstAdr: function () { return SIM ? (SIM.adrT && SIM.adrT.length ? adrRepeatStatus(SIM) : ((SIM.shocks || 0) >= 3 ? cycleDrugWindow(SIM.checksAfter3 || 0, SIM) : cycleDrugWindow(SIM.rhythmChecks || 0, SIM))) : null; }, dueSeverity: function () { return (outstandingSteps(SIM) || []).map(function (d) { return { id: d.id, severity: dueSeverity(SIM, d) }; }); } } };
+window.__scn = { start: startScenario, random: randomScenario, openShock: openShockChooser, shockPlan: function () { return recommendedShock(SIM); }, startChallenge: startChallenge, challenge: function () { return { on: challenge.on, score: challenge.score, best: challengeBest(), justEnded: challenge.justEnded, lastScore: challenge.lastScore }; }, setChallengeBest: function (n) { saveChallengeBest(n); }, act: doAction, enter: enterScenarioMode, exit: exitScenarioMode, debrief: showDebrief, finish: finishScenario, hints: hintsOn, setHints: setHints, callReg: callReg, restart: function () { if (SIM) startScenario(SIM.scn.id, SIM.random); }, pickCause: pickCause, ask: doAsk, due: function () { return outstandingSteps(SIM); }, useFakeTimers: function (on) { if (typeof useFakeAskTimers === "function") useFakeAskTimers(!!on); }, advanceTimers: function (ms) { if (typeof advanceAskTimers === "function") advanceAskTimers(ms); }, pending: function () { return typeof listAskPending === "function" ? listAskPending() : []; }, requestNibp: function () { if (typeof requestNIBPCycle === "function") requestNIBPCycle(); }, get sim() { return SIM; }, get base() { return SCENARIOS; }, get hidden() { return HIDDEN_SCENARIOS; }, get all() { return ALL_SCENARIOS; }, get listed() { return listedScenarios(); }, listTitle: listTitle, listIndex: listIndex, classify: function () { return classifyReqSteps(SIM); }, caps: function () { return SIM ? { reviews: SIM.reviews || 0, actions: SIM.actionN || 0, reviewSafety: reviewSafetyCap(SIM), actionSafety: actionSafetyCap(SIM), reviewsWhenReady: SIM.reviewsWhenReady, actionsWhenReady: SIM.actionsWhenReady, allRequiredAvailable: allRequiredAvailable(SIM) } : null; }, setClock: function (s) { if (SIM) { SIM.clock = s; if (typeof checkHandsOff === "function") checkHandsOff(); } }, score: function () { return decisionScoreFromLog((SIM && SIM.log) || [], (SIM && SIM.regCalls) || 0, SIM); }, markPacingPartlyRightAfterFourFailedAtropine: function (on) { if (arguments.length) MARK_PACING_PARTLY_RIGHT_AFTER_FOUR_FAILED_ATROPINE = !!on; return MARK_PACING_PARTLY_RIGHT_AFTER_FOUR_FAILED_ATROPINE; }, timing: { repeat: repeatIntervalWindow, cycle: cycleDrugWindow, adrRepeat: function () { return adrRepeatStatus(SIM); }, firstAdr: function () { return SIM ? (SIM.adrT && SIM.adrT.length ? adrRepeatStatus(SIM) : ((SIM.shocks || 0) >= 3 ? cycleDrugWindow(SIM.checksAfter3 || 0, SIM) : cycleDrugWindow(SIM.rhythmChecks || 0, SIM))) : null; }, dueSeverity: function () { return (outstandingSteps(SIM) || []).map(function (d) { return { id: d.id, severity: dueSeverity(SIM, d) }; }); } } };
 /* ===== Ideal pathway for each scenario (shown only in the debrief) ===== */
 var SRC_ALS = "RCUK 2025 Adult ALS guideline";
 var SRC_ALS_A = "RCUK 2025 Adult ALS algorithm";

@@ -159,6 +159,7 @@
         ended: String(a.ended || ""),
         log: compactLog(a.log),
         missed: compactMarks(a.missed),
+        incorrect: compactMarks(a.incorrect),
         late: compactMarks(a.late),
         well: compactMarks(a.well)
       };

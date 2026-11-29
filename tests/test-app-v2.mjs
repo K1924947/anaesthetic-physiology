@@ -176,34 +176,40 @@ for (const cs of ["light", "dark"]) {
 
   await p.goto(BASE + "/index.html", { waitUntil: "load" });
   const home = await p.evaluate(() => {
-    const cardiac = document.querySelector('a.home-cta[href="cardiac"], a.jcard[href="cardiac"]');
-    const resus = document.querySelector('a.home-cta[href="Resus_Scenarios"], a.jcard[href="Resus_Scenarios"]');
+    const cardiac = document.querySelector('a.home-feature[href="cardiac"], a.home-cta[href="cardiac"], a.jcard[href="cardiac"]');
+    const resus = document.querySelector('a.home-feature[href="Resus_Scenarios"], a.home-cta[href="Resus_Scenarios"], a.jcard[href="Resus_Scenarios"]');
     const cont = document.querySelector("#appContinueMini a.app-continue");
     const h1 = (document.querySelector(".ds-h1") || {}).textContent || "";
     const lede = (document.querySelector(".ds-lede") || {}).textContent || "";
     const browse = document.querySelector('.home-browse a[href="learn"]');
-    const featured = document.querySelector('#home-featured-h, a[href="ECG_Basics"]');
+    const featured = document.getElementById("home-featured-h");
+    const how = document.getElementById("home-how-h");
+    const howItems = Array.from(document.querySelectorAll(".home-how .home-how-title")).map((e) => e.textContent.trim());
     const news = document.getElementById("home-new-h");
     const toolDir = document.getElementById("home-tools-h");
     const about = document.getElementById("about");
+    const basics = !!document.querySelector('#main a[href="ECG_Basics"]');
     return {
       h1, lede,
       today: !!document.getElementById("appTodayCase"),
       progH: !!document.getElementById("appProgH"),
-      cardiac: !!(cardiac && /Cardiac/.test(cardiac.innerText)),
+      cardiac: !!(cardiac && /Cardiac/.test(cardiac.innerText) && /7 tools/.test(cardiac.innerText)),
       resus: !!(resus && /28 cases/.test(resus.innerText)),
       cardiacTop: cardiac && cardiac.getBoundingClientRect().top,
       browse: !!(browse && /Browse all tools/.test(browse.innerText)),
       featured: !!featured,
+      how: !!(how && /What you can do/.test(how.textContent)),
+      howItems,
       news: !!(news && /What.s new/.test(news.textContent)),
       toolDir: !!toolDir,
       about: !!about,
+      basics,
       cont: cont ? { href: cont.getAttribute("href"), text: cont.innerText, hidden: !!(cont.closest("[hidden]")) } : null,
       homeTab: (document.querySelector(".app-tab[aria-current='page']") || {}).innerText || ""
     };
   });
-  check("Home is a front page: welcome lede, Cardiac and Resus starts, featured tool, What's new, Browse all tools, About, and no full tool directory or today's case", home.h1.indexOf("Welcome") !== -1 && /medical students and foundation doctors/.test(home.lede) && home.cardiac && home.resus && home.browse && home.featured && home.news && home.about && !home.toolDir && !home.today && !home.progH && home.cardiacTop < 520 && home.homeTab === "Home", home);
-  check("Home shows a small continue link only because there is saved progress", home.cont && home.cont.href === "Resus_Scenarios" && /Continue where you left off/.test(home.cont.text) && !home.cont.hidden, home);
+  check("Home is a landing page: welcome lede, Cardiac and Resus feature panels, what you can do, What's new, Browse all tools, About, and no tool grid, featured tool, today's case or continue link", home.h1.indexOf("Welcome") !== -1 && /medical students and foundation doctors/.test(home.lede) && home.cardiac && home.resus && home.browse && home.how && JSON.stringify(home.howItems) === JSON.stringify(["Learn", "Practise", "Run resus cases", "Track progress"]) && !home.featured && !home.basics && home.news && home.about && !home.toolDir && !home.today && !home.progH && !home.cont && home.cardiacTop < 620 && home.homeTab === "Home", home);
+  check("Home keeps personal continue and progress off the landing page, even when there is saved progress", !home.cont && !home.today && !home.progH, home);
 
   await p.goto(BASE + "/learn.html", { waitUntil: "load" });
   const learn = await p.evaluate(() => {
@@ -265,7 +271,7 @@ for (const cs of ["light", "dark"]) {
   const p = await c.newPage(); watch(p);
   const pairs = [];
   for (const [page, sels] of [
-    ["index", [".ds-h1", ".ds-lede", ".ds-card__title", ".ds-card__desc", ".app-tab", ".app-brand-name", ".ds-link", ".jcard-meta", ".home-section-lede"]],
+    ["index", [".ds-h1", ".ds-lede", ".home-feature-title", ".home-feature-desc", ".app-tab", ".app-brand-name", ".ds-link", ".jcard-meta", ".home-section-title"]],
     ["progress", [".app-tab[aria-current]", ".ds-row__title", ".ds-row__sub", ".ds-small", ".ds-kicker"]],
     ["profile", [".ds-seg label", ".app-setting-text span", ".ds-switch__state", ".ds-row__sub"]],
     ["Cardiac_Action_Potential", ["h1", ".subtitle", ".tool-section-title", ".try-btn", ".disclaimer"]],

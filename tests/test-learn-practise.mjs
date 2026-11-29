@@ -29,20 +29,24 @@ page.on("console", (msg) => { if (msg.type() === "error") errors.push("console.e
 /* ---- Home front page, and Learn directory Cardiac / Practise ---- */
 await page.goto(BASE + "/index.html", { waitUntil: "domcontentloaded", timeout: 30000 });
 const home = await page.evaluate(() => {
-  const cardiac = document.querySelector('a.home-cta[href="cardiac"], a.jcard[href="cardiac"]');
-  const resus = document.querySelector('a.home-cta[href="Resus_Scenarios"], a.jcard[href="Resus_Scenarios"]');
+  const cardiac = document.querySelector('a.home-feature[href="cardiac"], a.home-cta[href="cardiac"], a.jcard[href="cardiac"]');
+  const resus = document.querySelector('a.home-feature[href="Resus_Scenarios"], a.home-cta[href="Resus_Scenarios"], a.jcard[href="Resus_Scenarios"]');
   return {
     welcome: ((document.querySelector(".ds-h1") || {}).textContent || "").trim(),
     cardiac: !!(cardiac && /7 tools/.test(cardiac.innerText)),
     resus: !!(resus && /28 cases/.test(resus.innerText)),
+    how: !!document.getElementById("home-how-h"),
+    featured: !!document.getElementById("home-featured-h"),
+    basics: !!document.querySelector('#main a[href="ECG_Basics"]'),
+    continue: !!document.getElementById("appContinueMini"),
     oldLearnH: !!document.getElementById("home-learn-h"),
     oldPractiseH: !!document.getElementById("home-practise-h"),
     leaked3d: !!document.querySelector('a[href*="ECG_3D.html"]')
   };
 });
-if (home.welcome === "Welcome" && home.cardiac && home.resus && !home.oldLearnH && !home.oldPractiseH && !home.leaked3d) {
-  pass("Home is a front page with Cardiac and Resus starts, and no ECG_3D.html leak", home);
-} else fail("Home is a front page with Cardiac and Resus starts, and no ECG_3D.html leak", home);
+if (home.welcome === "Welcome" && home.cardiac && home.resus && home.how && !home.featured && !home.basics && !home.continue && !home.oldLearnH && !home.oldPractiseH && !home.leaked3d) {
+  pass("Home is a landing page with Cardiac and Resus feature panels, and no ECG_3D.html leak", home);
+} else fail("Home is a landing page with Cardiac and Resus feature panels, and no ECG_3D.html leak", home);
 
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 const shotPath = path.join(SHOT_DIR, "homepage-1280x800.png");

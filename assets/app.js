@@ -386,6 +386,8 @@
       (ended ? "<p>" + esc(ended) + "</p>" : "") +
       '<section class="ds-section" aria-labelledby="appReviewMissedH"><h3 class="ds-h3" id="appReviewMissedH">Key steps missed</h3>' +
         markList(r.missed, "No key steps were missed.", { label: "Missed", icon: "cross", tag: "orange" }) + "</section>" +
+      '<section class="ds-section" aria-labelledby="appReviewIncorrectH"><h3 class="ds-h3" id="appReviewIncorrectH">Incorrect actions</h3>' +
+        markList(r.incorrect, "No incorrect actions were recorded.", { label: "Incorrect", icon: "cross", tag: "orange" }) + "</section>" +
       '<section class="ds-section" aria-labelledby="appReviewLateH"><h3 class="ds-h3" id="appReviewLateH">Key steps done late</h3>' +
         markList(r.late, "Nothing was marked as late.", VERDICT.late) + "</section>" +
       '<section class="ds-section" aria-labelledby="appReviewWellH"><h3 class="ds-h3" id="appReviewWellH">What was done well</h3>' +

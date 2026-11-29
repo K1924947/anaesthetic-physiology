@@ -33,15 +33,15 @@
 
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css?v=20261129a">
-<link rel="stylesheet" href="assets/layout.css?v=20261129b">
+<link rel="stylesheet" href="assets/layout.css?v=20261129c">
 <link rel="stylesheet" href="assets/pv-core.css?v=20261118f">
 <link rel="stylesheet" href="assets/pv-tool.css?v=20261118f">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
 <link rel="stylesheet" href="assets/ds.css?v=20261128e">
-<script src="assets/store.js?v=20261128b" defer></script>
+<script src="assets/store.js?v=20261129a" defer></script>
 <script src="assets/resus-index.js?v=20261128a" defer></script>
-<script src="assets/app.js?v=20261128e" defer></script>
+<script src="assets/app.js?v=20261129a" defer></script>
 
 
 <style>
@@ -1144,6 +1144,76 @@ body.scn-popup-open { overflow: hidden; }
 }
 .act-btn[data-a="drugs"] { font-weight: 700; }
 
+/* Shock mode and energy chooser. Phone: top sheet so the page does not jump. */
+.scn-popup-panel.scn-shock-panel { display: flex; flex-direction: column; }
+@media (min-width: 700px) {
+  .scn-popup-panel.scn-shock-panel {
+    left: 50%;
+    top: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    width: min(28rem, calc(100vw - 32px));
+    max-height: min(80vh, 40rem);
+  }
+}
+@media (max-width: 699px) {
+  .scn-popup-panel.scn-shock-panel {
+    left: 0; right: 0; top: 0; bottom: auto; width: 100%;
+    max-height: min(88vh, calc(100dvh - 12px));
+    border-radius: 0 0 16px 16px;
+    border-left: 0; border-right: 0; border-top: 0;
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+}
+.scn-shock-hint {
+  margin: 0 0 12px; padding: 8px 10px;
+  border: 2px dashed var(--text); border-radius: 10px;
+  font-size: 14px; line-height: 1.4;
+}
+.scn-shock-chooser fieldset { border: 0; margin: 0 0 14px; padding: 0; }
+.scn-shock-chooser legend { font-weight: 700; font-size: 14px; margin: 0 0 8px; }
+.scn-shock-chooser { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.scn-shock-body { overflow: auto; min-height: 0; padding-bottom: 4px; }
+.scn-shock-opts { display: grid; gap: 6px; }
+.scn-shock-opt {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 6px 12px;
+  border: 2px solid var(--text); border-radius: 12px;
+  background: var(--surface); color: var(--text);
+  font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.scn-shock-opt input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--text); }
+.scn-shock-opt:has(input:checked) { background: var(--surface-2, var(--bg)); box-shadow: inset 0 0 0 1px var(--text); }
+.scn-shock-shape {
+  flex: none; display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border: 2px solid currentColor; color: var(--text);
+}
+.scn-shock-shape--unsync { border-radius: 4px; }
+.scn-shock-shape--sync { border-radius: 50%; }
+.scn-shock-opt-text { display: flex; flex-direction: column; gap: 1px; }
+.scn-shock-opt-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.scn-shock-footer {
+  flex: none;
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin: 8px 0 0; padding: 8px 0 0;
+  background: var(--surface);
+}
+.scn-shock-deliver, .scn-shock-cancel {
+  min-height: 44px; padding: 8px 16px; border-radius: 999px; cursor: pointer;
+  font-family: var(--font-sans); font-size: 15px; font-weight: 700;
+}
+.scn-shock-deliver {
+  border: 2px solid var(--text); background: var(--text); color: var(--bg);
+}
+.scn-shock-deliver:disabled { opacity: 0.5; cursor: not-allowed; }
+.scn-shock-cancel {
+  border: 2px solid var(--text); background: var(--surface); color: var(--text);
+}
+.scn-shock-deliver:focus-visible, .scn-shock-cancel:focus-visible, .scn-shock-opt:focus-within {
+  outline: 3px solid var(--focus, var(--text)); outline-offset: 2px;
+}
+
+
 .scn-alg-link { margin: 10px 0 0; }
 .scn-alg-link a { color: var(--text); font-weight: 700; font-size: 16px; text-decoration: underline; text-underline-offset: 3px; }
 .scn-alg-link a:hover { text-decoration-thickness: 2px; }
@@ -1525,6 +1595,44 @@ body.scn-popup-open { overflow: hidden; }
           </div>
         </div>
 
+        <div class="scn-popup" id="scnShockPopup" hidden>
+          <div class="scn-popup-backdrop" id="scnShockBackdrop" tabindex="-1"></div>
+          <div class="scn-popup-panel scn-shock-panel" id="scnShockList" role="dialog" aria-modal="true" aria-labelledby="scnShockTitle">
+            <div class="scn-popup-head">
+              <h2 class="scn-popup-title" id="scnShockTitle">Deliver a shock</h2>
+              <button type="button" class="scn-popup-close" id="scnShockClose" aria-label="Close shock chooser">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+            <p class="scn-popup-lead">Choose whether the shock is synchronised or unsynchronised, then the energy. Nothing is delivered until you press Deliver shock.</p>
+            <div id="scnShockHint" class="scn-shock-hint" hidden></div>
+            <form class="scn-shock-chooser" id="scnShockForm">
+              <div class="scn-shock-body">
+              <fieldset>
+                <legend>Mode</legend>
+                <div class="scn-shock-opts" role="radiogroup" aria-label="Shock mode">
+                  <label class="scn-shock-opt"><input type="radio" name="scnShockMode" value="unsync" required><span class="scn-shock-shape scn-shock-shape--unsync" aria-hidden="true"></span><span class="scn-shock-opt-text"><span>Unsynchronised</span><span class="scn-shock-opt-kicker">Defibrillation</span></span></label>
+                  <label class="scn-shock-opt"><input type="radio" name="scnShockMode" value="sync" required><span class="scn-shock-shape scn-shock-shape--sync" aria-hidden="true"></span><span class="scn-shock-opt-text"><span>Synchronised</span><span class="scn-shock-opt-kicker">Cardioversion</span></span></label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Energy</legend>
+                <div class="scn-shock-opts" role="radiogroup" aria-label="Shock energy">
+                  <label class="scn-shock-opt"><input type="radio" name="scnShockEnergy" value="70" required>70 J</label>
+                  <label class="scn-shock-opt"><input type="radio" name="scnShockEnergy" value="120" required>120 J</label>
+                  <label class="scn-shock-opt"><input type="radio" name="scnShockEnergy" value="150" required>150 J</label>
+                  <label class="scn-shock-opt"><input type="radio" name="scnShockEnergy" value="max" required>Maximum output</label>
+                </div>
+              </fieldset>
+              </div>
+              <div class="scn-shock-footer">
+                <button type="submit" class="scn-shock-deliver" id="scnShockDeliver">Deliver shock</button>
+                <button type="button" class="scn-shock-cancel" id="scnShockCancel">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
           <div class="card explain-panel scn-debrief hidden" id="scnDebrief"></div>
         </div>
         <div class="visually-hidden" aria-live="polite" id="scnLive"></div>
@@ -1547,6 +1655,6 @@ body.scn-popup-open { overflow: hidden; }
     <p class="footer-disc">I really appreciate feedback: spotted an error in a case, a step that felt unfair, have an idea, or just want to say how useful you found it? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
   </footer>
 </div>
-<script src="assets/ecg-app.js?v=20261129b" defer></script>
+<script src="assets/ecg-app.js?v=20261129c" defer></script>
 </body>
 </html>

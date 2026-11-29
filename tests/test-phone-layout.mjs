@@ -116,7 +116,7 @@ const saved = await page.evaluate(() => ({ fav: Array.from(document.querySelecto
 check("save: Save marks the tool and the Saved page lists it with recently used", pressed === "true" && saved.fav.includes("Resus Scenarios") && saved.rec[0] === "Resus Scenarios" && saved.cur === "Learn", { pressed, saved });
 await page.goto(BASE + "/index.html", { waitUntil: "load" });
 const cont = await page.evaluate(() => { const a = document.querySelector("a.app-continue"); return a ? { href: a.getAttribute("href"), text: a.innerText } : null; });
-check("home: offers the last tool used", cont && cont.href === "Resus_Scenarios" && /Resus Scenarios/.test(cont.text), cont);
+check("home: keeps the last-tool continue link off the landing page", !cont, cont);
 
 // Reduced motion: no sheet animation
 const rm = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });

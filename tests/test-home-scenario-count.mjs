@@ -15,7 +15,7 @@ function pass(name, extra) { results.push({ name, ok: true, extra }); console.lo
 function fail(name, extra) { results.push({ name, ok: false, extra }); console.log("FAIL", name, extra || ""); }
 
 function resusCountLabel(html) {
-  const re = /href="Resus_Scenarios"[\s\S]{0,1200}?<p class="jcard-meta">([^<]*)<\/p>/;
+  const re = /href="Resus_Scenarios"[\s\S]{0,1600}?<p class="[^"]*jcard-meta[^"]*">([^<]*)<\/p>/;
   const m = html.match(re);
   return m ? m[1].trim() : null;
 }
