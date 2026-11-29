@@ -20,7 +20,7 @@ const refs = new Set();
 for (const f of htmls) for (const m of fs.readFileSync(path.join(root, f), "utf8").matchAll(/(?:src|href)="(assets\/[^"?]+)/g)) refs.add(m[1]);
 const notPre = [...refs].filter((r) => !r.startsWith("assets/audio/") && !sw.includes('"' + r + '"'));
 ok("service worker precache list covers every asset the pages reference, except runtime-cached audio", notPre.length === 0, notPre);
-ok("heart sound audio is not precached (runtime cache only)", !sw.includes("assets/audio/heart-sounds") && /Heart_Sounds/.test(sw));
+ok("heart sound audio is not precached (runtime cache only)", !sw.includes("assets/audio/heart-sounds") && /assets\/heart-sounds\.js/.test(sw) && /CACHE_VERSION = "20261129-8"/.test(sw));
 ok("service worker only handles GET and same-origin", /req\.method !== "GET"/.test(sw) && /url\.origin !== self\.location\.origin/.test(sw));
 ok("headers: staging noindex kept and sw.js not cached by HTTP", /X-Robots-Tag: noindex, nofollow/.test(fs.readFileSync(path.join(root, "_headers"), "utf8")) && /\/sw\.js\s+Cache-Control: no-cache/.test(fs.readFileSync(path.join(root, "_headers"), "utf8")));
 

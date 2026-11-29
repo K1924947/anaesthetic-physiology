@@ -38,7 +38,6 @@
     "Cardiac_Action_Potential": { title: "Cardiac Action Potential", desc: "Ionic foundations", icon: "wave", section: "learn", parent: "learn", tool: 1 },
     "PV_Loop": { title: "Pressure-Volume Loop", desc: "The cardiac cycle", icon: "loop", section: "learn", parent: "learn", tool: 1 },
     "Cardiac_Murmurs": { title: "Cardiac Murmurs", desc: "Sounds and haemodynamics", icon: "heart", section: "learn", parent: "learn", tool: 1 },
-    "Heart_Sounds": { title: "Heart Sounds", desc: "Library clips of sounds and murmurs", icon: "heart", section: "learn", parent: "cardiac", tool: 1 },
     "Resus_Scenarios": { title: "Resus Scenarios", short: "Resus", desc: "Arrest and peri-arrest cases", icon: "resus", section: "resus", top: 1, tool: 1 },
     "Arterial_Waveform": { title: "Arterial Waveform", section: "learn", parent: "cardiac" },
     "HF_Notes": { title: "Heart failure notes", section: "learn", parent: "cardiac" },
@@ -51,7 +50,7 @@
     { id: "resus", label: "Resus", href: "Resus_Scenarios", icon: "resus" },
     { id: "progress", label: "Progress", href: "progress", icon: "chart" }
   ];
-  var QUICK = ["Resus_Scenarios", "ECG_Rhythm_Quiz", "ECG_Basics", "ECG_3D", "ECG_Conduction", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Heart_Sounds"];
+  var QUICK = ["Resus_Scenarios", "ECG_Rhythm_Quiz", "ECG_Basics", "ECG_3D", "ECG_Conduction", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs"];
 
   var ICON = {
     home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5v-5h3v5h5V10"/>',

@@ -679,7 +679,13 @@
     if (m.assoc.length) h += '<details class="mm-note"><summary>Associated signs</summary>' + list(m.assoc) + "</details>";
     if (m.causes.length) h += '<details class="mm-note"><summary>Common causes</summary>' + list(m.causes) + "</details>";
     if (m.severity.length) h += '<details class="mm-note"><summary>Severity clues</summary>' + list(m.severity) + "</details>";
+    if (window.__heartSounds && typeof window.__heartSounds.renderLesionClips === "function") {
+      h += window.__heartSounds.renderLesionClips(S.id);
+    }
     p.innerHTML = h;
+    if (window.__heartSounds && typeof window.__heartSounds.syncButtons === "function") {
+      window.__heartSounds.syncButtons();
+    }
   }
 
   /* ---------- controls ---------- */

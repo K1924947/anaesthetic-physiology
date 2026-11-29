@@ -499,11 +499,29 @@ a.home-feature:focus-visible { outline: 3px solid var(--focus); outline-offset: 
   justify-content: center;
   width: 88px;
   height: 88px;
-  border: 2px solid currentColor;
+  flex: none;
   color: var(--primary);
 }
-.home-feature--cardiac .home-feature-badge { border-radius: 50%; color: var(--primary); }
-.home-feature--resus .home-feature-badge { border-radius: 16px; color: var(--accent); }
+/* Match the Learn Cardiac jcard tile (rounded square, light fill, thin dark border),
+   but size the badge like the Resus icon on Home. */
+.home-feature .home-feature-badge.jcard-icon {
+  width: 88px;
+  height: 88px;
+  border-radius: 16px;
+  background: var(--chip-bg);
+  border: 1px solid var(--chip-border);
+}
+.home-feature--cardiac .home-feature-badge {
+  border-radius: 16px;
+  color: var(--primary);
+  background: var(--chip-bg);
+  border: 1px solid var(--chip-border);
+}
+.home-feature--resus .home-feature-badge {
+  border-radius: 16px;
+  color: var(--accent);
+  border: 2px solid currentColor;
+}
 .home-feature-badge .card-icon-svg { width: 56px; height: 56px; }
 .home-feature-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; }
 .home-feature-title {

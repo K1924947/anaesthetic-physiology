@@ -33,7 +33,7 @@ const home = await page.evaluate(() => {
   const resus = document.querySelector('a.home-feature[href="Resus_Scenarios"], a.home-cta[href="Resus_Scenarios"], a.jcard[href="Resus_Scenarios"]');
   return {
     welcome: ((document.querySelector(".ds-h1") || {}).textContent || "").trim(),
-    cardiac: !!(cardiac && /8 tools/.test(cardiac.innerText)),
+    cardiac: !!(cardiac && /7 tools/.test(cardiac.innerText)),
     resus: !!(resus && /28 cases/.test(resus.innerText)),
     how: !!document.getElementById("home-how-h"),
     featured: !!document.getElementById("home-featured-h"),

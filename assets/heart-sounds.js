@@ -22,13 +22,16 @@
       where: "Apex, patient supine, bell of the stethoscope.",
       timing: "S1 then S2, with no added sound.",
       image: "single_s1_s2_normal.png", imageTitle: "Single S1 S2",
-      label: "Normal" },
+      label: "Normal" ,
+      lesions: ["normal"],
+      primary: 1 },
     { id: "14", group: "normal", file: "14_aortic_normal_s1_s2_sitting_bell.mp3",
       title: "Normal S1 and S2, aortic area",
       where: "Aortic area, patient sitting, bell of the stethoscope.",
       timing: "S1 then S2, with no added sound. S2 is the louder sound at this area.",
       image: "aortic-normal_s1_s2.png", imageTitle: "Normal S1 S2",
-      label: "Supine Normal" },
+      label: "Supine Normal" ,
+      lesions: ["normal"] },
     { id: "02", group: "normal", file: "02_apex_split_s1_supine_bell.mp3",
       title: "Split S1, apex",
       where: "Apex, patient supine, bell of the stethoscope.",
@@ -77,51 +80,61 @@
       where: "Apex, patient supine, bell of the stethoscope.",
       timing: "A murmur in early systole, just after S1, fading before S2.",
       image: "early-systolic-murmur.png", imageTitle: "Early Systolic Murmur",
-      label: "Acute Mitral Regurgitation" },
+      label: "Acute Mitral Regurgitation" ,
+      lesions: ["mr"] },
     { id: "07", group: "systolic", file: "07_apex_mid_sys_mur_supine_bell.mp3",
       title: "Mid-systolic murmur, apex",
       where: "Apex, patient supine, bell of the stethoscope.",
       timing: "A murmur in mid-systole, between S1 and S2.",
       image: "mid-systolic-murmur.png", imageTitle: "Mid-Systolic Murmur",
-      label: "Mitral Regurgitation due to CAD (Coronary Artery Disease)" },
+      label: "Mitral Regurgitation due to CAD (Coronary Artery Disease)" ,
+      lesions: ["mr"] },
     { id: "08", group: "systolic", file: "08_apex_late_sys_mur_supine_bell.mp3",
       title: "Late systolic murmur, apex",
       where: "Apex, patient supine, bell of the stethoscope.",
       timing: "A murmur in late systole, ending at S2.",
       image: "late-systolic-murmur.png", imageTitle: "Late Systolic Murmur",
-      label: "Mitral Regurgitation due to MVP (Mitral Valve Prolapse)" },
+      label: "Mitral Regurgitation due to MVP (Mitral Valve Prolapse)" ,
+      lesions: ["mr"] },
     { id: "09", group: "systolic", file: "09_apex_holo_sys_mur_supine_bell.mp3",
       title: "Holosystolic murmur, apex",
       where: "Apex, patient supine, bell of the stethoscope.",
       timing: "A murmur from S1 all the way to S2 (holosystolic).",
       image: "holosystolic-murmur.png", imageTitle: "Holosystolic Murmur",
-      label: "Classic Mitral Regurgitation -or- Ventricular Septal Defect when heard along the left sternal border" },
+      label: "Classic Mitral Regurgitation -or- Ventricular Septal Defect when heard along the left sternal border" ,
+      lesions: ["mr"],
+      primary: 1 },
     { id: "10", group: "systolic", file: "10_apex_sys_click__late_sys_mur_lld_bell.mp3",
       title: "Systolic click with late systolic murmur",
       where: "Apex, patient in the left lateral decubitus position, bell of the stethoscope.",
       timing: "A click after S1, then a murmur in late systole up to S2.",
       image: "systolic_click_with_late_systolic_murmur.png",
       imageTitle: "Systolic Click with Late Systolic Murmur",
-      label: "Mitral Valve Prolapse with Mitral Regurgitation" },
+      label: "Mitral Valve Prolapse with Mitral Regurgitation" ,
+      lesions: ["mr"] },
     { id: "11", group: "systolic", file: "11_apex_s4__mid_sys_mur_lld_bell.mp3",
       title: "S4 and mid-systolic murmur",
       where: "Apex, patient in the left lateral decubitus position, bell of the stethoscope.",
       timing: "S4 just before S1, then a murmur in mid-systole.",
       image: "s4_and_mid-systolic_murmur.png", imageTitle: "S4 and Mid-Systolic Murmur",
-      label: "Ischemic Cardiomyopathy with Mitral Regurgitation" },
+      label: "Ischemic Cardiomyopathy with Mitral Regurgitation" ,
+      lesions: ["mr"] },
     { id: "12", group: "systolic", file: "12_apex_s3__holo_sys_mur_lld_bell.mp3",
       title: "S3 and holosystolic murmur",
       where: "Apex, patient in the left lateral decubitus position, bell of the stethoscope.",
       timing: "A murmur from S1 to S2, then S3 just after S2.",
       image: "s3_and_holosystolic_murmur.png", imageTitle: "S3 and Holosystolic Murmur",
-      label: "Dilated Cardiomyopathy with Mitral Regurgitation" },
+      label: "Dilated Cardiomyopathy with Mitral Regurgitation" ,
+      lesions: ["mr"] },
     { id: "15", group: "systolic", file: "15_aortic_sys_mur__absent_s2_sitting_bell.mp3",
       title: "Systolic murmur with absent S2, aortic area",
       where: "Aortic area, patient sitting, bell of the stethoscope.",
       timing: "A systolic murmur after S1. S2 is absent.",
       image: "aortic-systolic_murmur_with_absent_s2.png",
       imageTitle: "Systolic Murmur with Absent S2",
-      label: "Severe Aortic Stenosis" },
+      label: "Severe Aortic Stenosis" ,
+      lesions: ["as"],
+      primary: 1 },
     { id: "21", group: "systolic", file: "21_pulm_eject_sys_mur__trans_split_s2_supine_diaph.mp3",
       title: "Ejection systolic murmur with transient split S2, pulmonic area",
       where: "Pulmonic area, patient supine, diaphragm of the stethoscope.",
@@ -141,27 +154,34 @@
       timing: "A click after S1, a systolic murmur, then a single S2.",
       image: "pulmonic-ejection_systolic_murmur_single_s2_ejection_click.png",
       imageTitle: "Ejection Systolic Murmur with Single S2 and Ejection Click",
-      label: "Pulmonary Valve Stenosis" },
+      label: "Pulmonary Valve Stenosis" ,
+      lesions: ["ps"],
+      primary: 1 },
     { id: "13", group: "diastolic", file: "13_apex_os__dias_mur_lld_bell.mp3",
       title: "Mitral opening snap and diastolic murmur",
       where: "Apex, patient in the left lateral decubitus position, bell of the stethoscope.",
       timing: "After S2, an opening snap (the library diagram also marks this as a click), then a murmur in diastole up to the next S1.",
       image: "mitral_opening_snap_and_diastolic_murmur.png",
       imageTitle: "Mitral Opening Snap and Diastolic Murmur",
-      label: "Mitral Stenosis" },
+      label: "Mitral Stenosis" ,
+      lesions: ["ms"],
+      primary: 1 },
     { id: "16", group: "diastolic", file: "16_aortic_early_dias_mur_sitting_bell.mp3",
       title: "Early diastolic murmur, aortic area",
       where: "Aortic area, patient sitting, bell of the stethoscope.",
       timing: "A murmur in early diastole, just after S2, fading away.",
       image: "aortic-early_diastolic_murmur.png", imageTitle: "Early Diastolic Murmur",
-      label: "Aortic Regurgitation" },
+      label: "Aortic Regurgitation" ,
+      lesions: ["ar"],
+      primary: 1 },
     { id: "17", group: "diastolic", file: "17_aortic_sys__dias_mur_sitting_bell.mp3",
       title: "Systolic and diastolic murmurs, aortic area",
       where: "Aortic area, patient sitting, bell of the stethoscope.",
       timing: "A murmur in systole after S1, then a murmur in diastole after S2.",
       image: "aortic-systolic_and_diastolic_murmurs.png",
       imageTitle: "Systolic and Diastolic Murmurs",
-      label: "Combined Aortic Stenosis and Regurgitation" }
+      label: "Combined Aortic Stenosis and Regurgitation" ,
+      lesions: ["as", "ar"] }
   ];
 
   var MARK = {
@@ -178,7 +198,7 @@
   }
 
   function timingSvg(kind) {
-    var hatch = '<pattern id="hsHatch" patternUnits="userSpaceOnUse" width="6" height="6"><path d="M0 6L6 0" stroke="currentColor" stroke-width="1.4"/></pattern>';
+    var hatch = '<pattern id="hsHatch-' + kind + '" patternUnits="userSpaceOnUse" width="6" height="6"><path d="M0 6L6 0" stroke="currentColor" stroke-width="1.4"/></pattern>';
     if (kind === "split-transient") {
       return '<svg class="hs-diagram" viewBox="0 0 360 140" role="img" aria-label="Timing diagram: S1, then a split S2 that comes and goes.">' +
         "<defs>" + hatch + "</defs>" +
@@ -199,7 +219,7 @@
         '<rect x="16" y="36" width="328" height="70" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
         '<rect x="32" y="58" width="12" height="32" fill="currentColor"/>' +
         '<text x="38" y="122" font-size="12" text-anchor="middle" fill="currentColor">S1</text>' +
-        '<polygon points="52,90 130,48 208,90" fill="url(#hsHatch)" stroke="currentColor" stroke-width="1.4"/>' +
+        '<polygon points="52,90 130,48 208,90" fill="url(#hsHatch-' + kind + ')" stroke="currentColor" stroke-width="1.4"/>' +
         '<text x="130" y="106" font-size="11" text-anchor="middle" fill="currentColor">Murmur</text>' +
         '<rect x="230" y="58" width="10" height="32" fill="currentColor"/>' +
         '<rect x="244" y="66" width="10" height="24" fill="currentColor"/>' +
@@ -250,7 +270,38 @@
     for (var i = 0; i < CLIPS.length; i++) if (CLIPS[i].id === id) return CLIPS[i];
     return null;
   }
+
+  function quizLocked() { return quiz.on && !quiz.answered; }
+
+  function quizRoot() {
+    return document.getElementById("hsListen") || document.body;
+  }
+
+  function setQuizPlayer(on) {
+    var btn = document.getElementById("hsQuizPlay");
+    if (!btn) return;
+    if (on) {
+      btn.textContent = "Pause";
+      btn.setAttribute("aria-pressed", "true");
+    } else {
+      btn.textContent = "Play clip";
+      btn.setAttribute("aria-pressed", "false");
+    }
+  }
+
   function setPlaying(id, on) {
+    if (quizLocked()) {
+      document.querySelectorAll(".hs-card").forEach(function (el) {
+        el.classList.remove("is-playing");
+        var btn = el.querySelector(".hs-play");
+        if (btn) {
+          btn.textContent = "Play";
+          btn.setAttribute("aria-pressed", "false");
+        }
+      });
+      setQuizPlayer(!!(on && current === id));
+      return;
+    }
     document.querySelectorAll(".hs-card").forEach(function (el) {
       var match = el.getAttribute("data-clip") === id;
       el.classList.toggle("is-playing", !!(on && match));
@@ -259,16 +310,38 @@
       if (on && match) { btn.textContent = "Pause"; btn.setAttribute("aria-pressed", "true"); }
       else { btn.textContent = "Play"; btn.setAttribute("aria-pressed", "false"); }
     });
+    if (quiz.on && quiz.clip && quiz.clip.id === id) setQuizPlayer(!!on);
+    else if (!quiz.on) setQuizPlayer(false);
   }
+
+  function syncButtons() {
+    var playing = !!(current && audio && !audio.paused);
+    setPlaying(current, playing);
+    document.querySelectorAll(".hs-loop").forEach(function (btn) {
+      var id = btn.getAttribute("data-clip");
+      var on = !!looping[id];
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.textContent = on ? "Loop on" : "Loop";
+    });
+    var qLoop = document.getElementById("hsQuizLoop");
+    if (qLoop && quiz.clip) {
+      var qOn = !!looping[quiz.clip.id];
+      qLoop.setAttribute("aria-pressed", qOn ? "true" : "false");
+      qLoop.textContent = qOn ? "Loop on" : "Loop";
+    }
+  }
+
   function stop() {
     audio.pause();
     try { audio.currentTime = 0; } catch (e) {}
     current = null;
     setPlaying("", false);
   }
-  function play(id) {
+
+  function play(id, fromQuiz) {
     var clip = clipById(id);
     if (!clip) return;
+    if (quizLocked() && !fromQuiz) return;
     if (current === id && !audio.paused) { audio.pause(); setPlaying(id, false); return; }
     audio.loop = !!looping[id];
     if (current !== id) {
@@ -279,38 +352,93 @@
     if (p && p.catch) p.catch(function () {});
     setPlaying(id, true);
   }
+
   audio.addEventListener("ended", function () {
     if (!audio.loop) setPlaying(current, false);
   });
   audio.addEventListener("pause", function () {
     if (audio.ended) return;
-    if (audio.paused) setPlaying(current, false);
+    setPlaying(current, false);
   });
   audio.addEventListener("play", function () {
-    if (current) setPlaying(current, true);
+    setPlaying(current, true);
   });
+
+  function remainingClips() {
+    return CLIPS.filter(function (c) { return !c.lesions || !c.lesions.length; });
+  }
+
+  function clipsForLesion(id) {
+    var list = CLIPS.filter(function (c) { return c.lesions && c.lesions.indexOf(id) !== -1; });
+    list.sort(function (a, b) {
+      var ap = a.primary ? 0 : 1;
+      var bp = b.primary ? 0 : 1;
+      return ap - bp;
+    });
+    return list;
+  }
+
+  function compactHtml(clip) {
+    var label = clip.label
+      ? '<p class="hs-label"><strong>Library label:</strong> ' + esc(clip.label) + "</p>"
+      : "";
+    return '<article class="hs-card hs-card--mini" id="hs-card-' + clip.id + '" data-clip="' + clip.id + '">' +
+      '<h4 class="hs-card-title">' + esc(clip.title) + "</h4>" +
+      '<p class="hs-meta"><strong>Where:</strong> ' + esc(clip.where) + "</p>" +
+      '<p class="hs-meta"><strong>Timing:</strong> ' + esc(clip.timing) + "</p>" +
+      label +
+      figureFor(clip) +
+      '<div class="hs-controls">' +
+        '<button type="button" class="ds-btn ds-btn--primary hs-play" data-clip="' + clip.id + '" aria-pressed="false">Play</button>' +
+        '<button type="button" class="ds-btn hs-loop" data-clip="' + clip.id + '" aria-pressed="false">Loop</button>' +
+      "</div></article>";
+  }
+
+  function renderLesionClips(id) {
+    var clips = clipsForLesion(id);
+    if (!clips.length) return "";
+    var first = clips[0];
+    var rest = clips.slice(1);
+    var h = '<div class="mm-lib">' +
+      "<h3 class=\"mm-lib-title\">Library recording" + (clips.length > 1 ? "s" : "") + "</h3>" +
+      '<p class="mm-lib-note">From the University of Michigan Heart Sound and Murmur Library. The library label is shown as printed.</p>' +
+      compactHtml(first);
+    if (rest.length) {
+      h += '<details class="mm-lib-more"><summary>More library examples (' + rest.length + ")</summary>" +
+        rest.map(compactHtml).join("") + "</details>";
+    }
+    return h + "</div>";
+  }
 
   function renderLibrary() {
     var host = document.getElementById("hsLibrary");
     if (!host) return;
+    var remainingOnly = host.getAttribute("data-filter") === "remaining";
     host.innerHTML = GROUPS.map(function (g) {
-      var items = CLIPS.filter(function (c) { return c.group === g.id; });
+      var items = CLIPS.filter(function (c) {
+        if (c.group !== g.id) return false;
+        if (remainingOnly) return !c.lesions || !c.lesions.length;
+        return true;
+      });
+      if (!items.length) return "";
       return '<section class="hs-group" aria-labelledby="hs-g-' + g.id + '">' +
-        '<h2 class="hs-group-title" id="hs-g-' + g.id + '"><span class="hs-group-mark" aria-hidden="true">' + groupMark(g.mark) + "</span>" + esc(g.title) + "</h2>" +
+        '<h3 class="hs-group-title" id="hs-g-' + g.id + '"><span class="hs-group-mark">' + groupMark(g.mark) + "</span>" + esc(g.title) + "</h3>" +
         '<div class="hs-grid">' + items.map(cardHtml).join("") + "</div></section>";
     }).join("");
   }
 
   function pickOptions(correct) {
     var others = CLIPS.filter(function (c) { return c.id !== correct.id; });
-    for (var i = others.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var t = others[i]; others[i] = others[j]; others[j] = t;
+    var opts = [correct];
+    var i, n, t;
+    for (i = others.length - 1; i > 0; i--) {
+      n = Math.floor(Math.random() * (i + 1));
+      t = others[i]; others[i] = others[n]; others[n] = t;
     }
-    var opts = [correct].concat(others.slice(0, 3));
-    for (var k = opts.length - 1; k > 0; k--) {
-      var n = Math.floor(Math.random() * (k + 1));
-      var u = opts[k]; opts[k] = opts[n]; opts[n] = u;
+    opts = opts.concat(others.slice(0, 3));
+    for (i = opts.length - 1; i > 0; i--) {
+      n = Math.floor(Math.random() * (i + 1));
+      t = opts[i]; opts[i] = opts[n]; opts[n] = t;
     }
     return opts;
   }
@@ -318,16 +446,21 @@
   function showQuizClip(clip) {
     quiz.clip = clip;
     quiz.answered = false;
-    var body = document.getElementById("hsBody");
-    body.classList.add("is-quizing");
+    var root = quizRoot();
+    root.classList.add("hs-is-quizing");
+    root.classList.remove("hs-quiz-answered");
+    document.body.classList.add("hs-is-quizing");
+    document.body.classList.remove("hs-quiz-answered");
     document.querySelectorAll(".hs-card").forEach(function (el) {
-      el.classList.toggle("is-quiz-target", el.getAttribute("data-clip") === clip.id);
+      el.classList.remove("is-quiz-target", "is-playing");
     });
-    var target = document.getElementById("hs-card-" + clip.id);
-    if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
-    play(clip.id);
     var box = document.getElementById("hsQuiz");
     box.hidden = false;
+    var reveal = document.getElementById("hsQuizReveal");
+    if (reveal) {
+      reveal.hidden = true;
+      reveal.innerHTML = "";
+    }
     $("#hsQuizScore").textContent = "Score " + quiz.score + " of " + quiz.total;
     $("#hsQuizFeedback").textContent = "";
     var opts = pickOptions(clip);
@@ -342,6 +475,9 @@
       mount.appendChild(b);
     });
     $("#hsQuizNext").hidden = true;
+    syncButtons();
+    play(clip.id, true);
+    if (box.scrollIntoView) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   function startQuiz() {
@@ -353,16 +489,23 @@
     var first = CLIPS[Math.floor(Math.random() * CLIPS.length)];
     showQuizClip(first);
   }
+
   function stopQuiz() {
     quiz.on = false;
     quiz.clip = null;
-    document.getElementById("hsBody").classList.remove("is-quizing");
+    quiz.answered = false;
+    var root = quizRoot();
+    root.classList.remove("hs-is-quizing", "hs-quiz-answered");
+    document.body.classList.remove("hs-is-quizing", "hs-quiz-answered");
     document.querySelectorAll(".hs-card").forEach(function (el) { el.classList.remove("is-quiz-target"); });
     document.getElementById("hsQuiz").hidden = true;
     document.getElementById("hsQuizStart").setAttribute("aria-pressed", "false");
     document.getElementById("hsQuizStart").textContent = "Quiz me";
+    var reveal = document.getElementById("hsQuizReveal");
+    if (reveal) { reveal.hidden = true; reveal.innerHTML = ""; }
     stop();
   }
+
   function answerQuiz(id) {
     if (!quiz.on || quiz.answered || !quiz.clip) return;
     quiz.answered = true;
@@ -380,10 +523,36 @@
       b.disabled = true;
     });
     $("#hsQuizNext").hidden = false;
+    var root = quizRoot();
+    root.classList.add("hs-quiz-answered");
+    document.body.classList.add("hs-quiz-answered");
+    var reveal = document.getElementById("hsQuizReveal");
+    if (reveal) {
+      reveal.innerHTML = '<p class="hs-card-title">' + esc(quiz.clip.title) + "</p>" + figureFor(quiz.clip);
+      reveal.hidden = false;
+    }
+    var card = document.getElementById("hs-card-" + quiz.clip.id);
+    if (card) card.classList.add("is-quiz-target");
+    syncButtons();
   }
 
+  var bound = false;
   function bind() {
-    document.getElementById("hsLibrary").addEventListener("click", function (e) {
+    if (bound) return;
+    bound = true;
+    document.addEventListener("click", function (e) {
+      if (e.target.closest("#hsQuizPlay")) {
+        if (quiz.on && quiz.clip) play(quiz.clip.id, true);
+        return;
+      }
+      if (e.target.closest("#hsQuizLoop")) {
+        if (!quiz.on || !quiz.clip) return;
+        var qid = quiz.clip.id;
+        looping[qid] = !looping[qid];
+        if (current === qid) audio.loop = looping[qid];
+        syncButtons();
+        return;
+      }
       var playBtn = e.target.closest(".hs-play");
       var loopBtn = e.target.closest(".hs-loop");
       if (playBtn) {
@@ -396,24 +565,27 @@
         if (current === id) audio.loop = looping[id];
       }
     });
-    document.getElementById("hsQuizStart").addEventListener("click", function () {
+    var start = document.getElementById("hsQuizStart");
+    if (start) start.addEventListener("click", function () {
       if (quiz.on) stopQuiz(); else startQuiz();
     });
-    document.getElementById("hsQuizOpts").addEventListener("click", function (e) {
+    var opts = document.getElementById("hsQuizOpts");
+    if (opts) opts.addEventListener("click", function (e) {
       var b = e.target.closest(".hs-quiz-opt");
       if (b) answerQuiz(b.getAttribute("data-answer"));
     });
-    document.getElementById("hsQuizNext").addEventListener("click", function () {
+    var next = document.getElementById("hsQuizNext");
+    if (next) next.addEventListener("click", function () {
       if (!quiz.on) return;
-      var next = CLIPS[Math.floor(Math.random() * CLIPS.length)];
+      var nxt = CLIPS[Math.floor(Math.random() * CLIPS.length)];
       if (CLIPS.length > 1) {
         var guard = 0;
-        while (quiz.clip && next.id === quiz.clip.id && guard < 8) {
-          next = CLIPS[Math.floor(Math.random() * CLIPS.length)];
+        while (quiz.clip && nxt.id === quiz.clip.id && guard < 8) {
+          nxt = CLIPS[Math.floor(Math.random() * CLIPS.length)];
           guard += 1;
         }
       }
-      showQuizClip(next);
+      showQuizClip(nxt);
     });
   }
 
@@ -424,5 +596,15 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.__heartSounds = { clips: CLIPS, groups: GROUPS, play: play, stop: stop };
+  window.__heartSounds = {
+    clips: CLIPS,
+    groups: GROUPS,
+    play: play,
+    stop: stop,
+    clipsForLesion: clipsForLesion,
+    remainingClips: remainingClips,
+    renderLesionClips: renderLesionClips,
+    syncButtons: syncButtons,
+    quiz: quiz
+  };
 })();

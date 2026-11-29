@@ -193,7 +193,7 @@ for (const cs of ["light", "dark"]) {
       h1, lede,
       today: !!document.getElementById("appTodayCase"),
       progH: !!document.getElementById("appProgH"),
-      cardiac: !!(cardiac && /Cardiac/.test(cardiac.innerText) && /8 tools/.test(cardiac.innerText)),
+      cardiac: !!(cardiac && /Cardiac/.test(cardiac.innerText) && /7 tools/.test(cardiac.innerText)),
       resus: !!(resus && /28 cases/.test(resus.innerText)),
       cardiacTop: cardiac && cardiac.getBoundingClientRect().top,
       browse: !!(browse && /Browse all tools/.test(browse.innerText)),
@@ -210,6 +210,28 @@ for (const cs of ["light", "dark"]) {
   });
   check("Home is a landing page: welcome lede, Cardiac and Resus feature panels, what you can do, What's new, Browse all tools, About, and no tool grid, featured tool, today's case or continue link", home.h1.indexOf("Welcome") !== -1 && /medical students and foundation doctors/.test(home.lede) && home.cardiac && home.resus && home.browse && home.how && JSON.stringify(home.howItems) === JSON.stringify(["Learn", "Practise", "Run resus cases", "Track progress"]) && !home.featured && !home.basics && home.news && home.about && !home.toolDir && !home.today && !home.progH && !home.cont && home.cardiacTop < 620 && home.homeTab === "Home", home);
   check("Home keeps personal continue and progress off the landing page, even when there is saved progress", !home.cont && !home.today && !home.progH, home);
+  const icon = await p.evaluate(() => {
+    const badge = document.querySelector(".home-feature--cardiac .home-feature-badge");
+    const resus = document.querySelector(".home-feature--resus .home-feature-badge");
+    if (!badge || !resus) return { ok: false };
+    const cs = getComputedStyle(badge);
+    const br = parseFloat(cs.borderRadius);
+    const w = badge.getBoundingClientRect().width;
+    const rw = resus.getBoundingClientRect().width;
+    const svg = badge.querySelector("svg");
+    return {
+      ok: true,
+      radius: cs.borderRadius,
+      br,
+      w,
+      rw,
+      isCircle: /50%/.test(cs.borderRadius) || br >= w / 2 - 0.5,
+      svgFill: svg && svg.getAttribute("fill"),
+      sizedLikeResus: Math.abs(w - rw) <= 1
+    };
+  });
+  check("Home Cardiac icon is a rounded-square tile, sized like the Resus icon, not a circle", icon.ok && !icon.isCircle && icon.br > 0 && icon.br <= 20 && icon.sizedLikeResus && icon.svgFill === "none", icon);
+
 
   await p.goto(BASE + "/learn.html", { waitUntil: "load" });
   const learn = await p.evaluate(() => {
@@ -218,7 +240,7 @@ for (const cs of ["light", "dark"]) {
     const tools = ["ECG_Basics", "ECG_Conduction", "ECG_3D", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs"].map((h) => !!document.querySelector('a[href="' + h + '"]'));
     return {
       h1: (document.querySelector(".ds-h1") || {}).textContent || "",
-      cardiac: !!(cardiac && /8 tools/.test(cardiac.innerText)),
+      cardiac: !!(cardiac && /7 tools/.test(cardiac.innerText)),
       resus: !!(resus && /28 cases/.test(resus.innerText)),
       tools,
       about: !!document.getElementById("about"),

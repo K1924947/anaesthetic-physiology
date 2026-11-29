@@ -25,7 +25,9 @@ for (const f of htmls) {
   const canon = s.match(/<link\s+rel="canonical"\s+href="([^"]+)"/);
   if (!canon) missingCanon.push(f);
   else {
-    const want = f === "index.html" ? ORIGIN + "/" : ORIGIN + "/" + f.replace(/\.html$/, "");
+    const want = f === "index.html" ? ORIGIN + "/"
+      : f === "Heart_Sounds.html" ? ORIGIN + "/Cardiac_Murmurs"
+      : ORIGIN + "/" + f.replace(/\.html$/, "");
     if (canon[1] !== want) badCanon.push(f + " " + canon[1]);
   }
   if (!/property="og:title"/.test(s) || !/property="og:image"/.test(s) || !/property="og:url"/.test(s) || !/name="twitter:card"/.test(s)) {
