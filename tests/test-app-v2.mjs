@@ -193,7 +193,7 @@ for (const cs of ["light", "dark"]) {
       h1, lede,
       today: !!document.getElementById("appTodayCase"),
       progH: !!document.getElementById("appProgH"),
-      cardiac: !!(cardiac && /Cardiac/.test(cardiac.innerText) && /7 tools/.test(cardiac.innerText)),
+      cardiac: !!(cardiac && /Cardiac/.test(cardiac.innerText) && /8 tools/.test(cardiac.innerText)),
       resus: !!(resus && /28 cases/.test(resus.innerText)),
       cardiacTop: cardiac && cardiac.getBoundingClientRect().top,
       browse: !!(browse && /Browse all tools/.test(browse.innerText)),
@@ -218,7 +218,7 @@ for (const cs of ["light", "dark"]) {
     const tools = ["ECG_Basics", "ECG_Conduction", "ECG_3D", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs"].map((h) => !!document.querySelector('a[href="' + h + '"]'));
     return {
       h1: (document.querySelector(".ds-h1") || {}).textContent || "",
-      cardiac: !!(cardiac && /7 tools/.test(cardiac.innerText)),
+      cardiac: !!(cardiac && /8 tools/.test(cardiac.innerText)),
       resus: !!(resus && /28 cases/.test(resus.innerText)),
       tools,
       about: !!document.getElementById("about"),

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ORIGIN = "https://thephysiolab.co.uk";
 const UNPUBLISHED = new Set([
-  "ECG_3D.html", "ECG_Conduction.html", "Arterial_Waveform.html", "HF_Notes.html", "MI_Timeline.html"
+  "ECG_3D.html", "ECG_Conduction.html", "Arterial_Waveform.html", "HF_Notes.html", "MI_Timeline.html", "Heart_Sounds.html"
 ]);
 const results = [];
 function ok(name, pass, extra) {
