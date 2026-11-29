@@ -220,3 +220,80 @@ details.mm-note ul { margin: 0 0 8px; padding-left: 1.2em; font-size: 14px; line
 }
 .mm-legend svg { width: auto; height: auto; flex: none; display: inline-block; }
 .mm-key { white-space: nowrap; }
+
+.mm-test-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 12px;
+}
+.mm-test-player-note {
+  margin: 0;
+  flex: 1 1 16rem;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+.mm-test-player #tqPlay { min-height: 44px; }
+.predict-opts button.is-selected {
+  border: 2px solid var(--text);
+  box-shadow: inset 3px 0 0 var(--text);
+  background: var(--surface-2);
+}
+.predict-opts button.is-selected .predict-verdict,
+.predict-opts button.is-correct .predict-verdict,
+.predict-opts button.is-wrong .predict-verdict {
+  font-weight: 700;
+}
+#tqSubmit[disabled] { cursor: not-allowed; }
+
+.mm-sound-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 8px 0 6px;
+}
+.mm-sound-tools .mm-sound-bar { margin: 0; flex: 1 1 16rem; }
+.mm-volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 16rem;
+  min-height: 44px;
+}
+/* Beat .graph-card svg { width: 100%; height: auto } from pv-tool.css */
+.mm-volume .mm-volume-icon {
+  width: 18px;
+  height: 18px;
+  max-width: 18px;
+  max-height: 18px;
+  display: block;
+  flex: none;
+}
+.mm-volume-label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  flex: none;
+}
+.mm-volume input[type="range"] {
+  flex: 1 1 6rem;
+  min-width: 6rem;
+  height: 44px;
+  margin: 0;
+}
+.mm-volume-value {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  min-width: 3.2rem;
+  color: var(--text);
+}
+@media (max-width: 699px) {
+  .mm-volume { width: 100%; flex: 1 1 100%; }
+}

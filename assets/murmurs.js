@@ -317,18 +317,49 @@
     return man === "insp" ? 0.04 : 0.015;
   }
 
+  function clipMapForLesion(id) {
+    var hs = window.__heartSounds, sync = window.HeartSoundSync;
+    if (!hs || !sync || typeof hs.primaryClipForLesion !== "function") return null;
+    var c = hs.primaryClipForLesion(id);
+    if (!c || !sync.clips[c.id]) return null;
+    return sync.clips[c.id];
+  }
+  function warpSpec(m, map) {
+    var ev0 = events(m);
+    var s1 = ev0.s1[1], s2tb = ev0.s2[1];
+    var s2d = (map && map.s2Present && map.sysFrac != null) ? (s1 + map.sysFrac * T) : s2tb;
+    return { s1: s1, s2tb: s2tb, s2d: s2d, active: Math.abs(s2d - s2tb) > 0.004 };
+  }
+  function toTextbook(td, w) {
+    if (!w || !w.active) return ((td % T) + T) % T;
+    td = ((td % T) + T) % T;
+    if (td <= w.s1) return td;
+    if (td <= w.s2d) return w.s1 + (td - w.s1) / Math.max(1e-6, w.s2d - w.s1) * (w.s2tb - w.s1);
+    return w.s2tb + (td - w.s2d) / Math.max(1e-6, T - w.s2d) * (T - w.s2tb);
+  }
+  function toDisplay(tt, w) {
+    if (!w || !w.active) return ((tt % T) + T) % T;
+    tt = ((tt % T) + T) % T;
+    if (tt <= w.s1) return tt;
+    if (tt <= w.s2tb) return w.s1 + (tt - w.s1) / Math.max(1e-6, w.s2tb - w.s1) * (w.s2d - w.s1);
+    return w.s2d + (tt - w.s2tb) / Math.max(1e-6, T - w.s2tb) * (T - w.s2d);
+  }
+
   /* sampled model for the current murmur and manoeuvre */
   function model(id, man) {
-    var m = M[id], tr = {}, i, t;
+    var m = M[id], tr = {}, i, t, tTb;
+    var map = clipMapForLesion(id);
+    var w = warpSpec(m, map);
     m.traces.forEach(function (p) { tr[p[0]] = []; });
     var dyn = m.dynamic ? HOCM_DYN[man] : 1;
     for (i = 0; i < N; i++) {
       t = i / N * T;
+      tTb = toTextbook(t, w);
       m.traces.forEach(function (p) {
-        var v = FN[p[1]](t);
+        var v = FN[p[1]](tTb);
         if (dyn !== 1 && p[0] === "LV") {
-          var ao = FN["hcAo"](t), sys = t >= 0.06 && t <= 0.30;
-          if (sys && v > ao) v = ao + (v - ao) * dyn;
+          var ao = FN["hcAo"](tTb), sysTb = tTb >= 0.06 && tTb <= 0.30;
+          if (sysTb && v > ao) v = ao + (v - ao) * dyn;
         }
         tr[p[0]].push(v);
       });
@@ -339,9 +370,14 @@
       for (i = 0; i < N; i++) {
         t = i / N * T;
         var tt = (m.win[1] > T && t < m.win[0]) ? t + T : t;
-        if (tt < m.win[0] || tt > m.win[1]) continue;
+        var w0 = toDisplay(m.win[0] % T, w), w1 = m.win[1];
+        if (m.win[1] > T) w1 = T + toDisplay(m.win[1] - T, w);
+        else w1 = toDisplay(m.win[1], w);
+        if (w1 > T && t < w0) tt = t + T;
+        else tt = t;
+        if (tt < w0 || tt > w1) continue;
         var g = Math.max(0, hi[i] - lo[i]);
-        if (!m.machinery) g *= smooth(m.win[0], m.win[0] + 0.012, tt) * (1 - smooth(m.win[1] - 0.008, m.win[1], tt));
+        if (!m.machinery) g *= smooth(w0, w0 + 0.012, tt) * (1 - smooth(w1 - 0.008, w1, tt));
         grad[i] = g; if (g > gmax) gmax = g;
       }
       var ref = m.ref || gmax || 1;
@@ -358,8 +394,39 @@
       }
     }
     var ev = events(m);
+    ev.s2 = [ev.s2[0], w.s2d];
+    if (ev.avo) ev.avo = [ev.avo[0], toDisplay(ev.avo[1], w)];
+    if (ev.mvo) ev.mvo = [ev.mvo[0], toDisplay(ev.mvo[1], w)];
     var split = splitOf(m, man);
-    return { m: m, tr: tr, env: env, grad: grad, gmax: gmax, ev: ev, split: split };
+    /* Replace the textbook murmur envelope with a schematic of the
+       recording, when a confident map exists. S1 and S2 themselves are
+       still drawn as spindles, so those peaks are notched out. */
+    if (map && map.envelope && map.envelope.length && window.HeartSoundSync && HeartSoundSync.envAt) {
+      var loud = (m.loud || 1) * GAIN[effOf(m, man)[0]];
+      if (m.dynamic) loud = (m.loud || 1) * Math.min(1.5, Math.max(0.5, dyn));
+      var s1t = ev.s1[1], s2t = ev.s2[1];
+      var hasS2 = !!(map.s2Present && map.s2 && map.s2.length);
+      for (i = 0; i < N; i++) {
+        t = i / N * T;
+        var u = (t - s1t) / T;
+        u = u - Math.floor(u);
+        if (u < 0) u += 1;
+        var eRec = HeartSoundSync.envAt(map, u);
+        var d1 = Math.abs(t - s1t); if (d1 > T / 2) d1 = T - d1;
+        var notch = (d1 < 0.04 || u < 0.04 || u > 0.96) ? 0 : 1;
+        if (hasS2) {
+          var d2 = Math.abs(t - s2t); if (d2 > T / 2) d2 = T - d2;
+          if (d2 < 0.024) notch = 0;
+        }
+        env[i] = eRec * notch * Math.min(1.25, loud);
+      }
+    }
+    return {
+      m: m, tr: tr, env: env, grad: grad, gmax: gmax, ev: ev, split: split,
+      map: map, s2Absent: !!(map && !map.s2Present), warp: w,
+      clickT: m.click != null ? toDisplay(m.click, w) : null,
+      osT: m.os != null ? toDisplay(m.os, w) : null
+    };
   }
 
   /* ---------- DOM helpers ---------- */
@@ -392,6 +459,69 @@
       (cx - hw).toFixed(1) + " " + base.toFixed(1) + " Z";
     el("path", { d: d, fill: fill, stroke: "none" }, svg);
   }
+  function testAudioMode() {
+    return !!(S.test && S.test.mode && S.test.mode.indexOf("audio") === 0);
+  }
+  function testClipMap() {
+    if (!testAudioMode() || !S.test.clip || !window.HeartSoundSync) return null;
+    return HeartSoundSync.clips[S.test.clip] || null;
+  }
+  function quizViewerTime() {
+    var hs = window.__heartSounds, map = testClipMap();
+    if (!hs || !map || typeof hs.viewerTime !== "function") return 0;
+    if (hs.viewerClipId && hs.viewerClipId() !== S.test.clip) return 0;
+    return hs.viewerTime() || 0;
+  }
+  function drawQuizStrip(svg, L, R, W, phTop, phH, fs, c) {
+    var map = testClipMap();
+    var base = phTop + phH / 2 + 6, amp = phH / 2 - 14;
+    el("line", { x1: L, x2: W - R, y1: base, y2: base, stroke: c.border, "stroke-width": 1 }, svg);
+    el("text", { x: 4, y: phTop + 10, "font-size": fs - 1, fill: c.muted, "class": "mm-sans" }, svg, "Sound");
+    var note = "S1 and S2 only, timed to the recording. Use S1 as you would the pulse.";
+    if (map && !map.s2Present) note = "S2 is not heard on this recording. S1 is marked, as the pulse would be.";
+    if (!map || !map.s1 || !map.period) return;
+    var period = map.period, beats = 3, inner = W - L - R, beatW = inner / beats;
+    var s2off = null;
+    if (map.s2Present && map.sysFrac != null) s2off = map.sysFrac * period;
+    function xBeat(bi, dt) { return L + bi * beatW + (dt / period) * beatW; }
+    var b;
+    for (b = 0; b < beats; b++) {
+      el("line", { x1: xBeat(b, 0), x2: xBeat(b, 0), y1: phTop + 8, y2: phTop + phH - 16, stroke: c.muted, "stroke-width": 1, "stroke-dasharray": "2 3" }, svg);
+      spindle(svg, xBeat(b, 0), base, 7, Math.max(10, 0.85 * amp), c.d);
+      if (s2off != null) {
+        el("line", { x1: xBeat(b, s2off), x2: xBeat(b, s2off), y1: phTop + 8, y2: phTop + phH - 16, stroke: c.muted, "stroke-width": 1, "stroke-dasharray": "5 4" }, svg);
+        spindle(svg, xBeat(b, s2off), base, 5.5, Math.max(8, 0.7 * amp), c.d);
+      }
+    }
+    el("text", { x: xBeat(1, 0), y: phTop + 14, "text-anchor": "middle", "font-size": fs, "font-weight": 700, fill: c.text, "class": "mm-sans mm-halo" }, svg, "S1");
+    if (s2off != null) el("text", { x: xBeat(1, s2off), y: phTop + 14, "text-anchor": "middle", "font-size": fs, "font-weight": 700, fill: c.text, "class": "mm-sans mm-halo" }, svg, "S2");
+    var ay = phTop + phH + 4;
+    el("line", { x1: L, x2: W - R, y1: ay, y2: ay, stroke: c.muted, "stroke-width": 1 }, svg);
+    el("text", { x: (L + W - R) / 2, y: ay + 16, "text-anchor": "middle", "font-size": fs - 1, "font-weight": 600, fill: c.text, "class": "mm-sans" }, svg, note);
+    var ph = el("g", { id: "mmQuizHead" }, svg);
+    el("line", { x1: 0, x2: 0, y1: phTop, y2: phTop + phH - 2, stroke: c.text, "stroke-width": 2 }, ph);
+    el("path", { d: "M -6 " + (phTop - 2) + " L 6 " + (phTop - 2) + " L 0 " + (phTop + 6) + " Z", fill: c.text }, ph);
+    geo.quiz = { period: period, beatW: beatW, L: L, s2off: s2off, map: map };
+    updateQuizPlayhead();
+  }
+  function updateQuizPlayhead() {
+    var g = $("mmQuizHead");
+    if (!g || !geo || !geo.quiz) return;
+    var map = geo.quiz.map, period = geo.quiz.period;
+    var t = quizViewerTime();
+    if (window.HeartSoundSync && HeartSoundSync.wrapTime) t = HeartSoundSync.wrapTime(t, map);
+    var s1 = map.s1, i = 0, phase = 0;
+    if (s1 && s1.length && window.HeartSoundSync && HeartSoundSync.findBeat) {
+      i = HeartSoundSync.findBeat(s1, period, t);
+      if (i < 0) phase = 0;
+      else if (i >= s1.length - 1) phase = Math.max(0, t - s1[i]);
+      else phase = Math.max(0, t - s1[i]);
+    }
+    phase = phase % period;
+    if (phase < 0) phase += period;
+    var x = geo.quiz.L + geo.quiz.beatW + (phase / period) * geo.quiz.beatW;
+    g.setAttribute("transform", "translate(" + x.toFixed(1) + ",0)");
+  }
   function render(md) {
     var box = $("mmSvgBox"), svg = $("mmSvg");
     var W = Math.max(320, Math.min(760, Math.round(box.clientWidth || 700)));
@@ -404,7 +534,8 @@
     svg.innerHTML = "";
     var c = tok();
     if (!md) md = model(S.id, S.man);
-    var m = md.m, masked = S.test && !S.test.answered;
+    var m = md.m, quizStrip = testAudioMode() && !S.test.answered;
+    var masked = S.test && (S.test.mode === "audio-clip" || !S.test.answered);
     var fs = narrow ? 12 : 13;
     var x = function (t) { return L + (t / T) * (W - L - R); };
     var yP = function (p) { return pTop + pH - (p / m.ymax) * pH; };
@@ -421,11 +552,13 @@
 
     var ev = md.ev;
     /* systole band */
-    [[pTop, pH], [phTop, phH]].forEach(function (b) {
-      el("rect", { x: x(ev.s1[1]), y: b[0], width: x(ev.s2[1]) - x(ev.s1[1]), height: b[1], fill: c.grid, "fill-opacity": "0.45" }, svg);
-    });
-    el("text", { x: (x(ev.s1[1]) + x(ev.s2[1])) / 2, y: pTop - 9, "text-anchor": "middle", "font-size": fs, "font-weight": 700, fill: c.text, "class": "mm-sans" }, svg, "Systole");
-    el("text", { x: (x(ev.s2[1]) + x(T)) / 2, y: pTop - 9, "text-anchor": "middle", "font-size": fs, "font-weight": 700, fill: c.text, "class": "mm-sans" }, svg, "Diastole");
+    if (!quizStrip) {
+      [[pTop, pH], [phTop, phH]].forEach(function (b) {
+        el("rect", { x: x(ev.s1[1]), y: b[0], width: x(ev.s2[1]) - x(ev.s1[1]), height: b[1], fill: c.grid, "fill-opacity": "0.45" }, svg);
+      });
+      el("text", { x: (x(ev.s1[1]) + x(ev.s2[1])) / 2, y: pTop - 9, "text-anchor": "middle", "font-size": fs, "font-weight": 700, fill: c.text, "class": "mm-sans" }, svg, "Systole");
+      el("text", { x: (x(ev.s2[1]) + x(T)) / 2, y: pTop - 9, "text-anchor": "middle", "font-size": fs, "font-weight": 700, fill: c.text, "class": "mm-sans" }, svg, "Diastole");
+    }
 
     /* pressure axis */
     var step = m.ymax <= 40 ? 10 : (m.ymax <= 140 ? 20 : 40);
@@ -438,7 +571,7 @@
 
     /* valve events */
     var evKeys = ["s1", "avo", "s2", "mvo"];
-    evKeys.forEach(function (k) {
+    if (!quizStrip) evKeys.forEach(function (k) {
       if (!ev[k]) return;
       var t = ev[k][1], xx = x(t);
       el("line", { x1: xx, x2: xx, y1: pTop, y2: phTop + phH, stroke: c.muted, "stroke-width": 1, "stroke-dasharray": "2 3" }, svg);
@@ -447,12 +580,15 @@
        text (AV opens, MV opens, PV opens, TV opens) on a second row, nudged
        apart if neighbours would overlap. */
     var evFs = fs - 1, evRow = 16;
+    if (!quizStrip) {
     function evLabW(s) { return Math.max(12, s.length * evFs * 0.56); }
     var evLabs = [];
     evKeys.forEach(function (k) {
       if (!ev[k]) return;
       var isOpen = (k === "avo" || k === "mvo");
-      evLabs.push({ k: k, lab: isOpen ? ev[k][0] : k.toUpperCase(), row: isOpen ? 1 : 0, x: x(ev[k][1]) });
+      var lab = isOpen ? ev[k][0] : k.toUpperCase();
+      if (k === "s2" && md.s2Absent) lab = ev[k][0];
+      evLabs.push({ k: k, lab: lab, row: isOpen ? 1 : 0, x: x(ev[k][1]) });
     });
     evLabs.sort(function (a, b) { return a.row - b.row || a.x - b.x; });
     evLabs.forEach(function (lb, i) {
@@ -473,6 +609,7 @@
     evLabs.forEach(function (lb) {
       el("text", { x: lb.x, y: pTop + pH + 14 + lb.row * evRow, "text-anchor": "middle", "font-size": evFs, "font-weight": 600, fill: c.text, "class": "mm-sans mm-halo" }, svg, lb.lab);
     });
+    }
 
     if (masked) {
       el("rect", { x: L + 1, y: pTop + 1, width: W - L - R - 2, height: pH - 2, fill: c.surface, "fill-opacity": "0.92" }, svg);
@@ -520,6 +657,9 @@
       }
     }
 
+    if (quizStrip) {
+      drawQuizStrip(svg, L, R, W, phTop, phH, fs, c);
+    } else {
     /* phonocardiogram */
     var base = phTop + phH / 2 + 6, amp = phH / 2 - 12;
     el("line", { x1: L, x2: W - R, y1: base, y2: base, stroke: c.border, "stroke-width": 1 }, svg);
@@ -571,6 +711,8 @@
       el("text", { x: x(t), y: ay + 16, "text-anchor": "middle", "font-size": fs - 1, fill: c.muted, "class": "mm-sans" }, svg, t.toFixed(1));
     });
     el("text", { x: W - R, y: ay + 30, "text-anchor": "end", "font-size": fs - 1, fill: c.muted, "class": "mm-sans" }, svg, "Time (s), one beat");
+    if (md.s2Absent) el("text", { x: L, y: ay + 30, "text-anchor": "start", "font-size": fs - 1, "font-weight": 600, fill: c.text, "class": "mm-sans" }, svg, "S2 is absent on this recording");
+    }
 
     /* playhead */
     var ph = el("g", { id: "mmPlayhead", visibility: showPlayhead() ? "visible" : "hidden" }, svg);
@@ -578,6 +720,10 @@
     el("path", { d: "M -6 " + (pTop - 2) + " L 6 " + (pTop - 2) + " L 0 " + (pTop + 6) + " Z", fill: c.text }, ph);
 
     renderLegend(md, masked);
+    var key = $("mmTraceKey");
+    if (key) key.textContent = quizStrip
+      ? "Solid black: S1, and S2 when it is heard on the recording. The murmur is not shown."
+      : "Solid black: heart sounds (S1, S2). Hatched: murmur.";
     $("mm-svg-desc").textContent = describe(md, masked);
   }
 
@@ -593,8 +739,12 @@
   function soundList(md) {
     var m = md.m, ev = md.ev, list = [];
     list.push({ t: ev.s1[1], w: 0.022, a: m.s1, label: "S1", kind: "s1" });
-    if (m.click != null && (m.clickA == null || m.clickA > 0.02)) list.push({ t: m.click, w: 0.006, a: m.clickA != null ? m.clickA : 0.55, label: "EC", dx: 10, kind: "click" });
-    if (m.split === "single") {
+    var clickT = md.clickT != null ? md.clickT : m.click;
+    var osT = md.osT != null ? md.osT : m.os;
+    if (clickT != null && (m.clickA == null || m.clickA > 0.02)) list.push({ t: clickT, w: 0.006, a: m.clickA != null ? m.clickA : 0.55, label: "EC", dx: 10, kind: "click" });
+    if (md.s2Absent) {
+      /* Recording has no audible S2: do not invent a second heart sound. */
+    } else if (m.split === "single") {
       list.push({ t: ev.s2[1], w: 0.016, a: m.s2, label: "S2", kind: "s2" });
     } else if (md.split >= 0.03) {
       list.push({ t: ev.s2[1], w: 0.014, a: m.s2, label: "A2", dx: -8, kind: "s2" });
@@ -602,7 +752,7 @@
     } else {
       list.push({ t: ev.s2[1], w: 0.016, a: m.s2, label: "S2", kind: "s2" });
     }
-    if (m.os != null && (m.osA == null || m.osA > 0.02)) list.push({ t: m.os, w: 0.007, a: m.osA != null ? m.osA : 0.6, label: "OS", dx: 10, kind: "os" });
+    if (osT != null && (m.osA == null || m.osA > 0.02)) list.push({ t: osT, w: 0.007, a: m.osA != null ? m.osA : 0.6, label: "OS", dx: 10, kind: "os" });
     return list;
   }
   function renderLegend(md, masked) {
@@ -613,7 +763,8 @@
     });
     if (md.m.pair && !masked) h += '<span class="mm-key"><svg width="22" height="14" aria-hidden="true"><rect x="1" y="1" width="20" height="12" fill="url(#mm-grad)" stroke="' + c.b + '"/></svg>Pressure gradient</span>';
     h += '<span class="mm-key"><svg width="22" height="14" aria-hidden="true"><path d="M4 7 C4 2, 18 2, 18 7 C18 12, 4 12, 4 7 Z" fill="' + c.d + '"/></svg>Heart sounds</span>';
-    if (md.m.pair) h += '<span class="mm-key"><svg width="22" height="14" aria-hidden="true"><defs><pattern id="mm-leg-hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="4" stroke="' + c.b + '" stroke-width="1.6"/></pattern></defs><rect x="1" y="2" width="20" height="10" fill="url(#mm-leg-hatch)" stroke="' + c.b + '"/></svg>Murmur</span>';
+    var hideMurmurKey = S.test && S.test.mode && S.test.mode.indexOf("audio") === 0 && !S.test.answered;
+    if (md.m.pair && !hideMurmurKey) h += '<span class="mm-key"><svg width="22" height="14" aria-hidden="true"><defs><pattern id="mm-leg-hatch" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="4" stroke="' + c.b + '" stroke-width="1.6"/></pattern></defs><rect x="1" y="2" width="20" height="10" fill="url(#mm-leg-hatch)" stroke="' + c.b + '"/></svg>Murmur</span>';
     $("mmLegend").innerHTML = h;
   }
   function describe(md, masked) {
@@ -871,7 +1022,9 @@
       var nextClip = hs.primaryClipForLesion ? hs.primaryClipForLesion(next) : null;
       var wasPlaying = hs.viewerIsPlaying && hs.viewerIsPlaying();
       if (S.test) {
-        if (hs.stopViewer) hs.stopViewer();
+        if (!(testAudioMode() && S.test.clip && !S.test.answered) && hs.stopViewer) {
+          hs.stopViewer();
+        }
       } else if (prev !== next) {
         if (!nextClip) {
           if (hs.stopViewer) hs.stopViewer();
@@ -935,80 +1088,223 @@
   function loop() {
     if (raf) { cancelAnimationFrame(raf); raf = null; }
     updatePlayhead();
+    updateQuizPlayhead();
     var hs = window.__heartSounds;
-    if (!showPlayhead() || !hs || !hs.viewerIsPlaying || !hs.viewerIsPlaying()) return;
+    var need = hs && hs.viewerIsPlaying && hs.viewerIsPlaying() && (showPlayhead() || (testAudioMode() && !S.test.answered));
+    if (!need) return;
     (function step() {
       updatePlayhead();
+      updateQuizPlayhead();
       if (hs.updateViewerScrub) hs.updateViewerScrub();
       if (hs.viewerIsPlaying && hs.viewerIsPlaying()) raf = requestAnimationFrame(step);
     })();
   }
   function status(msg) { var s = $("mmStatus"); s.hidden = !msg; s.textContent = msg || ""; }
 
-  /* ---------- Test yourself ---------- */
+  /* ---------- Test yourself (merged with the library recordings) ---------- */
   var POOL = ["as", "mr", "tr", "vsd", "hocm", "innocent", "ar", "ms", "asd", "pda", "coa", "ps", "tof"];
   var CLUE = { as: "squat", mr: "handgrip", tr: "insp", vsd: "handgrip", hocm: "valsalva", innocent: "valsalva", ar: "handgrip", ms: "squat", asd: "insp", pda: "insp", coa: "insp", ps: "insp", tof: "squat" };
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function clipRecord(id) {
+    var hs = window.__heartSounds, i;
+    if (!hs || !hs.clips) return null;
+    for (i = 0; i < hs.clips.length; i++) if (hs.clips[i].id === id) return hs.clips[i];
+    return null;
+  }
+  function confidentIds() {
+    var sync = window.HeartSoundSync, out = [], id;
+    if (!sync || !sync.clips) return out;
+    for (id in sync.clips) if (Object.prototype.hasOwnProperty.call(sync.clips, id)) out.push(id);
+    out.sort();
+    return out;
+  }
+  function buildRound() {
+    var hs = window.__heartSounds, items = [], used = {}, i, c, id;
+    for (i = 0; i < POOL.length; i++) {
+      id = POOL[i];
+      c = hs && hs.primaryClipForLesion ? hs.primaryClipForLesion(id) : null;
+      if (c && window.HeartSoundSync && HeartSoundSync.clips[c.id]) {
+        items.push({ type: "audio-lesion", id: id, clip: c.id });
+        used[c.id] = true;
+      } else {
+        items.push({ type: "diagram", id: id, clip: null });
+      }
+    }
+    confidentIds().forEach(function (cid) {
+      if (used[cid]) return;
+      items.push({ type: "audio-clip", id: cid, clip: cid });
+    });
+    return shuffle(items);
+  }
+  function optionSet(item) {
+    if (item.type === "audio-clip") {
+      var ids = confidentIds().filter(function (x) { return x !== item.clip; });
+      var pick = shuffle(ids).slice(0, 3).concat([item.clip]);
+      return shuffle(pick);
+    }
+    var opts = shuffle(POOL.filter(function (x) { return x !== item.id; })).slice(0, 3).concat([item.id]);
+    return shuffle(opts);
+  }
+  function optionLabel(item, key) {
+    if (item.type === "audio-clip") {
+      var c = clipRecord(key);
+      return c ? c.title : key;
+    }
+    return M[key] ? M[key].name : key;
+  }
   function newQuestion() {
-    var q = S.test, id = q.order[q.i], opts = shuffle(POOL.filter(function (x) { return x !== id; })).slice(0, 3).concat([id]);
-    q.opts = shuffle(opts); q.answered = false; q.choice = null; q.id = id;
-    S.id = id; S.man = "rest";
+    var q = S.test, item = q.order[q.i];
+    q.item = item;
+    q.mode = item.type;
+    q.clip = item.clip;
+    q.id = item.id;
+    q.opts = optionSet(item);
+    q.answered = false;
+    q.choice = null;
+    q.submitted = false;
+    if (item.type === "audio-clip") S.id = "normal";
+    else S.id = item.id;
+    S.man = "rest";
   }
   function startTest() {
     if (window.__heartSounds && typeof window.__heartSounds.stop === "function") window.__heartSounds.stop();
-    S.test = { order: shuffle(POOL), i: 0, score: 0, done: 0 };
+    S.test = { order: buildRound(), i: 0, score: 0, done: 0 };
     newQuestion();
     $("testBanner").classList.add("is-on");
     var b = $("testToggle"); b.setAttribute("aria-pressed", "true"); b.querySelector(".test-cta-label").textContent = "Stop"; b.setAttribute("aria-label", "Stop Test yourself");
     $("toolControls").classList.add("is-testing");
-    updateScore(); refresh(); status("Test yourself: the pressure traces are hidden until you answer.");
+    updateScore(); refresh();
+    status(testAudioMode()
+      ? "Test yourself: listen to the recording. S1 and S2 are marked. Choose an answer, then Submit."
+      : "Test yourself: the pressure traces are hidden until you submit. Choose an answer, then Submit.");
     var p = $("explainPanel"); p.setAttribute("tabindex", "-1"); p.focus({ preventScroll: false });
   }
   function stopTest() {
+    if (window.__heartSounds && window.__heartSounds.stopViewer) window.__heartSounds.stopViewer();
     S.test = null; $("testBanner").classList.remove("is-on");
     var b = $("testToggle"); b.setAttribute("aria-pressed", "false"); b.querySelector(".test-cta-label").textContent = "Start"; b.setAttribute("aria-label", "Start Test yourself");
     $("toolControls").classList.remove("is-testing"); $("testBannerScore").hidden = true; status(""); refresh();
   }
-  function updateScore() { var s = $("testBannerScore"); s.hidden = !S.test; if (S.test) s.textContent = "Score " + S.test.score + " / " + S.test.done; }
+  function updateScore() {
+    var s = $("testBannerScore");
+    s.hidden = !S.test;
+    if (S.test) s.textContent = S.test.done ? ("Score " + S.test.score + " / " + S.test.done) : ("Question " + (S.test.i + 1) + " of " + S.test.order.length);
+  }
   function testHTML() {
-    var q = S.test;
-    if (q.i >= q.order.length) return '<p class="explain-kicker">Test yourself!</p><h2 class="explain-title">Finished</h2><p class="predict-score">You scored ' + q.score + " out of " + q.order.length + '.</p><div class="predict-actions"><button type="button" id="tqRestart">Try again</button><button type="button" class="secondary" id="tqExit">Back to exploring</button></div>';
-    var m = M[q.id], cm = CLUE[q.id], ce = m.eff[cm], cl = MANS.filter(function (x) { return x.id === cm; })[0].label;
+    var q = S.test, item = q.item || q.order[q.i];
+    if (q.i >= q.order.length) {
+      return '<p class="explain-kicker">Test yourself!</p><h2 class="explain-title">Finished</h2><p class="predict-score">You scored ' + q.score + " out of " + q.order.length + '.</p><div class="predict-actions"><button type="button" id="tqRestart">Try again</button><button type="button" class="secondary" id="tqExit">Back to exploring</button></div>';
+    }
     var h = '<p class="explain-kicker">Test yourself! Question ' + (q.i + 1) + " of " + q.order.length + "</p>";
-    h += '<h2 class="explain-title">Which murmur is this?</h2>';
-    h += '<p class="predict-score">Score ' + q.score + " / " + q.done + "</p>";
-    h += '<div class="panel-block"><h3>Clues</h3><ul><li><strong>Loudest:</strong> ' + esc(m.where) + "</li><li><strong>Radiation:</strong> " + esc(m.radiation) + "</li><li><strong>" + esc(cl) + ":</strong> " + esc(EFF_WORD[ce[0]].toLowerCase()) + "</li>";
-    if (m.hint) h += "<li>" + esc(m.hint) + "</li>";
-    h += "</ul><p>Look at the phonocardiogram for the timing and shape of the murmur.</p></div>";
+    if (item.type === "audio-clip") {
+      h += '<h2 class="explain-title">Which recording is this?</h2>';
+    } else {
+      h += '<h2 class="explain-title">Which murmur is this?</h2>';
+    }
+    h += '<p class="predict-score">' + (q.done ? ("Score " + q.score + " / " + q.done) : "Choose an answer, then Submit") + "</p>";
+    if (item.type === "audio-lesion" || item.type === "audio-clip") {
+      var rec = clipRecord(item.clip);
+      h += '<div class="mm-test-player" id="mmTestPlayer">';
+      h += '<button type="button" class="ds-btn ds-btn--primary" id="tqPlay">Play</button>';
+      h += '<p class="mm-test-player-note">A University of Michigan library recording. The strip shows only S1 and S2, timed to the sound, as the pulse would mark S1 in an exam.</p>';
+      h += "</div>";
+    } else {
+      var m = M[item.id], cm = CLUE[item.id], ce = m.eff[cm], cl = MANS.filter(function (x) { return x.id === cm; })[0].label;
+      h += '<div class="panel-block"><h3>Clues</h3><ul><li><strong>Loudest:</strong> ' + esc(m.where) + "</li><li><strong>Radiation:</strong> " + esc(m.radiation) + "</li><li><strong>" + esc(cl) + ":</strong> " + esc(EFF_WORD[ce[0]].toLowerCase()) + "</li>";
+      if (m.hint) h += "<li>" + esc(m.hint) + "</li>";
+      h += "</ul><p>Look at the phonocardiogram for the timing and shape of the murmur.</p></div>";
+    }
     h += '<div class="predict-q"><p id="tq-label">Choose one</p><div class="predict-opts" role="group" aria-labelledby="tq-label">';
     q.opts.forEach(function (o) {
-      var mark = "", cls = "", verdict = "", aria = M[o].name;
+      var label = optionLabel(item, o);
+      var mark = "", cls = "", verdict = "", aria = label;
+      var selected = q.choice === o;
       if (q.answered) {
-        if (o === q.id) { cls = "is-correct"; mark = "\u2713"; verdict = '<span class="predict-verdict">' + (q.choice === o ? "Correct" : "Correct answer") + "</span>"; aria += q.choice === o ? " (Correct)" : " (Correct answer)"; }
-        else if (o === q.choice) { cls = "is-wrong"; mark = "\u2717"; verdict = '<span class="predict-verdict">Not quite</span>'; aria += " (Not quite)"; }
+        var correct = (item.type === "audio-clip") ? item.clip : item.id;
+        if (o === correct) { cls = "is-correct"; mark = "\u2713"; verdict = '<span class="predict-verdict">' + (q.choice === o ? "Correct" : "Correct answer") + "</span>"; aria += q.choice === o ? " (Correct)" : " (Correct answer)"; }
+        else if (o === q.choice) { cls = "is-wrong"; mark = "\u2717"; verdict = '<span class="predict-verdict">Not this one</span>'; aria += " (Not this one)"; }
+      } else if (selected) {
+        cls = "is-selected"; mark = "\u2713"; verdict = '<span class="predict-verdict">Selected</span>'; aria += " (Selected)";
       }
-      h += '<button type="button" class="' + cls + '" data-opt="' + o + '" aria-pressed="' + (q.choice === o) + '"' + (q.answered ? ' aria-disabled="true"' : "") + ' aria-label="' + esc(aria) + '"><span class="predict-mark" aria-hidden="true">' + mark + '</span><span class="predict-opt-text">' + esc(M[o].name) + verdict + "</span></button>";
+      h += '<button type="button" class="' + cls + '" data-opt="' + o + '" aria-pressed="' + (selected ? "true" : "false") + '"' + (q.answered ? ' aria-disabled="true"' : "") + ' aria-label="' + esc(aria) + '"><span class="predict-mark" aria-hidden="true">' + mark + '</span><span class="predict-opt-text">' + esc(label) + verdict + "</span></button>";
     });
     h += "</div></div>";
-    if (q.answered) {
-      h += '<div class="panel-block"><h3>' + (q.choice === q.id ? "Correct" : "Not quite: it is " + esc(m.name.toLowerCase())) + "</h3><p><strong>" + esc(m.timing) + ".</strong> " + esc(m.why) + "</p></div>";
+    if (!q.answered) {
+      h += '<div class="predict-actions"><button type="button" id="tqSubmit"' + (q.choice ? "" : " disabled") + '>Submit</button></div>';
+    } else {
+      var correct = (item.type === "audio-clip") ? item.clip : item.id;
+      var ok = q.choice === correct;
+      var title = optionLabel(item, correct);
+      h += '<div class="panel-block"><h3>' + (ok ? "Correct" : "Not quite: it is " + esc(title)) + "</h3>";
+      if (item.type === "diagram" || item.type === "audio-lesion") {
+        var mm = M[item.id];
+        if (mm) h += "<p><strong>" + esc(mm.timing) + ".</strong> " + esc(mm.why) + "</p>";
+      } else {
+        var rec2 = clipRecord(item.clip);
+        if (rec2) h += "<p>" + esc(rec2.timing) + "</p>";
+      }
+      h += "</div>";
       h += '<div class="predict-actions"><button type="button" id="tqNext">' + (q.i + 1 < q.order.length ? "Next" : "See score") + '</button><button type="button" class="secondary" id="tqExit">Stop</button></div>';
     }
     return h;
+  }
+  function bindTestPlayer() {
+    var btn = $("tqPlay");
+    if (!btn || !S.test || !S.test.clip) return;
+    var hs = window.__heartSounds;
+    function syncPlay() {
+      var on = hs && hs.viewerIsPlaying && hs.viewerIsPlaying() && hs.viewerClipId && hs.viewerClipId() === S.test.clip;
+      btn.textContent = on ? "Pause" : "Play";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    btn.addEventListener("click", function () {
+      if (!hs || !S.test.clip) return;
+      if (hs.viewerIsPlaying && hs.viewerIsPlaying() && hs.viewerClipId() === S.test.clip) {
+        hs.pauseViewer();
+        loop();
+      } else {
+        hs.playViewer(S.test.clip).then(function () { loop(); syncPlay(); });
+      }
+      syncPlay();
+    });
+    syncPlay();
   }
   function bindTest() {
     var p = $("explainPanel");
     p.querySelectorAll("[data-opt]").forEach(function (b) {
       b.addEventListener("click", function () {
-        var q = S.test; if (q.answered) return;
-        q.choice = b.getAttribute("data-opt"); q.answered = true; q.done++; if (q.choice === q.id) q.score++;
-        updateScore(); render(); renderExplain(); status("");
-        var n = $("tqNext"); if (n) n.focus();
+        var q = S.test; if (!q || q.answered) return;
+        q.choice = b.getAttribute("data-opt");
+        renderExplain();
+        var s = $("tqSubmit"); if (s) { s.disabled = false; s.focus(); }
       });
     });
-    var nx = $("tqNext"); if (nx) nx.addEventListener("click", function () { S.test.i++; if (S.test.i < S.test.order.length) { newQuestion(); status("Test yourself: the pressure traces are hidden until you answer."); } refresh(); var f = p.querySelector("[data-opt]") || $("tqRestart"); if (f) f.focus(); });
+    var sub = $("tqSubmit");
+    if (sub) sub.addEventListener("click", function () {
+      var q = S.test; if (!q || q.answered || !q.choice) return;
+      var item = q.item, correct = (item.type === "audio-clip") ? item.clip : item.id;
+      q.answered = true; q.submitted = true; q.done++;
+      if (q.choice === correct) q.score++;
+      if (window.__heartSounds && window.__heartSounds.pauseViewer) window.__heartSounds.pauseViewer();
+      updateScore(); render(); renderExplain(); status("");
+      var n = $("tqNext"); if (n) n.focus();
+    });
+    var nx = $("tqNext");
+    if (nx) nx.addEventListener("click", function () {
+      S.test.i++;
+      if (S.test.i < S.test.order.length) {
+        newQuestion();
+        status(testAudioMode()
+          ? "Test yourself: listen to the recording. S1 and S2 are marked. Choose an answer, then Submit."
+          : "Test yourself: the pressure traces are hidden until you submit. Choose an answer, then Submit.");
+      }
+      refresh();
+      var f = p.querySelector("[data-opt]") || $("tqRestart");
+      if (f) f.focus();
+    });
     var ex = $("tqExit"); if (ex) ex.addEventListener("click", stopTest);
     var rs = $("tqRestart"); if (rs) rs.addEventListener("click", startTest);
+    bindTestPlayer();
   }
 
   /* ---------- revise: vivas, numbers, tabs ---------- */
@@ -1097,6 +1393,7 @@
   window.MurmurTool = {
     model: model, M: M, T: T, N: N, state: S, render: render,
     phase: phase, audioModelTime: audioModelTime, tickPlayhead: loop, showPlayhead: showPlayhead,
+    newQuestion: newQuestion, refresh: refresh, startTest: startTest, stopTest: stopTest,
     preview: function (fromId, fromMan, toId, toMan, t) {
       var a = model(fromId, fromMan), b = model(toId, toMan);
       var e = (window.GraphTween ? GraphTween.easeInOut : function (x) { return x; })(Math.max(0, Math.min(1, t)));

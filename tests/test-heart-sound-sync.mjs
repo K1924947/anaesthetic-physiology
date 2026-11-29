@@ -26,14 +26,19 @@ const DEFAULT_S1 = 0.03;
 const DEFAULT_S2 = 0.30;
 const LIMIT = 0.05; // 50 ms
 const PRIMARY = { "01": "normal", "15": "as", "16": "ar", "13": "ms", "09": "mr", "23": "ps" };
+const ALL = Object.keys(Sync.clips).sort();
 
 const have = Object.keys(PRIMARY);
 const got = Object.keys(Sync.clips).sort();
-if (have.every((id) => Sync.clips[id]) && got.length === have.length) {
-  pass("timing map covers the six primary clips", got);
+if (have.every((id) => Sync.clips[id])) {
+  pass("timing map covers the six primary clips", have);
 } else fail("timing map covers the six primary clips", { have, got });
+const excluded = Sync.excluded || [];
+if (got.length >= 16 && excluded.join(",") === "07,08,11,14,17,18,19" && excluded.every((id) => !Sync.clips[id])) {
+  pass("confident clips are mapped and excluded clips are omitted", { got, excluded });
+} else fail("confident clips are mapped and excluded clips are omitted", { got, excluded });
 
-for (const id of have) {
+for (const id of ALL) {
   const clip = Sync.clips[id];
   const s2Model = clip.s2 ? DEFAULT_S2 : null;
   // lesion-specific S1 (MS is 0.025 in the drawing)

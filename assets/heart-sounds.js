@@ -1,4 +1,4 @@
-/* Heart Sounds: University of Michigan library player and quiz. */
+/* Heart Sounds: University of Michigan library player. The test lives in murmurs.js. */
 (function () {
   "use strict";
 
@@ -260,6 +260,66 @@
   function groupMark(id) { return MARK[id] || ""; }
 
   var audio = new Audio();
+  var VOLUME_KEY = "physiolab-murmurs-volume";
+  var volume = 1;
+  function clampVol(v) {
+    v = Number(v);
+    if (!isFinite(v)) return 1;
+    if (v < 0) return 0;
+    if (v > 1) return 1;
+    return v;
+  }
+  function loadVolume() {
+    try {
+      var raw = localStorage.getItem(VOLUME_KEY);
+      if (raw != null && raw !== "") volume = clampVol(raw);
+    } catch (e) {}
+  }
+  function saveVolume() {
+    try { localStorage.setItem(VOLUME_KEY, String(volume)); } catch (e) {}
+  }
+  function syncVolumeUI() {
+    var slider = document.getElementById("mmVolumeSlider");
+    var val = document.getElementById("mmVolumeValue");
+    var icon = document.querySelector("#mmVolume .mm-volume-icon");
+    var pct = Math.round(volume * 100);
+    if (slider) {
+      slider.value = String(pct);
+      slider.setAttribute("aria-valuenow", String(pct));
+      slider.setAttribute("aria-valuetext", pct + " percent");
+    }
+    if (val) val.textContent = pct + "%";
+    if (icon) {
+      if (volume <= 0) {
+        icon.innerHTML = '<path d="M3 10v4h4l5 4V6L7 10H3z"></path><path d="M16 9l6 6"></path><path d="M22 9l-6 6"></path>';
+      } else {
+        icon.innerHTML = '<path d="M3 10v4h4l5 4V6L7 10H3z"></path><path d="M16 9.5a4 4 0 0 1 0 5"></path><path d="M18.5 7a7 7 0 0 1 0 10"></path>';
+      }
+    }
+  }
+  function applyVolume() {
+    try { audio.volume = volume; } catch (e) {}
+    if (Viewer.gain) {
+      try { Viewer.gain.gain.value = volume; } catch (e) {}
+    }
+    syncVolumeUI();
+  }
+  function setVolume(v) {
+    volume = clampVol(v);
+    applyVolume();
+    saveVolume();
+  }
+  function getVolume() { return volume; }
+  function bindVolume() {
+    loadVolume();
+    applyVolume();
+    var slider = document.getElementById("mmVolumeSlider");
+    if (!slider) return;
+    slider.addEventListener("input", function () {
+      setVolume((Number(slider.value) || 0) / 100);
+    });
+  }
+
   audio.preload = "none";
   var current = null;
   var looping = {};
@@ -367,6 +427,7 @@
     if (!Viewer.ctx) {
       Viewer.ctx = new AC();
       Viewer.gain = Viewer.ctx.createGain();
+      Viewer.gain.gain.value = volume;
       Viewer.gain.connect(Viewer.ctx.destination);
     }
     if (Viewer.ctx.state === "suspended") {
@@ -535,7 +596,6 @@
   function playViewer(id) {
     var clip = clipById(id);
     if (!clip) return Promise.resolve();
-    if (quiz.on) return Promise.resolve();
     pauseHtmlAudio();
     current = null;
     var same = Viewer.id === id;
@@ -980,6 +1040,7 @@
     renderLibrary();
     bind();
     bindViewerControls();
+    bindVolume();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
@@ -1009,6 +1070,8 @@
     viewerLatency: latency,
     viewerDuration: function () { return clipDuration(Viewer.id); },
     updateViewerScrub: updateViewerScrub,
-    resumeContext: resumeContext
+    resumeContext: resumeContext,
+    setVolume: setVolume,
+    getVolume: getVolume
   };
 })();

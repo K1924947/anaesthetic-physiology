@@ -67,3 +67,10 @@ frame from the AudioContext clock minus the context outputLatency, not from
 an independent timer. Pause stores that heard position and resume starts a
 new source there.
 
+
+S1 and S2 were also measured on every library clip, not only the six primary
+pairings, using the same method. Verification plots and a table are in
+shots/murmurs-audio/s1s2-check/. Clips 07, 08, 11, 14, 17, 18 and 19 were
+not used in the test because S1 or S2 could not be labelled confidently.
+Clips 14 and 18 are different MP3 files but decode to the same PCM.
+

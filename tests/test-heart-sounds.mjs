@@ -38,9 +38,9 @@ if (!/noindex/i.test(pageHtml) && /Judge/.test(pageHtml) && /Mangrulkar/.test(pa
     /deepblue\.lib\.umich\.edu\/handle\/2027\.42\/120554/.test(pageHtml) &&
     /creativecommons\.org\/licenses\/by-sa\/4\.0/.test(pageHtml) &&
     /unmodified/.test(pageHtml) && /simulated/.test(pageHtml) && /computer-generated/.test(pageHtml) &&
-    /id="hsListen"/.test(pageHtml) && /id="hsQuizStart"/.test(pageHtml)) {
-  pass("Cardiac Murmurs keeps its indexing status, has author credit, DeepBlue, CC BY-SA 4.0, unmodified and simulated-clip notes, and a Listen section with a quiz");
-} else fail("Cardiac Murmurs keeps its indexing status, has author credit, DeepBlue, CC BY-SA 4.0, unmodified and simulated-clip notes, and a Listen section with a quiz");
+    /id="hsListen"/.test(pageHtml) && /id="testToggle"/.test(pageHtml) && !/id="hsQuizStart"/.test(pageHtml)) {
+  pass("Cardiac Murmurs keeps its indexing status, has author credit, DeepBlue, CC BY-SA 4.0, unmodified and simulated-clip notes, and a Listen section without a second quiz");
+} else fail("Cardiac Murmurs keeps its indexing status, has author credit, DeepBlue, CC BY-SA 4.0, unmodified and simulated-clip notes, and a Listen section without a second quiz");
 
 const js = fs.readFileSync(path.join(root, "assets/heart-sounds.js"), "utf8");
 const jsClips = [...js.matchAll(/file: "([^"]+\.mp3)"/g)].map((m) => m[1]);
@@ -51,7 +51,7 @@ else fail("catalogue lists all 23 official MP3 filenames", { count: jsClips.leng
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 if (/Cardiac_Murmurs/.test(sw) && /assets\/heart-sounds\.js/.test(sw) && /assets\/heart-sounds-sync\.js/.test(sw) &&
     /assets\/heart-sounds\.css/.test(sw) &&
-    !sw.includes("assets/audio/heart-sounds") && /CACHE_VERSION = "20261129-11"/.test(sw)) {
+    !sw.includes("assets/audio/heart-sounds") && /CACHE_VERSION = "20261129-12"/.test(sw)) {
   pass("service worker precaches Cardiac Murmurs scripts, but not the audio");
 } else fail("service worker precaches Cardiac Murmurs scripts, but not the audio");
 
@@ -75,6 +75,7 @@ if (/http-equiv="refresh"/i.test(stub) && /url=Cardiac_Murmurs/.test(stub) &&
 
 const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--disable-gpu"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+await page.addInitScript(() => { try { localStorage.removeItem("physiolab-murmurs-volume"); } catch (e) {} });
 const errors = [];
 page.on("pageerror", (err) => errors.push("pageerror: " + err.message));
 page.on("console", (msg) => { if (msg.type() === "error") errors.push("console.error: " + msg.text()); });
@@ -113,7 +114,8 @@ const state = await page.evaluate(() => {
     asPlays,
     asLoops,
     overflow,
-    quizStart: !!(document.getElementById("hsQuizStart")),
+    testToggle: !!(document.getElementById("testToggle")),
+    noQuizMe: !document.getElementById("hsQuizStart"),
     defaultMurmur: document.querySelector('.mm-btn[aria-pressed="true"]') && document.querySelector('.mm-btn[aria-pressed="true"]').getAttribute("data-id")
   };
 });
@@ -133,8 +135,8 @@ if (state.remainingCount === state.remainingIds.length &&
 if (state.creditHasJudge && state.creditHasLicence && state.creditSimulated && !/noindex/i.test(state.robots)) {
   pass("visible credit names the authors and CC BY-SA 4.0, notes simulated clips, and Cardiac Murmurs is not noindex");
 } else fail("visible credit names the authors and CC BY-SA 4.0, notes simulated clips, and Cardiac Murmurs is not noindex", state);
-if (!state.overflow && state.quizStart) pass("desktop view has no overflow and a quiz control");
-else fail("desktop view has no overflow and a quiz control", state);
+if (!state.overflow && state.testToggle && state.noQuizMe) pass("desktop view has no overflow, one Test yourself entry, and no separate Listen quiz");
+else fail("desktop view has no overflow, one Test yourself entry, and no separate Listen quiz", state);
 
 async function selectMurmur(id) {
   await page.locator('.mm-btn[data-id="' + id + '"]').click();
@@ -223,6 +225,40 @@ if (topAs.present && !topAs.disabled && topAs.pressed === "false" && topAs.text 
     topAs.hasScrub && topAs.hasRestart && topAs.noAnimToggle) {
   pass("top viewer has a Play control, scrubber and Start again for AS, and no separate animation toggle", topAs);
 } else fail("top viewer has a Play control, scrubber and Start again for AS, and no separate animation toggle", topAs);
+
+const vol = await page.evaluate(() => {
+  const slider = document.getElementById("mmVolumeSlider");
+  const label = document.querySelector(".mm-volume-label");
+  const value = document.getElementById("mmVolumeValue");
+  const icon = document.querySelector("#mmVolume .mm-volume-icon");
+  return {
+    present: !!slider,
+    type: slider ? slider.type : null,
+    label: label ? label.textContent.trim() : "",
+    value: value ? value.textContent.trim() : "",
+    aria: slider ? slider.getAttribute("aria-label") : null,
+    icon: !!(icon && icon.querySelector("path")),
+    minH: slider ? slider.getBoundingClientRect().height : 0,
+    initial: window.__heartSounds && window.__heartSounds.getVolume()
+  };
+});
+if (vol.present && vol.type === "range" && vol.label === "Volume" && vol.value === "100%" &&
+    vol.aria === "Volume" && vol.icon && vol.minH >= 40 && vol.initial === 1) {
+  pass("a Volume slider with icon, label and percent sits by the top player", vol);
+} else fail("a Volume slider with icon, label and percent sits by the top player", vol);
+
+await page.locator("#mmVolumeSlider").fill("40");
+const volSet = await page.evaluate(() => {
+  return {
+    v: window.__heartSounds.getVolume(),
+    stored: localStorage.getItem("physiolab-murmurs-volume"),
+    ui: (document.getElementById("mmVolumeValue") || {}).textContent
+  };
+});
+if (volSet.v === 0.4 && volSet.stored === "0.4" && volSet.ui === "40%") {
+  pass("the volume slider sets the page level and remembers it", volSet);
+} else fail("the volume slider sets the page level and remembers it", volSet);
+await page.evaluate(() => window.__heartSounds.setVolume(1));
 
 await selectMurmur("vsd");
 const topVsd = await page.evaluate(() => {
@@ -371,28 +407,142 @@ await page.locator("#mmSoundBtn").click();
 await page.waitForFunction(() => window.__heartSounds && !window.__heartSounds.viewerIsPlaying(), { timeout: 5000 });
 
 await page.locator("#testToggle").click();
-await page.waitForFunction(() => {
-  const bar = document.getElementById("mmSoundBar");
-  const ph = document.getElementById("mmPlayhead");
-  return !!(bar && bar.hidden && ph && ph.getAttribute("visibility") === "hidden");
-}, { timeout: 5000 });
-const testHide = await page.evaluate(() => {
-  const bar = document.getElementById("mmSoundBar");
-  const ph = document.getElementById("mmPlayhead");
+await page.waitForFunction(() => window.MurmurTool && window.MurmurTool.state && window.MurmurTool.state.test, { timeout: 8000 });
+const round = await page.evaluate(() => {
+  const t = window.MurmurTool.state.test;
+  const keys = t.order.map((it) => it.type + ":" + it.id + ":" + (it.clip || ""));
   return {
-    hidden: !!(bar && bar.hidden),
-    playhead: ph ? ph.getAttribute("visibility") : "missing",
-    playing: window.__heartSounds && window.__heartSounds.viewerIsPlaying()
+    n: t.order.length,
+    unique: new Set(keys).size === t.order.length,
+    nLesion: t.order.filter((it) => it.type === "audio-lesion" || it.type === "diagram").length,
+    nAudio: t.order.filter((it) => it.type.startsWith("audio")).length,
+    nDiagram: t.order.filter((it) => it.type === "diagram").length,
+    kicker: (document.querySelector(".explain-kicker") || {}).textContent || "",
+    submit: !!(document.getElementById("tqSubmit") && document.getElementById("tqSubmit").disabled),
+    barHidden: !!(document.getElementById("mmSoundBar") && document.getElementById("mmSoundBar").hidden),
+    volumeVisible: !!(document.getElementById("mmVolume") && document.getElementById("mmVolume").getClientRects().length),
+    playhead: (document.getElementById("mmPlayhead") || {}).getAttribute?.("visibility") || "missing"
   };
 });
-if (testHide.hidden && testHide.playhead === "hidden" && !testHide.playing) {
-  pass("Test yourself hides the sound bar and playhead", testHide);
-} else fail("Test yourself hides the sound bar and playhead", testHide);
+if (round.n >= 13 && round.unique && round.nLesion === 13 && round.nAudio >= 5 && /Question 1 of /.test(round.kicker) && round.submit && round.barHidden && round.volumeVisible && round.playhead === "hidden") {
+  pass("merged test is a finite round with no repeats, Question n of N, and the top player hidden", round);
+} else fail("merged test is a finite round with no repeats, Question n of N, and the top player hidden", round);
+
+await page.evaluate(() => {
+  const S = window.MurmurTool.state;
+  let i = S.test.order.findIndex((it) => it.type === "audio-lesion" && it.clip === "15");
+  if (i < 0) i = S.test.order.findIndex((it) => it.type.startsWith("audio"));
+  S.test.i = i;
+  window.MurmurTool.newQuestion();
+  window.MurmurTool.refresh();
+});
+await page.waitForFunction(() => document.getElementById("tqSubmit") && document.querySelector(".predict-opts button"), { timeout: 5000 });
+
+const strip = await page.evaluate(() => {
+  const svg = document.getElementById("mmSvg");
+  const text = svg ? svg.textContent : "";
+  const opts = [...document.querySelectorAll(".predict-opts button")];
+  const sub = document.getElementById("tqSubmit");
+  return {
+    hasS1: /S1/.test(text),
+    hasS2orAbsent: /S2/.test(text) || /not heard/.test(text),
+    noMurmurWord: !/Crescendo|Pansystolic|Rumble|Machinery/i.test(text),
+    quizHead: !!document.getElementById("mmQuizHead"),
+    play: !!(document.getElementById("tqPlay")),
+    optCount: opts.length,
+    unique: new Set(opts.map((b) => b.getAttribute("data-opt"))).size === opts.length,
+    submitDisabled: !!(sub && sub.disabled),
+    marked: !!document.querySelector(".predict-opts button.is-correct, .predict-opts button.is-wrong")
+  };
+});
+if (strip.hasS1 && strip.hasS2orAbsent && strip.noMurmurWord && strip.quizHead && strip.play && strip.optCount === 4 && strip.unique && strip.submitDisabled && !strip.marked) {
+  pass("audio questions show an S1/S2-only strip, four options, and a disabled Submit", strip);
+} else fail("audio questions show an S1/S2-only strip, four options, and a disabled Submit", strip);
+
+await page.locator(".predict-opts button").nth(0).click();
+const selected = await page.evaluate(() => {
+  const opts = [...document.querySelectorAll(".predict-opts button")];
+  const first = opts[0];
+  const sel = first && first.classList.contains("is-selected") && first.getAttribute("aria-pressed") === "true";
+  const verdict = ((first && first.querySelector(".predict-verdict")) || {}).textContent || "";
+  const sub = document.getElementById("tqSubmit");
+  return {
+    sel, verdict,
+    submitOn: !!(sub && !sub.disabled),
+    notMarked: !document.querySelector(".predict-opts button.is-correct, .predict-opts button.is-wrong")
+  };
+});
+if (selected.sel && selected.verdict === "Selected" && selected.submitOn && selected.notMarked) {
+  pass("clicking an answer selects it (tick and Selected) and does not submit", selected);
+} else fail("clicking an answer selects it (tick and Selected) and does not submit", selected);
+
+await page.locator(".predict-opts button").nth(1).click();
+const changed = await page.evaluate(() => {
+  const opts = [...document.querySelectorAll(".predict-opts button")];
+  return {
+    firstOff: opts[0].getAttribute("aria-pressed") === "false" && !opts[0].classList.contains("is-selected"),
+    secondOn: opts[1].getAttribute("aria-pressed") === "true" && opts[1].classList.contains("is-selected")
+  };
+});
+if (changed.firstOff && changed.secondOn) pass("the selected answer can be changed before Submit", changed);
+else fail("the selected answer can be changed before Submit", changed);
+
+await page.locator("#tqSubmit").click();
+await page.waitForFunction(() => document.getElementById("tqNext"), { timeout: 5000 });
+const after = await page.evaluate(() => {
+  return {
+    next: !!document.getElementById("tqNext"),
+    noSubmit: !document.getElementById("tqSubmit"),
+    marked: !!document.querySelector(".predict-opts button.is-correct"),
+    done: window.MurmurTool.state.test.done
+  };
+});
+if (after.next && after.noSubmit && after.marked && after.done === 1) pass("Submit marks the answer and shows Next", after);
+else fail("Submit marks the answer and shows Next", after);
+
+await page.evaluate(() => {
+  const S = window.MurmurTool.state;
+  S.test.i = S.test.order.length;
+  window.MurmurTool.refresh();
+});
+const score = await page.evaluate(() => {
+  const title = (document.querySelector(".explain-title") || {}).textContent || "";
+  const body = (document.querySelector(".predict-score") || {}).textContent || "";
+  return { title, body, restart: !!document.getElementById("tqRestart") };
+});
+if (score.title === "Finished" && /You scored /.test(score.body) && score.restart) pass("the round ends with a score and Restart", score);
+else fail("the round ends with a score and Restart", score);
+
+await page.locator("#tqRestart").click();
+await page.waitForFunction(() => {
+  const k = document.querySelector(".explain-kicker");
+  return !!(k && /Question 1 of /.test(k.textContent));
+}, { timeout: 8000 });
+pass("Restart begins a new finite round");
+
 await page.locator("#testToggle").click();
 await page.waitForFunction(() => {
   const bar = document.getElementById("mmSoundBar");
-  return !!(bar && !bar.hidden);
+  return !!(bar && !bar.hidden && !window.MurmurTool.state.test);
 }, { timeout: 5000 });
+
+const asModel = await page.evaluate(() => {
+  const as = window.MurmurTool.model("as", "rest");
+  const vsd = window.MurmurTool.model("vsd", "rest");
+  const T = window.MurmurTool.T;
+  const map = window.HeartSoundSync.clips["15"];
+  return {
+    asS2: as.ev.s2[1],
+    textbookS2: 0.30,
+    s2Absent: !!as.s2Absent,
+    hasEnv: as.env.some((v) => v > 0.05),
+    vsdHasMap: !!vsd.map,
+    sysFrac: map && map.sysFrac
+  };
+});
+if (asModel.s2Absent && asModel.hasEnv && !asModel.vsdHasMap) {
+  pass("AS diagram follows the recording (no S2) and unpaired VSD stays textbook", asModel);
+} else fail("AS diagram follows the recording (no S2) and unpaired VSD stays textbook", asModel);
 
 await page.locator("#hsLibrary .hs-play").first().click();
 await page.waitForFunction(() => {
@@ -405,63 +555,6 @@ await page.locator("#hsLibrary .hs-card.is-playing .hs-play").click();
 await page.waitForFunction(() => !document.querySelector("#hsLibrary .hs-card.is-playing"), { timeout: 5000 });
 pass("Pause clears the playing state");
 
-await page.locator("#hsQuizStart").click();
-await page.waitForFunction(() => window.__heartSounds && window.__heartSounds.quiz.on && document.getElementById("hsQuiz") && !document.getElementById("hsQuiz").hidden, { timeout: 8000 });
-
-const quizLeak = await page.evaluate(() => {
-  const quiz = window.__heartSounds.quiz;
-  const clip = quiz.clip;
-  const player = document.getElementById("hsQuizPlayer");
-  const playBtn = document.getElementById("hsQuizPlay");
-  const playerText = (player ? player.innerText : "") + (player ? player.outerHTML : "");
-  const visibleIdentifying = [];
-  document.querySelectorAll(".hs-card .hs-card-title, .hs-card .hs-label, .hs-card .hs-figure, .hs-card img, .hs-card .hs-diagram, .hs-card .hs-caption, .hs-card .hs-meta").forEach((el) => {
-    const cs = getComputedStyle(el);
-    const hidden = cs.display === "none" || cs.visibility === "hidden" || el.getAttribute("hidden") !== null;
-    if (!hidden && el.getClientRects().length) visibleIdentifying.push((el.className || el.tagName) + ":" + (el.textContent || "").slice(0, 40));
-  });
-  const opts = [...document.querySelectorAll(".hs-quiz-opt")].map((b) => b.textContent.trim());
-  return {
-    on: quiz.on,
-    answered: quiz.answered,
-    playingCards: document.querySelectorAll(".hs-card.is-playing").length,
-    targets: document.querySelectorAll(".hs-card.is-quiz-target").length,
-    playerHasTitle: !!(clip && playerText.includes(clip.title)),
-    playerHasFile: !!(clip && playerText.includes(clip.file)),
-    playerHasLabel: !!(clip && clip.label && playerText.includes(clip.label)),
-    playerHasImg: !!(player && player.querySelector("img, .hs-diagram")),
-    playText: playBtn ? playBtn.textContent.trim() : "",
-    playAria: playBtn ? playBtn.getAttribute("aria-label") : null,
-    revealHidden: !!(document.getElementById("hsQuizReveal") && document.getElementById("hsQuizReveal").hidden),
-    visibleIdentifying,
-    optCount: opts.length,
-    unique: new Set(opts).size === opts.length,
-    promptLeak: /highlighted|hs-card-title/.test((document.querySelector(".hs-quiz-prompt") || {}).textContent || "")
-  };
-});
-const playIsNeutral = quizLeak.playText === "Play clip" || quizLeak.playText === "Pause";
-if (quizLeak.on && !quizLeak.answered && quizLeak.playingCards === 0 && quizLeak.targets === 0 &&
-    !quizLeak.playerHasTitle && !quizLeak.playerHasFile && !quizLeak.playerHasLabel && !quizLeak.playerHasImg &&
-    playIsNeutral && !quizLeak.playAria && quizLeak.revealHidden &&
-    quizLeak.visibleIdentifying.length === 0 && quizLeak.optCount === 4 && quizLeak.unique) {
-  pass("in quiz mode a neutral player is used and nothing reveals the clip before an answer is chosen", quizLeak);
-} else fail("in quiz mode a neutral player is used and nothing reveals the clip before an answer is chosen", quizLeak);
-
-await page.locator(".hs-quiz-opt").first().click();
-const answered = await page.evaluate(() => {
-  const fb = (document.getElementById("hsQuizFeedback") || {}).textContent || "";
-  const next = document.getElementById("hsQuizNext");
-  const reveal = document.getElementById("hsQuizReveal");
-  return {
-    fb: fb.length > 0,
-    next: next && !next.hidden,
-    marked: !!document.querySelector(".hs-quiz-opt.is-correct"),
-    revealShown: reveal && !reveal.hidden && /hs-card-title|Library phonocardiogram|Timing diagram/.test(reveal.innerHTML)
-  };
-});
-if (answered.fb && answered.next && answered.marked) pass("choosing an answer reveals the correct title and Next clip");
-else fail("choosing an answer reveals the correct title and Next clip", answered);
-
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(200);
 const phone = await page.evaluate(() => {
@@ -469,7 +562,7 @@ const phone = await page.evaluate(() => {
   const grid = document.querySelector(".hs-grid");
   const cols = grid ? getComputedStyle(grid).gridTemplateColumns : "";
   const oneCol = !grid || cols.split(" ").filter(Boolean).length === 1;
-  const play = document.querySelector("#hsQuizPlay, .hs-play");
+  const play = document.querySelector(".hs-play");
   const playH = play ? play.getBoundingClientRect().height : 0;
   const top = document.getElementById("mmSoundBtn");
   const topH = top ? top.getBoundingClientRect().height : 0;

@@ -36,8 +36,8 @@
 <link rel="stylesheet" href="assets/layout.css?v=20261129d">
 <link rel="stylesheet" href="assets/pv-core.css?v=20261118">
 <link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
-<link rel="stylesheet" href="assets/murmurs.css?v=20261129k">
-<link rel="stylesheet" href="assets/heart-sounds.css?v=20261129k">
+<link rel="stylesheet" href="assets/murmurs.css?v=20261129l">
+<link rel="stylesheet" href="assets/heart-sounds.css?v=20261129l">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
 <link rel="stylesheet" href="assets/ds.css?v=20261128e">
@@ -79,7 +79,7 @@
         <span class="test-banner-icon" aria-hidden="true">?</span>
         <div class="test-banner-copy">
           <h2 class="test-banner-title">Test yourself!</h2>
-          <p class="test-banner-tag">See the phonocardiogram, then name the murmur.</p>
+          <p class="test-banner-tag">One finite test: recordings where we have them, diagrams if not. Choose an answer, then Submit.</p>
         </div>
         <p class="test-banner-score" id="testBannerScore" hidden></p>
         <button type="button" class="test-banner-cta" id="testToggle" aria-pressed="false">
@@ -120,6 +120,7 @@
         <div class="tool-stage">
           <div class="graph-card">
             <div class="mm-legend" id="mmLegend" aria-hidden="true"></div>
+            <div class="mm-sound-tools" id="mmSoundTools">
             <div class="mm-sound-bar" id="mmSoundBar">
               <button type="button" class="ds-btn ds-btn--primary mm-sound-btn" id="mmSoundBtn" data-lesion="as" aria-pressed="false">
                 <svg class="mm-sound-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -136,6 +137,17 @@
                 <span class="mm-sound-time" id="mmSoundTime">0:00 / 1:01</span>
               </div>
               <p class="mm-sound-note" id="mmSoundNote">A University of Michigan library recording, tied to this drawing. Play starts or resumes; pause keeps the place.</p>
+            </div>
+            <div class="mm-volume" id="mmVolume">
+              <svg class="mm-volume-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M3 10v4h4l5 4V6L7 10H3z"></path>
+                <path d="M16 9.5a4 4 0 0 1 0 5"></path>
+                <path d="M18.5 7a7 7 0 0 1 0 10"></path>
+              </svg>
+              <label class="mm-volume-label" for="mmVolumeSlider">Volume</label>
+              <input type="range" id="mmVolumeSlider" min="0" max="100" step="1" value="100" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100 percent">
+              <span class="mm-volume-value" id="mmVolumeValue">100%</span>
+            </div>
             </div>
             <div class="mm-svg-box" id="mmSvgBox">
               <svg id="mmSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mm-svg-title mm-svg-desc"></svg>
@@ -218,26 +230,7 @@
       </div>
       <div class="mm-listen" id="hsListen">
         <h3 class="mm-listen-title" id="listen-heading">Listen</h3>
-        <p>Clips that belong with a named murmur are on that murmur's panel, with play, pause, loop and the official phonocardiogram. This section has the remaining library recordings: normal sounds, splits, extra sounds, and two clips that do not map cleanly onto a murmur above. You can also quiz yourself on any clip in the library.</p>
-        <div class="hs-toolbar">
-          <button type="button" class="ds-btn ds-btn--primary" id="hsQuizStart" aria-pressed="false">Quiz me</button>
-          <p class="hs-meta">Quiz me plays a random clip on a neutral player, with names and diagrams hidden until you answer.</p>
-        </div>
-        <div class="hs-quiz" id="hsQuiz" hidden>
-          <div class="hs-quiz-head">
-            <h3>Quiz me</h3>
-            <p class="hs-quiz-score" id="hsQuizScore">Score 0 of 0</p>
-          </div>
-          <p class="hs-quiz-prompt">Listen to the clip, then pick its name. Nothing on the page will identify the clip until you answer.</p>
-          <div class="hs-quiz-player" id="hsQuizPlayer">
-            <button type="button" class="ds-btn ds-btn--primary" id="hsQuizPlay" aria-pressed="false">Play clip</button>
-            <button type="button" class="ds-btn" id="hsQuizLoop" aria-pressed="false">Loop</button>
-          </div>
-          <div class="hs-quiz-reveal" id="hsQuizReveal" hidden></div>
-          <div class="hs-quiz-opts" id="hsQuizOpts"></div>
-          <p class="hs-quiz-feedback" id="hsQuizFeedback"></p>
-          <button type="button" class="ds-btn ds-btn--primary" id="hsQuizNext" hidden>Next clip</button>
-        </div>
+        <p>Clips that belong with a named murmur are on that murmur's panel, with play, pause, loop and the official phonocardiogram. This section has the remaining library recordings: normal sounds, splits, extra sounds, and two clips that do not map cleanly onto a murmur above. To test yourself on the recordings and the diagrams together, use <strong>Test yourself</strong> at the top of the page. That test is a single finite round, with no repeats.</p>
         <div id="hsLibrary" data-filter="remaining"></div>
         <aside class="hs-credit" aria-labelledby="hs-credit-h">
           <h3 id="hs-credit-h">Source and licence</h3>
@@ -279,8 +272,8 @@
   </footer>
 </div>
 <script src="assets/graph-tween.js?v=20261118" defer></script>
-<script src="assets/heart-sounds-sync.js?v=20261129k" defer></script>
-<script src="assets/heart-sounds.js?v=20261129k" defer></script>
-<script src="assets/murmurs.js?v=20261129k" defer></script>
+<script src="assets/heart-sounds-sync.js?v=20261129l" defer></script>
+<script src="assets/heart-sounds.js?v=20261129l" defer></script>
+<script src="assets/murmurs.js?v=20261129l" defer></script>
 </body>
 </html>
