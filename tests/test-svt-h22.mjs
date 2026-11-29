@@ -22,17 +22,22 @@ const r = await page.evaluate(() => {
     let on = tR, off = tR; while (Math.abs(at(on)) > 0.08 && on > tR - 0.2) on -= 0.002; while (Math.abs(at(off)) > 0.08 && off < tR + 0.2) off += 0.002;
     // isoelectric gap before the next QRS: longest run with |v|<0.06 between tR+0.1 and next R
     let run = 0, best = 0; for (let t = tR + 0.1; t < q[3] - 0.04; t += 0.002) { if (Math.abs(at(t)) < 0.06) { run += 0.002; best = Math.max(best, run); } else run = 0; }
-    return { rate: s.measure.rate, max: +mx.toFixed(2), min: +mn.toFixed(2), qrs: +(off - on).toFixed(3), gap: +best.toFixed(3), lock: s.lock };
+    let pS = 9; for (let t = tR + 0.035; t <= tR + 0.07; t += 0.002) pS = Math.min(pS, at(t));
+    let preP = -9; for (let t = tR - 0.1; t <= tR - 0.035; t += 0.002) preP = Math.max(preP, at(t));
+    return { pS: +pS.toFixed(2), preP: +preP.toFixed(2), rate: s.measure.rate, max: +mx.toFixed(2), min: +mn.toFixed(2), qrs: +(off - on).toFixed(3), gap: +best.toFixed(3), lock: s.lock };
   };
   out.push(sweep({ s: m.lastSig, pts: m.cur }));
   for (let i = 0; i < 6; i++) out.push(sweep(m.build(m.locked(m.spec), false, Math.floor(Math.random() * 2e9))));
   return { gen: m.spec.gen, sweeps: out, hr: window.__scn.sim.sig.measure.rate };
 });
 ok(r.gen === "svt", "h22 uses the narrow SVT generator", r.gen);
-ok(r.sweeps.every(s => s.rate >= 157 && s.rate <= 163), "rate about 160 on every sweep", r.sweeps.map(s => s.rate));
+ok(r.sweeps.every(s => s.rate >= 176 && s.rate <= 184), "rate about 180 on every sweep", r.sweeps.map(s => s.rate));
 ok(r.sweeps.every(s => s.max > 0.9 && s.min > -0.45), "tall upright narrow R in II on every sweep", r.sweeps.map(s => [s.max, s.min]));
 ok(r.sweeps.every(s => s.qrs >= 0.02 && s.qrs < 0.12), "QRS under 120 ms", r.sweeps.map(s => s.qrs));
-ok(r.sweeps.every(s => s.gap >= 0.03), "isoelectric gap before next QRS", r.sweeps.map(s => s.gap));
+ok(r.sweeps.every(s => s.gap <= 0.08), "short or absent baseline before next QRS (T runs on)", r.sweeps.map(s => s.gap));
+ok(r.sweeps.every(s => s.pS < -0.12), "pseudo-S (retrograde P) at the end of each QRS", r.sweeps.map(s => s.pS));
+ok(r.sweeps.every(s => s.preP < 0.26), "no upright P before the QRS (only the merged T tail)", r.sweeps.map(s => s.preP));
+ok(r.hr >= 176 && r.hr <= 184, "monitor HR about 180", r.hr);
 // VT case keeps one shape across sweeps
 for (const id of ["h7"]) {
   await page.evaluate(i => window.__scn.start(i), id);
