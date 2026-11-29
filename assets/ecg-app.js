@@ -7415,7 +7415,7 @@ Monitor.prototype.setBeats = function (s, keepBefore, wrapped) {
   }
   var out = prev.slice(), last = out.length ? out[out.length - 1][0] : null;
   for (var i = 0; i < q.length; i++) {
-    var rr = last != null ? q[i] - last : (i + 1 < q.length ? q[i + 1] - q[i] : 0.8);
+    var rr = last != null && !(wrapped && i === 0) ? q[i] - last : (i + 1 < q.length ? q[i + 1] - q[i] : 0.8);
     if (last != null && q[i] - last < 0.12) continue;
     out.push([q[i], Math.max(0.25, Math.min(2, rr))]); last = q[i];
   }
