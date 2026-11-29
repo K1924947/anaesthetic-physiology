@@ -32,8 +32,8 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
 
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=20261118f">
-<link rel="stylesheet" href="assets/layout.css?v=20261118f">
+<link rel="stylesheet" href="assets/site.css?v=20261129a">
+<link rel="stylesheet" href="assets/layout.css?v=20261129a">
 <link rel="stylesheet" href="assets/pv-core.css?v=20261118f">
 <link rel="stylesheet" href="assets/pv-tool.css?v=20261118f">
 <script src="assets/theme.js?v=20261128b"></script>
@@ -443,6 +443,75 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
 .act-btn:hover:not(:disabled) { border-color: var(--text); }
 .act-btn:disabled { opacity: 1; cursor: not-allowed; background: var(--surface-2, #f3f3f3); color: var(--text); border-style: dashed; }
 .act-ff { grid-column: 1 / -1; border-style: dashed; }
+
+.act-primary .act-ff,
+.act-ff-primary {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  border-style: solid;
+}
+.act-ff-icon { width: 20px; height: 20px; flex: none; }
+.act-group .act-ff { border-style: dashed; font-weight: 600; }
+.scn-toast {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(var(--ds-topbar-h, 58px) + env(safe-area-inset-top, 0px) + 8px);
+  z-index: 65;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: min(36rem, calc(100vw - 24px));
+  padding: 10px 12px;
+  background: var(--surface, #fff);
+  color: var(--text);
+  border: 2px solid var(--text);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(17, 17, 17, 0.18);
+  cursor: pointer;
+  text-align: left;
+}
+.scn-toast[hidden] { display: none !important; }
+.scn-toast__icon { flex: none; width: 28px; height: 28px; }
+.scn-toast__icon .icon,
+.scn-toast__icon svg { width: 28px; height: 28px; display: block; }
+.scn-toast__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.scn-toast__verdict { font-size: 14px; line-height: 1.25; }
+.scn-toast__text { font-size: 14px; line-height: 1.35; }
+.scn-toast__act {
+  flex: none;
+  margin-left: auto;
+  min-height: 44px;
+  padding: 6px 10px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  border: 2px solid var(--text);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.scn-toast__act:focus-visible { outline: 3px solid var(--focus, var(--text)); outline-offset: 2px; }
+.scn-toast--ok { border-style: solid; }
+.scn-toast--late { border-style: dotted; }
+.scn-toast--bad { border-style: dashed; }
+.scn-toast--part { border-style: solid; border-width: 2px; }
+.scn-toast--info { border-style: solid; }
+.scn-toast--persist { cursor: pointer; }
+@media (min-width: 900px) {
+  .scn-toast { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scn-toast { transition: none; }
+}
+
 @media (max-width: 560px) {
   .act-primary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -873,6 +942,42 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
 .scn-skip:hover:not(:disabled) { background: var(--surface-2, var(--bg)); }
 .scn-skip:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 .scn-skip:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.scn-ff-host { display: none; }
+@media (min-width: 900px) {
+  .scn-ff-host:not(:empty) {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    flex: none;
+    height: auto;
+    max-height: 56px;
+  }
+  .scn-ff-host .act-ff,
+  .scn-ff-host .act-ff-primary {
+    grid-column: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: none;
+    height: auto;
+    min-height: 44px;
+    max-height: 56px;
+    padding: 6px 14px;
+    font-weight: 700;
+    border-style: solid;
+    border-radius: 999px;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .scn-ff-host .act-ff-icon { width: 20px; height: 20px; flex: none; }
+}
+@media (max-width: 899px) {
+  .scn-ff-host { display: none !important; }
+}
+
 .scn-sub-btn { width: 100%; text-align: left; }
 .scn-popup { position: fixed; inset: 0; z-index: 70; }
 .scn-popup[hidden] { display: none !important; }
@@ -1144,6 +1249,7 @@ body.scn-popup-open { overflow: hidden; }
     order: 2; position: static; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0;
   }
   body.scn-case-running .pl-dock .act-primary .act-btn { min-height: 52px; padding: 4px; font-size: 14px; line-height: 1.2; }
+  body.scn-case-running .pl-dock .act-ff-primary { min-height: 52px; font-size: 16px; }
   body.scn-case-running .pl-dock .act-group { display: none; }
   body.scn-case-running .pl-dock .pl-act-tabs { display: grid; order: 3; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 6px 0 0; }
   .pl-act-tab {
@@ -1282,7 +1388,7 @@ body.scn-popup-open { overflow: hidden; }
             <ol class="scn-guide-steps">
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 8 h16 a2 2 0 0 1 2 2 v8 a2 2 0 0 1-2 2 H4 a2 2 0 0 1-2-2 v-8 a2 2 0 0 1 2-2 z M8 8 V6 a2 2 0 0 1 2-2 h4 a2 2 0 0 1 2 2 v2"/></svg></span><span class="scn-guide-n" aria-hidden="true">1</span><span>Pick a listed case, or choose Random scenario. Random picks from all of the cases in the list. The name of a random case is revealed in the debrief, not while you are playing.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5 h16 a1 1 0 0 1 1 1 v10 a1 1 0 0 1-1 1 H4 a1 1 0 0 1-1-1 V6 a1 1 0 0 1 1-1 z M8 21 h8 M12 17 v4"/></svg></span><span class="scn-guide-n" aria-hidden="true">2</span><span>Read the patient and the monitor, then choose actions in the order you would in real life. Use Identify reversible causes and Ask for / check when you need a list of causes or a test result. Each opens as a pop-up, so you do not have to scroll the actions list. Requested results, and Cycle NIBP now, appear after a short real-time delay and do not advance the simulated clock. You can keep treating while they are pending. After the first Cycle NIBP, the cuff then repeats every 2 minutes of simulated time; a further Cycle NIBP now resets that interval. Nothing you should have to request is shown up front.</span></li>
-              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 7 v5 l3 2 M12 3 a9 9 0 1 0 0 18 a9 9 0 1 0 0-18"/></svg></span><span class="scn-guide-n" aria-hidden="true">3</span><span>CPR for 2 minutes performs two minutes of CPR and shows the rhythm on the monitor. Skip time only advances the clock and does not count as an action. Check rhythm and pulse is a separate step.</span></li>
+              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 7 v5 l3 2 M12 3 a9 9 0 1 0 0 18 a9 9 0 1 0 0-18"/></svg></span><span class="scn-guide-n" aria-hidden="true">3</span><span>Complete 2 min CPR cycle performs two minutes of CPR and shows the rhythm on the monitor. Skip time only advances the clock and does not count as an action. Check rhythm and pulse is a separate step.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 6 h14 a2 2 0 0 1 2 2 v7 a2 2 0 0 1-2 2 H9 l-4 3 v-3 H5 a2 2 0 0 1-2-2 V8 a2 2 0 0 1 2-2 z"/></svg></span><span class="scn-guide-n" aria-hidden="true">4</span><span>With Show solution off, feedback still gives a short reason when an action is not quite or partly right, and a one-line reason if a dangerous error ends the case. It will not show the full model answer or tell you the next step.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 16 v3 M12 11 v8 M18 6 v13"/></svg></span><span class="scn-guide-n" aria-hidden="true">5</span><span>If a key step is overdue you will get escalating nudges. After the third nudge the case ends. The debrief names the missed step and the correct action; the live nudges stay vague.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="scn-guide-n" aria-hidden="true">6</span><span>Call the reg gives a hint. Each call deducts 0.5 from the decision score, with a minimum of 0.</span></li>
@@ -1327,7 +1433,7 @@ body.scn-popup-open { overflow: hidden; }
                 <button type="button" class="tool-btn" id="scnBack">All scenarios</button>
               </div>
             </div>
-            <div class="scn-clock-row"><p class="scn-clock" id="scnClock" aria-label="Simulated time, CPR cycle and shocks">Time 00:00</p><span class="scn-shot-clock" id="scnShotClock" hidden aria-live="polite"></span><p class="scn-challenge-status" id="scnChallengeStatus" hidden aria-live="polite"></p><button type="button" class="tool-btn scn-challenge-next" id="scnChallengeNextBar" hidden>Next challenge case</button><span id="scnSkipHost"></span></div>
+            <div class="scn-clock-row"><p class="scn-clock" id="scnClock" aria-label="Simulated time, CPR cycle and shocks">Time 00:00</p><span class="scn-shot-clock" id="scnShotClock" hidden aria-live="polite"></span><span id="scnFfHost" class="scn-ff-host"></span><p class="scn-challenge-status" id="scnChallengeStatus" hidden aria-live="polite"></p><button type="button" class="tool-btn scn-challenge-next" id="scnChallengeNextBar" hidden>Next challenge case</button><span id="scnSkipHost"></span></div>
             <p class="stem" id="scnScene"></p>
             <div class="defib-mon" id="scnDefib">
               <div class="defib-mon-bar">
@@ -1422,6 +1528,7 @@ body.scn-popup-open { overflow: hidden; }
           <div class="card explain-panel scn-debrief hidden" id="scnDebrief"></div>
         </div>
         <div class="visually-hidden" aria-live="polite" id="scnLive"></div>
+        <div id="scnToast" class="scn-toast" hidden role="status" aria-live="polite" aria-atomic="true" tabindex="0"></div>
       </div>
       
       <p class="disclaimer">Teaching tool, not clinical guidance. Management is marked against the RCUK algorithm posters. Guideline and BNF prose is used only as debrief teaching notes and is labelled as such.</p>
@@ -1437,9 +1544,9 @@ body.scn-popup-open { overflow: hidden; }
       <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
       <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
     </p>
-    <p class="footer-disc">Spotted an error in a case, or a step that felt unfair? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
+    <p class="footer-disc">I really appreciate feedback: spotted an error in a case, a step that felt unfair, have an idea, or just want to say how useful you found it? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
   </footer>
 </div>
-<script src="assets/ecg-app.js?v=20261128c" defer></script>
+<script src="assets/ecg-app.js?v=20261129a" defer></script>
 </body>
 </html>

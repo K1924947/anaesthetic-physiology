@@ -56,26 +56,35 @@ const rep = await page.evaluate(() => {
 check("the same mistake later in the case is not scored again", rep.adrs.length === 2 && rep.adrs[0].v === "bad" && !rep.adrs[0].ns && rep.adrs[1].ns && /not scored again/.test(rep.adrs[1].lv), rep);
 check("consecutive identical wrong clicks still collapse, a different mistake still counts", rep.s2[0].v === "bad" && !rep.s2[0].ns && rep.s2[1].ns && rep.s2[2].a === "amio300" && !rep.s2[2].ns, rep.s2);
 
-// 4. h1: calcium plus bicarbonate or insulin-glucose (either or both)
+// 4. h1: calcium plus bicarbonate are required; insulin-glucose is an additional credited step
 const h1 = await page.evaluate(() => {
   const s = window.__scn;
   s.setHints(false);
-  const run = (acts) => { s.start("h1"); acts.forEach((a) => s.act(a)); return { done: s.sim.done, end: s.sim.endReason, pulse: s.sim.pulse, due: (s.due() || []).map((d) => d.id) }; };
+  const last = () => { const l = s.sim.log.filter((x) => x.o).slice(-1)[0]; return l ? { keys: l.o.keys, v: l.o.v } : null; };
+  const run = (acts) => { s.start("h1"); acts.forEach((a) => s.act(a)); return { done: s.sim.done, end: s.sim.endReason, pulse: s.sim.pulse, due: (s.due() || []).map((d) => d.id), last: last() }; };
   const base = ["assess", "cpr", "adr", "cause:hyperkalaemia"];
+  const caInsMid = (() => {
+    s.start("h1");
+    base.concat(["calcium:arrest", "insulin"]).forEach((a) => s.act(a));
+    return { last: last(), due: (s.due() || []).map((d) => d.id), pulse: s.sim.pulse };
+  })();
   return {
     caOnly: run(base.concat(["calcium:arrest", "ff", "assess"])),
+    caInsMid,
     caIns: run(base.concat(["calcium:arrest", "insulin", "ff", "assess"])),
     caBic: run(base.concat(["calcium:arrest", "bicarb", "ff", "assess"])),
     both: run(base.concat(["insulin", "calcium:arrest", "bicarb", "ff", "assess"])),
     insOnly: run(base.concat(["insulin", "ff", "assess"])),
+    fb: (() => { s.start("h1"); s.setHints(true); base.concat(["calcium:arrest", "insulin"]).forEach((a) => s.act(a)); return document.getElementById("scnFeedback").innerText; })(),
     drug: (() => { s.start("h1"); document.querySelector("[data-a='drugs']").click(); const b = document.querySelector("[data-drug='insulin']"); const t = b ? b.textContent : ""; document.getElementById("scnDrugClose").click(); return t; })()
   };
 });
-check("h1: calcium alone does not give ROSC and asks for the second drug", !h1.caOnly.pulse && h1.caOnly.due.includes("shiftK"), h1.caOnly);
-check("h1: calcium plus insulin-glucose gives ROSC", h1.caIns.pulse && h1.caIns.end === "complete", h1.caIns);
+check("h1: calcium alone does not give ROSC and asks for bicarbonate", !h1.caOnly.pulse && h1.caOnly.due.includes("bicarb"), h1.caOnly);
+check("h1: insulin-glucose with calcium is credited but does not stand in for bicarbonate or give ROSC", h1.caInsMid.last && h1.caInsMid.last.v === "ok" && (h1.caInsMid.last.keys || []).includes("h1_insulin") && !h1.caInsMid.pulse && h1.caInsMid.due.includes("bicarb") && !h1.caIns.pulse, { mid: h1.caInsMid, end: h1.caIns });
 check("h1: calcium plus bicarbonate gives ROSC", h1.caBic.pulse && h1.caBic.end === "complete", h1.caBic);
-check("h1: calcium plus both gives ROSC", h1.both.pulse && h1.both.end === "complete", h1.both);
+check("h1: calcium plus bicarbonate still gives ROSC if insulin-glucose is also given", h1.both.pulse && h1.both.end === "complete", h1.both);
 check("h1: insulin-glucose without calcium does not give ROSC", !h1.insOnly.pulse && h1.insOnly.due.includes("calcium"), h1.insOnly);
+check("h1 insulin-glucose feedback quotes the RCUK shift-potassium line and does not call it a substitute", /10 units soluble insulin and 25 g glucose IV/.test(h1.fb) && /does not replace sodium bicarbonate/.test(h1.fb) && !/teaching choice/i.test(h1.fb) && /For senior colleague review/.test(h1.fb), h1.fb.slice(0, 500));
 check("insulin-glucose is in the Drugs panel", /Insulin/i.test(h1.drug), h1.drug);
 
 // 5. h14: no silent ROSC during CPR
@@ -141,7 +150,7 @@ const air = await page.evaluate(async () => {
   out.pausedCell = cell();
   s.start("s4"); s.act("ett"); out.pulseCase = last(); out.pulseCell = cell();
   s.start("h17"); out.h17start = cell(); s.act("assess"); out.h17assess = last();
-  ["cpr", "adr", "cause:hypoxia", "oxygen"].forEach((a) => s.act(a)); out.h17fix = last(); out.h17cell = cell();
+  ["cpr", "adr", "cause:hypoxia", "airwayCheck"].forEach((a) => s.act(a)); out.h17fix = last(); out.h17cell = cell();
   return out;
 });
 const kpa = (c) => c && parseFloat(c.val);
@@ -176,16 +185,16 @@ const h17rosc = await page.evaluate(() => {
   s.start("h17"); pre.forEach((a) => s.act(a));
   const earlyNoSigns = (() => { s.act("assess"); return last(); })();
   s.start("h17"); pre.forEach((a) => s.act(a));
-  s.act("oxygen");
+  s.act("airwayCheck"); s.act("oxygen");
   const afterOx = { cpr: s.sim.cpr, pulse: s.sim.pulse, rhythm: s.sim.rhythm.gen, pending: s.sim.roscPending, prompt: (document.querySelector(".scn-signs") || {}).textContent || "", done: s.sim.done };
   s.act("assess");
   const early = { done: s.sim.done, end: s.sim.endReason, pulse: s.sim.pulse, rhythm: s.sim.rhythm.gen, last: last().keys };
   s.start("h17"); pre.forEach((a) => s.act(a));
-  s.act("oxygen");
+  s.act("airwayCheck"); s.act("oxygen");
   const cs = s.sim.cycleStart;
   s.act("ff");
   const ff = { done: s.sim.done, end: s.sim.endReason, pulse: s.sim.pulse, clock: s.sim.clock, cs, last: last().keys };
-  s.start("h17"); ["assess", "cpr", "cause:hypoxia", "adr", "ff", "assess", "oxygen"].forEach((a) => s.act(a));
+  s.start("h17"); ["assess", "cpr", "cause:hypoxia", "adr", "ff", "assess", "airwayCheck", "oxygen"].forEach((a) => s.act(a));
   const paused = { cpr: s.sim.cpr, pending: s.sim.roscPending, pulse: s.sim.pulse, prompt: !!document.querySelector(".scn-signs") };
   s.act("cpr");
   const resumed = { prompt: (document.querySelector(".scn-signs") || {}).textContent || "", pulse: s.sim.pulse };
