@@ -1144,7 +1144,32 @@ body.scn-popup-open { overflow: hidden; }
 }
 .act-btn[data-a="drugs"] { font-weight: 700; }
 
-/* Shock mode and energy chooser. Phone: top sheet so the page does not jump. */
+
+/* Live event log sheet. Phone: top sheet so the page does not jump. Does not end the case. */
+.scn-popup-panel.scn-log-panel { display: flex; flex-direction: column; }
+.scn-log-panel .scn-log-scroll { flex: 1; min-height: 0; overflow: auto; max-height: none; }
+.scn-log-panel .scn-popup-lead { margin: 0 0 10px; }
+@media (min-width: 700px) {
+  .scn-popup-panel.scn-log-panel {
+    left: 50%;
+    top: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    width: min(32rem, calc(100vw - 32px));
+    max-height: min(80vh, 40rem);
+  }
+}
+@media (max-width: 699px) {
+  .scn-popup-panel.scn-log-panel {
+    left: 0; right: 0; top: 0; bottom: auto; width: 100%;
+    max-height: min(88vh, calc(100dvh - 12px));
+    border-radius: 0 0 16px 16px;
+    border-left: 0; border-right: 0; border-top: 0;
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+}
+
+/* Shock mode chooser. Phone: top sheet so the page does not jump. */
 .scn-popup-panel.scn-shock-panel { display: flex; flex-direction: column; }
 @media (min-width: 700px) {
   .scn-popup-panel.scn-shock-panel {
@@ -1604,7 +1629,7 @@ body.scn-popup-open { overflow: hidden; }
                 <span aria-hidden="true">&times;</span>
               </button>
             </div>
-            <p class="scn-popup-lead">Choose whether the shock is synchronised or unsynchronised, then the energy. Nothing is delivered until you press Deliver shock.</p>
+            <p class="scn-popup-lead">Choose whether the shock is synchronised or unsynchronised. Nothing is delivered until you press Deliver shock.</p>
             <div id="scnShockHint" class="scn-shock-hint" hidden></div>
             <form class="scn-shock-chooser" id="scnShockForm">
               <div class="scn-shock-body">
@@ -1615,21 +1640,27 @@ body.scn-popup-open { overflow: hidden; }
                   <label class="scn-shock-opt"><input type="radio" name="scnShockMode" value="sync" required><span class="scn-shock-shape scn-shock-shape--sync" aria-hidden="true"></span><span class="scn-shock-opt-text"><span>Synchronised</span><span class="scn-shock-opt-kicker">Cardioversion</span></span></label>
                 </div>
               </fieldset>
-              <fieldset>
-                <legend>Energy</legend>
-                <div class="scn-shock-opts" role="radiogroup" aria-label="Shock energy">
-                  <label class="scn-shock-opt"><input type="radio" name="scnShockEnergy" value="70" required>70 J</label>
-                  <label class="scn-shock-opt"><input type="radio" name="scnShockEnergy" value="120" required>120 J</label>
-                  <label class="scn-shock-opt"><input type="radio" name="scnShockEnergy" value="150" required>150 J</label>
-                  <label class="scn-shock-opt"><input type="radio" name="scnShockEnergy" value="max" required>Maximum output</label>
-                </div>
-              </fieldset>
               </div>
               <div class="scn-shock-footer">
                 <button type="submit" class="scn-shock-deliver" id="scnShockDeliver">Deliver shock</button>
                 <button type="button" class="scn-shock-cancel" id="scnShockCancel">Cancel</button>
               </div>
             </form>
+          </div>
+        </div>
+
+
+        <div class="scn-popup" id="scnLogPopup" hidden>
+          <div class="scn-popup-backdrop" id="scnLogBackdrop" tabindex="-1"></div>
+          <div class="scn-popup-panel scn-log-panel" id="scnLogList" role="dialog" aria-modal="true" aria-labelledby="scnLogTitle">
+            <div class="scn-popup-head">
+              <h2 class="scn-popup-title" id="scnLogTitle">Event log</h2>
+              <button type="button" class="scn-popup-close" id="scnLogClose" aria-label="Close event log">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+            <p class="scn-popup-lead">The case is still running. This is the live event log, not the debrief.</p>
+            <div class="scn-log-scroll" tabindex="0" aria-label="Event log, newest at the bottom"><ol class="scn-log" id="scnLiveLog"></ol></div>
           </div>
         </div>
 
@@ -1655,6 +1686,6 @@ body.scn-popup-open { overflow: hidden; }
     <p class="footer-disc">I really appreciate feedback: spotted an error in a case, a step that felt unfair, have an idea, or just want to say how useful you found it? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
   </footer>
 </div>
-<script src="assets/ecg-app.js?v=20261129c" defer></script>
+<script src="assets/ecg-app.js?v=20261129d" defer></script>
 </body>
 </html>
