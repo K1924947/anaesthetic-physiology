@@ -105,13 +105,13 @@ const afterCpr = await page.evaluate(() => {
 });
 check("on a 390 px viewport, doing an action does not change the page scroll position",
   afterCpr.y0 === afterCpr.y1, afterCpr);
-check("a compact toast appears under the top bar with an icon and a verdict label, aria-live polite",
+check("a compact toast appears above the tab bar with an icon and a verdict label, aria-live polite, and does not cover the ECG",
   afterCpr.toast && !afterCpr.toast.hidden
   && afterCpr.toast.live === "polite"
   && afterCpr.toast.hasIcon
   && afterCpr.toast.verdict
-  && afterCpr.toast.top >= afterCpr.topBottom - 1
-  && afterCpr.toast.bottom < afterCpr.vh * 0.5, afterCpr);
+  && afterCpr.toast.bottom <= afterCpr.barTop + 1
+  && afterCpr.toast.top > afterCpr.vh * 0.5, afterCpr);
 
 check("Complete 2 min CPR cycle is a large primary control while CPR is running, with an icon and the cycle time",
   afterCpr.ff && !afterCpr.ff.disabled

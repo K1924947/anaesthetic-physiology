@@ -100,6 +100,11 @@ html[data-theme="colour-blind"] {
 .strip-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 2px 2px 0; }
 .strip-title { font-family: var(--font-serif); font-size: 19px; font-weight: 600; letter-spacing: -0.02em; margin: 0; line-height: 1.25; min-width: 0; }
 .strip-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (min-width: 900px) {
+  .scn-card-main .strip-head { flex-wrap: nowrap; align-items: center; }
+  .scn-card-main .strip-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .scn-card-main .strip-tools { flex: 0 0 auto; flex-wrap: nowrap; }
+}
 .tool-btn {
   font-family: var(--font-sans); font-size: 13px; font-weight: 700; min-height: 40px; padding: 6px 12px;
   border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer;
@@ -282,11 +287,11 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
 .defib-mon .mon-svg { width: 100%; height: auto; display: block; background: var(--mon-bg); }
 .defib-mon .ecg-trace { stroke: var(--mon-ecg); stroke-width: 0.42; }
 .defib-mon .mon-head { fill: var(--mon-ecg); }
-.defib-mon .mon-tag, .defib-mon .ann-text { fill: var(--mon-fg); stroke: var(--mon-bg); font-size: 2.6px; font-weight: 700; }
+.defib-mon .mon-tag, .defib-mon .ann-text { fill: var(--mon-fg); stroke: var(--mon-bg); stroke-width: 0.35px; paint-order: stroke; font-size: 5px; font-weight: 700; }
 .defib-mon .ecg-cal { display: none; }
 .defib-lane-bg { fill: var(--mon-bg); }
 .defib-lane-wave { fill: none; stroke: currentColor; stroke-width: 0.45; stroke-linejoin: round; stroke-linecap: round; }
-.defib-lane-tag { font-family: var(--font-sans); font-size: 2.6px; font-weight: 700; fill: currentColor; }
+.defib-lane-tag { font-family: var(--font-sans); font-size: 5px; font-weight: 700; fill: currentColor; stroke: var(--mon-bg); stroke-width: 0.35px; paint-order: stroke; }
 .mon-svg-lane.lane-spo2 { color: var(--mon-spo2); }
 .mon-svg-lane.lane-etco2 { color: var(--mon-etco2); }
 /* Numbers sit under the traces so digits can stay large at every width. */
@@ -319,6 +324,8 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
 .defib-num-etco2 { color: var(--mon-etco2); }
 .defib-num-nibp { color: var(--mon-nibp); }
 .defib-num-rr { color: var(--mon-rr); }
+.defib-num-nibp .defib-num-read { flex-direction: column; align-items: flex-start; gap: 1px; }
+.defib-num-nibp .defib-num-unit { white-space: nowrap; font-size: 11px; }
 .defib-mon-caption {
   margin: 0;
   padding: 6px 10px 8px;
@@ -505,6 +512,12 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
 .scn-toast--part { border-style: solid; border-width: 2px; }
 .scn-toast--info { border-style: solid; }
 .scn-toast--persist { cursor: pointer; }
+@media (max-width: 899px) {
+  .scn-toast {
+    top: auto;
+    bottom: calc(var(--ds-tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 8px);
+  }
+}
 @media (min-width: 900px) {
   .scn-toast:not(.scn-toast--abg) { display: none !important; }
 }
@@ -1033,6 +1046,12 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
     max-height: min(70vh, 36rem);
     border-radius: 16px;
   }
+  .scn-popup-panel.scn-popup-centre {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+  }
 }
 /* Mobile: bottom sheet. */
 @media (max-width: 699px) {
@@ -1533,7 +1552,7 @@ body.scn-popup-open { overflow: hidden; }
               <h2 class="explain-title" id="scnSourcesTitle" tabindex="-1">Sources and disclaimer</h2>
               <button type="button" class="tool-btn" id="scnSourcesClose">Close</button>
             </div>
-            <p>Teaching simulation based on the Resuscitation Council UK Adult ALS Guidelines 2025 (published 27 October 2025), the official adult ALS algorithm posters, and the BNF. Not clinical guidance; follow local protocols and current guidelines. Scenarios are scripted and simplified; each statement is labelled Source, Physiology or Simulation simplification.</p>
+            <p>Teaching simulation based on the Resuscitation Council UK Adult ALS Guidelines 2025 (published 27 October 2025), the official adult ALS algorithm posters, and the BNF. Not clinical guidance; follow local protocols and current guidelines. Scenarios are scripted and simplified; each statement is labelled Source, Physiology or Simulation simplification. Energy selection, a choice of drug dose, and an IV or IO access step are intentionally simplified.</p>
             <p>New in this update and pending senior colleague review: the stepwise airway actions (including the SGA leak switch back to 30:2), the illustrative waveform ETCO2 values, the signs-of-life prompt (an ETCO2 rise alone does not justify stopping compressions, and a low ETCO2 alone is not a reason to stop resuscitation), pad position teaching, the drugs accepted alongside calcium in one arrest case, and the defibrillator and patient monitor numbers (shown only once the corresponding pads, leads, probe, cuff or capnography are attached). In the feedback these are tagged For senior colleague review.</p>
             <ul class="scn-source-links">
               <li><a href="https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-advanced-life-support-guidelines" target="_blank" rel="noopener" aria-label="RCUK Adult ALS Guidelines 2025, published 27 October 2025, opens in a new tab">RCUK Adult ALS Guidelines 2025 (published 27 October 2025)</a></li>
@@ -1560,10 +1579,10 @@ body.scn-popup-open { overflow: hidden; }
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="scn-guide-n" aria-hidden="true">6</span><span>Call the reg gives a hint. Each call deducts 0.5 from the decision score, with a minimum of 0.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 8 h10 a4 4 0 0 1 0 8 H7 a4 4 0 0 1 0-8 z M17 12 a2 2 0 1 1 0 0.01"/></svg></span><span class="scn-guide-n" aria-hidden="true">7</span><span>Show solution is off by default. Turn it on for more guidance, including why the rhythm changed and the guideline link.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 4 h8 l2 3 v13 H6 V7 z M8 4 V7 h8 V4"/></svg></span><span class="scn-guide-n" aria-hidden="true">8</span><span>The debrief shows your score, what you missed, and the guideline for each decision.</span></li>
-              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 l2 4 5 .5-3.5 3 1 5L12 13.5 7.5 15.5l1-5L5 7.5 10 7z"/></svg></span><span class="scn-guide-n" aria-hidden="true">9</span><span>An unsynchronised shock in a patient with a pulse ends the case immediately, whether Show solution is on or off, with the words Patient harmed: scenario ended and a short reason. It would fail the ALS assessment. Other dangerous errors (for example CPR in a patient with a pulse, or shocking asystole) end the case immediately when Show solution is off; with Show solution on, those are marked Not quite and the case continues. The debrief explains why.</span></li>
+              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 l2 4 5 .5-3.5 3 1 5L12 13.5 7.5 15.5l1-5L5 7.5 10 7z"/></svg></span><span class="scn-guide-n" aria-hidden="true">9</span><span>An unsynchronised shock in a patient with a pulse ends the case immediately, whether Show solution is on or off, with the words Patient harmed: scenario ended and a short reason. It would fail the ALS assessment. Giving adenosine or verapamil in pre-excited atrial fibrillation also ends the case immediately, because AV nodal blockade can accelerate conduction down the accessory pathway, risking ventricular fibrillation. Other dangerous errors (for example CPR in a patient with a pulse, or shocking asystole) end the case immediately when Show solution is off; with Show solution on, those are marked Not quite and the case continues. The debrief explains why.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 6 h16 v12 H4 z M8 6 V4 h8 v2"/></svg></span><span class="scn-guide-n" aria-hidden="true">10</span><span>Restart starts the same case again.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2 16 h5 l2-6 3 9 2-5 h8"/></svg></span><span class="scn-guide-n" aria-hidden="true">11</span><span>Airway and breathing actions are done by a team member alongside CPR and do not advance the clock. Work stepwise: open the airway, add an airway adjunct if needed, bag-mask ventilation at 30:2, then a supraglottic airway or tracheal tube placed by a skilled person. Once an advanced airway is in, compressions are continuous with about 10 breaths a minute, and waveform ETCO2 appears on the monitor. Its values are illustrative. If signs of life appear during CPR you will be told to stop and check rhythm and pulse; otherwise a return of circulation is confirmed at the rhythm and pulse check at the end of the 2-minute cycle.</span></li>
-              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6 h18 M3 12 h18 M3 18 h18"/></svg></span><span class="scn-guide-n" aria-hidden="true">12</span><span>The patient monitor is a dark screen, and nothing is shown until you attach it. Apply defibrillator pads or a 3-lead ECG to see the ECG; pads are also needed before a shock or pacing. The SpO2 probe, NIBP cuff and waveform capnography each bring up their own reading and trace. Unattached boxes read ---, with a label such as No pads or Probe off. Colours are labelled and are not used alone: white or light grey for the ECG, blue for SpO2, orange for ETCO2, magenta for NIBP, and grey for respiratory rate. Numbers on the monitor are illustrative and pending senior colleague review.</span></li>
+              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6 h18 M3 12 h18 M3 18 h18"/></svg></span><span class="scn-guide-n" aria-hidden="true">12</span><span>The patient monitor is a dark screen, and nothing is shown until you attach it. Apply defibrillator pads or a 3-lead ECG to see the ECG; pads are also needed before a shock or pacing. The SpO2 probe, NIBP cuff and waveform capnography each bring up their own reading and trace. Unattached boxes read ---, with a label such as No pads or Probe off. Colours are labelled and are not used alone: white or light grey for the ECG, blue for SpO2, orange for ETCO2, magenta for NIBP, and grey for respiratory rate. Numbers on the monitor are illustrative and pending senior colleague review. Energy selection, a choice of drug dose, and an IV or IO access step are intentionally simplified in this simulation.</span></li>
             </ol>
           </details>
           <script>
@@ -1649,7 +1668,7 @@ body.scn-popup-open { overflow: hidden; }
 
         <div class="scn-popup" id="scnCausePopup" hidden>
           <div class="scn-popup-backdrop" id="scnCauseBackdrop" tabindex="-1"></div>
-          <div class="scn-popup-panel" id="scnCauseList" role="dialog" aria-modal="true" aria-labelledby="scnCauseTitle">
+          <div class="scn-popup-panel scn-popup-centre" id="scnCauseList" role="dialog" aria-modal="true" aria-labelledby="scnCauseTitle">
             <div class="scn-popup-head">
               <h2 class="scn-popup-title" id="scnCauseTitle">Identify reversible causes</h2>
               <button type="button" class="scn-popup-close" id="scnCauseClose" aria-label="Close Identify reversible causes">
@@ -1684,7 +1703,7 @@ body.scn-popup-open { overflow: hidden; }
               </button>
             </div>
             <div class="scn-drug-body">
-            <p class="scn-popup-lead">Choose the drug, then the dose and route. Nothing is given until you press Give. Opening this panel does not advance the clock. Some doses and regimens, including procainamide, the isoprenaline infusion rate and the potassium arrest bolus wording, are pending senior colleague review. Requiring a charge-then-all-clear sequence before a synchronised shock is a teaching choice that mirrors the unsynchronised ALS defibrillation sequence; the tachyarrhythmia algorithm says synchronised cardioversion but does not spell out that charge step. Follow local protocol.</p>
+            <p class="scn-popup-lead">Choose the drug, then the dose and route. Nothing is given until you press Give. Opening this panel does not advance the clock. Some doses and regimens, including procainamide, the isoprenaline infusion rate and the potassium arrest bolus wording, are pending senior colleague review. Follow local protocol.</p>
             <div class="scn-drug-recent" id="scnDrugRecent" hidden></div>
             <div id="scnDrugBrowse"></div>
             </div>
@@ -1775,6 +1794,6 @@ body.scn-popup-open { overflow: hidden; }
     <p class="footer-disc">I really appreciate feedback: spotted an error in a case, a step that felt unfair, have an idea, or just want to say how useful you found it? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
   </footer>
 </div>
-<script src="assets/ecg-app.js?v=20261129avnrt" defer></script>
+<script src="assets/ecg-app.js?v=20261129qa2" defer></script>
 </body>
 </html>

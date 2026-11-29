@@ -72,6 +72,8 @@ const s2log = await page.evaluate(() => {
   scn.start("s2");
   scn.act("assess");
   scn.act("cpr");
+  scn.act("charge");
+  scn.act("clear");
   scn.act("shock");
   const last = (scn.sim.log || []).filter((x) => x.o && x.act === "shock").pop();
   const logText = (document.getElementById("scnLog") || {}).innerText || "";
@@ -97,6 +99,8 @@ const s5Both = await page.evaluate(() => {
     scn.setHints(!!hints);
     scn.start("s5");
     scn.act("assess");
+    scn.act("charge");
+    scn.act("clear");
     scn.act("shock");
     const fb = (document.getElementById("scnFeedback") || {}).innerText || "";
     const debrief = (document.getElementById("scnDebrief") || {}).innerText || "";
@@ -155,7 +159,7 @@ const adrCol = await page.evaluate(() => {
   const scn = window.__scn;
   scn.setHints(false);
   scn.start("s1");
-  const acts = ["assess", "shock", "cpr", "ff", "shock", "cpr", "ff", "shock", "cpr", "adr"];
+  const acts = ["assess", "charge", "clear", "shock", "cpr", "charge", "ff", "clear", "shock", "cpr", "charge", "ff", "clear", "shock", "cpr", "adr"];
   for (const a of acts) scn.act(a);
   scn.act("adr");
   scn.act("adr");

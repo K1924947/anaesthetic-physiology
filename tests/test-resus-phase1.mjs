@@ -95,16 +95,16 @@ const h14 = await page.evaluate(() => {
   s.start("h14"); pre.forEach((a) => s.act(a));
   const earlyNoSigns = (() => { s.act("assess"); const l = s.sim.log.filter((x) => x.o).slice(-1)[0]; return { keys: l.o.keys, v: l.o.v }; })();
   s.start("h14"); pre.forEach((a) => s.act(a));
-  s.act("fluid:saline");
+  s.act("blood");
   const afterFluid = { cpr: s.sim.cpr, pulse: s.sim.pulse, rhythm: s.sim.rhythm.gen, pending: s.sim.roscPending, prompt: (document.querySelector(".scn-signs") || {}).textContent || "", done: s.sim.done };
   s.act("assess");
   const early = { done: s.sim.done, end: s.sim.endReason, pulse: s.sim.pulse, rhythm: s.sim.rhythm.gen, last: s.sim.log.filter((x) => x.o).slice(-1)[0].o.keys };
   s.start("h14"); pre.forEach((a) => s.act(a));
-  s.act("fluid:saline");
+  s.act("blood");
   const cs = s.sim.cycleStart;
   s.act("ff");
   const ff = { done: s.sim.done, end: s.sim.endReason, pulse: s.sim.pulse, clock: s.sim.clock, cs, last: s.sim.log.filter((x) => x.o).slice(-1)[0].o.keys };
-  s.start("h14"); ["assess", "charge", "clear", "shock", "cpr", "ff", "assess", "cpr", "cause:hypovolaemia", "adr", "ff", "assess", "fluid:saline"].forEach((a) => s.act(a));
+  s.start("h14"); ["assess", "charge", "clear", "shock", "cpr", "ff", "assess", "cpr", "cause:hypovolaemia", "adr", "ff", "assess", "blood"].forEach((a) => s.act(a));
   const paused = { cpr: s.sim.cpr, pending: s.sim.roscPending, pulse: s.sim.pulse, prompt: !!document.querySelector(".scn-signs") };
   s.act("cpr");
   const resumed = { prompt: (document.querySelector(".scn-signs") || {}).textContent || "", pulse: s.sim.pulse };
@@ -171,7 +171,7 @@ const roscEt = await page.evaluate(() => {
   const s = window.__scn; s.setHints(false);
   s.start("h14"); ["assess", "charge", "clear", "shock", "cpr", "ff", "assess", "cpr", "airwayOpen", "bvm", "ett", "adr", "cause:hypovolaemia"].forEach((a) => s.act(a));
   const before = parseFloat(document.querySelector(".stat-etco2 .stat-val").textContent);
-  s.act("fluid:saline");
+  s.act("blood");
   const after = parseFloat(document.querySelector(".stat-etco2 .stat-val").textContent);
   return { before, after, prompt: (document.querySelector(".scn-signs") || {}).textContent || "" };
 });
@@ -239,7 +239,7 @@ const als2025 = await page.evaluate(() => {
 
   s.setHints(false);
   s.start("h14");
-  ["assess", "charge", "clear", "shock", "cpr", "ff", "assess", "cpr", "adr", "cause:hypovolaemia", "fluid:saline"].forEach((a) => s.act(a));
+  ["assess", "charge", "clear", "shock", "cpr", "ff", "assess", "cpr", "adr", "cause:hypovolaemia", "blood"].forEach((a) => s.act(a));
   const signs = last();
   const prompt = { ...cell(), signs: signs.signs, fb: signs.fb, keys: signs.keys, cpr: !!s.sim.cpr, pulse: !!s.sim.pulse, done: !!s.sim.done };
 
