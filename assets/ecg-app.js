@@ -274,10 +274,26 @@ GEN.flutter = function (s, R, o) {
   s.a(t0 + cycle * Math.ceil((1.3 - t0) / cycle) + cycle * 0.68, "F waves (sawtooth)");
   s.meta = { qrs: 0.08, atrial: Math.round(60 / cycle), block: o.variable ? "variable 2:1 to 4:1" : "2:1" };
 };
+/* Typical (slow-fast) AVNRT beat in lead II: sharp narrow QRS (about 0.08 s), the retrograde P
+   falling at the end of the QRS as a small pseudo-S wave, slight ST depression and a low T that
+   runs almost into the next QRS at about 180 /min. No P wave before the QRS. */
+function avnrtBeat(s, tR) {
+  s.g(tR - 0.02, -0.08, 0.006);
+  s.g(tR, 1.3, 0.0085);
+  s.g(tR + 0.022, -0.22, 0.007);
+  s.g(tR + 0.05, -0.2, 0.011, 0.013);
+  s.g(tR + 0.09, -0.06, 0.025);
+  s.g(tR + 0.22, 0.16, 0.07, 0.04);
+  s.qrs.push(tR);
+}
 GEN.svt = function (s, R, o) {
   var rate = o.rate || R.u(165, 210), rr = 60 / rate, t = R.u(0.05, rr), f = null;
-  while (t < DUR + 0.6) { vBeat(s, t, { rr: rr, tAmp: 0.18 }); if (!f && t > 1) f = t; t += rr * (1 + R.u(-0.006, 0.006)); }
+  while (t < DUR + 0.6) {
+    if (o.avnrt) avnrtBeat(s, t); else vBeat(s, t, { rr: rr, tAmp: 0.18 });
+    if (!f && t > 1) f = t; t += rr * (1 + R.u(-0.006, 0.006));
+  }
   s.a(f, "Regular narrow, no visible P");
+  if (o.avnrt) s.a(f + 0.05, "Pseudo-S: retrograde P");
   s.lock = { rate: rate }; /* the live monitor keeps this across sweeps */
   s.meta = { qrs: 0.08 };
 };
@@ -3467,7 +3483,7 @@ Object.assign(TXT, {
   h21_sync: T("Synchronised cardioversion is performed for atrial fibrillation with pre-excitation. Sinus rhythm is restored.", "Tachyarrhythmia: AF with pre-excitation, procainamide or cardioversion", "tachy", { outcome: "Synchronised cardioversion restores sinus rhythm." }),
   h21_aden: T("Adenosine is not the treatment for atrial fibrillation with pre-excitation. The poster lists procainamide or cardioversion, and adenosine is listed for regular narrow-complex tachycardia if there is no pre-excitation.", "Tachyarrhythmia: adenosine if no pre-excitation", "tachy", { whyWrong: "Do not give adenosine when pre-excitation is present." }),
   h21_verap: T("Verapamil is contraindicated in atrial flutter or fibrillation associated with accessory conducting pathways (for example Wolff-Parkinson-White syndrome).", "BNF: verapamil hydrochloride, contraindications", "tachy", { whyWrong: "Do not give verapamil in pre-excited atrial fibrillation." }),
-  h22_assess: T("Regular narrow-complex tachycardia at about 160 /min with no visible P waves, in an alert patient with no adverse features. The tachyarrhythmia algorithm for stable, narrow and regular: vagal manoeuvres; if ineffective, adenosine.", "Tachyarrhythmia: stable, narrow and regular", "narrow", { outcome: "Stable regular narrow-complex tachycardia." }),
+  h22_assess: T("Regular narrow-complex tachycardia at about 180 /min with no visible P waves, in an alert patient with no adverse features. The tachyarrhythmia algorithm for stable, narrow and regular: vagal manoeuvres; if ineffective, adenosine.", "Tachyarrhythmia: stable, narrow and regular", "narrow", { outcome: "Stable regular narrow-complex tachycardia." }),
   h22_partVT: T("This patient is stable with a regular narrow-complex tachycardia. The RCUK tachyarrhythmia algorithm for stable, narrow and regular is: vagal manoeuvres; if ineffective, adenosine 6 mg, then 12 mg, then 18 mg; if ineffective, verapamil or a beta-blocker; if ineffective, synchronised shock. Amiodarone and procainamide are not on that branch, and a synchronised shock is its last step, not its first.", "Tachyarrhythmia: stable, narrow and regular", "narrow", { outcome: "Treatment given.", whyWrong: "Not first line here. For a stable regular narrow-complex tachycardia, RCUK starts with vagal manoeuvres, then adenosine. Amiodarone and procainamide are not on that branch, and a synchronised shock comes last." })
 });
 if (TXT.s3_iso) {
@@ -4210,7 +4226,7 @@ var SCN_EXTRAS = {
   h19: { kind: "tachy", causes: ["ischaemia"], harm: [], mon: { hr: 150, spo2: 97, rr: 16, sys: 124, dia: 72, trend: 0 } },
   h20: { kind: "tachy", causes: ["ischaemia"], harm: ["aden"], mon: { hr: 190, spo2: 92, rr: 24, sys: 78, dia: 42, trend: -1 } },
   h21: { kind: "tachy", causes: [], harm: [], mon: { hr: 200, spo2: 97, rr: 18, sys: 108, dia: 70, trend: 0 } },
-  h22: { kind: "tachy", causes: [], harm: [], mon: { hr: 160, spo2: 99, rr: 16, sys: 122, dia: 76, trend: 0 } }
+  h22: { kind: "tachy", causes: [], harm: [], mon: { hr: 180, spo2: 99, rr: 16, sys: 122, dia: 76, trend: 0 } }
 };
 
 var ECG12_TEXTS = {
@@ -4241,7 +4257,7 @@ var ECG12_TEXTS = {
   h19: "12-lead ECG: regular broad-complex tachycardia at about 150 /min, consistent with monomorphic ventricular tachycardia. The patient is stable, but sedation or anaesthesia risk is too high. Simulation simplification: this is a scripted 12-lead description for this case.",
   h20: "12-lead ECG: regular broad-complex tachycardia at about 190 /min, consistent with monomorphic ventricular tachycardia. The patient is unstable, so this is treated as VT. Simulation simplification: this is a scripted 12-lead description for this case.",
   h21: "12-lead ECG: irregular broad-complex tachycardia at a very rapid rate. A delta-wave pattern is described in this simulation, and the case is treated as pre-excited atrial fibrillation. Simulation simplification: this is a scripted 12-lead description for this case.",
-  h22: "12-lead ECG: regular narrow-complex tachycardia at about 160 /min, QRS about 0.08 s, no visible P waves. Simulation simplification: this is a scripted 12-lead description for this case."
+  h22: "12-lead ECG: regular narrow-complex tachycardia at about 180 /min, QRS about 0.08 s, no P waves before the QRS. Small pseudo-S waves in II, III and aVF and a pseudo-r' in V1, consistent with typical AVNRT (for senior colleague review). Simulation simplification: this is a scripted 12-lead description for this case."
 };
 
 (function applyEcg12() {
@@ -6509,7 +6525,7 @@ HIDDEN_SCENARIOS.push(
     listTitle: "Regular narrow-complex tachycardia in a patient with known SVT",
     blurb: "Sudden palpitations in someone with known SVT, alert and stable.",
     scene: "A 29-year-old with known SVT attends with sudden palpitations. Alert and talking, no chest pain, no breathlessness. Blood pressure is 122/76 mmHg. Monitoring and a large IV cannula are in place.",
-    start: { rhythm: { gen: "svt", opts: { rate: 160 } }, pulse: true, vit: { pulse: "Present, regular", bp: "122/76 mmHg", consc: "Alert, talking", threats: "None" } },
+    start: { rhythm: { gen: "svt", opts: { rate: 180, avnrt: true } }, pulse: true, vit: { pulse: "Present, regular", bp: "122/76 mmHg", consc: "Alert, talking", threats: "None" } },
     req: [["vagal", "Vagal manoeuvres first, for a stable regular narrow-complex tachycardia", "narrow"], ["aden", "Adenosine 6 mg, then 12 mg, if vagal manoeuvres are ineffective", "aden"]],
     due: function (st) {
       var out = [], hadChance = (st.actionN || 0) >= 1 || st.checked;
