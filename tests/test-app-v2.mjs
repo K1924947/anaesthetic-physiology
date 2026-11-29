@@ -176,11 +176,16 @@ for (const cs of ["light", "dark"]) {
 
   await p.goto(BASE + "/index.html", { waitUntil: "load" });
   const home = await p.evaluate(() => {
-    const cardiac = document.querySelector('a.jcard[href="cardiac"]');
-    const resus = document.querySelector('a.jcard[href="Resus_Scenarios"]');
+    const cardiac = document.querySelector('a.home-cta[href="cardiac"], a.jcard[href="cardiac"]');
+    const resus = document.querySelector('a.home-cta[href="Resus_Scenarios"], a.jcard[href="Resus_Scenarios"]');
     const cont = document.querySelector("#appContinueMini a.app-continue");
     const h1 = (document.querySelector(".ds-h1") || {}).textContent || "";
     const lede = (document.querySelector(".ds-lede") || {}).textContent || "";
+    const browse = document.querySelector('.home-browse a[href="learn"]');
+    const featured = document.querySelector('#home-featured-h, a[href="ECG_Basics"]');
+    const news = document.getElementById("home-new-h");
+    const toolDir = document.getElementById("home-tools-h");
+    const about = document.getElementById("about");
     return {
       h1, lede,
       today: !!document.getElementById("appTodayCase"),
@@ -188,12 +193,34 @@ for (const cs of ["light", "dark"]) {
       cardiac: !!(cardiac && /Cardiac/.test(cardiac.innerText)),
       resus: !!(resus && /28 cases/.test(resus.innerText)),
       cardiacTop: cardiac && cardiac.getBoundingClientRect().top,
+      browse: !!(browse && /Browse all tools/.test(browse.innerText)),
+      featured: !!featured,
+      news: !!(news && /What.s new/.test(news.textContent)),
+      toolDir: !!toolDir,
+      about: !!about,
       cont: cont ? { href: cont.getAttribute("href"), text: cont.innerText, hidden: !!(cont.closest("[hidden]")) } : null,
       homeTab: (document.querySelector(".app-tab[aria-current='page']") || {}).innerText || ""
     };
   });
-  check("Home is tool-first: Teaching tools lede, Cardiac and Resus cards, no today's case or progress summary", home.h1.indexOf("Teaching tools") !== -1 && /medical students and foundation doctors/.test(home.lede) && home.cardiac && home.resus && !home.today && !home.progH && home.cardiacTop < 520 && home.homeTab === "Home", home);
+  check("Home is a front page: welcome lede, Cardiac and Resus starts, featured tool, What's new, Browse all tools, About, and no full tool directory or today's case", home.h1.indexOf("Welcome") !== -1 && /medical students and foundation doctors/.test(home.lede) && home.cardiac && home.resus && home.browse && home.featured && home.news && home.about && !home.toolDir && !home.today && !home.progH && home.cardiacTop < 520 && home.homeTab === "Home", home);
   check("Home shows a small continue link only because there is saved progress", home.cont && home.cont.href === "Resus_Scenarios" && /Continue where you left off/.test(home.cont.text) && !home.cont.hidden, home);
+
+  await p.goto(BASE + "/learn.html", { waitUntil: "load" });
+  const learn = await p.evaluate(() => {
+    const cardiac = document.querySelector('a.jcard[href="cardiac"]');
+    const resus = document.querySelector('a.jcard[href="Resus_Scenarios"]');
+    const tools = ["ECG_Basics", "ECG_Conduction", "ECG_3D", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs"].map((h) => !!document.querySelector('a[href="' + h + '"]'));
+    return {
+      h1: (document.querySelector(".ds-h1") || {}).textContent || "",
+      cardiac: !!(cardiac && /7 tools/.test(cardiac.innerText)),
+      resus: !!(resus && /28 cases/.test(resus.innerText)),
+      tools,
+      about: !!document.getElementById("about"),
+      news: !!document.getElementById("home-new-h"),
+      tab: (document.querySelector(".app-tab[aria-current='page']") || {}).innerText || ""
+    };
+  });
+  check("Learn is the tool directory: Cardiac and Resus cards, the ECG and heart tools, no About or What's new", learn.h1.indexOf("Tool library") !== -1 && learn.cardiac && learn.resus && learn.tools.every(Boolean) && !learn.about && !learn.news && learn.tab === "Learn", learn);
 
   await p.goto(BASE + "/" + today.href.replace("Resus_Scenarios", "Resus_Scenarios.html"), { waitUntil: "load" });
   await p.waitForFunction(() => document.body.classList.contains("scn-case-running"), null, { timeout: 8000 }).catch(() => {});

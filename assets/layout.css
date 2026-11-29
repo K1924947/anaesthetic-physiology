@@ -385,6 +385,84 @@ footer .footer-left { margin: 0; gap: 4px 0; line-height: 1.5; }
 .home-section-lede { margin: 0 0 16px; max-width: 40em; color: var(--muted); }
 .home-section .jcard-grid.topics { margin: 0; }
 
+
+/* Home front page: primary starts, featured tool, what's new */
+.home-cta-grid {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+@media (min-width: 720px) {
+  .home-cta-grid { grid-template-columns: 1fr 1fr; gap: 24px; }
+}
+.home-cta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 10px;
+  min-height: 44px;
+  padding: 24px 24px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+a.home-cta:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 12px 28px rgba(26,35,48,.12); }
+a.home-cta:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.home-cta .jcard-icon { width: 60px; height: 60px; }
+.home-cta .jcard-title { font-size: 28px; margin: 2px 0 0; }
+.home-cta .jcard-desc { font-size: 16px; }
+.home-featured-one {
+  max-width: 28rem;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.home-news {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+@media (min-width: 900px) {
+  .home-news { grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+}
+.home-news li {
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.home-news a { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.home-news a:hover { text-decoration-thickness: 2px; }
+.home-news a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.home-browse { margin: 0 0 40px; }
+.home-browse a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.home-browse a:hover { text-decoration-thickness: 2px; }
+.home-browse a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .home-cta, a.home-cta:hover { transition: none; transform: none; }
+}
+
 /* Plus waitlist (home page) */
 .waitlist { margin-top: 8px; }
 .waitlist-benefits { margin: 0 0 6px; padding-left: 22px; font-size: 16px; line-height: 1.55; max-width: 66ch; }

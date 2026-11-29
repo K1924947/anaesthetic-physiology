@@ -26,35 +26,49 @@ const errors = [];
 page.on("pageerror", (err) => errors.push("pageerror: " + err.message));
 page.on("console", (msg) => { if (msg.type() === "error") errors.push("console.error: " + msg.text()); });
 
-/* ---- Homepage: Learn / Practise ---- */
+/* ---- Home front page, and Learn directory Cardiac / Practise ---- */
 await page.goto(BASE + "/index.html", { waitUntil: "domcontentloaded", timeout: 30000 });
-await page.waitForSelector("#home-learn-h", { timeout: 10000 });
 const home = await page.evaluate(() => {
-  const learn = document.getElementById("home-learn-h");
-  const practise = document.getElementById("home-practise-h");
-  const learnSec = learn && learn.closest("section");
-  const practiseSec = practise && practise.closest("section");
-  const hrefs = (sec) => sec ? Array.from(sec.querySelectorAll("a.jcard")).map((a) => a.getAttribute("href")) : [];
+  const cardiac = document.querySelector('a.home-cta[href="cardiac"], a.jcard[href="cardiac"]');
+  const resus = document.querySelector('a.home-cta[href="Resus_Scenarios"], a.jcard[href="Resus_Scenarios"]');
   return {
-    learnTitle: learn && learn.textContent.trim(),
-    practiseTitle: practise && practise.textContent.trim(),
-    learnHrefs: hrefs(learnSec),
-    practiseHrefs: hrefs(practiseSec),
-    resusInLearn: !!(learnSec && learnSec.querySelector('a[href="Resus_Scenarios"]')),
-    cardiacInLearn: !!(learnSec && learnSec.querySelector('a[href="cardiac"]')),
-    resusInPractise: !!(practiseSec && practiseSec.querySelector('a[href="Resus_Scenarios"]')),
-    atoe: practiseSec ? (practiseSec.textContent || "") : "",
+    welcome: ((document.querySelector(".ds-h1") || {}).textContent || "").trim(),
+    cardiac: !!(cardiac && /7 tools/.test(cardiac.innerText)),
+    resus: !!(resus && /28 cases/.test(resus.innerText)),
+    oldLearnH: !!document.getElementById("home-learn-h"),
+    oldPractiseH: !!document.getElementById("home-practise-h"),
     leaked3d: !!document.querySelector('a[href*="ECG_3D.html"]')
   };
 });
-if (home.learnTitle === "Learn" && home.practiseTitle === "Practise" && home.cardiacInLearn && !home.resusInLearn && home.resusInPractise && !/coming soon/i.test(home.atoe) && !home.leaked3d) {
-  pass("homepage splits Learn and Practise, Resus is out of Learn", home);
-} else fail("homepage splits Learn and Practise, Resus is out of Learn", home);
+if (home.welcome === "Welcome" && home.cardiac && home.resus && !home.oldLearnH && !home.oldPractiseH && !home.leaked3d) {
+  pass("Home is a front page with Cardiac and Resus starts, and no ECG_3D.html leak", home);
+} else fail("Home is a front page with Cardiac and Resus starts, and no ECG_3D.html leak", home);
 
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 const shotPath = path.join(SHOT_DIR, "homepage-1280x800.png");
 await page.screenshot({ path: shotPath, fullPage: false });
 pass("homepage screenshot saved", shotPath);
+
+await page.goto(BASE + "/learn.html", { waitUntil: "domcontentloaded", timeout: 30000 });
+await page.waitForSelector("#learn-cardiac-h", { timeout: 10000 });
+const learn = await page.evaluate(() => {
+  const cardiacH = document.getElementById("learn-cardiac-h");
+  const practiseH = document.getElementById("learn-resus-h");
+  const cardiacSec = cardiacH && cardiacH.closest("section");
+  const practiseSec = practiseH && practiseH.closest("section");
+  return {
+    cardiacTitle: cardiacH && cardiacH.textContent.trim(),
+    practiseTitle: practiseH && practiseH.textContent.trim(),
+    cardiacInCardiac: !!(cardiacSec && cardiacSec.querySelector('a[href="cardiac"]')),
+    resusInCardiac: !!(cardiacSec && cardiacSec.querySelector('a[href="Resus_Scenarios"]')),
+    resusInPractise: !!(practiseSec && practiseSec.querySelector('a[href="Resus_Scenarios"]')),
+    atoe: practiseSec ? (practiseSec.textContent || "") : "",
+    leaked3d: !!document.querySelector('a[href*="ECG_3D.html"]')
+  };
+});
+if (learn.cardiacTitle === "Cardiac" && learn.practiseTitle === "Practise" && learn.cardiacInCardiac && !learn.resusInCardiac && learn.resusInPractise && !/coming soon/i.test(learn.atoe) && !learn.leaked3d) {
+  pass("Learn directory splits Cardiac and Practise, Resus is out of Cardiac", learn);
+} else fail("Learn directory splits Cardiac and Practise, Resus is out of Cardiac", learn);
 
 /* ---- ECG Basics: axis teach, QTc copy, rate Start calliper ---- */
 errors.length = 0;

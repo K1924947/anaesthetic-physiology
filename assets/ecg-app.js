@@ -5539,7 +5539,7 @@ var DRUG_ITEMS = [
     { id: "amioInf", label: "300 mg IV over 10 to 60 min", event: "Amiodarone 300 mg IV over 10 to 60 min started." }
   ] },
   { id: "procain", group: "anti", name: "Procainamide", fixed: true,
-    note: "Not stocked in many UK hospitals; follow local protocol.",
+    safeNote: "Not stocked in many UK hospitals; follow local protocol.",
     options: [
       { id: "procain", label: "10 to 15 mg/kg IV over 20 min (maximum 1 g)", event: "Procainamide 10 to 15 mg/kg IV over 20 min started." }
     ] },
@@ -5556,24 +5556,26 @@ var DRUG_ITEMS = [
     { id: "adrInf", label: "2 to 10 micrograms per minute IV infusion", event: "Adrenaline infusion 2 to 10 micrograms per minute started." }
   ] },
   { id: "iso", group: "brady", name: "Isoprenaline infusion", fixed: true,
-    note: "This is the Resuscitation Council UK and BNF starting rate of 5 micrograms per minute. Local protocols often start lower and titrate under expert supervision.",
+    note: "This is the Resuscitation Council UK and BNF starting rate of 5 micrograms per minute.",
+    safeNote: "Local protocols often start lower and titrate under expert supervision.",
     options: [
       { id: "iso", label: "5 micrograms per minute IV infusion", event: "Isoprenaline infusion 5 micrograms per minute started." }
     ] },
   { id: "kcl", group: "electro", name: "Potassium chloride", fixed: true,
     note: "This option is the Resuscitation Council UK hypokalaemic cardiac arrest bolus only.",
     options: [
-      { id: "kcl", label: "20 mmol IV over 2 to 3 min, then 10 mmol over 2 min (cardiac arrest only)", event: "Potassium chloride 20 mmol IV over 2 to 3 min, then 10 mmol over 2 min, given." }
+      { id: "kcl", label: "20 mmol IV over 2 to 3 min, then 10 mmol over 2 min (cardiac arrest only)", doseLabel: "20 mmol IV over 2 to 3 min, then 10 mmol over 2 min", event: "Potassium chloride 20 mmol IV over 2 to 3 min, then 10 mmol over 2 min, given." }
     ] },
   { id: "calcium", group: "electro", name: "Calcium chloride", fixed: false, options: [
-    { id: "calcium:arrest", label: "10 mL of 10% IV bolus (cardiac arrest)", event: "Calcium chloride 10 mL of 10% IV bolus given." },
-    { id: "calcium:slow", label: "10 mL of 10% IV over 5 min (hyperkalaemia with ECG changes, pulse present)", event: "Calcium chloride 10 mL of 10% IV over 5 min given." }
+    { id: "calcium:arrest", label: "10 mL of 10% IV bolus (cardiac arrest)", doseLabel: "10 mL of 10% IV bolus", event: "Calcium chloride 10 mL of 10% IV bolus given." },
+    { id: "calcium:slow", label: "10 mL of 10% IV over 5 min (hyperkalaemia with ECG changes, pulse present)", doseLabel: "10 mL of 10% IV over 5 min", event: "Calcium chloride 10 mL of 10% IV over 5 min given." }
   ] },
   { id: "bicarb", group: "electro", name: "Sodium bicarbonate", fixed: true, options: [
     { id: "bicarb", label: "50 mmol IV", event: "Sodium bicarbonate 50 mmol IV given." }
   ] },
   { id: "insulin", group: "electro", name: "Insulin and glucose", fixed: true,
-    note: "RCUK 2025 special circumstances dose for moderate and severe hyperkalaemia. Check the glucose afterwards and follow local protocol.",
+    note: "RCUK 2025 special circumstances dose for moderate and severe hyperkalaemia.",
+    safeNote: "Check the glucose afterwards and follow local protocol.",
     options: [
       { id: "insulin", label: "Soluble insulin 10 units with glucose 25 g IV", event: "Soluble insulin 10 units with glucose 25 g IV given." }
     ] },
@@ -5582,7 +5584,7 @@ var DRUG_ITEMS = [
     { id: "fluid:balanced", label: "Balanced crystalloid bolus", event: "Balanced crystalloid bolus given." }
   ] },
   { id: "fibrin", group: "other", name: "Fibrinolytic or thrombolytic drug", fixed: true,
-    note: "No named agent or dose is given here. Follow local protocol.",
+    safeNote: "No named agent or dose is given here. Follow local protocol.",
     options: [
       { id: "fibrin", label: "Fibrinolytic or thrombolytic drug (follow local protocol)", event: "Fibrinolytic or thrombolytic drug given, following local protocol." }
     ] }
@@ -5727,6 +5729,23 @@ function updateDrugGiveState() {
   if (_drugOpenItem.fixed) { btn.disabled = false; return; }
   btn.disabled = !selectedDrugOpt();
 }
+function drugOptPickerLabel(opt) {
+  if (!opt) return "";
+  if (typeof hintsOn === "function" && !hintsOn() && opt.doseLabel) return opt.doseLabel;
+  return opt.label;
+}
+function drugChooserNotesHtml(item) {
+  if (!item) return "";
+  var parts = [];
+  if (item.safeNote) parts.push(item.safeNote);
+  if (typeof hintsOn === "function" && hintsOn() && item.note) parts.push(item.note);
+  return parts.map(function (t) { return "<p class='scn-drug-note'>" + esc(t) + "</p>"; }).join("");
+}
+function refreshOpenDrugChooser() {
+  if (!_drugOpenItem) return;
+  var btn = document.querySelector(".scn-drug-btn[aria-expanded='true']");
+  openDrugChooser(_drugOpenItem.id, btn);
+}
 function openDrugChooser(itemId, openerBtn) {
   var item = null;
   DRUG_ITEMS.forEach(function (x) { if (x.id === itemId) item = x; });
@@ -5740,9 +5759,9 @@ function openDrugChooser(itemId, openerBtn) {
   var group = drugGroupById(item.group);
   var radios = item.options.map(function (opt, i) {
     var checked = item.fixed && i === 0 ? " checked" : "";
-    return "<label class='scn-drug-opt'><input type='radio' name='scnDrugDose' value='" + esc(opt.id) + "'" + checked + ">" + esc(opt.label) + "</label>";
+    return "<label class='scn-drug-opt'><input type='radio' name='scnDrugDose' value='" + esc(opt.id) + "'" + checked + ">" + esc(drugOptPickerLabel(opt)) + "</label>";
   }).join("");
-  var note = item.note ? "<p class='scn-drug-note'>" + esc(item.note) + "</p>" : "";
+  var note = drugChooserNotesHtml(item);
   chooser.innerHTML = note +
     "<fieldset role='radiogroup' aria-label='Dose for " + esc(item.name) + "'>" +
     "<legend>Dose and route</legend>" + radios + "</fieldset>" +
@@ -7319,6 +7338,7 @@ function setHints(on) {
     renderFeedback(SIM.lastFb.o, SIM.lastFb.changed);
     announceFeedback(SIM.lastFb.o);
   }
+  if (typeof refreshOpenDrugChooser === "function") refreshOpenDrugChooser();
 }
 function syncHintsToggle() {
   var b = $("scnHints"); if (!b) return;

@@ -136,7 +136,7 @@ const hubOk = !cardiac.cards.some((c) => /Resus_Scenarios/.test(c.href) || /Resu
 if (hubOk) pass("Resus Scenarios is not in the cardiac hub list or cards, and ECG Basics is", cardiac);
 else fail("Resus Scenarios is not in the cardiac hub list or cards, and ECG Basics is", cardiac);
 await hub.goto(BASE + "/index.html", { waitUntil: "domcontentloaded", timeout: 30000 });
-const home = await hub.evaluate(() => !!document.querySelector('a.jcard[href="Resus_Scenarios"]'));
+const home = await hub.evaluate(() => !!document.querySelector('a.home-cta[href="Resus_Scenarios"], a.jcard[href="Resus_Scenarios"]'));
 if (home) pass("homepage Resus Scenarios card is kept");
 else fail("homepage Resus Scenarios card is kept");
 await hub.close();

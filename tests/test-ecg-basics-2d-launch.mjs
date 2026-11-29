@@ -57,7 +57,7 @@ if (twoD.seeCount >= 1 && twoD.allLinked && twoD.liveLinks.length === 2) {
 const hub = await page.evaluate(async (base) => {}, BASE);
 await page.goto(BASE + "/index.html", { waitUntil: "domcontentloaded", timeout: 30000 });
 const home = await page.evaluate(() => {
-  const cardiac = document.querySelector('a.jcard[href="cardiac"]');
+  const cardiac = document.querySelector('a.home-cta[href="cardiac"], a.jcard[href="cardiac"]');
   const meta = cardiac && cardiac.querySelector(".jcard-meta");
   const desc = cardiac && cardiac.querySelector(".jcard-desc");
   const direct = !!document.querySelector('a.jcard[href="ECG_Basics"]');
