@@ -5,19 +5,19 @@
    - Only same-origin GET requests are handled. Everything else, including the
      waitlist POST to Supabase, goes straight to the network and is never cached.
    Bump CACHE_VERSION whenever you want old caches thrown away. */
-var CACHE_VERSION = "20261128-5";
+var CACHE_VERSION = "20261129-1";
 var CACHE = "physiolab-" + CACHE_VERSION;
 
 var PAGES = [
   "./", "cardiac", "respiratory", "privacy", "ECG_Basics", "ECG_Conduction", "ECG_3D",
   "ECG_Rhythm_Quiz", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Resus_Scenarios", "saved",
-  "learn", "practise", "progress", "profile"
+  "learn", "practise", "progress", "profile", "Arterial_Waveform", "HF_Notes", "MI_Timeline"
 ];
 var ASSETS = [
   "assets/site.css", "assets/layout.css", "assets/theme.js", "assets/pwa.js", "assets/waitlist.js",
   "assets/boot.js", "assets/store.js", "assets/ds.css", "assets/app.js", "assets/resus-index.js",
   "assets/logo.svg", "assets/favicon.svg", "assets/favicon-32.png", "assets/apple-touch-icon.png",
-  "assets/icon-192.png", "assets/icon-512.png", "assets/icon-maskable-512.png",
+  "assets/icon-192.png", "assets/icon-512.png", "assets/icon-maskable-512.png", "assets/og-image.png",
   "assets/ecg-app.js", "assets/ecg-basics.css", "assets/ecg-basics.js",
   "assets/ecg-conduction.css", "assets/ecg-conduction.js",
   "assets/ecg3d.css", "assets/ecg3d-revamp.css", "assets/ecg3d.js",
@@ -102,15 +102,18 @@ self.addEventListener("fetch", function (e) {
     return;
   }
 
+  /* Assets are cached without the ?v= query, so the precache is used on the
+     first request and updates still arrive in the background. */
   e.respondWith(caches.open(CACHE).then(function (cache) {
-    return cache.match(req.url).then(function (hit) {
+    var k = key(req.url);
+    return cache.match(k).then(function (hit) {
       var net = fetch(req).then(function (res) {
-        if (res.ok && res.type === "basic") cache.put(req.url, res.clone());
+        if (res.ok && res.type === "basic") cache.put(k, res.clone());
         return res;
       });
       if (hit) { net.catch(function () {}); return hit; }
       return net.catch(function () {
-        return cache.match(key(req.url), { ignoreSearch: true }).then(function (h) { return h || Response.error(); });
+        return cache.match(k, { ignoreSearch: true }).then(function (h) { return h || Response.error(); });
       });
     });
   }));
