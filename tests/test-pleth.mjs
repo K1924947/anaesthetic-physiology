@@ -40,6 +40,12 @@ for (const id of ["h22", "s6", "s3", "h7"]) {
   ok(r.stable, id + ": vitals refresh does not redraw or wipe the pleth");
   ok(r.max < 1.05, id + ": fits the lane", r.max);
 }
+{
+  await page.evaluate(() => window.__scn.start("h22"));
+  await page.waitForTimeout(1500);
+  const r = await page.evaluate(() => { const v0 = monitor.beatsV, c0 = JSON.stringify(monitor.cur.slice(0, 400)); window.__scn.act("spo2Probe"); window.__scn.act("pads"); return { same: v0 === monitor.beatsV, drawn: c0 === JSON.stringify(monitor.cur.slice(0, 400)) }; });
+  ok(r.same && r.drawn, "attaching the probe or pads does not splice a new recording into the sweep", r);
+}
 ok(errs.length === 0, "no page errors", errs);
 if (SHOT) {
   await page.evaluate((SID) => { window.__scn.start(SID); window.__scn.act("spo2Probe"); }, process.env.SHOT_ID || "h22");

@@ -7375,11 +7375,19 @@ Monitor.prototype.locked = function (spec) {
   return { gen: spec.gen, opts: Object.assign({}, spec.opts || {}, this.lock || {}) };
 };
 Monitor.prototype.set = function (spec, cpr, keepDrawn) {
+  var key = spec.gen + "|" + JSON.stringify(spec.opts || {}), t = this.t, b;
+  /* Same rhythm and same CPR state (for example a probe or pads attached): keep the recording
+     that is already running rather than splicing in a new one, so neither trace jumps. */
+  if (keepDrawn && this.curFull && this.lastSig && this.lockKey === key && this.cprOn === cpr) {
+    b = { pts: this.curFull, s: this.lastSig };
+  } else {
+    b = this.build(this.locked(spec), cpr, Math.floor(Math.random() * 2147483647));
+    this.lastSig = b.s;
+    this.lockKey = key; this.lock = b.s.lock || null;
+    this.setBeats(b.s, keepDrawn && this.running ? t : null);
+    this.curFull = keepDrawn && this.running && this.curFull ? this.curFull.filter(function (p) { return p[0] < t; }).concat(b.pts.filter(function (p) { return p[0] >= t; })) : b.pts;
+  }
   this.spec = spec; this.cprOn = cpr;
-  var b = this.build(this.locked(spec), cpr, Math.floor(Math.random() * 2147483647)), t = this.t;
-  this.lastSig = b.s;
-  this.lockKey = spec.gen + "|" + JSON.stringify(spec.opts || {}); this.lock = b.s.lock || null;
-  this.setBeats(b.s, keepDrawn && this.running ? t : null);
   var connected = typeof hasEcgSource !== "function" || hasEcgSource(typeof SIM !== "undefined" ? SIM : null);
   if (!connected) {
     this.cur = []; this.old = [];
@@ -7432,7 +7440,7 @@ Monitor.prototype.start = function () {
     if (self.t >= self.win) {
       self.t -= self.win; self.old = self.cur;
       var nb = self.spec ? self.build(self.locked(self.spec), self.cprOn, Math.floor(Math.random() * 2147483647)) : null;
-      self.setBeats(nb ? nb.s : null, null, true);
+      self.setBeats(nb ? nb.s : null, null, true); self.curFull = nb ? nb.pts : null;
       self.cur = (nb && (typeof hasEcgSource !== "function" || hasEcgSource(typeof SIM !== "undefined" ? SIM : null))) ? nb.pts : [];
       self.draw(); if (self.onWrap) self.onWrap(self.t, self.win);
     }
