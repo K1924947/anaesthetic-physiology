@@ -1,6 +1,9 @@
 /* Cardiac Murmurs: pressure traces, phonocardiogram, manoeuvres, Test yourself.
    Teaching schematic. Pressure keyframes follow the textbook cardiac cycle (Guyton and Hall, Ch. 9)
-   at 72 beats per minute; murmur shapes are derived from the pressure gradient across the lesion. */
+   at 72 beats per minute, warped to a recording's measured S1 and S2 when a clip is paired.
+   Murmur shapes are standard phonocardiogram schematics (diamond, plateau, decrescendo,
+   diastolic rumble, machinery), matching the official Michigan library drawing when a
+   clip is paired, or the usual textbook shape when there is no recording. */
 (function () {
   "use strict";
   var NS = "http://www.w3.org/2000/svg";
@@ -345,6 +348,112 @@
     return w.s2d + (tt - w.s2tb) / Math.max(1e-6, T - w.s2tb) * (T - w.s2d);
   }
 
+
+  /* Standard phonocardiogram shapes, drawn in our style. Windows are in
+     display time and already follow the warped S1/S2 (and OS or click). */
+  var SCHEME = {
+    as: { kind: "diamond", from: "avo", to: "s2", peakU: 0.50 },
+    mr: { kind: "plateau", from: "s1", to: "s2" },
+    tr: { kind: "plateau", from: "s1", to: "s2" },
+    vsd: { kind: "plateau", from: "s1", to: "s2" },
+    hocm: { kind: "diamond", from: "avo", to: "s2", peakU: 0.72 },
+    innocent: { kind: "diamond", from: "avo", to: "early-sys", peakU: 0.45 },
+    ar: { kind: "decrescendo", from: "s2", to: "early-dias" },
+    ms: { kind: "rumble", from: "os", to: "next-s1" },
+    asd: { kind: "diamond", from: "avo", to: "pre-s2", peakU: 0.45 },
+    pda: { kind: "machinery", from: "s1", to: "next-s1" },
+    coa: { kind: "diamond", from: "avo", to: "s2", peakU: 0.55 },
+    ps: { kind: "diamond", from: "click", to: "s2", peakU: 0.50 },
+    tof: { kind: "diamond", from: "avo", to: "s2", peakU: 0.50 }
+  };
+  function schemeTime(key, ev, clickT, osT) {
+    if (key === "s1") return ev.s1[1];
+    if (key === "s2") return ev.s2[1];
+    if (key === "avo") return ev.avo ? ev.avo[1] : ev.s1[1] + 0.03;
+    if (key === "mvo") return ev.mvo ? ev.mvo[1] : ev.s2[1] + 0.05;
+    if (key === "click") return clickT != null ? clickT : (ev.avo ? ev.avo[1] : ev.s1[1] + 0.04);
+    if (key === "os") return osT != null ? osT : (ev.mvo ? ev.mvo[1] : ev.s2[1] + 0.05);
+    if (key === "next-s1") return ev.s1[1] + T;
+    return 0;
+  }
+  function shapeY(kind, u, peakU) {
+    u = Math.max(0, Math.min(1, u));
+    if (kind === "plateau") {
+      var edge = 0.06;
+      if (u < edge) return Math.sin((u / edge) * Math.PI / 2);
+      if (u > 1 - edge) return Math.sin(((1 - u) / edge) * Math.PI / 2);
+      return 1;
+    }
+    if (kind === "decrescendo") {
+      var att = 0.06;
+      var y = Math.pow(1 - u, 1.2);
+      if (u < att) y *= Math.sin((u / att) * Math.PI / 2);
+      return y;
+    }
+    if (kind === "rumble") {
+      /* After the opening snap, a diastolic murmur that builds towards the
+         next S1 (presystolic accentuation), as in the Michigan MS drawing. */
+      var y = 0.28 + 0.72 * Math.pow(u, 1.15);
+      var att = 0.07;
+      if (u < att) y *= Math.sin((u / att) * Math.PI / 2);
+      return y;
+    }
+    if (kind === "machinery") {
+      /* Continuous, louder around S2: peakU is the phase of S2 in the window. */
+      var pk = peakU == null ? 0.36 : peakU;
+      var d = Math.abs(u - pk);
+      return 0.28 + 0.72 * Math.exp(-0.5 * (d / 0.22) * (d / 0.22));
+    }
+    /* diamond / crescendo-decrescendo, slightly rounded like the library schematics */
+    var pk = peakU == null ? 0.5 : peakU;
+    var y = u <= pk ? (u / Math.max(1e-6, pk)) : (1 - (u - pk) / Math.max(1e-6, 1 - pk));
+    return Math.sin(Math.max(0, y) * Math.PI / 2);
+  }
+  function paintScheme(env, t0, t1, amp, kind, peakU) {
+    if (!(amp > 0) || t1 <= t0) return;
+    for (var i = 0; i < N; i++) {
+      var t = i / N * T, tt = t;
+      if (t1 > T && t < (t1 - T)) tt = t + T;
+      if (tt < t0 || tt > t1) continue;
+      var u = (tt - t0) / (t1 - t0);
+      var y = shapeY(kind, u, peakU) * amp;
+      if (y > env[i]) env[i] = y;
+    }
+  }
+  function schemeEnv(id, ev, man, clickT, osT, m) {
+    var env = new Array(N).fill(0);
+    var spec = SCHEME[id];
+    if (!spec || !m.pair) return env;
+    var t0 = schemeTime(spec.from, ev, clickT, osT);
+    var t1;
+    if (spec.to === "early-sys") t1 = t0 + 0.16;
+    else if (spec.to === "early-dias") {
+      var dias = ev.s1[1] + T - ev.s2[1];
+      t1 = ev.s2[1] + Math.min(0.16, 0.36 * Math.max(0.08, dias));
+    } else if (spec.to === "pre-s2") t1 = ev.s2[1] - 0.04;
+    else t1 = schemeTime(spec.to, ev, clickT, osT);
+    /* Keep a small gap so S1/S2 spindles stay clean, except a plateau which
+       runs from S1 to S2 as in the library holosystolic drawing. */
+    if (spec.kind !== "plateau" && spec.kind !== "machinery") {
+      if (spec.from === "s2" || spec.from === "os" || spec.from === "click" || spec.from === "avo") t0 += 0.008;
+      if (spec.to === "s2" || spec.to === "pre-s2") t1 -= 0.006;
+    }
+    var loud = (m.loud || 1) * GAIN[effOf(m, man)[0]];
+    if (m.dynamic) {
+      var dyn = HOCM_DYN[man];
+      loud = (m.loud || 1) * Math.min(1.5, Math.max(0.5, dyn));
+    }
+    loud = Math.min(1.15, Math.max(0.2, loud));
+    var peakU = spec.peakU;
+    if (spec.kind === "machinery") {
+      var s2 = ev.s2[1];
+      if (s2 < t0) s2 += T;
+      peakU = (s2 - t0) / Math.max(1e-6, t1 - t0);
+    }
+    paintScheme(env, t0, t1, loud, spec.kind, peakU);
+    return env;
+  }
+
   /* sampled model for the current murmur and manoeuvre */
   function model(id, man) {
     var m = M[id], tr = {}, i, t, tTb;
@@ -381,51 +490,21 @@
         grad[i] = g; if (g > gmax) gmax = g;
       }
       var ref = m.ref || gmax || 1;
-      var loud = m.loud * GAIN[effOf(m, man)[0]];
-      if (m.dynamic) loud = m.loud * Math.min(1.5, Math.max(0.5, dyn));
-      for (i = 0; i < N; i++) {
-        var evv = Math.min(1, Math.pow(Math.min(1, grad[i] / ref), m.gamma)) * Math.min(1.25, loud);
-        if (m.machinery) {
-          t = i / N * T;
-          var d = Math.min(Math.abs(t - 0.30), T - Math.abs(t - 0.30));
-          evv *= 0.45 + 0.55 * Math.exp(-0.5 * (d / 0.18) * (d / 0.18));
-        }
-        env[i] = evv;
-      }
     }
     var ev = events(m);
     ev.s2 = [ev.s2[0], w.s2d];
     if (ev.avo) ev.avo = [ev.avo[0], toDisplay(ev.avo[1], w)];
     if (ev.mvo) ev.mvo = [ev.mvo[0], toDisplay(ev.mvo[1], w)];
-    var split = splitOf(m, man);
-    /* Replace the textbook murmur envelope with a schematic of the
-       recording, when a confident map exists. S1 and S2 themselves are
-       still drawn as spindles, so those peaks are notched out. */
-    if (map && map.envelope && map.envelope.length && window.HeartSoundSync && HeartSoundSync.envAt) {
-      var loud = (m.loud || 1) * GAIN[effOf(m, man)[0]];
-      if (m.dynamic) loud = (m.loud || 1) * Math.min(1.5, Math.max(0.5, dyn));
-      var s1t = ev.s1[1], s2t = ev.s2[1];
-      var hasS2 = !!(map.s2Present && map.s2 && map.s2.length);
-      for (i = 0; i < N; i++) {
-        t = i / N * T;
-        var u = (t - s1t) / T;
-        u = u - Math.floor(u);
-        if (u < 0) u += 1;
-        var eRec = HeartSoundSync.envAt(map, u);
-        var d1 = Math.abs(t - s1t); if (d1 > T / 2) d1 = T - d1;
-        var notch = (d1 < 0.04 || u < 0.04 || u > 0.96) ? 0 : 1;
-        if (hasS2) {
-          var d2 = Math.abs(t - s2t); if (d2 > T / 2) d2 = T - d2;
-          if (d2 < 0.024) notch = 0;
-        }
-        env[i] = eRec * notch * Math.min(1.25, loud);
-      }
-    }
+    /* Paired library phonocardiograms on this page are drawn with a single S2
+       (or no S2, for this AS recording). Keep that, rather than a textbook split. */
+    var split = map ? 0 : splitOf(m, man);
+    var clickT = m.click != null ? toDisplay(m.click, w) : null;
+    var osT = m.os != null ? toDisplay(m.os, w) : null;
+    env = schemeEnv(id, ev, man, clickT, osT, m);
     return {
       m: m, tr: tr, env: env, grad: grad, gmax: gmax, ev: ev, split: split,
       map: map, s2Absent: !!(map && !map.s2Present), warp: w,
-      clickT: m.click != null ? toDisplay(m.click, w) : null,
-      osT: m.os != null ? toDisplay(m.os, w) : null
+      clickT: clickT, osT: osT
     };
   }
 
@@ -528,12 +607,13 @@
     var narrow = W < 560;
     var L = narrow ? 40 : 50, R = narrow ? 50 : 66;
     var pTop = 26, pH = narrow ? 170 : 210, evH = 48, phTop = pTop + pH + evH + 10, phH = narrow ? 96 : 110, axisH = 34;
+    var c = tok();
+    if (!md) md = model(S.id, S.man);
+    if (md.s2Absent) axisH = 58;
     var H = phTop + phH + axisH;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.setAttribute("width", W); svg.setAttribute("height", H);
     svg.innerHTML = "";
-    var c = tok();
-    if (!md) md = model(S.id, S.man);
     var m = md.m, quizStrip = testAudioMode() && !S.test.answered;
     var masked = S.test && (S.test.mode === "audio-clip" || !S.test.answered);
     var fs = narrow ? 12 : 13;
@@ -711,7 +791,11 @@
       el("text", { x: x(t), y: ay + 16, "text-anchor": "middle", "font-size": fs - 1, fill: c.muted, "class": "mm-sans" }, svg, t.toFixed(1));
     });
     el("text", { x: W - R, y: ay + 30, "text-anchor": "end", "font-size": fs - 1, fill: c.muted, "class": "mm-sans" }, svg, "Time (s), one beat");
-    if (md.s2Absent) el("text", { x: L, y: ay + 30, "text-anchor": "start", "font-size": fs - 1, "font-weight": 600, fill: c.text, "class": "mm-sans" }, svg, "S2 is absent on this recording");
+    if (md.s2Absent) {
+      var note = el("text", { x: L, y: ay + 28, "text-anchor": "start", "font-size": fs - 1, "font-weight": 600, fill: c.text, "class": "mm-sans" }, svg);
+      el("tspan", { x: L, dy: "0" }, note, "S2 may be soft, single or absent in severe AS, and is often still heard ");
+      el("tspan", { x: L, dy: "14" }, note, "in milder AS. This recording happens to have no audible S2.");
+    }
     }
 
     /* playhead */
@@ -731,7 +815,7 @@
     return {
       as: "Crescendo-decrescendo", hocm: "Late-peaking ejection", innocent: "Soft, short, early",
       mr: "Pansystolic plateau", tr: "Pansystolic plateau", vsd: "Pansystolic plateau",
-      ar: "Early diastolic decrescendo", ms: "Mid-diastolic rumble",
+      ar: "Early diastolic decrescendo", ms: "Diastolic rumble",
       asd: "Pulmonary flow murmur", pda: "Continuous machinery", coa: "Systolic (coarctation)",
       ps: "Crescendo-decrescendo", tof: "Ejection systolic (RVOT)"
     }[S.id] || "";
@@ -776,7 +860,8 @@
       return (k === "s1" || k === "s2") ? k.toUpperCase() : ev[k][0];
     });
     if (evBits.length) s += "Valve events: " + evBits.join(", ") + ". ";
-    s += "Phonocardiogram, with solid black heart sounds and a hatched murmur if present: S1, " + (m.pair ? (masked ? "a murmur, " : shapeWord(m).toLowerCase() + " murmur, ") : "") + (m.split === "single" ? "single S2" : (md.split >= 0.03 ? "split S2 (A2 then P2)" : "S2")) + (m.os ? ", opening snap after S2" : "") + (m.click ? ", ejection click after S1" : "") + ".";
+    var s2bit = md.s2Absent ? "no audible S2 on this recording" : (m.split === "single" || md.split < 0.03 ? "S2" : "split S2 (A2 then P2)");
+    s += "Phonocardiogram, with solid black heart sounds and a hatched murmur if present: S1, " + (m.pair ? (masked ? "a murmur, " : shapeWord(m).toLowerCase() + " murmur, ") : "") + s2bit + (m.os ? ", opening snap after S2" : "") + (m.click ? ", ejection click after S1" : "") + ".";
     return s;
   }
 
@@ -971,8 +1056,8 @@
        pair but drops win, and the phonocardiogram label then crashes
        halfway through the transition (which freezes the graph). */
     var win = e < 0.5 ? (ma.win || mb.win) : (mb.win || ma.win);
-    var clickT = (ma.click != null || mb.click != null) ? L(ma.click != null ? ma.click : mb.click, mb.click != null ? mb.click : ma.click, e) : null;
-    var osT = (ma.os != null || mb.os != null) ? L(ma.os != null ? ma.os : mb.os, mb.os != null ? mb.os : ma.os, e) : null;
+    var clickT = (a.clickT != null || b.clickT != null) ? L(a.clickT != null ? a.clickT : b.clickT, b.clickT != null ? b.clickT : a.clickT, e) : null;
+    var osT = (a.osT != null || b.osT != null) ? L(a.osT != null ? a.osT : b.osT, b.osT != null ? b.osT : a.osT, e) : null;
     var m = Object.assign({}, e < 0.5 ? ma : mb, {
       ymax: L(ma.ymax, mb.ymax, e),
       traces: traces,
@@ -998,7 +1083,12 @@
       grad: g.grad,
       gmax: g.gmax,
       ev: lerpEv(a, b, e),
-      split: L(a.split, b.split, e)
+      split: L(a.split, b.split, e),
+      s2Absent: e >= 0.5 ? !!b.s2Absent : !!a.s2Absent,
+      map: e >= 0.5 ? b.map : a.map,
+      warp: e >= 0.5 ? b.warp : a.warp,
+      clickT: clickT,
+      osT: osT
     };
   }
   var graphTw = window.GraphTween ? GraphTween.create({

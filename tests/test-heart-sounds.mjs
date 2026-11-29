@@ -51,7 +51,7 @@ else fail("catalogue lists all 23 official MP3 filenames", { count: jsClips.leng
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 if (/Cardiac_Murmurs/.test(sw) && /assets\/heart-sounds\.js/.test(sw) && /assets\/heart-sounds-sync\.js/.test(sw) &&
     /assets\/heart-sounds\.css/.test(sw) &&
-    !sw.includes("assets/audio/heart-sounds") && /CACHE_VERSION = "20261129-12"/.test(sw)) {
+    !sw.includes("assets/audio/heart-sounds") && /CACHE_VERSION = "20261129-13"/.test(sw)) {
   pass("service worker precaches Cardiac Murmurs scripts, but not the audio");
 } else fail("service worker precaches Cardiac Murmurs scripts, but not the audio");
 
@@ -526,23 +526,104 @@ await page.waitForFunction(() => {
   return !!(bar && !bar.hidden && !window.MurmurTool.state.test);
 }, { timeout: 5000 });
 
+await page.locator('.mm-btn[data-id="mr"]').click();
+await page.waitForTimeout(200);
+await page.locator('.mm-btn[data-id="as"]').click();
+await page.waitForFunction(() => {
+  const md = window.MurmurTool.model("as", "rest");
+  const svg = document.getElementById("mmSvg");
+  return !!(md.s2Absent && svg && /This recording happens to have no audible S2/.test(svg.textContent));
+}, { timeout: 8000 });
+
+
 const asModel = await page.evaluate(() => {
   const as = window.MurmurTool.model("as", "rest");
   const vsd = window.MurmurTool.model("vsd", "rest");
   const T = window.MurmurTool.T;
   const map = window.HeartSoundSync.clips["15"];
+  const N = as.env.length;
+  let tail = 0;
+  for (let i = 0; i < N; i++) {
+    const t = i / N * T;
+    if (t > as.ev.s2[1] + 0.04) tail = Math.max(tail, as.env[i]);
+  }
+  const note = [...document.querySelectorAll("#mmSvg text")].map((n) => n.textContent).join(" | ");
   return {
     asS2: as.ev.s2[1],
     textbookS2: 0.30,
     s2Absent: !!as.s2Absent,
     hasEnv: as.env.some((v) => v > 0.05),
     vsdHasMap: !!vsd.map,
-    sysFrac: map && map.sysFrac
+    vsdHasEnv: vsd.env.some((v) => v > 0.05),
+    sysFrac: map && map.sysFrac,
+    asTail: tail,
+    note
   };
 });
-if (asModel.s2Absent && asModel.hasEnv && !asModel.vsdHasMap) {
-  pass("AS diagram follows the recording (no S2) and unpaired VSD stays textbook", asModel);
-} else fail("AS diagram follows the recording (no S2) and unpaired VSD stays textbook", asModel);
+if (asModel.s2Absent && asModel.hasEnv && !asModel.vsdHasMap && asModel.vsdHasEnv && asModel.asTail < 0.02 &&
+    /S2 may be soft, single or absent in severe AS/.test(asModel.note)) {
+  pass("AS diagram has a systolic diamond, no S2, no wrap speck, and the S2 note; unpaired VSD stays textbook", asModel);
+} else fail("AS diagram has a systolic diamond, no S2, no wrap speck, and the S2 note; unpaired VSD stays textbook", asModel);
+
+const shapes = await page.evaluate(() => {
+  const T = window.MurmurTool.T;
+  const N = window.MurmurTool.N;
+  function band(env, t0, t1) {
+    let max = 0, sum = 0, n = 0;
+    for (let i = 0; i < N; i++) {
+      const t = i / N * T;
+      let tt = t;
+      if (t1 > T && t < t1 - T) tt = t + T;
+      if (tt >= t0 && tt <= t1) { max = Math.max(max, env[i]); sum += env[i]; n++; }
+    }
+    return { max, mean: n ? sum / n : 0 };
+  }
+  const ms = window.MurmurTool.model("ms", "rest");
+  const ar = window.MurmurTool.model("ar", "rest");
+  const mr = window.MurmurTool.model("mr", "rest");
+  const pda = window.MurmurTool.model("pda", "rest");
+  const ps = window.MurmurTool.model("ps", "rest");
+  const as_ = window.MurmurTool.model("as", "rest");
+  const midSys = (m) => {
+    const a = m.ev.s1[1] + 0.04, b = m.ev.s2[1] - 0.04;
+    return band(m.env, a, b);
+  };
+  const earlyDias = (m, dur) => band(m.env, m.ev.s2[1] + 0.02, m.ev.s2[1] + dur);
+  const lateDias = (m) => band(m.env, T - 0.08, T + m.ev.s1[1]);
+  return {
+    msOs: ms.osT,
+    msS2: ms.ev.s2[1],
+    msSys: midSys(ms),
+    msAfterOs: band(ms.env, ms.osT + 0.02, T + ms.ev.s1[1] - 0.01),
+    msLate: lateDias(ms),
+    msEarlyRumble: band(ms.env, ms.osT + 0.03, ms.osT + 0.12).mean,
+    msPresys: band(ms.env, T - 0.06, T + ms.ev.s1[1] - 0.005).mean,
+    arSys: midSys(ar),
+    arEarly: earlyDias(ar, 0.12),
+    arLate: lateDias(ar),
+    mrSys: midSys(mr),
+    mrDias: band(mr.env, mr.ev.s2[1] + 0.04, T - 0.02),
+    pdaSys: midSys(pda),
+    pdaDias: band(pda.env, pda.ev.s2[1] + 0.04, T - 0.04),
+    psClick: ps.clickT,
+    psS1: ps.ev.s1[1],
+    psS2: ps.ev.s2[1],
+    psSys: midSys(ps),
+    psSplit: ps.split,
+    asWarp: as_.warp && as_.warp.s2d,
+    mrWarpActive: !!(mr.warp && mr.warp.active),
+    mrSysFrac: window.HeartSoundSync.clips["09"] && window.HeartSoundSync.clips["09"].sysFrac,
+    evAligned: Math.abs(mr.ev.s2[1] - (mr.ev.s1[1] + window.HeartSoundSync.clips["09"].sysFrac * T)) < 0.003
+  };
+});
+const msOk = shapes.msOs > shapes.msS2 && shapes.msSys.max < 0.02 && shapes.msAfterOs.max > 0.15 &&
+  shapes.msPresys > shapes.msEarlyRumble;
+const arOk = shapes.arSys.max < 0.02 && shapes.arEarly.max > 0.15 && shapes.arLate.max < 0.05;
+const mrOk = shapes.mrSys.mean > 0.4 && shapes.mrDias.max < 0.02 && shapes.evAligned;
+const pdaOk = shapes.pdaSys.max > 0.15 && shapes.pdaDias.max > 0.15;
+const psOk = shapes.psClick > shapes.psS1 && shapes.psClick < shapes.psS2 && shapes.psSys.max > 0.15 && shapes.psSplit === 0;
+if (msOk && arOk && mrOk && pdaOk && psOk) pass("phonocardiogram shapes match the library or textbook pattern, with events aligned to measured S1/S2", shapes);
+else fail("phonocardiogram shapes match the library or textbook pattern, with events aligned to measured S1/S2", { msOk, arOk, mrOk, pdaOk, psOk, shapes });
 
 await page.locator("#hsLibrary .hs-play").first().click();
 await page.waitForFunction(() => {
