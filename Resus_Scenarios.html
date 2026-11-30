@@ -506,6 +506,21 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
   white-space: nowrap;
 }
 .scn-toast__act:focus-visible { outline: 3px solid var(--focus, var(--text)); outline-offset: 2px; }
+.scn-toast__close {
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  border: 2px solid var(--text);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--text);
+  cursor: pointer;
+}
+.scn-toast__close:focus-visible { outline: 3px solid var(--focus, var(--text)); outline-offset: 2px; }
 .scn-toast--ok { border-style: solid; }
 .scn-toast--late { border-style: dotted; }
 .scn-toast--bad { border-style: dashed; }
@@ -516,6 +531,13 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
   .scn-toast {
     top: auto;
     bottom: calc(var(--ds-tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 8px);
+  }
+  /* Lift the action dock so a visible toast never covers the controls. */
+  body.has-scn-toast.scn-case-running .scn-actions-card.pl-dock {
+    bottom: calc(var(--pl-tab-h, 60px) + var(--pl-safe-b, 0px) + var(--scn-toast-h, 72px) + 8px);
+  }
+  body.has-scn-toast.scn-case-running .page {
+    padding-bottom: calc(var(--pl-dock-h, 170px) + var(--pl-tab-h, 60px) + var(--pl-safe-b, 0px) + var(--scn-toast-h, 72px) + 32px);
   }
 }
 @media (min-width: 900px) {
@@ -1378,6 +1400,19 @@ body.scn-popup-open { overflow: hidden; }
 .ideal-why { margin: 0; font-size: 15px; }
 
 .log-compare { display: grid; gap: 14px; margin: 14px 0 18px; }
+.log-compare-user { min-width: 0; }
+#scnDebrief .debrief-nav--top { margin: 10px 0 4px; }
+@media (max-width: 899px) {
+  #scnDebrief .debrief-nav--top {
+    position: sticky;
+    top: calc(var(--ds-topbar-h, 58px) + env(safe-area-inset-top, 0px));
+    z-index: 4;
+    background: var(--surface, #fff);
+    padding: 8px 0 10px;
+    margin: 0 0 8px;
+    border-bottom: 1px solid var(--border);
+  }
+}
 .log-compare-card { margin: 0; padding: 10px 12px 12px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface); min-width: 0; }
 .log-compare-model { border-color: var(--text); }
 .log-compare .viva-group { margin-top: 0; }
@@ -1470,6 +1505,8 @@ body.scn-popup-open { overflow: hidden; }
   body.scn-case-running .pl-sheet-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(17, 17, 17, 0.38); }
 
   /* Event log and debrief: wrap, never scroll sideways */
+  body.scn-case-debrief .scn-card-main { display: none; }
+  body.scn-case-debrief .page { padding-bottom: calc(var(--pl-tab-h, 60px) + var(--pl-safe-b, 0px) + 24px); }
   .scn-log-scroll { overflow-x: hidden; }
   .scn-log li > * { min-width: 0; overflow-wrap: anywhere; }
   #scnDebrief { overflow-wrap: anywhere; }
@@ -1795,6 +1832,6 @@ body.scn-popup-open { overflow: hidden; }
     <p class="footer-disc">I really appreciate feedback: spotted an error in a case, a step that felt unfair, have an idea, or just want to say how useful you found it? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
   </footer>
 </div>
-<script src="assets/ecg-app.js?v=20261130tdp3" defer></script>
+<script src="assets/ecg-app.js?v=20261130-6" defer></script>
 </body>
 </html>

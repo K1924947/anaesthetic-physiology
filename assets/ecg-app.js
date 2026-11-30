@@ -8210,6 +8210,7 @@ function toastHost() {
       if (act === "log") { ev.stopPropagation(); hideScnToast(); if (typeof openLiveLog === "function") openLiveLog(); return; }
       if (act === "abg") { ev.stopPropagation(); hideScnToast(); if (typeof openAbgSheet === "function") openAbgSheet(); return; }
       if (act === "debrief") { ev.stopPropagation(); hideScnToast(); if (SIM && !SIM.done) { if (typeof openLiveLog === "function") openLiveLog(); return; } if (typeof showDebrief === "function") showDebrief(); return; }
+      if (act === "dismiss") { ev.stopPropagation(); hideScnToast(); return; }
       hideScnToast();
     });
     el.addEventListener("keydown", function (ev) {
@@ -8217,6 +8218,17 @@ function toastHost() {
     });
   }
   return el;
+}
+function syncToastSpace() {
+  var el = $("scnToast");
+  var on = !!(el && !el.hidden);
+  document.body.classList.toggle("has-scn-toast", on);
+  if (on) {
+    var h = Math.ceil(el.getBoundingClientRect().height);
+    document.body.style.setProperty("--scn-toast-h", (h > 0 ? h : 72) + "px");
+  } else {
+    document.body.style.removeProperty("--scn-toast-h");
+  }
 }
 function hideScnToast() {
   var el = $("scnToast");
@@ -8226,6 +8238,7 @@ function hideScnToast() {
   el.removeAttribute("data-persist");
   el.className = "scn-toast";
   el.innerHTML = "";
+  syncToastSpace();
 }
 function toastLook(v) {
   if (v === "ok") return { label: "Correct", icon: ICON_OK, cls: "scn-toast--ok" };
@@ -8237,31 +8250,29 @@ function toastLook(v) {
 function showScnToast(o, opts) {
   if (typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING) return;
   opts = opts || {};
+  if (SIM && SIM.done) return;
   if (window.innerWidth >= 900 && !opts.allowDesktop) return;
   if (!o) return;
-  var persist = !!(o.signsOfLife || o.end || opts.ended || opts.persist || (o.harm && o.endReason === "harm"));
+  var persist = !!(o.signsOfLife || opts.persist || (o.harm && o.endReason === "harm"));
   var el = toastHost();
   if (el.dataset.persist === "1" && !persist && !el.hidden) return;
   if (scnToastTimer) { clearTimeout(scnToastTimer); scnToastTimer = null; }
   var look = toastLook(o.v);
   var detail = o.signsOfLife || o.regLine || o.label || "";
-  if (opts.ended && !o.signsOfLife) {
-    if (o.harm && o.endReason === "harm") detail = "Patient harmed: scenario ended.";
-    else if (SIM && SIM.endReason === "complete") detail = "Scenario complete.";
-    else if (SIM && SIM.endReason) detail = "Scenario ended.";
-  }
   var html = "<span class='scn-toast__icon'>" + look.icon + "</span><span class='scn-toast__body'><strong class='scn-toast__verdict'>" + esc(look.label) + "</strong>";
   if (detail) html += "<span class='scn-toast__text'>" + esc(detail) + "</span>";
   html += "</span>";
   if (o.signsOfLife && SIM && !SIM.done) html += "<button type='button' class='scn-toast__act' data-toast-act='assess'>Rhythm check</button>";
-  else if (SIM && !SIM.done && !o.end && !opts.ended) html += "<button type='button' class='scn-toast__act' data-toast-act='log'>View event log</button>";
-  if ((o.end || opts.ended) && SIM && SIM.done && $("scnDebriefBtn")) html += "<button type='button' class='scn-toast__act' data-toast-act='debrief'>Open the debrief</button>";
+  else if (SIM && !SIM.done && !o.end) html += "<button type='button' class='scn-toast__act' data-toast-act='log'>View event log</button>";
+  html += "<button type='button' class='scn-toast__close' data-toast-act='dismiss' aria-label='Dismiss'>Close</button>";
   el.className = "scn-toast " + look.cls + (persist ? " scn-toast--persist" : "") + (opts.extraClass ? " " + opts.extraClass : "");
   el.innerHTML = html;
   el.hidden = false;
   if (persist) el.setAttribute("data-persist", "1");
   else el.removeAttribute("data-persist");
-  el.setAttribute("aria-label", look.label + (detail ? ": " + detail : "") + ". Tap to dismiss.");
+  el.setAttribute("aria-label", look.label + (detail ? ": " + detail : "") + ". Tap Close or the toast to dismiss.");
+  syncToastSpace();
+  requestAnimationFrame(function () { syncToastSpace(); });
   if (!persist) {
     scnToastTimer = setTimeout(function () { hideScnToast(); }, 3000);
   }
@@ -8357,6 +8368,7 @@ function showAbgToast(o, p) {
   }
   html += "</span>";
   if (SIM && !SIM.done) html += "<button type='button' class='scn-toast__act' data-toast-act='abg'>View full ABG</button>";
+  html += "<button type='button' class='scn-toast__close' data-toast-act='dismiss' aria-label='Dismiss'>Close</button>";
   el.className = "scn-toast scn-toast--info scn-toast--persist scn-toast--abg";
   el.innerHTML = html;
   el.hidden = false;
@@ -8364,7 +8376,9 @@ function showAbgToast(o, p) {
   var spoken = items.map(function (item) {
     return item.label + " " + item.value + (item.unit ? " " + item.unit : "") + (item.flag ? " " + item.flag.word : "");
   }).join(", ");
-  el.setAttribute("aria-label", "Blood gas result" + (spoken ? ": " + spoken : "") + ". View full ABG, or tap to dismiss.");
+  el.setAttribute("aria-label", "Blood gas result" + (spoken ? ": " + spoken : "") + ". View full ABG, or tap Close or the toast to dismiss.");
+  syncToastSpace();
+  requestAnimationFrame(function () { syncToastSpace(); });
 }
 
 function fillShockHint() {
@@ -8844,26 +8858,13 @@ function finishScenario(completed, reason) {
     }
   }
   if (MODEL_RUNNING) return;
-  if (SIM.endReason === "missed" || SIM.endReason === "missedShock" || SIM.endReason === "cap" || SIM.endReason === "harm" || SIM.endReason === "handsOff") {
-    showDebrief();
-  } else {
-    var b = $("scnFeedback"), btn = document.createElement("div"); btn.className = "predict-actions";
-    if (endLine && b && !sameLine(b.innerText || "", endLine)) {
-      var pEnd = document.createElement("p");
-      pEnd.className = "scn-fb";
-      pEnd.textContent = endLine;
-      b.appendChild(pEnd);
-    }
-    var nextHtml = challengeSuccess ? "<button type='button' id='scnChallengeNext'>Next challenge case</button>" : "";
-    btn.innerHTML = nextHtml + "<button type='button' id='scnDebriefBtn'" + (challengeSuccess ? " class='secondary'" : "") + ">Open the debrief</button>";
-    b.appendChild(btn);
-    if ($("scnChallengeNext")) $("scnChallengeNext").addEventListener("click", randomScenario);
-    $("scnDebriefBtn").addEventListener("click", showDebrief);
-  }
+  // The debrief is the destination once the case ends. Do not leave a
+  // floating "Open the debrief" toast or an extra click below the monitor.
+  showDebrief();
   syncScnBanner();
   if (typeof syncChallengeUi === "function") syncChallengeUi({ reveal: true });
   if (typeof syncSourceBox === "function") syncSourceBox();
-  if (typeof showScnToast === "function" && SIM && SIM.lastFb) showScnToast(SIM.lastFb.o, { ended: true });
+  if (typeof hideScnToast === "function") hideScnToast();
 }
 
 function syncSourceBox() {
@@ -9136,6 +9137,7 @@ function debriefEntryBody(l) {
   return parts.join("");
 }
 function showDebrief() {
+  if (typeof hideScnToast === "function") hideScnToast();
   if (typeof closeAllScnMenus === "function") closeAllScnMenus();
   else if (typeof closeScnMenu === "function") closeScnMenu("scnLogList");
   var s = SIM.scn, acts = SIM.log.filter(function (l) { return l.o; });
@@ -9183,12 +9185,15 @@ function showDebrief() {
   if (hasAtroCollapse) atroScoreNote += " A run of too-early repeat atropine doses counts as one decision; further too-early doses in the same run are logged as too soon but are not scored again.";
   if (hasOtherCollapse) atroScoreNote += " A repeated mistake counts as one decision: identical consecutive wrong clicks of the same action, or the same wrong action for the same reason later in the case, are logged but not scored again.";
   var airwayNote = (score.airwayGaps && score.airwayGaps.length) ? " Airway steps that were not done are listed as not reached and count as 0 in the decision score; they do not block ROSC." : "";
-  html += "<p class='big-score'>" + pts + " of " + score.of + " decisions</p><p>" + ended + " at a simulated time of " + mmss(SIM.clock) + ". Correct and correct but late score 1, partly right 0.5, not quite 0; noted actions are not scored." + atroScoreNote + " Each time you call the reg, 0.5 is deducted from the decision score (minimum 0). Reg called: " + regN + "." + airwayNote + (missed.length ? " Missed steps are listed below." : "") + (notReached.length ? " Steps that were not yet due, including undone airway teaching steps, are listed as not reached." : "") + "</p>";
+  html += "<p class='big-score'>" + pts + " of " + score.of + " decisions</p>";
+  html += renderDebriefNav("top");
+  html += "<p>" + ended + " at a simulated time of " + mmss(SIM.clock) + ". Correct and correct but late score 1, partly right 0.5, not quite 0; noted actions are not scored." + atroScoreNote + " Each time you call the reg, 0.5 is deducted from the decision score (minimum 0). Reg called: " + regN + "." + airwayNote + (missed.length ? " Missed steps are listed below." : "") + (notReached.length ? " Steps that were not yet due, including undone airway teaching steps, are listed as not reached." : "") + "</p>";
   html += posterLineFor(s);
-  html += renderLogCompare(s, SIM.log);
-  if (incorrect.length) html += "<h3 class='viva-group'>Incorrect actions</h3><ul class='debrief-list'>" + incorrect.map(function (it) { return "<li>" + esc(it.text) + "</li>"; }).join("") + "</ul>";
-  if (missed.length) html += "<h3 class='viva-group'>Missed steps</h3><ul class='debrief-list'>" + missed.map(function (r) { return debriefReqItem(s, r, "missed"); }).join("") + "</ul>";
-  if (notReached.length) html += "<h3 class='viva-group'>Not reached</h3><ul class='debrief-list'>" + notReached.map(function (r) { return debriefReqItem(s, r, "notReached"); }).join("") + "</ul>";
+  var userExtra = "";
+  if (incorrect.length) userExtra += "<h3 class='viva-group'>Incorrect actions</h3><ul class='debrief-list'>" + incorrect.map(function (it) { return "<li>" + esc(it.text) + "</li>"; }).join("") + "</ul>";
+  if (missed.length) userExtra += "<h3 class='viva-group'>Missed steps</h3><ul class='debrief-list'>" + missed.map(function (r) { return debriefReqItem(s, r, "missed"); }).join("") + "</ul>";
+  if (notReached.length) userExtra += "<h3 class='viva-group'>Not reached in your attempt</h3><ul class='debrief-list'>" + notReached.map(function (r) { return debriefReqItem(s, r, "notReached"); }).join("") + "</ul>";
+  html += renderLogCompare(s, SIM.log, userExtra);
   ([].concat(s.extra || [])).forEach(function (xk) {
     if (!xk || !TXT[xk]) return;
     html += "<div class='panel-block trap'><h3>Teaching point</h3><p>" + txtHTML(xk) + "</p><p class='scn-src'><strong>Source:</strong> " + esc(srcOf(xk)) + "</p></div>";
@@ -9196,8 +9201,7 @@ function showDebrief() {
   if (SIM.challenge || challenge.justEnded) {
     html += "<p class='scn-challenge-result' id='scnChallengeResult'>" + esc(challengeLine()) + "</p>";
   }
-  var nextCh = (challenge.on && isChallengeSuccess(SIM.completed, SIM.endReason)) ? "<button type='button' id='scnChallengeNext'>Next challenge case</button>" : "";
-  html += "<div class='predict-actions'>" + nextCh + (SIM.random && !challenge.on ? "<button type='button' id='scnAnother'>Another random scenario</button>" : "") + "<button type='button' id='scnRetry'" + (SIM.random || challenge.on || nextCh ? " class='secondary'" : "") + ">Try this scenario again</button><button type='button' class='secondary' id='scnOther'>Choose another scenario</button></div>";
+  html += renderDebriefNav("bottom");
   var decisionList = "<ol class='debrief-list' id='scnDecisionList'>" + acts.map(function (l, idx) {
     var k = l.o.keys || [];
     var body = debriefEntryBody(l);
@@ -9222,10 +9226,20 @@ function showDebrief() {
   $("scnDebrief").classList.remove("hidden"); $("scnPanels").classList.add("hidden");
   if (typeof syncSourceBox === "function") syncSourceBox();
   var wasRandom = SIM.random;
-  $("scnRetry").addEventListener("click", function () { startScenario(s.id, wasRandom); });
-  if ($("scnAnother")) $("scnAnother").addEventListener("click", randomScenario);
-  if ($("scnChallengeNext")) $("scnChallengeNext").addEventListener("click", randomScenario);
-  $("scnOther").addEventListener("click", showChooser);
+  bindDebriefNav(s, wasRandom);
+  requestAnimationFrame(function () {
+    var title = $("scnDebriefTitle") || $("scnDebrief");
+    if (title && title.scrollIntoView) {
+      try {
+        title.scrollIntoView({ block: "start", behavior: (typeof prefersReduced === "function" && prefersReduced()) ? "auto" : "smooth" });
+      } catch (err) {
+        title.scrollIntoView();
+      }
+    }
+    if (title && title.focus) {
+      try { title.focus(); } catch (err2) {}
+    }
+  });
   $("scnDebriefTitle").focus({ preventScroll: false });
 }
 function showChooser() {
@@ -9896,6 +9910,31 @@ function renderEventLogItems(log) {
     return "<li><span class='log-t'>" + mmss(li.t) + "</span><span class='log-mark' aria-hidden='true'>\u2022</span><span class='log-text'><em>" + esc(li.text) + "</em></span></li>";
   }).join("");
 }
+function renderDebriefNav(where) {
+  var nextCh = (challenge.on && isChallengeSuccess(SIM.completed, SIM.endReason));
+  var retrySecondary = !!(SIM.random || challenge.on || nextCh);
+  var id = function (name) { return where === "bottom" ? " id='" + name + "'" : ""; };
+  var html = "<div class='predict-actions debrief-nav debrief-nav--" + where + "'>";
+  if (nextCh) html += "<button type='button'" + id("scnChallengeNext") + " data-scn-nav='challenge-next'>Next challenge case</button>";
+  if (SIM.random && !challenge.on) html += "<button type='button'" + id("scnAnother") + " data-scn-nav='another'>Another random scenario</button>";
+  html += "<button type='button'" + id("scnRetry") + (retrySecondary ? " class='secondary'" : "") + " data-scn-nav='retry'>Try this scenario again</button>";
+  html += "<button type='button' class='secondary'" + id("scnOther") + " data-scn-nav='other'>Choose another scenario</button>";
+  html += "</div>";
+  return html;
+}
+function bindDebriefNav(s, wasRandom) {
+  var root = $("scnDebrief");
+  if (!root) return;
+  function on(nav, fn) {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-scn-nav='" + nav + "']"), function (b) {
+      b.addEventListener("click", fn);
+    });
+  }
+  on("retry", function () { startScenario(s.id, wasRandom); });
+  on("another", function () { randomScenario(); });
+  on("challenge-next", function () { randomScenario(); });
+  on("other", function () { showChooser(); });
+}
 function renderYourEventLog(userLog) {
   var html = "<section class='log-compare-card' aria-labelledby='scnYourLogTitle'>";
   html += "<h4 class='viva-group' id='scnYourLogTitle'>Your event log</h4>";
@@ -9912,8 +9951,8 @@ function renderModelEventLog(s) {
   html += "<div class='scn-log-scroll' tabindex='0' aria-label='Model answer event log, a guide, newest at the bottom'><ol class='scn-log' id='scnModelLog'>" + renderEventLogItems(model) + "</ol></div></section>";
   return html;
 }
-function renderLogCompare(s, userLog) {
-  return "<div class='log-compare' id='scnLogCompare'>" + renderYourEventLog(userLog) + renderModelEventLog(s) + "</div>";
+function renderLogCompare(s, userLog, userExtra) {
+  return "<div class='log-compare' id='scnLogCompare'><div class='log-compare-user'>" + renderYourEventLog(userLog) + (userExtra || "") + "</div>" + renderModelEventLog(s) + "</div>";
 }
 
 window.__scnIdeal = { paths: IDEAL_PATHS, mark: markIdealPath, render: renderIdealPath, modelActs: MODEL_ACTS, runModel: runModelLog };

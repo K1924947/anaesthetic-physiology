@@ -72,9 +72,9 @@ const endedThenNext = await phone.evaluate(() => {
     id: scn.sim.scn && scn.sim.scn.id
   };
 });
-if (endedThenNext.afterEnd && endedThenNext.hidden && !endedThenNext.done && endedThenNext.id === "s2") {
-  pass("An end-of-case toast does not carry into the next scenario", endedThenNext);
-} else fail("An end-of-case toast does not carry into the next scenario", endedThenNext);
+if (!endedThenNext.afterEnd && endedThenNext.hidden && !endedThenNext.done && endedThenNext.id === "s2") {
+  pass("Ending a case does not leave a floating toast, and none carries into the next scenario", endedThenNext);
+} else fail("Ending a case does not leave a floating toast, and none carries into the next scenario", endedThenNext);
 
 const challenge = await phone.evaluate(() => {
   const scn = window.__scn;
