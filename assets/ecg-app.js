@@ -162,24 +162,17 @@ function sample(s, R, dur, opt) {
   var pts = [], lo = 0;
   var wf = R.u(0.15, 0.3), wph = R.u(0, 6.28), wa = opt.noWander ? 0 : R.u(0.02, 0.05);
   var noise = opt.noise === undefined ? 0.008 : opt.noise;
-  var tAbs0 = opt.t0 || 0;
-  var nSalt = opt.timeNoise ? Math.floor(R.u(1, 2147483646)) : 0;
   var sp = s.spikes.slice().sort(function (a, b) { return a.t - b.t; }), si = 0;
   var n = Math.round(dur * FS);
   for (var k = 0; k <= n; k++) {
-    var t = k / FS, v = 0, tAbs = t + tAbs0;
+    var t = k / FS, v = 0;
     while (lo < w.length && w[lo][0] < t - 0.45) lo++;
     for (var j = lo; j < w.length && w[j][0] < t + 0.45; j++) {
       var c = w[j], x = (t - c[0]) / (t < c[0] ? c[2] : c[3]);
       if (x > -6 && x < 6) v += c[1] * Math.exp(-0.5 * x * x);
     }
     for (var q = 0; q < s.cont.length; q++) v += s.cont[q](t);
-    if (opt.timeNoise) {
-      var nu = mulberry32((nSalt ^ Math.imul(Math.floor(tAbs * FS + 0.5), 1597334677)) | 0);
-      v += wa * Math.sin(2 * Math.PI * wf * tAbs + wph) + noise * (function () { var u = 1 - nu(), w = nu(); return Math.sqrt(-2 * Math.log(Math.max(u, 1e-9))) * Math.cos(2 * Math.PI * w); })();
-    } else {
-      v += wa * Math.sin(2 * Math.PI * wf * t + wph) + noise * R.n();
-    }
+    v += wa * Math.sin(2 * Math.PI * wf * t + wph) + noise * R.n();
     while (si < sp.length && sp[si].t <= t) {
       if (sp[si].t > 0) { var vb = pts.length ? pts[pts.length - 1][1] : v; pts.push([sp[si].t, vb]); pts.push([sp[si].t + 0.0005, vb + sp[si].a]); pts.push([sp[si].t + 0.0025, vb]); }
       si++;
@@ -397,226 +390,44 @@ GEN.ve = function (s, R, o) {
   if (pattern === "couplet" && ves.length > 1) s.a(ves[0], "Couplet");
   s.meta = { pr: pr, qrs: 0.08, pattern: pattern, veQrs: 0.16 };
 };
-/* Torsades helpers: discrete wide complexes on an absolute-time clock (o.t0 is the
-   left edge of this window). Randomness is hashed from recSeed and beat index, so a
-   later sweep is the continuation of the same recording, not a new loop. */
-function tdpR(seed, i) {
-  return makeR((seed ^ Math.imul((i + 1) | 0, 2654435761)) >>> 0);
-}
-function tdpComplex(s, tR, axis, amp, Rb) {
-  var c = Math.cos(axis), sn = Math.sin(axis);
-  var w = 0.118 + Rb.u(0, 0.034);
-  var aQ = amp * (0.96 * c + Rb.u(-0.08, 0.08));
-  var aS = amp * (-0.22 * c + 0.72 * sn + Rb.u(-0.1, 0.1));
-  var aOn = aQ * Rb.u(0.14, 0.3);
-  var tMain = tR + Rb.u(-0.005, 0.005);
-  s.g(tMain - w * 0.28, aOn, 0.01, 0.012);
-  /* Sharper upstroke than fall, so each complex reads as a QRS, not a sine hump. */
-  s.g(tMain, aQ, 0.01 + Rb.u(0, 0.005), 0.018 + Rb.u(0, 0.008));
-  s.g(tMain + w * 0.4, aS, 0.014, 0.022);
-  if (Rb.f() < 0.6) s.g(tMain + Rb.u(0.014, 0.038), aQ * Rb.u(0.12, 0.42) + 0.18 * aS, 0.005, 0.008);
-  s.g(tMain + Math.min(0.155, w + 0.03) + Rb.u(0, 0.016), -0.2 * aQ + 0.08 * aS, 0.026, 0.036);
-}
-function tdpLobes(seed, tLo, tHi) {
-  var R = makeR((seed + 19) >>> 0), t = -32, axis = R.u(0, 6.28), lobes = [], n = 0;
-  while (t < tHi + 1) {
-    var nBeats = 8 + R.i(0, 12), rrMean = 60 / (210 + R.u(0, 32));
-    var dur = nBeats * rrMean * R.u(0.96, 1.06);
-    var lobe = { t0: t, t1: t + dur, peak: R.u(1.15, 1.72), floor: R.u(0.18, 0.32), axis: axis, tilt: R.u(-0.32, 0.32), att: R.u(0.38, 0.62), nBeats: nBeats, rrMean: rrMean, i: n };
-    if (lobe.t1 > tLo - 0.6 && lobe.t0 < tHi + 0.6) lobes.push(lobe);
-    axis += Math.PI * R.u(0.86, 1.16) * (R.f() < 0.15 ? -1 : 1);
-    t += dur; n++;
-    if (n > 800) break;
-  }
-  return lobes;
-}
-function tdpLobeAt(lobes, t) {
-  var i;
-  for (i = 0; i < lobes.length; i++) if (t >= lobes[i].t0 && t < lobes[i].t1) return lobes[i];
-  return null;
-}
-function tdpEnv(lobe, t) {
-  var sp = lobe.t1 - lobe.t0; if (sp <= 0) return lobe.floor;
-  var u = Math.max(0, Math.min(1, (t - lobe.t0) / sp)), e, att = lobe.att;
-  if (u < att) e = 0.5 * (1 - Math.cos(Math.PI * u / att));
-  else e = 0.5 * (1 - Math.cos(Math.PI * (1 - u) / (1 - att)));
-  /* Spend more of the lobe at a readable amplitude; the waist is brief. */
-  e = Math.pow(e, 0.68);
-  return lobe.floor + (lobe.peak - lobe.floor) * e;
-}
-function tdpAxis(lobe, t) {
-  var sp = lobe.t1 - lobe.t0; if (sp <= 0) return lobe.axis;
-  var u = Math.max(0, Math.min(1, (t - lobe.t0) / sp));
-  /* Polarity is mostly settled through the body of the spindle; the twist is near the waist. */
-  var flip = u < 0.78 ? 0 : (u - 0.78) / 0.22;
-  flip = flip * flip * (3 - 2 * flip);
-  return lobe.axis + lobe.tilt * (u - 0.5) + flip * 0.28;
-}
-function tdpBeatTimes(seed, tLo, tHi, rate) {
-  var t = -32, i = 0, out = [], rr0 = 60 / rate, rb, rr, wander;
-  var wr = tdpR(seed + 11, 0), wPer = wr.u(8, 16), wPh = wr.u(0, 6.28);
-  while (t < tHi + 0.6) {
-    rb = tdpR(seed + 7, i);
-    wander = 0.05 * Math.sin(2 * Math.PI * t / wPer + wPh);
-    rr = rr0 * (1 + wander + rb.u(-0.07, 0.07));
-    rr = Math.max(0.22, Math.min(0.33, rr));
-    if (t >= tLo - 0.5 && t <= tHi + 0.4) out.push({ t: t, i: i, rr: rr });
-    t += rr; i++;
-    if (i > 20000) break;
-  }
-  return out;
-}
-function tdpRunLobes(seed, k, tStart, tEnd) {
-  /* Each self-terminating run starts part-way up a rising spindle, so the first seconds are readable. */
-  var R = tdpR(seed + 59, k * 17 + 3), lobes = [], axis = R.u(0, 6.28), first = true, t0l, nBeats, dur, t;
-  t = tStart;
-  while (t < tEnd + 0.3) {
-    nBeats = first ? 8 + R.i(0, 8) : 8 + R.i(0, 12);
-    dur = nBeats * R.u(0.24, 0.29);
-    t0l = first ? tStart - dur * R.u(0.22, 0.4) : t;
-    lobes.push({ t0: t0l, t1: t0l + dur, peak: R.u(1.2, 1.72), floor: R.u(0.18, 0.3), axis: axis, tilt: R.u(-0.3, 0.3), att: R.u(0.38, 0.6), nBeats: nBeats, rrMean: dur / nBeats, i: lobes.length });
-    axis += Math.PI * R.u(0.86, 1.16) * (R.f() < 0.15 ? -1 : 1);
-    t = t0l + dur; first = false;
-    if (lobes.length > 40) break;
-  }
-  return lobes;
-}
-function tdpEpisodes(seed, tHi) {
-  var R = makeR((seed + 29) >>> 0), t = R.u(0.25, 0.55), sinusRR = 60 / R.u(54, 62), runs = [], k = 0;
-  t += (2 + R.i(0, 3)) * sinusRR;
-  while (t < tHi + 24) {
-    var len = R.u(2.8, 6.0), couple = R.u(0.50, 0.58), pre = sinusRR * R.u(1.08, 1.28);
-    var run = { sinusR: t, ve: t + couple, start: t + couple, end: t + couple + len, couple: couple, pre: pre, pause: R.u(0.9, 1.5) };
-    run.lobes = tdpRunLobes(seed, k, run.start, run.end);
-    runs.push(run);
-    t = t + couple + len + run.pause + R.u(3.2, 9.5);
-    k++;
-    if (runs.length > 80) break;
-  }
-  return { sinusRR: sinusRR, runs: runs };
-}
-function tdpRunAt(plan, t) {
-  var i, r;
-  for (i = 0; i < plan.runs.length; i++) {
-    r = plan.runs[i];
-    if (t >= r.start - 0.02 && t < r.end) return r;
-  }
-  return null;
-}
-function tdpPlaceSinus(s, t0, tAbs, rr, pr) {
-  var local = tAbs - t0;
-  if (local < -0.4 || local > DUR + 0.5) return;
-  sBeat(s, local, { pr: pr, rr: rr, qt: 0.6, longQT: true, tAmp: 0.34 });
-}
-function tdpRonT(s, tLocal, Rb) {
-  var sign = Rb.f() < 0.5 ? 1 : -1, amp = Rb.u(0.95, 1.3);
-  s.g(tLocal - 0.03, 0.22 * sign * amp, 0.01, 0.012);
-  s.g(tLocal, 1.05 * sign * amp, 0.012, 0.022);
-  s.g(tLocal + 0.07, -0.38 * sign * amp, 0.02, 0.028);
-  s.g(tLocal + 0.15, -0.22 * sign * amp, 0.038, 0.048);
-}
-function tdpPlaceVt(s, t0, beat, recSeed, lobes, ronT) {
-  var local = beat.t - t0;
-  if (local < -0.45 || local > DUR + 0.45) return;
-  var Rb = tdpR(recSeed + 41, beat.i);
-  if (ronT) { tdpRonT(s, local, Rb); return; }
-  var lobe = tdpLobeAt(lobes, beat.t);
-  if (!lobe) return;
-  var amp = tdpEnv(lobe, beat.t) * (1 + Rb.u(-0.1, 0.1));
-  tdpComplex(s, local, tdpAxis(lobe, beat.t), amp, Rb);
-}
-function tdpMarkTwists(s, t0, lobes, tLo, tHi) {
-  var i, loc, marked = 0;
-  for (i = 0; i < lobes.length && marked < 2; i++) {
-    loc = lobes[i].t1 - t0;
-    if (loc > 0.3 && loc < DUR - 0.3 && lobes[i].t1 >= tLo && lobes[i].t1 <= tHi) {
-      s.a(loc, "Twisting point"); marked++;
-    }
-  }
-}
-
 GEN.torsades = function (s, R, o) {
-  var recSeed = o.recSeed != null ? o.recSeed : (R.i(1, 2147483646));
-  var t0 = o.t0 || 0, tHi = t0 + DUR, pr = 0.16;
-  var rate = Math.round(tdpR(recSeed, 0).u(208, 244));
-  s.lock = { recSeed: recSeed };
-  var lobes = tdpLobes(recSeed, -40, tHi + 1);
+  var f = o.f || R.u(3.6, 4.3), tw = o.tw || R.u(2.6, 3.4), ph = o.ph != null ? o.ph : R.u(0, 1);
+  var rr = 60 / R.u(54, 62), pr = 0.16, ts;
+  s.lock = { f: f, tw: tw, ph: ph };
   if (o.sustained) {
-    /* Put time 0 in the body of a spindle so the first screen is a readable run, not a waist. */
-    var L, i, want, d;
-    for (i = 0; i < lobes.length; i++) if (lobes[i].t1 > 0.5) { L = lobes[i]; break; }
-    if (L) {
-      want = L.t0 + (L.t1 - L.t0) * Math.max(0.32, Math.min(0.48, L.att));
-      d = want;
-      lobes.forEach(function (lobe) { lobe.t0 -= d; lobe.t1 -= d; });
-    }
-  }
-  var beats = tdpBeatTimes(recSeed, t0 - 0.6, tHi + 0.5, rate);
-  if (o.sustained) {
+    /* Pulseless arrest: already in polymorphic VT from the first sample, with no looping sinus lead-in. */
     s.lock.sustained = true;
-    beats.forEach(function (b) { tdpPlaceVt(s, t0, b, recSeed, lobes); });
-    tdpMarkTwists(s, t0, lobes, t0, tHi);
-  } else if (o.runLen) {
-    /* Self-terminating runs of variable length and gap, on the same absolute clock. */
-    var plan = tdpEpisodes(recSeed, tHi + 8), k, r, tS, next, last, blocked;
-    var first = null, lastSinus = null;
-    for (k = 0; k < plan.runs.length; k++) {
-      r = plan.runs[k];
-      if (r.ve - t0 > 0.15 && r.ve - t0 < DUR - 0.15) {
-        if (!first) { s.a(r.ve - t0, "VE on T wave"); first = r; }
-      }
-      if (r.sinusR - t0 > 0.1 && r.sinusR - t0 + 0.64 < DUR - 0.1) {
-        s.span(r.sinusR - t0 - 0.04, r.sinusR - t0 - 0.04 + 0.64, "QT about 0.64 s");
-      }
-    }
-    if (first) tdpMarkTwists(s, t0, lobes, first.start, first.end);
-    /* Long-QT sinus between runs, including a slightly long RR before each R-on-T. */
-    tS = tdpR(recSeed, 3).u(0.2, 0.45);
-    last = tS;
-    while (tS < tHi + 0.6) {
-      blocked = false;
-      for (k = 0; k < plan.runs.length; k++) {
-        r = plan.runs[k];
-        if (tS > r.sinusR - 0.05 && tS < r.end + r.pause) { blocked = true; next = r.end + r.pause; break; }
-      }
-      if (blocked) { tS = Math.max(tS + 0.1, next); continue; }
-      /* Snap the last sinus of a short-long-short to the planned sinusR if we are near one. */
-      for (k = 0; k < plan.runs.length; k++) {
-        r = plan.runs[k];
-        if (Math.abs(tS - r.sinusR) < plan.sinusRR * 0.55) { tS = r.sinusR; break; }
-      }
-      tdpPlaceSinus(s, t0, tS, plan.sinusRR, pr);
-      lastSinus = tS;
-      last = tS;
-      tS += plan.sinusRR * (1 + tdpR(recSeed + 13, Math.round(tS * 20)).u(-0.025, 0.025));
-    }
-    plan.runs.forEach(function (run) {
-      if (run.ve - t0 > -0.4 && run.ve - t0 < DUR + 0.4) tdpRonT(s, run.ve - t0, tdpR(recSeed + 41, Math.round(run.ve * 40)));
+    ts = o.ts != null ? o.ts : R.u(-tw, 0);
+    s.cont.push(function (tt) {
+      var env = Math.cos(2 * Math.PI * ((tt - ts) / tw + 0.03));
+      var x = 2 * Math.PI * f * (tt - ts) + ph;
+      return 1.25 * env * (Math.sin(x) + 0.25 * Math.sin(2 * x + 0.6));
     });
-    beats.forEach(function (b) {
-      var run = tdpRunAt(plan, b.t);
-      if (run && b.t >= run.start + 0.18) tdpPlaceVt(s, t0, b, recSeed, run.lobes || lobes);
-    });
+    var twist = ts + tw * 0.25 + 0.03;
+    while (twist < 0.2) twist += tw;
+    s.a(twist, "Twisting point");
   } else {
-    /* Teaching strip: two long-QT sinus beats, R-on-T, then a run that fills the rest. */
-    var rrS = 60 / tdpR(recSeed, 5).u(54, 62);
-    var tA = 0.32, tB = tA + rrS, ve = tB + 0.52;
-    tdpPlaceSinus(s, t0, t0 + tA, rrS, pr);
-    tdpPlaceSinus(s, t0, t0 + tB, rrS, pr);
-    s.span(tA - 0.04, tA - 0.04 + 0.64, "QT about 0.64 s");
-    s.a(ve, "VE on T wave");
-    tdpRonT(s, ve, tdpR(recSeed + 41, 0));
-    var quizLobes = tdpRunLobes(recSeed, 0, t0 + ve, tHi);
-    beats.forEach(function (b) { if (b.t >= t0 + ve + 0.18) tdpPlaceVt(s, t0, b, recSeed, quizLobes); });
-    tdpMarkTwists(s, t0, quizLobes, t0 + ve, tHi);
+    var t = R.u(0.3, 0.6);
+    for (var i = 0; i < 2; i++) { sBeat(s, t, { pr: pr, rr: rr, qt: 0.6, longQT: true, tAmp: 0.34 }); t += rr; }
+    s.span(t - 2 * rr - 0.04, t - 2 * rr - 0.04 + 0.64, "QT about 0.64 s");
+    ts = t - rr + 0.5; /* R on T */
+    s.a(ts, "VE on T wave");
+    s.cont.push(function (tt) {
+      if (tt < ts) return 0;
+      if (o.runLen && tt > ts + o.runLen) return 0;
+      var ramp = Math.min(1, (tt - ts) / 0.15) * (o.runLen ? Math.min(1, (ts + o.runLen - tt) / 0.15) : 1);
+      var env = Math.cos(2 * Math.PI * ((tt - ts) / tw + 0.03));
+      var x = 2 * Math.PI * f * (tt - ts) + ph;
+      return ramp * 1.25 * env * (Math.sin(x) + 0.25 * Math.sin(2 * x + 0.6));
+    });
+    s.a(ts + tw * 0.25 + 0.03, "Twisting point");
+    if (o.runLen) { var t2 = ts + o.runLen + 0.9; while (t2 < DUR + 0.6) { sBeat(s, t2, { pr: pr, rr: rr, qt: 0.6, longQT: true, tAmp: 0.34 }); t2 += rr; } }
   }
-  s.meta = { qrs: 0.14, prText: "n/a during VT", polyRate: rate };
-  /* Only sinus beats are in s.qrs, so the generic counter must not be used for the VT rate. */
+  s.meta = { qrs: 0.14, prText: "n/a during VT", polyRate: Math.round(f * 60) };
+  /* Bug fix: only the sinus beats are in s.qrs, so the generic counter reported about 57 /min and "regular". */
   s.meta.rateText = o.sustained
-    ? "about " + rate + " /min"
-    : (o.runLen
-      ? "about " + rate + " /min in the polymorphic VT runs"
-      : "about " + rate + " /min in the polymorphic VT run (after 2 sinus beats)");
+    ? "about " + s.meta.polyRate + " /min"
+    : "about " + s.meta.polyRate + " /min in the polymorphic VT run (after 2 sinus beats)";
 };
 GEN.wpw = function (s, R, o) {
   var rate = R.u(62, 88), rr = 60 / rate, pr = R.u(0.08, 0.1);
@@ -721,9 +532,8 @@ GEN.hyperk = function (s, R, o) {
 
 function generate(gen, seed, opts) {
   var R = makeR(seed), s = new Sig();
-  opts = opts || {};
-  GEN[gen](s, R, opts);
-  s.pts = sample(s, R, DUR, { noise: gen === "asystole" ? 0.006 : 0.008, t0: opts.t0 || 0, timeNoise: gen === "torsades" });
+  GEN[gen](s, R, opts || {});
+  s.pts = sample(s, R, DUR, { noise: gen === "asystole" ? 0.006 : 0.008 });
   s.measure = rateOf(s);
   if (s.leads) {
     var mk = function (type) {
@@ -7656,22 +7466,7 @@ function Monitor(host, opts) {
   this.t = 0; this.cur = null; this.old = null; this.raf = 0; this.running = false; this.gen = null;
 }
 Monitor.prototype.build = function (spec, cpr, seed) {
-  var opts = Object.assign({}, spec.opts || {});
-  if (spec.gen === "torsades") {
-    var tdpKey = spec.gen + "|" + JSON.stringify({ sustained: !!opts.sustained, runLen: opts.runLen || 0 });
-    if (this._tdp && this._tdp.key === tdpKey) {
-      seed = this._tdp.seed;
-      opts.t0 = this._tdp.tAbs;
-      opts.recSeed = this._tdp.seed;
-    } else {
-      this._tdp = { key: tdpKey, seed: seed, tAbs: 0 };
-      opts.t0 = 0;
-      opts.recSeed = seed;
-    }
-  } else {
-    this._tdp = null;
-  }
-  var s = generate(spec.gen, seed, opts);
+  var s = generate(spec.gen, seed, spec.opts || {});
   var pts = s.pts;
   if (cpr) pts = pts.map(function (p) { var ph = (p[0] * 1.8) % 1, art = ph < 0.5 ? Math.pow(Math.sin(ph * 2 * Math.PI), 2) : 0; return [p[0], p[1] * 0.6 + 1.1 * art - 0.25]; });
   return { pts: pts, s: s };
@@ -7689,7 +7484,6 @@ Monitor.prototype.set = function (spec, cpr, keepDrawn) {
   if (keepDrawn && this.curFull && this.lastSig && this.lockKey === key && this.cprOn === cpr) {
     b = { pts: this.curFull, s: this.lastSig };
   } else {
-    if (!keepDrawn) this._tdp = null;
     b = this.build(this.locked(spec), cpr, Math.floor(Math.random() * 2147483647));
     this.lastSig = b.s;
     this.lockKey = key; this.lock = b.s.lock || null;
@@ -7754,7 +7548,6 @@ Monitor.prototype.start = function () {
     self.t += Math.min(0.1, (now - last) / 1000); last = now;
     if (self.t >= self.win) {
       self.t -= self.win; self.old = self.cur;
-      if (self._tdp) self._tdp.tAbs += self.win;
       var nb = self.spec ? self.build(self.locked(self.spec), self.cprOn, Math.floor(Math.random() * 2147483647)) : null;
       self.setBeats(nb ? nb.s : null, null, true); self.curFull = nb ? nb.pts : null;
       self.cur = (nb && (typeof hasEcgSource !== "function" || hasEcgSource(typeof SIM !== "undefined" ? SIM : null))) ? nb.pts : [];
