@@ -60,7 +60,7 @@ ok("server error shows a Problem message and re-enables the button", await p2.lo
 // Privacy page placeholders and ICO line.
 await page.goto(BASE + "/privacy.html", { waitUntil: "domcontentloaded" });
 const txt = await page.locator("main").textContent();
-ok("privacy page has [contact email] placeholder and ICO line", /\[CONTACT EMAIL\]/.test(txt) && /Information Commissioner/.test(txt));
+ok("privacy page has the contact email and ICO line", /contact@thephysiolab\.co\.uk/.test(txt) && /Information Commissioner/.test(txt));
 ok("no page errors", errors.length === 0, errors);
 await browser.close();
 console.log(failed ? "SOME FAILED" : "ALL PASSED");
