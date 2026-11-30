@@ -621,7 +621,46 @@ a.home-feature:hover .home-feature-start { background: var(--primary); border-co
 .waitlist-status { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text); }
 .waitlist-status[data-kind="ok"]::before { content: "\2713  "; font-weight: 700; }
 .waitlist-status[data-kind="err"]::before { content: "\26A0  "; font-weight: 700; }
-.privacy-body { max-width: 68ch; }
+.privacy-body, .guide-body { max-width: 68ch; }
 .privacy-body h2 { font-family: var(--font-serif); font-size: 22px; margin: 22px 0 6px; }
 .privacy-body p, .privacy-body li { font-size: 16px; line-height: 1.6; }
 .privacy-draft { border: 2px dashed var(--text); border-radius: 12px; padding: 10px 14px; margin: 8px 0 0; font-weight: 700; }
+
+.privacy-body, .guide-body { max-width: 68ch; }
+.guide-body h2 { font-family: var(--font-serif); font-size: 22px; margin: 22px 0 6px; }
+.guide-body p, .guide-body li { font-size: 16px; line-height: 1.6; }
+.guide-body ol { margin: 0 0 16px; padding-left: 22px; }
+.guide-body li { margin: 6px 0; }
+.install-tip {
+  margin: 0 auto 24px;
+  max-width: 42rem;
+  background: var(--surface);
+  border: 2px solid var(--text);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  padding: 12px 14px;
+}
+.install-tip-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.install-tip-text { margin: 0; font-size: 16px; line-height: 1.5; flex: 1; }
+.install-tip-text a { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.install-tip-text a:hover { text-decoration-thickness: 2px; }
+.install-tip-text a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.install-tip-hide {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--text);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  flex: none;
+}
+.install-tip-hide:hover { text-decoration: underline; text-underline-offset: 2px; }
+.install-tip-hide:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

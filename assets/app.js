@@ -31,6 +31,7 @@
     "cardiac": { title: "Cardiac", section: "learn", parent: "learn" },
     "respiratory": { title: "Respiratory", section: "learn", parent: "learn" },
     "privacy": { title: "Privacy", section: "profile", parent: "profile" },
+    "install": { title: "Use it like an app", section: "profile", parent: "" },
     "ECG_Basics": { title: "ECG Basics", desc: "Waves, intervals and rate", icon: "ecg", section: "learn", parent: "learn", tool: 1 },
     "ECG_Conduction": { title: "ECG Conduction", desc: "How the heart's wiring draws each wave", icon: "ecg", section: "learn", parent: "learn", tool: 1 },
     "ECG_3D": { title: "ECG in 3D", desc: "A heart in 3D drawing all 12 leads", icon: "cube", section: "learn", parent: "learn", tool: 1 },
