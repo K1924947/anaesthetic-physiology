@@ -72,6 +72,8 @@ const s2log = await page.evaluate(() => {
   scn.start("s2");
   scn.act("assess");
   scn.act("cpr");
+  scn.act("charge");
+  scn.act("clear");
   scn.act("shock");
   const last = (scn.sim.log || []).filter((x) => x.o && x.act === "shock").pop();
   const logText = (document.getElementById("scnLog") || {}).innerText || "";
@@ -97,6 +99,8 @@ const s5Both = await page.evaluate(() => {
     scn.setHints(!!hints);
     scn.start("s5");
     scn.act("assess");
+    scn.act("charge");
+    scn.act("clear");
     scn.act("shock");
     const fb = (document.getElementById("scnFeedback") || {}).innerText || "";
     const debrief = (document.getElementById("scnDebrief") || {}).innerText || "";
@@ -147,7 +151,7 @@ const colOk = collapse.shocks.length === 3
   && collapse.shocks[0].v === "bad" && !collapse.shocks[0].notScored
   && collapse.shocks[1].notScored && /not scored again/i.test(collapse.shocks[1].log)
   && collapse.shocks[2].notScored
-  && collapse.score.of === 3; // assess ok, cpr ok, first shock bad; extras not scored
+  && collapse.score.of === 3 + ((collapse.score.airwayGaps || []).length); // assess ok, cpr ok, first shock bad; undone airway teaching steps count as 0
 if (colOk) pass("identical consecutive wrong shocks count once", collapse);
 else fail("identical consecutive wrong shocks count once", collapse);
 
@@ -155,7 +159,7 @@ const adrCol = await page.evaluate(() => {
   const scn = window.__scn;
   scn.setHints(false);
   scn.start("s1");
-  const acts = ["assess", "shock", "cpr", "ff", "shock", "cpr", "ff", "shock", "cpr", "adr"];
+  const acts = ["assess", "charge", "clear", "shock", "cpr", "charge", "ff", "clear", "shock", "cpr", "charge", "ff", "clear", "shock", "cpr", "adr"];
   for (const a of acts) scn.act(a);
   scn.act("adr");
   scn.act("adr");
@@ -228,9 +232,10 @@ const chooserBox = await mobile.evaluate(() => {
     runningClass: document.body.classList.contains("scn-case-running")
   };
 });
-if (chooserBox.open && chooserBox.heading === "Learn from the source" && !chooserBox.runningClass) {
-  pass("source box is open on the chooser at 390 px", chooserBox);
-} else fail("source box is open on the chooser at 390 px", chooserBox);
+// App v2: on phones the chooser starts with the source box collapsed (it opens again in the debrief)
+if (chooserBox.open === false && chooserBox.heading === "Learn from the source" && !chooserBox.runningClass) {
+  pass("source box starts collapsed on the chooser at 390 px", chooserBox);
+} else fail("source box starts collapsed on the chooser at 390 px", chooserBox);
 
 await mobile.evaluate(() => {
   window.__scn.setHints(false);
@@ -286,6 +291,7 @@ const h7 = await page.evaluate(() => {
   const scene = scn.sim.scn.scene;
   scn.act("assess");
   scn.act("expert");
+  scn.act("pads");
   scn.act("charge");
   scn.act("clear");
   scn.act("sync");

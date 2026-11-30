@@ -391,25 +391,43 @@ GEN.ve = function (s, R, o) {
   s.meta = { pr: pr, qrs: 0.08, pattern: pattern, veQrs: 0.16 };
 };
 GEN.torsades = function (s, R, o) {
-  var rr = 60 / R.u(54, 62), pr = 0.16, t = R.u(0.3, 0.6);
-  for (var i = 0; i < 2; i++) { sBeat(s, t, { pr: pr, rr: rr, qt: 0.6, longQT: true, tAmp: 0.34 }); t += rr; }
-  s.span(t - 2 * rr - 0.04, t - 2 * rr - 0.04 + 0.64, "QT about 0.64 s");
-  var ts = t - rr + 0.5; /* R on T */
-  s.a(ts, "VE on T wave");
-  var f = R.u(3.6, 4.3), tw = R.u(2.6, 3.4), ph = R.u(0, 1);
-  s.cont.push(function (tt) {
-    if (tt < ts) return 0;
-    if (o.runLen && tt > ts + o.runLen) return 0;
-    var ramp = Math.min(1, (tt - ts) / 0.15) * (o.runLen ? Math.min(1, (ts + o.runLen - tt) / 0.15) : 1);
-    var env = Math.cos(2 * Math.PI * ((tt - ts) / tw + 0.03));
-    var x = 2 * Math.PI * f * (tt - ts) + ph;
-    return ramp * 1.25 * env * (Math.sin(x) + 0.25 * Math.sin(2 * x + 0.6));
-  });
-  s.a(ts + tw * 0.25 + 0.03, "Twisting point");
-  if (o.runLen) { var t2 = ts + o.runLen + 0.9; while (t2 < DUR + 0.6) { sBeat(s, t2, { pr: pr, rr: rr, qt: 0.6, longQT: true, tAmp: 0.34 }); t2 += rr; } }
+  var f = o.f || R.u(3.6, 4.3), tw = o.tw || R.u(2.6, 3.4), ph = o.ph != null ? o.ph : R.u(0, 1);
+  var rr = 60 / R.u(54, 62), pr = 0.16, ts;
+  s.lock = { f: f, tw: tw, ph: ph };
+  if (o.sustained) {
+    /* Pulseless arrest: already in polymorphic VT from the first sample, with no looping sinus lead-in. */
+    s.lock.sustained = true;
+    ts = o.ts != null ? o.ts : R.u(-tw, 0);
+    s.cont.push(function (tt) {
+      var env = Math.cos(2 * Math.PI * ((tt - ts) / tw + 0.03));
+      var x = 2 * Math.PI * f * (tt - ts) + ph;
+      return 1.25 * env * (Math.sin(x) + 0.25 * Math.sin(2 * x + 0.6));
+    });
+    var twist = ts + tw * 0.25 + 0.03;
+    while (twist < 0.2) twist += tw;
+    s.a(twist, "Twisting point");
+  } else {
+    var t = R.u(0.3, 0.6);
+    for (var i = 0; i < 2; i++) { sBeat(s, t, { pr: pr, rr: rr, qt: 0.6, longQT: true, tAmp: 0.34 }); t += rr; }
+    s.span(t - 2 * rr - 0.04, t - 2 * rr - 0.04 + 0.64, "QT about 0.64 s");
+    ts = t - rr + 0.5; /* R on T */
+    s.a(ts, "VE on T wave");
+    s.cont.push(function (tt) {
+      if (tt < ts) return 0;
+      if (o.runLen && tt > ts + o.runLen) return 0;
+      var ramp = Math.min(1, (tt - ts) / 0.15) * (o.runLen ? Math.min(1, (ts + o.runLen - tt) / 0.15) : 1);
+      var env = Math.cos(2 * Math.PI * ((tt - ts) / tw + 0.03));
+      var x = 2 * Math.PI * f * (tt - ts) + ph;
+      return ramp * 1.25 * env * (Math.sin(x) + 0.25 * Math.sin(2 * x + 0.6));
+    });
+    s.a(ts + tw * 0.25 + 0.03, "Twisting point");
+    if (o.runLen) { var t2 = ts + o.runLen + 0.9; while (t2 < DUR + 0.6) { sBeat(s, t2, { pr: pr, rr: rr, qt: 0.6, longQT: true, tAmp: 0.34 }); t2 += rr; } }
+  }
   s.meta = { qrs: 0.14, prText: "n/a during VT", polyRate: Math.round(f * 60) };
-  /* Bug fix: only the 2 sinus beats are in s.qrs, so the generic counter reported about 57 /min and "regular". */
-  s.meta.rateText = "about " + s.meta.polyRate + " /min in the polymorphic VT run (after 2 sinus beats)";
+  /* Bug fix: only the sinus beats are in s.qrs, so the generic counter reported about 57 /min and "regular". */
+  s.meta.rateText = o.sustained
+    ? "about " + s.meta.polyRate + " /min"
+    : "about " + s.meta.polyRate + " /min in the polymorphic VT run (after 2 sinus beats)";
 };
 GEN.wpw = function (s, R, o) {
   var rate = R.u(62, 88), rr = 60 / rate, pr = R.u(0.08, 0.1);
@@ -1000,6 +1018,17 @@ var VQ = {
   aDrugs: ["alsA", "Give 1st adrenaline after 3 shocks, then every 3–5 minutes. Give amiodarone after 3 shocks."],
   aCauses: ["alsA", "Reversible causes: Hypoxia; Hypovolaemia; Hyper-hypokalaemia, -calcaemia, -magnesaemia, hypoglycaemia (metabolic); Hypo-hyperthermia; Thrombosis (coronary/pulmonary); Tension pneumothorax; Toxins; Tamponade (cardiac). Identify and treat reversible causes early."],
   aMinInt: ["alsA", "Minimise interruptions to chest compressions"],
+  aAirway: ["alsA", "High-quality chest compressions and ventilations, and: Give oxygen; Continuous compressions if tracheal tube or SGA; Use waveform capnography"],
+  gAirStep: ["alsG", "During CPR, start with basic airway techniques and progress stepwise according to the skills of the rescuer until effective ventilation is achieved."],
+  gBagMask: ["alsG", "Deliver effective bag-mask ventilation breaths by optimising mask seal and airway patency, and if necessary, use a two-person technique for bag-mask ventilation."],
+  gBreath1s: ["alsG", "Give each inspiratory breath over 1 s to achieve a visible chest rise."],
+  gTubeSkill: ["alsG", "Tracheal intubation should only be attempted by rescuers with a high success rate and with the use of continuous waveform capnography."],
+  gTube5s: ["alsG", "Aim for less than a 5 s interruption in chest compression for tracheal intubation."],
+  gEtco2Tube: ["alsG", "A sustained ETCO2 trace on waveform capnography must be used to exclude oesophageal placement of the tracheal tube."],
+  gAdv10: ["alsG", "Once a tracheal tube or an SGA has been inserted, ventilate the lungs at a rate of 10 min-1 and continue chest compressions without pausing during ventilations. With an SGA, if gas leakage results in inadequate ventilation, pause compressions for ventilation using a compression-ventilation ratio of 30:2."],
+  gCapnoRosc: ["alsG", "An increase in ETCO2 during CPR may indicate that ROSC has occurred. However, chest compression should not be interrupted based on this sign alone. Use a combination of clinical and physiological signs of ROSC (e.g. consciousness, purposeful movement, arterial waveform, rise in ETCO2) before stopping chest compressions for rhythm analysis, and if appropriate, a pulse check."],
+  gCapnoQual: ["alsG", "Use waveform capnography to monitor the quality of CPR."],
+  gEtco2Aim: ["alsG", "A pragmatic approach during physiology-guided CPR is to aim for a diastolic blood pressure of ≥ 30 mmHg (when using intra-arterial blood pressure monitoring) and an ETCO2 ≥ 3.3 kPa (25 mmHg)."],
   aRosc: ["alsA", "Immediately after ROSC: ABCDE assessment; Aim SpO2 94–98% and normal PaCO2; SBP > 100 mmHg; 12-lead ECG; Identify and treat cause; Temperature control"],
   aAP: ["alsA", "Consider: Changing pads to antero-posterior after 3 shocks"],
   /* bradyarrhythmia algorithm */
@@ -1028,6 +1057,7 @@ var VQ = {
   nDig: ["bnfDig", "Contra-indications: ... supraventricular arrhythmias associated with accessory conducting pathways e.g. Wolff-Parkinson-White syndrome"],
   /* Special circumstances (checked in rcuk-special-circumstances-2025.txt) */
   gHyperkArrest: ["specG", "hyperkalaemic cardiac arrest: administer 10 mL 10% calcium chloride IV and 50 mmol sodium bicarbonate IV, through separate lines or with a flush in between."],
+  gInsulin: ["specG", "Give 10 units soluble insulin and 25 g glucose IV for treatment of moderate hyperkalaemia (6.0-6.4 mmol L-1) and severe hyperkalaemia (> 6.5 mmol L-1)."],
   gDecomp: ["specG", "Early and aggressive management of reversible causes (e.g. haemorrhage control, airway management, chest decompression) is essential for survival."]
 };
 var VER = {
@@ -1203,7 +1233,7 @@ var VER = {
   "req:s4:0": ["V", ["tNarrow"]], "req:s4:1": ["V", ["tNarrow", "nAden"]],
   "req:s5:0": ["V", ["gSed"]], "req:s5:1": ["V", ["tUnstable"]],
   "req:s6:0": ["V", ["tPoly", "nMg"]], "req:s6:1": ["V", ["tABCDE", "aCauses"]],
-  "req:h1:0": ["V", ["aStart"]], "req:h1:1": ["V", ["gAdrNon"]], "req:h1:2": ["V", ["aCauses"]], "req:h1:3": ["V", ["gHyperkArrest"]],
+  "req:h1:0": ["V", ["aStart"]], "req:h1:1": ["V", ["gAdrNon"]], "req:h1:2": ["V", ["aCauses"]], "req:h1:3": ["V", ["gHyperkArrest"]], "req:h1:4": ["V", ["gHyperkArrest"]],
   "req:h2:0": ["V", ["aStart"]], "req:h2:1": ["V", ["gAdrNon"]], "req:h2:2": ["V", ["aCauses"]], "req:h2:3": ["V", ["gDecomp"]],
   "req:h3:0": ["V", ["gAsap"]], "req:h3:1": ["V", ["gResume"]], "req:h3:2": ["V", ["gAdrSh"]], "req:h3:3": ["V", ["gAmio300"]],
   "req:h4:0": ["V", ["gAsap"]], "req:h4:1": ["V", ["gResume"]], "req:h4:2": ["V", ["gAdrNon"]],
@@ -1926,7 +1956,7 @@ var SRC = {
   adrShock: "RCUK 2025 Adult ALS guideline: give adrenaline 1 mg after the third shock for a shockable rhythm; repeat 1 mg every 3 to 5 min whilst ALS continues. BNF adrenaline (cardiopulmonary resuscitation): adult 1 mg every 3 to 5 minutes.",
   adrNon: "RCUK 2025 Adult ALS guideline: give adrenaline 1 mg as soon as possible for a non-shockable rhythm; repeat 1 mg every 3 to 5 min. BNF adrenaline (cardiopulmonary resuscitation): adult 1 mg every 3 to 5 minutes.",
   amio: "RCUK 2025 Adult ALS guideline: amiodarone 300 mg IV after a total of three shocks; a further 150 mg after a total of five shocks. BNF amiodarone (VF or pulseless VT refractory to defibrillation): 300 mg, then 150 mg if required.",
-  pads: "RCUK 2025 Adult ALS algorithm: consider changing pads to antero-posterior after 3 shocks.",
+  pads: "RCUK Adult ALS Guidelines 2025 (published 27 October 2025): the antero-lateral position is the first-choice pad position; place the lateral (apical) pad directly below the armpit in the mid-axillary line. Consider a defibrillation vector change to the antero-posterior position after three failed shocks in a refractory shockable rhythm. RCUK 2025 Adult ALS algorithm: consider changing pads to antero-posterior after 3 shocks.",
   causes: "RCUK 2025 Adult ALS algorithm: identify and treat reversible causes early: hypoxia; hypovolaemia; hyper/hypokalaemia, -calcaemia, -magnesaemia, hypoglycaemia; hypo/hyperthermia; thrombosis (coronary or pulmonary); tension pneumothorax; toxins; tamponade.",
   fluid: "RCUK 2025 Adult ALS guideline: 'Give fluids during CPR only if cardiac arrest is caused by hypovolaemia.' Use isotonic saline or balanced crystalloids.",
   noRoutine: "RCUK 2025 Adult ALS guideline: 'Do not routinely give calcium, sodium bicarbonate or corticosteroids during cardiac arrest.'",
@@ -2186,6 +2216,24 @@ var TXT = {
     outcome: "Shock delivered.",
     whyWrong: "Charge the defibrillator first (continue CPR if it is already in progress), then all clear, and then shock.",
     nextStep: "If CPR is in progress after an unsynchronised shock, resume it immediately for 2 minutes."
+  },
+  a_shockUncharged: {
+    full: "The defibrillator is not charged. Charge it first, then check all is clear, then deliver the shock. No shock was delivered.",
+    guideline: "ALS: charge the defibrillator, then all clear, then shock",
+    src: "alsPriority",
+    flag: 0,
+    outcome: "No shock delivered: the defibrillator was not charged.",
+    whyWrong: "The defibrillator is not charged.",
+    event: "The defibrillator is not charged. No shock was delivered.",
+    nextStep: "Charge the defibrillator first (continue CPR if it is already in progress), then all clear, then shock."
+  },
+  n_caseDone: {
+    full: "The scenario is complete. Further actions are not taken.",
+    guideline: "",
+    src: "",
+    flag: 0,
+    outcome: "The scenario is complete.",
+    event: "The scenario is complete. Further actions are not taken."
   },
   a_clearReady: {
     full: "All clear. Deliver the shock now.",
@@ -2542,12 +2590,12 @@ var TXT = {
     nextStep: "Check for a pulse and signs of life before restarting compressions."
   },
   s1_adrEarly: {
-    full: "Too early. In a shockable arrest the first adrenaline 1 mg is given after the third shock.",
+    full: "Not quite: too early. In a shockable arrest the first adrenaline 1 mg is given after the third shock.",
     guideline: "ALS: adrenaline after 3 shocks",
     src: "adrShock",
     flag: 1,
     outcome: "",
-    whyWrong: "Too early for adrenaline in a shockable arrest: the first 1 mg dose is not due until after a total of three shocks.",
+    whyWrong: "Not quite: too early for adrenaline in a shockable arrest. The first 1 mg dose is not due until after a total of three shocks.",
     nextStep: ""
   },
   s1_adr: {
@@ -3300,7 +3348,7 @@ var TXT = {
    (tachy V3 March 2026), and BNF monographs. Scripted shortcuts are tagged
    as simulation simplifications. */
 Object.assign(SRC, {
-  hyperkArrest: "RCUK 2025 Special circumstances guidelines (27 Oct 2025): in hyperkalaemic cardiac arrest, administer 10 mL 10% calcium chloride IV and 50 mmol sodium bicarbonate IV, through separate lines or with a flush in between. BNF calcium chloride (acute severe hyperkalaemia with ECG changes): 10 mL of calcium chloride 10%, repeat if no improvement in the ECG within 5 to 10 minutes.",
+  hyperkArrest: "RCUK 2025 Special circumstances guidelines (27 Oct 2025): in hyperkalaemic cardiac arrest, administer 10 mL 10% calcium chloride IV and 50 mmol sodium bicarbonate IV, through separate lines or with a flush in between. To shift potassium into cells: give 10 units soluble insulin and 25 g glucose IV for moderate and severe hyperkalaemia. BNF calcium chloride (acute severe hyperkalaemia with ECG changes): 10 mL of calcium chloride 10%, repeat if no improvement in the ECG within 5 to 10 minutes.",
   chestDecomp: "RCUK 2025 Special circumstances guidelines: always address tension pneumothorax among the reversible causes; where appropriate, prioritise treating reversible causes, even if chest compressions are briefly interrupted. In traumatic cardiac arrest, early and aggressive management of reversible causes (for example haemorrhage control, airway management, chest decompression) is essential for survival.",
   afEnergy: "RCUK 2025 Adult ALS guideline (peri-arrest): for atrial fibrillation, an initial synchronised shock at maximum defibrillator output, rather than an escalating approach, is a reasonable strategy based on current data.",
   broadStable: "RCUK Adult tachyarrhythmia algorithm (updated March 2026): broad and regular: treat as VT; synchronised shock(s); if sedation or anaesthesia risk is too high consider drug treatments: procainamide 10 to 15 mg/kg over 20 min, or if procainamide is not available or contraindicated give amiodarone 300 mg IV over 10 to 60 min, then 900 mg IV over 24 h; if drugs are ineffective, synchronised shock(s) with expert advice.",
@@ -3355,14 +3403,17 @@ Object.assign(TXT, {
   h1_cpr: T("CPR 30:2 is under way. In a non-shockable arrest, adrenaline 1 mg is due as soon as possible, and reversible causes should be treated.", "ALS: non-shockable", "adrNon", { outcome: "CPR 30:2 is under way.", nextStep: "In a non-shockable arrest, adrenaline 1 mg is due as soon as possible, and reversible causes should be treated." }),
   h1_shock: T("Do not shock asystole. It is a non-shockable rhythm.", "ALS: non-shockable", "als", { whyWrong: "This is asystole, a non-shockable rhythm, so a shock will not help." }),
   h1_causes: T("The history (missed dialysis, a very high potassium) points to hyperkalaemia as the reversible cause.", "ALS: identify and treat reversible causes", "causes", { outcome: "The history (missed dialysis, a very high potassium) points to hyperkalaemia as the reversible cause." }),
-  h1_calcium: T("Calcium chloride 10 mL of 10% IV given in hyperkalaemic cardiac arrest, to antagonise the membrane effect of high potassium. RCUK 2025 special circumstances also include 50 mmol sodium bicarbonate IV through a separate line. Insulin-glucose is used to shift potassium but is not modelled as a separate action here (simulation simplification).", "Special circumstances: hyperkalaemic cardiac arrest", "hyperkArrest", { outcome: "Calcium chloride 10 mL of 10% IV given in hyperkalaemic cardiac arrest, to antagonise the membrane effect of high potassium.", nextStep: "RCUK 2025 special circumstances also include 50 mmol sodium bicarbonate IV through a separate line. Continue ALS." }),
+  h1_calcium: T("Calcium chloride 10 mL of 10% IV given in hyperkalaemic cardiac arrest, to antagonise the membrane effect of high potassium. RCUK 2025 special circumstances: in hyperkalaemic cardiac arrest, administer 10 mL 10% calcium chloride IV and 50 mmol sodium bicarbonate IV, through separate lines or with a flush in between.", "Special circumstances: hyperkalaemic cardiac arrest", "hyperkArrest", { outcome: "Calcium chloride 10 mL of 10% IV given in hyperkalaemic cardiac arrest, to antagonise the membrane effect of high potassium.", nextStep: "Also give sodium bicarbonate 50 mmol IV, through a separate line or with a flush in between. Continue ALS." }),
   h1_calciumEarly: T("Calcium chloride is the right drug if this arrest is caused by hyperkalaemia. Naming the reversible cause first keeps the team aligned, but the dose itself is still indicated.", "Special circumstances: hyperkalaemic cardiac arrest", "hyperkArrest", { outcome: "Calcium chloride given.", whyWrong: "The reversible cause had not yet been named, but calcium is still indicated if hyperkalaemia is the cause." }),
-  h1_bicarb: T("Sodium bicarbonate 50 mmol is included with calcium in the RCUK 2025 special-circumstances treatment of hyperkalaemic cardiac arrest, through a separate line or with a flush in between. It is not required to complete this simulation (simulation simplification).", "Special circumstances: hyperkalaemic cardiac arrest", "hyperkArrest", { outcome: "Sodium bicarbonate given, which is included in the special-circumstances treatment of hyperkalaemic cardiac arrest.", nextStep: "It is not required to complete this simulation." }),
+  h1_bicarb: T("Sodium bicarbonate 50 mmol IV is part of the RCUK 2025 special-circumstances treatment of hyperkalaemic cardiac arrest, given through a separate line from calcium or with a flush in between. Calcium chloride is still required. With calcium, this is the hyperkalaemic cardiac arrest line: 10 mL 10% calcium chloride IV and 50 mmol sodium bicarbonate IV, through separate lines or with a flush in between.", "Special circumstances: hyperkalaemic cardiac arrest", "hyperkArrest", { outcome: "Sodium bicarbonate 50 mmol IV given, through a separate line or with a flush.", nextStep: "Make sure calcium chloride 10 mL of 10% IV has been given as well." }),
+  h1_insulin: T("Give 10 units soluble insulin and 25 g glucose IV for treatment of moderate hyperkalaemia (6.0-6.4 mmol L-1) and severe hyperkalaemia (> 6.5 mmol L-1). Follow with 10% glucose infusion at 50 mL/h for 5 h if the pre-treatment blood glucose is under 7 mmol/L. This is an additional step to shift potassium into cells; it does not replace sodium bicarbonate. The RCUK hyperkalaemic cardiac arrest line is: administer 10 mL 10% calcium chloride IV and 50 mmol sodium bicarbonate IV, through separate lines or with a flush in between.", "Special circumstances: hyperkalaemia, shift potassium into cells", "hyperkArrest", { outcome: "Soluble insulin 10 units with glucose 25 g IV given.", nextStep: "Make sure calcium chloride 10 mL of 10% IV and sodium bicarbonate 50 mmol IV have been given as well, and check the glucose." }),
+  a_insulin: T("Insulin-glucose shifts potassium into cells and is a hyperkalaemia treatment. Nothing in this case points to a high potassium, so it is not indicated here.", "ALS: identify and treat reversible causes", "causes", { whyWrong: "Insulin-glucose treats hyperkalaemia, and nothing here points to a high potassium." }),
+  p_insulin: T("Insulin-glucose shifts potassium into cells and is a hyperkalaemia treatment. It is not a step in the peri-arrest arrhythmia algorithms, and nothing in this case points to a high potassium.", "Peri-arrest: identify and treat reversible causes", "causes", { whyWrong: "Insulin-glucose treats hyperkalaemia, and nothing here points to a high potassium." }),
   h1_rosc: T("A pulse has returned. Immediately after ROSC: ABCDE assessment, aim SpO2 94 to 98% and a normal PaCO2, systolic blood pressure over 100 mmHg, a 12-lead ECG, identify and treat the cause, and temperature control. The potassium still needs to be shifted and removed.", "ALS: immediately after ROSC", "rosc", { outcome: "A pulse has returned.", nextStep: "Immediately after ROSC: ABCDE assessment, aim SpO2 94 to 98% and a normal PaCO2, systolic blood pressure over 100 mmHg, a 12-lead ECG, identify and treat the cause, and temperature control." }),
 
   h2_assess: T("Pulseless electrical activity: an organised rhythm but no pulse. This is a non-shockable arrest.", "ALS: non-shockable", "adrNon", { outcome: "Pulseless electrical activity: an organised rhythm but no pulse.", nextStep: "Resume CPR and give adrenaline as soon as possible, and treat the reversible cause." }),
   h2_causes: T("The sudden arrest after a central line, with a deviated trachea and no air entry on one side, is tension pneumothorax.", "ALS: identify and treat reversible causes", "causes", { outcome: "The sudden arrest after a central line, with a deviated trachea and no air entry on one side, is tension pneumothorax." }),
-  h2_decomp: T("Chest decompression (needle or thoracostomy) is performed to relieve the tension. RCUK 2025 special circumstances list chest decompression among the time-critical treatments of reversible causes. The precise technique is a local-protocol decision (see flagged items).", "Special circumstances: chest decompression", "chestDecomp", { outcome: "Chest decompression is performed to relieve the tension." }),
+  h2_decomp: T("Thoracostomy is performed to relieve the tension. The Resuscitation Council UK 2025 Adult traumatic cardiac arrest algorithm lists bilateral chest decompression (thoracostomies). RCUK 2025 special circumstances also list chest decompression among the time-critical treatments of reversible causes.", "Traumatic cardiac arrest algorithm 2025: bilateral chest decompression (thoracostomies)", "chestDecomp", { outcome: "Thoracostomy is performed to relieve the tension." }),
   h2_decompEarly: T("Chest decompression is the right treatment if this is tension pneumothorax. Naming the reversible cause first keeps the team aligned, but decompression should not be delayed.", "Special circumstances: chest decompression", "chestDecomp", { outcome: "Chest decompression performed.", whyWrong: "The reversible cause had not yet been named, but decompression should not be delayed if tension pneumothorax is clear." }),
   h2_shock: T("Do not shock PEA. It is a non-shockable rhythm.", "ALS: non-shockable", "als", { whyWrong: "This is PEA, a non-shockable rhythm, so a shock will not help." }),
   h2_rosc: T("A pulse has returned after the chest was decompressed. Immediately after ROSC: ABCDE assessment and post-ROSC care, and complete the chest drainage as local practice requires.", "ALS: immediately after ROSC", "rosc", { outcome: "A pulse has returned after the chest was decompressed.", nextStep: "ABCDE assessment and post-ROSC care." })
@@ -3414,7 +3465,7 @@ Object.assign(TXT, {
   h1_calciumSlow: T("In cardiac arrest the Resuscitation Council UK special-circumstances guidance is a 10 mL bolus of 10% calcium chloride. Giving the same dose over 5 minutes is not the arrest bolus.", "Special circumstances: hyperkalaemic cardiac arrest", "hyperkArrest", { outcome: "Calcium chloride 10 mL of 10% IV given over 5 minutes.", whyWrong: "In arrest, give 10 mL of 10% calcium chloride as a bolus." }),
   h7_procain: T("Procainamide can convert this rhythm, but in this case sedation or anaesthesia risk is not described as too high. The Adult tachyarrhythmia algorithm (V3 March 2026) lists synchronised shock(s) first for stable broad and regular tachycardia treated as VT. Drug treatments are only if sedation or anaesthesia risk is too high. Not stocked in many UK hospitals; follow local protocol.", "Tachyarrhythmia: broad and regular, synchronised shock first if sedation risk is not too high", "procain", { outcome: "Procainamide started.", whyWrong: "Sedation or anaesthesia risk is not too high here, so synchronised cardioversion is first." }),
   h9_kcl: T("Potassium chloride 20 mmol IV over 2 to 3 min, then 10 mmol over 2 min, is the Resuscitation Council UK hypokalaemic cardiac arrest bolus. This case already has a pulse-less polymorphic VT treated as a shockable arrest; magnesium remains the specific antiarrhythmic step, and this potassium bolus is an additional correct treatment of the underlying hypokalaemia.", "Special circumstances: hypokalaemic cardiac arrest", "special", { outcome: "Potassium chloride arrest bolus given." }),
-  amio150_first: T("Partly right: amiodarone 150 mg is the further arrest dose after five shocks, once 300 mg has already been given.", "ALS: amiodarone 150 mg after five shocks", "amio", { outcome: "Amiodarone 150 mg IV given.", whyWrong: "Give 300 mg after three shocks first." }),
+  amio150_first: T("Not quite. Amiodarone 150 mg is the further arrest dose after a total of five shocks, and only once 300 mg has already been given after the third shock.", "ALS: amiodarone 150 mg after five shocks", "amio", { outcome: "Amiodarone 150 mg IV given.", whyWrong: "Not quite: give amiodarone 300 mg after the third shock first. The 150 mg dose is a further dose after a total of five shocks." }),
   lido_100: T("Lidocaine 100 mg IV may be used as an alternative if amiodarone is not available or a local decision has been made to use lidocaine instead of amiodarone.", "ALS: lidocaine as an alternative to amiodarone after three shocks", "lido", { outcome: "Lidocaine 100 mg IV given." }),
   lido_50: T("An additional bolus of lidocaine 50 mg can also be given after five defibrillation attempts.", "ALS: lidocaine 50 mg after five shocks", "lido", { outcome: "Lidocaine 50 mg IV given." }),
   lido_early: T("Lidocaine, like amiodarone, is given after a total of three shocks in a shockable arrest.", "ALS: antiarrhythmic drugs after three shocks", "lido", { whyWrong: "This antiarrhythmic is due after the third shock." }),
@@ -3435,7 +3486,21 @@ Object.assign(TXT, {
   a_padsAP: T("Changing pad position is considered for refractory VF after three shocks, not in this situation.", "ALS: defibrillation vector change", "alsPriority", { whyWrong: "This pad change is not indicated here." }),
   p_padsAP: T("Changing pad position is not the treatment while this patient has a pulse.", "ALS: defibrillation vector change", "alsPriority", { whyWrong: "This pad change is for refractory shockable arrest." }),
   a_oxygen: T("Airway and oxygen matters in every arrest, but this action is scored as the specific treatment when hypoxia is the reversible cause.", "ALS: identify and treat reversible causes", "causes", { whyWrong: "Treat the reversible cause that fits this case." }),
-  p_oxygen: T("This patient has a pulse; 100% oxygen and an airway check is not the scored next step here.", "ABCDE assessment", "alsPriority", { whyWrong: "This is not the next algorithm step here." }),
+  p_oxygen: T("This patient has a pulse; 100% oxygen is not the scored next step here.", "ABCDE assessment", "alsPriority", { whyWrong: "This is not the next algorithm step here." }),
+  a_airwayCheck: T("Airway and oxygen matters in every arrest, but this action is scored as the specific treatment when hypoxia is the reversible cause.", "ALS: identify and treat reversible causes", "causes", { whyWrong: "Treat the reversible cause that fits this case." }),
+  s1_oxygen: T("100% oxygen is given. Resuscitation Council UK Adult ALS 2025: give the highest feasible inspired oxygen during CPR.", "ALS: give the highest feasible inspired oxygen during CPR", "als", { outcome: "100% oxygen given." }),
+  s1_airwayCheck: T("The airway is checked. Airway and breathing are assessed and supported throughout ALS.", "ALS: airway and breathing", "als", { outcome: "The airway is checked." }),
+  a_longPause: T("The shock was delivered, but compressions were interrupted for more than 30 seconds beforehand. Resuscitation Council UK Adult ALS 2025: deliver a safe shock with minimal interruption (aim for less than 5 seconds) to chest compressions, and charge during CPR. This simulation flags a pre-shock pause of more than 30 seconds. The guideline aim is under 5 seconds. The 30-second flag is a teaching threshold in this simulator (the scripted model path is about 25 seconds because action times are coarse), not a published RCUK cut-off.", "ALS: deliver a safe shock with minimal interruption (aim for less than 5 s); charge during CPR", "alsPriority", { outcome: "Shock delivered after a prolonged pre-shock pause.", whyWrong: "The pre-shock pause was more than 30 seconds. Aim for less than 5 seconds, and charge during CPR." }),
+  a_organisedCheck: T("An organised rhythm is on the monitor. Check for a central pulse (about 10 seconds, hands off the chest).", "ALS: check rhythm and pulse", "als", { outcome: "An organised rhythm is on the monitor. Check for a central pulse.", event: "Organised rhythm on the monitor." }),
+  a_checkPulseFirst: T("An organised rhythm is on the monitor. Check for a central pulse before restarting CPR.", "ALS: check rhythm and pulse", "alsPriority", { whyWrong: "Check for a central pulse first." }),
+  s2_blood: T("Blood products are given, following the massive haemorrhage protocol. The Resuscitation Council UK 2025 Adult traumatic cardiac arrest algorithm lists blood products / massive haemorrhage protocol as the fluid treatment in haemorrhage.", "Traumatic cardiac arrest algorithm 2025: blood products / massive haemorrhage protocol", "fluid", { outcome: "Blood products given, following the massive haemorrhage protocol." }),
+  s2_bloodEarly: T("Blood products are the right fluid treatment in haemorrhage, but name the reversible cause first: working through the 4 Hs and 4 Ts is how you justify it.", "ALS: identify and treat reversible causes", "fluid", { outcome: "Blood products given, following the massive haemorrhage protocol.", whyWrong: "The reversible cause had not been named first. Working through the 4 Hs and 4 Ts is how you justify it." }),
+  s2_crystalloid: T("Crystalloid can be used if cardiac arrest is caused by hypovolaemia, but in haemorrhage the Resuscitation Council UK 2025 Adult traumatic cardiac arrest algorithm lists blood products / massive haemorrhage protocol.", "Traumatic cardiac arrest algorithm 2025: blood products / massive haemorrhage protocol", "fluid", { outcome: "Crystalloid bolus given.", whyWrong: "In haemorrhage, blood products are the preferred fluid treatment." }),
+  a_blood: T("Blood products are for haemorrhage. Nothing in this scene suggests that.", "ALS: fluids; traumatic cardiac arrest algorithm", "fluid", { whyWrong: "Blood products are for haemorrhage. Nothing in this scene suggests that." }),
+  p_blood: T("Blood products are not the treatment for this presentation.", "ALS: fluids", "fluid", { whyWrong: "Blood products are not indicated here." }),
+  h2_needle: T("Needle decompression can relieve tension, but the Resuscitation Council UK 2025 Adult traumatic cardiac arrest algorithm lists bilateral chest decompression (thoracostomies). In cardiac arrest this simulation scores thoracostomy as the correct action.", "Traumatic cardiac arrest algorithm 2025: bilateral chest decompression (thoracostomies)", "chestDecomp", { outcome: "Needle chest decompression performed.", whyWrong: "In cardiac arrest the scored action is thoracostomy." }),
+
+  p_airwayCheck: T("This patient has a pulse; an airway check is not the scored next step here.", "ABCDE assessment", "alsPriority", { whyWrong: "This is not the next algorithm step here." }),
   a_pericardiocentesis: T("Pericardiocentesis is not the treatment for this arrest unless cardiac tamponade is the cause, and after recent cardiac surgery emergency re-sternotomy is the usual approach.", "Special circumstances: cardiac surgery; reversible causes", "special", { whyWrong: "This procedure is not indicated here." }),
   p_pericardiocentesis: T("Pericardiocentesis is not the treatment for this presentation.", "Special circumstances", "special", { whyWrong: "This procedure is not indicated here." }),
   a_resternotomy: T("Emergency re-sternotomy is for cardiac arrest after recent cardiac surgery, not for this arrest.", "Special circumstances: cardiac surgery", "special", { whyWrong: "Re-sternotomy is not indicated here." }),
@@ -3462,7 +3527,8 @@ Object.assign(TXT, {
   h16_pericard: T("After recent cardiac surgery, emergency re-sternotomy is the Resuscitation Council UK action rather than needle pericardiocentesis.", "Special circumstances: cardiac surgery", "special", { outcome: "Pericardiocentesis performed.", whyWrong: "After recent cardiac surgery, perform emergency re-sternotomy." }),
   h16_rosc: T("A pulse has returned after emergency re-sternotomy. Continue resuscitation and expert care in theatre.", "Special circumstances: cardiac surgery; immediately after ROSC", "special", { outcome: "A pulse has returned after emergency re-sternotomy." }),
   h16_guideNote: T("Teaching note: RCUK special circumstances for cardiac surgery also say: Reduce IV adrenaline dose (0.05-0.1 mg). This simulation uses the standard 1 mg adrenaline option only. Consider ultrasound to identify reversible causes.", "Special circumstances: cardiac surgery", "special", { outcome: "Teaching note on post-cardiac-surgery ALS." }),
-  h17_oxygen: T("Treat life-threatening hypoxia with 100% oxygen. Ensure the airway is secure, review the ETCO2 tracing, and deliver effective ventilation, administering 100% oxygen. Exclude unrecognised oesophageal intubation.", "Special circumstances: hypoxia and the airway", "special", { outcome: "100% oxygen given and the airway checked." }),
+  h17_oxygen: T("Treat life-threatening hypoxia with 100% oxygen. Deliver effective ventilation, administering 100% oxygen.", "Special circumstances: hypoxia and the airway", "special", { outcome: "100% oxygen given." }),
+  h17_airwayCheck: T("Ensure the airway is secure, review the ETCO2 tracing, and deliver effective ventilation. Exclude unrecognised oesophageal intubation.", "Special circumstances: hypoxia and the airway", "special", { outcome: "The airway has been checked." }),
   h17_oxygenEarly: T("100% oxygen and an airway check are the right idea, but also name hypoxia as the reversible cause and continue ALS.", "ALS: identify and treat reversible causes", "causes", { outcome: "100% oxygen given and the airway checked.", whyWrong: "Identify the reversible cause as well." }),
   h17_rosc: T("A pulse has returned after the airway is corrected and 100% oxygen is given. Continue ABCDE and the usual post-ROSC targets.", "ALS: immediately after ROSC", "rosc", { outcome: "A pulse has returned after the airway is corrected." }),
   h18_kcl: T("Give 20 mmol potassium chloride IV/IO over 2-3 min, followed by 10 mmol over 2 min in hypokalaemic cardiac arrest, then monitor K+ level and adjust infusion rate accordingly.", "Special circumstances: hypokalaemic cardiac arrest", "special", { outcome: "Potassium chloride arrest bolus given." }),
@@ -3481,8 +3547,8 @@ Object.assign(TXT, {
   h21_assess: T("Irregular broad-complex tachycardia. The Adult tachyarrhythmia algorithm lists, for atrial fibrillation with pre-excitation: procainamide or cardioversion.", "Tachyarrhythmia: atrial fibrillation with pre-excitation, procainamide or cardioversion", "procain", { outcome: "Irregular broad-complex tachycardia, treated as pre-excited atrial fibrillation." }),
   h21_procain: T("Procainamide is started for atrial fibrillation with pre-excitation. The rate settles. Not stocked in many UK hospitals; follow local protocol.", "Tachyarrhythmia: AF with pre-excitation, procainamide or cardioversion", "procain", { outcome: "Procainamide started. The rate settles." }),
   h21_sync: T("Synchronised cardioversion is performed for atrial fibrillation with pre-excitation. Sinus rhythm is restored.", "Tachyarrhythmia: AF with pre-excitation, procainamide or cardioversion", "tachy", { outcome: "Synchronised cardioversion restores sinus rhythm." }),
-  h21_aden: T("Adenosine is not the treatment for atrial fibrillation with pre-excitation. The poster lists procainamide or cardioversion, and adenosine is listed for regular narrow-complex tachycardia if there is no pre-excitation.", "Tachyarrhythmia: adenosine if no pre-excitation", "tachy", { whyWrong: "Do not give adenosine when pre-excitation is present." }),
-  h21_verap: T("Verapamil is contraindicated in atrial flutter or fibrillation associated with accessory conducting pathways (for example Wolff-Parkinson-White syndrome).", "BNF: verapamil hydrochloride, contraindications", "tachy", { whyWrong: "Do not give verapamil in pre-excited atrial fibrillation." }),
+  h21_aden: T("Adenosine is not the treatment for atrial fibrillation with pre-excitation. AV nodal blockade can accelerate conduction down the accessory pathway, risking ventricular fibrillation.", "Tachyarrhythmia: adenosine if no pre-excitation", "tachy", { whyWrong: "Do not give adenosine when pre-excitation is present. AV nodal blockade can accelerate conduction down the accessory pathway, risking VF." }),
+  h21_verap: T("Verapamil is contraindicated in atrial flutter or fibrillation associated with accessory conducting pathways (for example Wolff-Parkinson-White syndrome). AV nodal blockade can accelerate conduction down the accessory pathway, risking ventricular fibrillation.", "BNF: verapamil hydrochloride, contraindications", "tachy", { whyWrong: "Do not give verapamil in pre-excited atrial fibrillation. AV nodal blockade can accelerate conduction down the accessory pathway, risking VF." }),
   h22_assess: T("Regular narrow-complex tachycardia at about 180 /min with no visible P waves, in an alert patient with no adverse features. The tachyarrhythmia algorithm for stable, narrow and regular: vagal manoeuvres; if ineffective, adenosine.", "Tachyarrhythmia: stable, narrow and regular", "narrow", { outcome: "Stable regular narrow-complex tachycardia." }),
   h22_partVT: T("This patient is stable with a regular narrow-complex tachycardia. The RCUK tachyarrhythmia algorithm for stable, narrow and regular is: vagal manoeuvres; if ineffective, adenosine 6 mg, then 12 mg, then 18 mg; if ineffective, verapamil or a beta-blocker; if ineffective, synchronised shock. Amiodarone and procainamide are not on that branch, and a synchronised shock is its last step, not its first.", "Tachyarrhythmia: stable, narrow and regular", "narrow", { outcome: "Treatment given.", whyWrong: "Not first line here. For a stable regular narrow-complex tachycardia, RCUK starts with vagal manoeuvres, then adenosine. Amiodarone and procainamide are not on that branch, and a synchronised shock comes last." })
 });
@@ -3508,19 +3574,24 @@ function hiddenDueArrestAdr(st, also) {
   return out.concat(also || []);
 }
 
+/* Historical name only: every case here is listed in the picker (see LIST_ORDER). */
 var HIDDEN_SCENARIOS = [];
 
 HIDDEN_SCENARIOS.push(
-  { id: "h1", hidden: true, group: "Cardiac arrest", title: "Asystole from hyperkalaemia",
+  { id: "h1", group: "Cardiac arrest", title: "Asystole from hyperkalaemia",
     listTitle: "Non-shockable arrest: asystole",
     blurb: "A haemodialysis patient is unresponsive this morning.",
     scene: "A 61-year-old who usually has haemodialysis three times a week missed yesterday's session. The team was called to review them this morning. They are now unresponsive and not breathing normally. CPR 30:2 has been started and pads are on. Compressions are paused for the first rhythm check.",
     start: { rhythm: { gen: "asystole" }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
-    req: [["cpr", "CPR 30:2 without delay", "als"], ["adr", "Adrenaline 1 mg as soon as possible", "adrNon"], ["causes", "Identify the reversible cause (hyperkalaemia)", "causes"], ["calcium", "Calcium chloride 10 mL of 10% IV in hyperkalaemic cardiac arrest", "hyperkArrest"]],
+    req: [["cpr", "CPR 30:2 without delay", "als"], ["adr", "Adrenaline 1 mg as soon as possible", "adrNon"], ["causes", "Identify the reversible cause (hyperkalaemia)", "causes"], ["calcium", "Calcium chloride 10 mL of 10% IV in hyperkalaemic cardiac arrest", "hyperkArrest"], ["bicarb", "Sodium bicarbonate 50 mmol IV, through a separate line or with a flush in between", "hyperkArrest"], ["insulin", "Soluble insulin 10 units with glucose 25 g IV", "hyperkArrest"]],
     due: function (st) {
       var out = hiddenDueArrestAdr(st);
       if ((!st.did.causes || !st.did.calcium) && (st.cpr || st.checked || (st.actionN || 0) >= 2)) {
         out.push(dueItem(st.did.causes ? "calcium" : "causes", st.did.causes ? "Calcium chloride 10 mL of 10% IV in hyperkalaemic cardiac arrest" : "Identify the reversible cause (hyperkalaemia)", "Think about reversible causes", "Have you thought about reversible causes?", st.did.causes ? "hyperkArrest" : "causes", st.did.causes ? "Special circumstances: hyperkalaemic cardiac arrest" : "ALS: identify and treat reversible causes"));
+      } else if (st.did.calcium && !st.did.bicarb) {
+        out.push(dueItem("bicarb", "Sodium bicarbonate 50 mmol IV, through a separate line or with a flush in between", "Review whether the treatment of this cause is complete", "Have you thought about whether the treatment of this cause is complete?", "hyperkArrest", "Special circumstances: hyperkalaemic cardiac arrest"));
+      } else if (st.did.bicarb && !st.did.insulin) {
+        out.push(dueItem("insulin", "Soluble insulin 10 units with glucose 25 g IV", "Review whether potassium-shifting treatment has been given", "Have you thought about insulin and glucose to shift potassium?", "hyperkArrest", "Special circumstances: hyperkalaemia, shift potassium into cells"));
       }
       return out;
     },
@@ -3535,7 +3606,7 @@ HIDDEN_SCENARIOS.push(
       if (a === "ff") {
         if (!st.cpr) return O("info", "a_ffNoCPR");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
-        if (st.did.adr && st.did.calcium) { st.phase = "organised"; return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "hyperk" } }); }
+        if (st.did.adr && st.did.calcium && st.did.bicarb) { st.phase = "organised"; return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "hyperk" } }); }
         return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "asystole" } });
       }
       if (a === "assess") {
@@ -3547,7 +3618,7 @@ HIDDEN_SCENARIOS.push(
         }
         if (st.clock - st.cycleStart < 120) return O("bad", "a_interrupt");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
-        if (st.did.adr && st.did.calcium) return O("ok", "h1_rosc", { end: true, pulse: true, cprStop: true, rhythm: { gen: "hyperk" }, phys: "roscHyperk", vit: roscVit });
+        if (st.did.adr && st.did.calcium && st.did.bicarb) return O("ok", "h1_rosc", { end: true, pulse: true, cprStop: true, rhythm: { gen: "hyperk" }, phys: "roscHyperk", vit: roscVit });
         return O("ok", "h1_assess", { cprStop: true, cycleCheck: true, vit: { pulse: "Absent" } });
       }
       if (a === "cpr") { if (st.cpr) return O("info", "a_cprRunning"); st.did.cpr = 1; return O("ok", "h1_cpr", { cprStart: true }); }
@@ -3567,22 +3638,23 @@ HIDDEN_SCENARIOS.push(
         return O(st.did.causes ? "ok" : "part", keys, { phys: "hyperk" });
       }
       if (a === "bicarb") { st.did.bicarb = 1; return O("ok", "h1_bicarb"); }
+      if (a === "insulin") { st.did.insulin = 1; return O("ok", "h1_insulin"); }
       if (a === "expert") return O("ok", "a_expert");
       return null;
     } }
 );
 
 HIDDEN_SCENARIOS.push(
-  { id: "h2", hidden: true, group: "Cardiac arrest", title: "PEA from tension pneumothorax",
+  { id: "h2", group: "Cardiac arrest", title: "PEA from tension pneumothorax",
     listTitle: "Non-shockable arrest: PEA on the high-dependency unit",
     blurb: "Unresponsive on the high-dependency unit shortly after a procedure.",
     scene: "A 58-year-old has just had a right internal jugular central line on the high-dependency unit. They suddenly become unresponsive and not breathing normally. The right chest is resonant, with no air entry, and the trachea is deviated to the left. CPR 30:2 is under way and pads are on. Compressions are paused for a rhythm check.",
     start: { rhythm: { gen: "pea", opts: { lo: 100, hi: 120 } }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
-    req: [["cpr", "CPR 30:2 without delay", "als"], ["adr", "Adrenaline 1 mg as soon as possible", "adrNon"], ["causes", "Identify the reversible cause (tension pneumothorax)", "causes"], ["decompress", "Chest decompression for tension pneumothorax", "chestDecomp"]],
+    req: [["cpr", "CPR 30:2 without delay", "als"], ["adr", "Adrenaline 1 mg as soon as possible", "adrNon"], ["causes", "Identify the reversible cause (tension pneumothorax)", "causes"], ["thoracostomy", "Thoracostomy for tension pneumothorax", "chestDecomp"]],
     due: function (st) {
       var out = hiddenDueArrestAdr(st);
       if ((!st.did.causes || !st.did.decompress) && (st.cpr || st.checked || (st.actionN || 0) >= 2)) {
-        out.push(dueItem(st.did.causes ? "decompress" : "causes", st.did.causes ? "Chest decompression for tension pneumothorax" : "Identify the reversible cause (tension pneumothorax)", "Think about reversible causes", "Have you thought about reversible causes?", st.did.causes ? "chestDecomp" : "causes", st.did.causes ? "Special circumstances: chest decompression" : "ALS: identify and treat reversible causes"));
+        out.push(dueItem(st.did.causes ? "thoracostomy" : "causes", st.did.causes ? "Thoracostomy for tension pneumothorax" : "Identify the reversible cause (tension pneumothorax)", "Think about reversible causes", "Have you thought about reversible causes?", st.did.causes ? "chestDecomp" : "causes", st.did.causes ? "Traumatic cardiac arrest algorithm: thoracostomies" : "ALS: identify and treat reversible causes"));
       }
       return out;
     },
@@ -3618,7 +3690,8 @@ HIDDEN_SCENARIOS.push(
         return takeAdr(st, "s2_adr", "s2_adrRepeat", { kind: "nonshock", soonKey: "s2_adrSoon", phys: "adr" });
       }
       if (a === "causes") { st.did.causes = 1; return O("ok", "h2_causes", { phys: "tension" }); }
-      if (a === "decompress") { st.did.decompress = 1; return O(st.did.causes ? "ok" : "part", st.did.causes ? "h2_decomp" : ["h2_decompEarly", "h2_decomp"], { phys: "tension" }); }
+      if (a === "thoracostomy" || a === "decompress") { st.did.decompress = 1; st.did.thoracostomy = 1; return O(st.did.causes ? "ok" : "part", st.did.causes ? "h2_decomp" : ["h2_decompEarly", "h2_decomp"], { phys: "tension" }); }
+      if (a === "needleDecomp") { st.did.needleDecomp = 1; return O("part", "h2_needle", { phys: "tension" }); }
       if (a === "fluid") return O("bad", "a_fluid");
       if (a === "expert") return O("ok", "a_expert");
       return null;
@@ -3626,7 +3699,7 @@ HIDDEN_SCENARIOS.push(
 );
 
 HIDDEN_SCENARIOS.push(
-  { id: "h3", hidden: true, group: "Cardiac arrest", title: "Refractory VF: a longer shockable arrest",
+  { id: "h3", group: "Cardiac arrest", title: "Refractory VF: a longer shockable arrest",
     listTitle: "Shockable arrest: a longer VF arrest",
     blurb: "Collapse in the emergency department waiting room. This arrest will not be brief.",
     scene: "A 72-year-old collapses in the emergency department waiting room. Unresponsive and not breathing normally. The resuscitation team is present, CPR 30:2 has been started and defibrillator pads are on. Compressions are paused for the first rhythm check. This arrest will not be brief.",
@@ -3670,7 +3743,8 @@ HIDDEN_SCENARIOS.push(
         st.justShocked = false; st.did.cpr = 1;
         return O("ok", "s1_cpr", { cprStart: true });
       }
-      if (st.justShocked && a !== "expert" && a !== "causes") return O("bad", "a_resumeFirst");
+      if (a === "oxygen" || a === "airwayCheck") return O("ok", a === "oxygen" ? "s1_oxygen" : "s1_airwayCheck");
+      if (st.justShocked && a !== "expert" && a !== "causes" && a !== "oxygen" && a !== "airwayCheck") return O("bad", "a_resumeFirst");
       if (a === "ff") {
         if (!st.cpr) return O("info", "a_ffNoCPR");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
@@ -3699,7 +3773,7 @@ HIDDEN_SCENARIOS.push(
       }
       if (a === "amio150") {
         if (st.shocks >= 5 && st.amio && !st.amio150) { st.amio150 = true; st.did.amio150 = 1; return O("ok", "s1_amio150"); }
-        if (!st.amio) return O("part", "amio150_first");
+        if (!st.amio) return O("bad", "amio150_first");
         return O("bad", "a_amio150");
       }
       if (a === "lido100" || a === "lido50") return takeLido(st, a);
@@ -3714,7 +3788,7 @@ HIDDEN_SCENARIOS.push(
 );
 
 HIDDEN_SCENARIOS.push(
-  { id: "h4", hidden: true, group: "Cardiac arrest", title: "VF converting to asystole",
+  { id: "h4", group: "Cardiac arrest", title: "VF converting to asystole",
     listTitle: "Cardiac arrest: the first rhythm may not last",
     blurb: "Found unresponsive in the hospital car park and brought in under CPR.",
     scene: "A 66-year-old is found unresponsive in the hospital car park and brought in under CPR. Pads are on. Compressions are paused for the first rhythm check. The first rhythm will not be the last.",
@@ -3799,7 +3873,7 @@ HIDDEN_SCENARIOS.push(
 );
 
 HIDDEN_SCENARIOS.push(
-  { id: "h5", hidden: true, idleNudge: true, group: "Tachycardia", title: "Stable SVT needing a third adenosine dose",
+  { id: "h5", idleNudge: true, group: "Tachycardia", title: "Stable SVT needing a third adenosine dose",
     listTitle: "Stable SVT",
     blurb: "Sudden palpitations in a young adult who looks well, with a similar episode before.",
     scene: "A 28-year-old attends with sudden palpitations for 40 minutes. Alert and talking, no chest pain, no breathlessness, blood pressure is normal. Monitoring and a large IV cannula are in place. A previous identical episode stopped only after a third dose of adenosine.",
@@ -3837,7 +3911,8 @@ HIDDEN_SCENARIOS.push(
       return null;
     } },
 
-  { id: "h6", hidden: true, idleNudge: true, group: "Tachycardia", title: "Unstable atrial fibrillation",
+  { id: "h6", idleNudge: true, group: "Tachycardia", title: "Unstable atrial fibrillation",
+    listTitle: "Breathless with a very fast pulse",
     blurb: "Known atrial fibrillation, now breathless, clammy and very tachycardic.",
     scene: "A 74-year-old with known atrial fibrillation arrives with sudden breathlessness and chest tightness for 20 minutes. Conscious, pale and clammy. The ventricular rate is very rapid. Monitoring, oxygen and IV access are in place; defibrillator pads are on.",
     start: { rhythm: { gen: "af", opts: { lo: 150, hi: 175 } }, pulse: true, vit: { pulse: "Present, irregular, rapid", bp: "78/48 mmHg", consc: "Conscious, clammy, chest pain", threats: "Shock; myocardial ischaemia" } },
@@ -3873,7 +3948,7 @@ HIDDEN_SCENARIOS.push(
       return null;
     } },
 
-  { id: "h7", hidden: true, idleNudge: true, group: "Tachycardia", title: "Stable broad-complex tachycardia",
+  { id: "h7", idleNudge: true, group: "Tachycardia", title: "Stable broad-complex tachycardia",
     blurb: "Palpitations for two hours in a patient who looks well, with a previous myocardial infarction.",
     scene: "A 57-year-old with a previous myocardial infarction attends with palpitations for two hours. Alert, talking, no chest pain, no breathlessness, blood pressure is 118/74 mmHg. Monitoring and IV access are in place. The patient is stable and suitable for careful sedation or anaesthesia if synchronised cardioversion is used; sedation or anaesthesia risk is not described as too high.",
     start: { rhythm: { gen: "vt" }, pulse: true, vit: { pulse: "Present, regular", bp: "118/74 mmHg", consc: "Alert, talking", threats: "None" } },
@@ -3914,7 +3989,7 @@ HIDDEN_SCENARIOS.push(
 );
 
 HIDDEN_SCENARIOS.push(
-  { id: "h8", hidden: true, idleNudge: true, group: "Bradycardia", title: "Broad-complex complete heart block, risk of asystole",
+  { id: "h8", idleNudge: true, group: "Bradycardia", title: "Broad-complex complete heart block, risk of asystole",
     listTitle: "Broad-complex bradycardia",
     blurb: "A pause on telemetry, then a slow broad rhythm; awake and only a little light-headed.",
     scene: "A 81-year-old is found to have a ventricular pause of 4 seconds on telemetry, then a slow broad rhythm. They are awake, a little light-headed, but not shocked or confused. Blood pressure is 102/60 mmHg. Monitoring and IV access are in place.",
@@ -3966,10 +4041,11 @@ HIDDEN_SCENARIOS.push(
       return null;
     } },
 
-  { id: "h9", hidden: true, group: "Cardiac arrest", title: "Pulseless torsades de pointes",
+  { id: "h9", group: "Cardiac arrest", title: "Pulseless torsades de pointes",
+    listTitle: "Sudden collapse in an inpatient",
     blurb: "An inpatient on several QT-prolonging drugs becomes unresponsive and pulseless.",
     scene: "A 69-year-old inpatient on several QT-prolonging drugs, with a potassium of 3.0 mmol/L this morning, becomes unresponsive and pulseless. CPR 30:2 has been started and pads are on. Compressions are paused for a rhythm check. The QT was already long on this morning's ECG.",
-    start: { rhythm: { gen: "torsades", opts: {} }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
+    start: { rhythm: { gen: "torsades", opts: { sustained: true } }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
     req: [["shock", "Unsynchronised shock for pulseless polymorphic VT", "alsPriority"], ["cpr", "Resume CPR immediately after the shock", "als"], ["mg", "Magnesium 8 mmol (2 g) IV", "tdp"]],
     due: function (st) {
       var out = [];
@@ -4007,7 +4083,7 @@ HIDDEN_SCENARIOS.push(
         if (!st.cpr) return O("info", "a_ffNoCPR");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
         if (st.shocks >= 1 && st.did.mg) { st.phase = "organised"; return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "sinus", opts: { rate: 62, longQT: true } } }); }
-        return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "torsades" } });
+        return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "torsades", opts: { sustained: true } } });
       }
       if (a === "assess") {
         if (!st.cpr) {
@@ -4019,7 +4095,7 @@ HIDDEN_SCENARIOS.push(
         if (st.clock - st.cycleStart < 120) return O("bad", "a_interrupt");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
         if (st.shocks >= 1 && st.did.mg) return O("ok", "h9_rosc", { end: true, pulse: true, cprStop: true, rhythm: { gen: "sinus", opts: { rate: 62, longQT: true } }, phys: "rosc", vit: roscVit });
-        return O("ok", "h9_assess", { cprStop: true, cycleCheck: true, rhythm: { gen: "torsades" }, vit: { pulse: "Absent" } });
+        return O("ok", "h9_assess", { cprStop: true, cycleCheck: true, rhythm: { gen: "torsades", opts: { sustained: true } }, vit: { pulse: "Absent" } });
       }
       if (a === "mg") {
         if (st.did.mg) return O("info", "s6_mgAgain");
@@ -4040,7 +4116,7 @@ HIDDEN_SCENARIOS.push(
       return null;
     } },
 
-  { id: "h10", hidden: true, idleNudge: true, group: "Peri-arrest", title: "Post-ROSC deterioration into unstable VT",
+  { id: "h10", idleNudge: true, group: "Peri-arrest", title: "Post-ROSC deterioration into unstable VT",
     listTitle: "Deterioration immediately after ROSC",
     blurb: "Immediately after ROSC, the monitor changes and the blood pressure falls.",
     scene: "A 64-year-old has just had return of spontaneous circulation after a shockable arrest on the ward. ABCDE is under way. They open their eyes to voice. A minute later the monitor changes and the blood pressure falls. Defibrillator pads are still on.",
@@ -4212,11 +4288,11 @@ var SCN_EXTRAS = {
           examine: "The chest is closed with a sternotomy dressing. Drain output is heavy. Neck veins may be full.",
           airway: "Airway patent. High-flow oxygen is on."
         } },
-  h17: { kind: "arrest", causes: ["hypoxia"], harm: [], mon: { arrest: true },
+  h17: { kind: "arrest", causes: ["hypoxia"], harm: [], mon: { arrest: true }, airway: { adv: "ett", oesoph: true },
         ask: {
           history: "Difficult intubation on the ward immediately before the arrest.",
           examine: "Deeply cyanosed. Chest movement is poor. Look at the tracheal tube and ETCO2.",
-          airway: "The tracheal tube position needs to be confirmed. Exclude unrecognised oesophageal intubation. Give 100% oxygen."
+          airway: "The tracheal tube position needs to be confirmed. Waveform capnography shows a flat trace during compressions. Exclude unrecognised oesophageal intubation. Give 100% oxygen."
         } },
   h18: { kind: "arrest", causes: ["hypokalaemia"], harm: [], mon: { arrest: true }, labs: { k: 2.1, mg: 0.6 },
         ask: {
@@ -4306,6 +4382,9 @@ function detectHarm(a, st) {
       return { id: "harm_shockDuringCpr", label: "Shock delivered during chest compressions" };
     }
   }
+  if (pulse && (a === "aden" || a === "verap") && gen === "pre_af") {
+    return { id: "harm_avnPreAF", label: a === "verap" ? "Verapamil in pre-excited atrial fibrillation" : "Adenosine in pre-excited atrial fibrillation" };
+  }
   if (pulse && a === "cpr") return { id: "harm_cprPulse", label: "CPR in a patient with a pulse" };
   if (!pulse && gen === "asystole" && (a === "shock" || a === "sync")) return { id: "harm_shockAsys", label: "Shock delivered for asystole" };
   if (extra.harm && extra.harm.indexOf(a) >= 0) {
@@ -4344,13 +4423,18 @@ function defaultEvent(a, label, resolved) {
     mg: "Magnesium 8 mmol (2 g) IV given.",
     fluid: "IV fluid bolus given.",
     bicarb: "Sodium bicarbonate IV given.",
+    insulin: "Soluble insulin 10 units with glucose 25 g IV given.",
     calcium: "Calcium chloride IV given.",
     decompress: "Chest decompression performed.",
-    amioInf: "Amiodarone 300 mg IV infusion started.",
+    amioInf: "Amiodarone 300 mg IV over 10 to 60 min, then 900 mg IV over 24 h, started.",
     adrInf: "Adrenaline infusion started.",
     iso: "Isoprenaline infusion started.",
     observe: "Observe and reassess later chosen.",
     nibp: "NIBP cycled.",
+    pads: "Defibrillator pads applied in the antero-lateral position, with the lateral (apical) pad directly below the armpit in the mid-axillary line. After three failed shocks in a refractory shockable rhythm, consider a fresh set of pads in the antero-posterior position for a defibrillation vector change.",
+    leads: "3-lead ECG attached.",
+    spo2Probe: "SpO2 probe attached.",
+    nibpCuff: "NIBP cuff attached.",
     causes: "A reversible cause was named.",
     amio1020: "Amiodarone 300 mg IV over 10 to 20 min started.",
     procain: "Procainamide 10 to 15 mg/kg IV over 20 min started.",
@@ -4360,13 +4444,377 @@ function defaultEvent(a, label, resolved) {
     lido50: "Lidocaine 50 mg IV given.",
     fibrin: "Fibrinolytic or thrombolytic drug given, following local protocol.",
     padsAP: "Pads changed to the antero-posterior position.",
-    oxygen: "100% oxygen given and the airway checked.",
+    oxygen: "100% oxygen given.",
+    airwayCheck: "The airway is checked.",
+    blood: "Blood products given, following the massive haemorrhage protocol.",
+    needleDecomp: "Needle chest decompression performed.",
+    thoracostomy: "Thoracostomy performed.",
     pericardiocentesis: "Pericardiocentesis performed.",
-    resternotomy: "Return to theatre / emergency re-sternotomy started."
+    resternotomy: "Return to theatre / emergency re-sternotomy started.",
+    airwayOpen: "Airway opened with head tilt and chin lift, or jaw thrust.",
+    adjunct: "Oropharyngeal or nasopharyngeal airway inserted.",
+    bvm: "Bag-mask ventilation with high-flow oxygen at 30:2.",
+    sga: "Supraglottic airway inserted by a skilled person; waveform capnography attached.",
+    ett: "Tracheal tube placed by a skilled person; waveform capnography attached.",
+    sgaLeak: "SGA leak: switched back to ventilation at 30:2."
   };
   if (ev[a]) return ev[a];
   return (label || a || "Action") + ".";
 }
+
+/* ===== Phase 1: stepwise airway, waveform ETCO2 and signs of life =====
+   Sourced to the RCUK 2025 Adult ALS guideline (airway and ventilation; waveform
+   capnography) and the 2025 ALS algorithm. ETCO2 numbers are illustrative
+   (simulation simplification) and, with the rest of this block, are flagged in-page
+   for senior colleague review. */
+Object.assign(SRC, {
+  airwaySteps: "RCUK Adult ALS Guidelines 2025 (published 27 October 2025): 'During CPR, start with basic airway techniques and progress stepwise according to the skills of the rescuer until effective ventilation is achieved.' 'Deliver effective bag-mask ventilation breaths by optimising mask seal and airway patency, and if necessary, use a two-person technique for bag-mask ventilation.' 'Give each inspiratory breath over 1 s to achieve a visible chest rise.'",
+  advAirway: "RCUK Adult ALS Guidelines 2025 (published 27 October 2025): 'Tracheal intubation should only be attempted by rescuers with a high success rate and with the use of continuous waveform capnography.' A high success rate is more than 95% within two attempts. Videolaryngoscopy is preferable where it is immediately available. 'Aim for less than a 5 s interruption in chest compression for tracheal intubation.' 'A sustained ETCO2 trace on waveform capnography must be used to exclude oesophageal placement of the tracheal tube.' 'Once a tracheal tube or an SGA has been inserted, ventilate the lungs at a rate of 10 min-1 and continue chest compressions without pausing during ventilations. With an SGA, if gas leakage results in inadequate ventilation, pause compressions for ventilation using a compression-ventilation ratio of 30:2.' If standard airway strategies fail, trained rescuers should attempt surgical cricothyroidotomy.",
+  capnoRosc: "RCUK Adult ALS Guidelines 2025 (published 27 October 2025): 'An increase in ETCO2 during CPR may indicate that ROSC has occurred. However, chest compression should not be interrupted based on this sign alone. Use a combination of clinical and physiological signs of ROSC (e.g. consciousness, purposeful movement, arterial waveform, rise in ETCO2) before stopping chest compressions for rhythm analysis, and if appropriate, a pulse check.' Do not use a low ETCO2 alone as a reason to stop resuscitation.",
+  capnoSim: "Simulation simplification: the ETCO2 numbers and capnography trace on this monitor are illustrative only and are for senior colleague review. RCUK 2025 Adult ALS guideline: 'Use waveform capnography to monitor the quality of CPR.' It suggests a pragmatic aim of an ETCO2 of at least 3.3 kPa (25 mmHg) during physiology-guided CPR."
+});
+Object.assign(TXT, {
+  a_airwayOpen: T("Head tilt and chin lift, or jaw thrust, opens the airway. Start with basic techniques and progress stepwise, according to the skills in the team, until ventilation is effective.", "ALS: airway, start basic and progress stepwise", "airwaySteps", { outcome: "Airway opened with head tilt and chin lift, or jaw thrust.", nextStep: "Add an oropharyngeal or nasopharyngeal airway if needed, then bag-mask ventilation with oxygen at 30:2." }),
+  a_adjunct: T("An oropharyngeal or nasopharyngeal airway helps keep the airway open for bag-mask ventilation. Size it before insertion.", "ALS: airway, start basic and progress stepwise", "airwaySteps", { outcome: "Airway adjunct inserted.", nextStep: "Ventilate with a bag-mask and oxygen at 30:2." }),
+  a_bvm: T("Bag-mask ventilation with high-flow oxygen at 30:2: two breaths after every 30 compressions, each over 1 s to a visible chest rise. Optimise the mask seal and use a two-person technique if needed. Avoid both too little and too much ventilation.", "ALS: bag-mask ventilation, 30:2", "airwaySteps", { outcome: "Bag-mask ventilation with oxygen at 30:2.", nextStep: "When a skilled person is ready, an SGA or tracheal tube can be placed with minimal interruption to compressions." }),
+  a_bvmOpenFirst: T("Bag-mask ventilation works best once the airway is open. Use head tilt and chin lift or jaw thrust, and an airway adjunct if needed, then ventilate.", "ALS: airway, start basic and progress stepwise", "airwaySteps", { outcome: "Bag-mask ventilation started.", whyWrong: "Open the airway first, then ventilate with the bag-mask." }),
+  a_sga: T("Supraglottic airway inserted with minimal interruption to compressions, and waveform capnography attached. Now give continuous compressions with ventilation at about 10 breaths a minute. If a leak makes ventilation inadequate, go back to pausing for ventilation at 30:2.", "ALS: SGA, then continuous compressions and 10 breaths a minute", "advAirway", { outcome: "Supraglottic airway in place; continuous compressions with about 10 breaths a minute.", nextStep: "Watch the waveform ETCO2: it reflects CPR quality and may rise sharply with ROSC." }),
+  a_ett: T("Tracheal tube placed by a skilled person with a high success rate (more than 95% within two attempts), pausing compressions for less than 5 s. Videolaryngoscopy is preferable where it is immediately available. A sustained ETCO2 trace on waveform capnography confirms tracheal placement and excludes oesophageal intubation. Now give continuous compressions with ventilation at about 10 breaths a minute.", "ALS: tracheal intubation by a skilled person, pause under 5 s, confirm with waveform capnography", "advAirway", { outcome: "Tracheal tube placed; a sustained ETCO2 trace confirms tracheal placement.", nextStep: "Continuous compressions with about 10 breaths a minute. A flat trace would mean oesophageal placement until proven otherwise." }),
+  a_advNoBasic: T("Start with basic airway techniques and bag-mask ventilation, then progress stepwise to an SGA or tracheal tube when a skilled person is ready. Oxygenation and ventilation come before an advanced airway.", "ALS: airway, start basic and progress stepwise", "airwaySteps", { outcome: "Advanced airway placed.", whyWrong: "Start with basic airway techniques and bag-mask ventilation, then progress stepwise." }),
+  a_adjunctOpenFirst: T("Start with basic manoeuvres: head tilt and chin lift, or jaw thrust, then an oropharyngeal or nasopharyngeal airway if needed.", "ALS: airway, start basic and progress stepwise", "airwaySteps", { outcome: "Airway adjunct inserted.", whyWrong: "Open the airway with head tilt and chin lift, or jaw thrust, before inserting an adjunct." }),
+  a_advHandsOff: T("Place an advanced airway while compressions continue, with a pause of less than 5 s, not during a rhythm check or a long hands-off period. An unnecessary prolonged compression pause counts as an interruption.", "ALS: tracheal intubation, pause under 5 s", "advAirway", { outcome: "Advanced airway placed.", whyWrong: "Place it while CPR continues, pausing compressions for less than 5 s. An unnecessary prolonged pause counts as an interruption." }),
+  a_advAlready: T("An advanced airway is already in place and the capnography trace confirms it. Keep giving continuous compressions with about 10 breaths a minute.", "ALS: continuous compressions with an advanced airway", "advAirway", { outcome: "Advanced airway already in place." }),
+  a_airwayDone: T("That airway step is already done. Progress stepwise according to the skills in the team.", "ALS: airway, start basic and progress stepwise", "airwaySteps", { outcome: "Airway step already done." }),
+  p_airway: T("Airway adjuncts, bag-mask ventilation and advanced airways in this simulation are for cardiac arrest. This patient has a pulse; assess the airway as part of ABCDE and give oxygen if it is needed.", "Peri-arrest: ABCDE assessment", "causes", { outcome: "Airway step noted, not scored." }),
+  h17_flat: T("The capnography trace on the newly placed tube is flat. A sustained ETCO2 trace on waveform capnography must be used to exclude oesophageal placement of the tracheal tube, so a flat trace straight after a difficult intubation means unrecognised oesophageal intubation until proven otherwise. A tube in the trachea still shows a trace during CPR, even though the value is low.", "ALS: waveform capnography excludes oesophageal placement", "advAirway", { outcome: "Flat capnography trace on the new tube." }),
+  h17_resite: T("The flat trace means the tube was in the oesophagus. It has been removed, the patient oxygenated with a bag-mask and 100% oxygen, and an airway re-sited by a skilled person. A sustained ETCO2 trace now confirms placement. Continue CPR with 100% oxygen.", "Special circumstances: hypoxia; ALS: confirm the tube with waveform capnography", "advAirway", { outcome: "Airway re-sited; a sustained ETCO2 trace confirms placement and 100% oxygen is given.", nextStep: "Continue CPR with 100% oxygen. If signs of life appear, stop and check rhythm and pulse; otherwise check at the end of the cycle." }),
+  h17_signs: T("Signs of life during CPR: purposeful movement and breathing, together with the other signs shown. Use a combination of clinical and physiological signs of ROSC (consciousness, purposeful movement, an arterial waveform, and an ETCO2 rise) before stopping compressions for rhythm analysis and a pulse check. An ETCO2 rise alone is not a reason to stop compressions, and a low ETCO2 alone is not a reason to stop resuscitation.", "ALS: signs of ROSC during CPR", "capnoRosc", { outcome: "Signs of life appeared during CPR." }),
+  h17_roscEarly: T("Compressions stopped for signs of life. The rhythm is organised and there is a pulse: ROSC. Continue ABCDE and the usual post-ROSC targets, and keep giving 100% oxygen with a confirmed airway.", "ALS: signs of ROSC during CPR; immediately after ROSC", "capnoRosc", { outcome: "ROSC confirmed at an early check for signs of life." }),
+  h17_ffCheck: T("CPR continued to the end of the 2-minute cycle, then the rhythm and pulse check confirmed ROSC. With a combination of signs of life during CPR, it is reasonable to stop and check early instead.", "ALS: rhythm and pulse check at the end of the cycle", "capnoRosc", { outcome: "End of the cycle: rhythm and pulse checked, ROSC confirmed." }),
+  h14_signs: T("Signs of life during CPR: purposeful movement and breathing, together with the other signs shown. Use a combination of clinical and physiological signs of ROSC (consciousness, purposeful movement, an arterial waveform, and an ETCO2 rise) before stopping compressions for rhythm analysis and a pulse check. An ETCO2 rise alone is not a reason to stop compressions, and a low ETCO2 alone is not a reason to stop resuscitation.", "ALS: signs of ROSC during CPR", "capnoRosc", { outcome: "Signs of life appeared during CPR." }),
+  h14_roscEarly: T("Compressions stopped for signs of life. The rhythm is organised and there is a pulse: ROSC. Continue ABCDE and the usual post-ROSC targets, and keep treating the bleeding.", "ALS: signs of ROSC during CPR; immediately after ROSC", "capnoRosc", { outcome: "ROSC confirmed at an early check for signs of life." }),
+  h14_ffCheck: T("CPR continued to the end of the 2-minute cycle, then the rhythm and pulse check confirmed ROSC. With a combination of signs of life during CPR, it is reasonable to stop and check early instead.", "ALS: rhythm and pulse check at the end of the cycle", "capnoRosc", { outcome: "End of the cycle: rhythm and pulse checked, ROSC confirmed." }),
+  a_pads: T("Defibrillator pads applied in the antero-lateral position, the first-choice position. Place the lateral (apical) pad directly below the armpit in the mid-axillary line. The monitor now shows the ECG from the pads, and a shock can be delivered if indicated.", "ALS: attach defibrillator pads in the antero-lateral position", "pads", { outcome: "Defibrillator pads applied in the antero-lateral position, with the lateral (apical) pad directly below the armpit in the mid-axillary line. After three failed shocks in a refractory shockable rhythm, consider a fresh set of pads in the antero-posterior position for a defibrillation vector change.", nextStep: "If a shockable rhythm persists after three failed shocks, consider a fresh set of pads in the antero-posterior position for a defibrillation vector change." }),
+  a_sgaLeak: T("The SGA is leaking and ventilation is inadequate, so pause compressions for ventilation at 30:2. Continuous compressions at about 10 breaths a minute can resume if a better seal is achieved or a tracheal tube is placed.", "ALS: SGA leak, pause for 30:2", "advAirway", { outcome: "Switched back to 30:2 because of an SGA leak." }),
+  a_sgaLeakNoSga: T("Switching back to 30:2 for a leak applies once a supraglottic airway is in place and ventilation is inadequate.", "ALS: SGA leak, pause for 30:2", "advAirway", { outcome: "30:2 considered.", whyWrong: "This step is for an SGA that is already in place and leaking." }),
+  a_sgaLeakEtt: T("A tracheal tube should give a sealed airway. If ventilation is inadequate, check the tube, the circuit and waveform ETCO2 rather than switching to 30:2 as for an SGA leak.", "ALS: SGA leak, pause for 30:2", "advAirway", { outcome: "30:2 considered.", whyWrong: "This 30:2 leak step is for a leaking SGA, not a tracheal tube." }),
+  a_leads: T("3-lead ECG attached. The monitor now shows the ECG. Pads are still needed before a shock or pacing.", "Monitoring: 3-lead ECG", "als", { outcome: "3-lead ECG attached." }),
+  a_spo2Probe: T("SpO2 probe attached. A pulse oximeter reading is shown only when there is a pulsatile signal; in arrest the trace is poor or unreadable. Values are illustrative.", "Monitoring: pulse oximetry", "als", { outcome: "SpO2 probe attached." }),
+  a_nibpCuff: T("NIBP cuff attached. Cycle the cuff to obtain a blood pressure; in arrest it is typically unrecordable. The mean is shown as diastolic plus one third of the pulse pressure. Values are illustrative.", "Monitoring: NIBP", "als", { outcome: "NIBP cuff attached." }),
+  a_padsAlready: T("Defibrillator pads are already on.", "Monitoring", "als", { outcome: "Pads already on." }),
+  a_leadsAlready: T("The 3-lead ECG is already attached.", "Monitoring", "als", { outcome: "3-lead already attached." }),
+  a_spo2Already: T("The SpO2 probe is already attached.", "Monitoring", "als", { outcome: "SpO2 probe already attached." }),
+  a_cuffAlready: T("The NIBP cuff is already on.", "Monitoring", "als", { outcome: "NIBP cuff already on." }),
+  a_noPads: T("The defibrillator is not connected to the patient. Apply defibrillator pads first. A shock, a charge, or pacing cannot be delivered without pads.", "ALS: attach defibrillator pads", "als", { whyWrong: "Apply defibrillator pads before charging, shocking or pacing.", nextStep: "Apply defibrillator pads." }),
+  a_noCuff: T("The NIBP cuff is not on. Apply the cuff first, then cycle it.", "Monitoring: NIBP", "als", { whyWrong: "Apply the NIBP cuff first.", nextStep: "Apply the NIBP cuff, then cycle it." })
+});
+Object.assign(VER, {
+  a_airwayOpen: ["V", ["gAirStep"]], a_adjunct: ["V", ["gAirStep"]], a_bvm: ["V", ["gAirStep", "gBagMask", "gBreath1s", "aStart"]],
+  a_bvmOpenFirst: ["V", ["gBagMask"]], a_adjunctOpenFirst: ["V", ["gAirStep"]], a_sga: ["V", ["gAdv10", "aAirway"]], a_ett: ["V", ["gTubeSkill", "gTube5s", "gEtco2Tube", "gAdv10"]],
+  a_sgaLeak: ["V", ["gAdv10"]], a_sgaLeakNoSga: ["V", ["gAdv10"]], a_sgaLeakEtt: ["V", ["gAdv10"]], a_advNoBasic: ["V", ["gAirStep"]], a_advHandsOff: ["V", ["gTube5s", "aMinInt"]], a_advAlready: ["V", ["gAdv10", "aAirway"]], a_airwayDone: ["V", ["gAirStep"]],
+  p_airway: ["S", [], "Simulation simplification: airway actions are modelled for cardiac arrest only."],
+  h17_flat: ["V", ["gEtco2Tube"]], h17_resite: ["V", ["gEtco2Tube", "gTubeSkill"]], h17_signs: ["V", ["gCapnoRosc", "gResume"]], h17_roscEarly: ["V", ["gCapnoRosc", "aRosc"]], h17_ffCheck: ["V", ["gCapnoRosc", "aShock"]],
+  h14_signs: ["V", ["gCapnoRosc", "gResume"]], h14_roscEarly: ["V", ["gCapnoRosc", "aRosc"]], h14_ffCheck: ["V", ["gCapnoRosc", "aShock"]],
+  a_pads: ["T", []], a_leads: ["T", []], a_spo2Probe: ["T", []], a_nibpCuff: ["T", []], a_noPads: ["T", []], a_noCuff: ["T", []],
+  h1_insulin: ["V", ["gInsulin", "gHyperkArrest"], "Insulin-glucose is listed to shift potassium into cells in moderate and severe hyperkalaemia; the hyperkalaemic cardiac arrest line names calcium chloride and sodium bicarbonate. For senior colleague review."]
+});
+/* New or changed clinical content in phase 1, shown in-page as for senior colleague review. */
+var REVIEW_KEYS = { a_airwayOpen: 1, a_adjunct: 1, a_adjunctOpenFirst: 1, a_bvm: 1, a_bvmOpenFirst: 1, a_sga: 1, a_ett: 1, a_sgaLeak: 1, a_sgaLeakNoSga: 1, a_sgaLeakEtt: 1, a_advNoBasic: 1, a_advHandsOff: 1, a_advAlready: 1, a_airwayDone: 1, p_airway: 1, h17_flat: 1, h17_resite: 1, h17_signs: 1, h17_roscEarly: 1, h17_ffCheck: 1, h14_signs: 1, h14_roscEarly: 1, h14_ffCheck: 1, h1_calcium: 1, h1_bicarb: 1, h1_insulin: 1, a_insulin: 1, p_insulin: 1, a_spo2Probe: 1, a_nibpCuff: 1, a_pads: 1, a_leads: 1 };
+function reviewTag(k) { return REVIEW_KEYS[k] ? " <span class='vtag tag-review'>For senior colleague review</span>" : ""; }
+function hasReviewKey(o) { return !!(o && o.keys && o.keys.some(function (k) { return REVIEW_KEYS[k]; })); }
+
+var AIRWAY_ACTS = { airwayOpen: 1, adjunct: 1, bvm: 1, sga: 1, ett: 1, sgaLeak: 1 };
+function initAirway(st, x) {
+  var a = (x && x.airway) || {};
+  st.airway = { open: false, adjunct: false, bvm: false, adv: a.adv || "", oesoph: !!a.oesoph, capno: !!a.adv, leak: false };
+}
+function markAirwayDid(st, ids) {
+  if (!st.did) st.did = {};
+  (ids || []).forEach(function (id) { st.did[id] = 1; });
+}
+function airwayOutcome(a, st) {
+  if (!AIRWAY_ACTS[a] || !st) return null;
+  if (!st.airway) initAirway(st, null);
+  var w = st.airway;
+  if (st.pulse) return O("info", "p_airway");
+  if (a === "airwayOpen") {
+    if (w.open || w.adv) { markAirwayDid(st, ["airwayOpen"]); return O("info", w.adv ? "a_advAlready" : "a_airwayDone"); }
+    w.open = true; markAirwayDid(st, ["airwayOpen"]); return O("ok", "a_airwayOpen");
+  }
+  if (a === "adjunct") {
+    if (w.adjunct || w.adv) { markAirwayDid(st, ["adjunct"]); return O("info", w.adv ? "a_advAlready" : "a_airwayDone"); }
+    var airwayOpen = w.open;
+    w.adjunct = true; w.open = true; markAirwayDid(st, ["adjunct"]);
+    return airwayOpen ? O("ok", "a_adjunct") : O("part", ["a_adjunctOpenFirst", "a_adjunct"]);
+  }
+  if (a === "bvm") {
+    if (w.adv && !w.oesoph) { markAirwayDid(st, ["bvm"]); return O("info", "a_advAlready"); }
+    if (w.bvm) { markAirwayDid(st, ["bvm"]); return O("info", "a_airwayDone"); }
+    var opened = w.open || w.adjunct;
+    w.bvm = true; w.open = true; markAirwayDid(st, ["bvm"]);
+    return opened ? O("ok", "a_bvm") : O("part", ["a_bvmOpenFirst", "a_bvm"]);
+  }
+  if (a === "sgaLeak") {
+    if (w.adv === "ett" && !w.oesoph) return O("part", "a_sgaLeakEtt");
+    if (w.adv !== "sga") return O("part", "a_sgaLeakNoSga");
+    if (w.leak) return O("info", "a_airwayDone");
+    w.leak = true;
+    return O("ok", "a_sgaLeak");
+  }
+  /* sga or ett */
+  if (w.adv && w.oesoph) return null; /* the scenario handles a misplaced tube */
+  if (w.adv) return O("info", "a_advAlready");
+  var key = a === "ett" ? "a_ett" : "a_sga";
+  var o;
+  if (!st.cpr) o = O("part", ["a_advHandsOff", key]);
+  else if (!w.bvm) o = O("part", ["a_advNoBasic", key]);
+  else o = O("ok", key);
+  w.adv = a; w.capno = true; w.open = true; w.leak = false;
+  markAirwayDid(st, ["sga", "ett"]);
+  return o;
+}
+
+/* Waveform ETCO2: target values are illustrative (simulation simplification). */
+var ETCO2_CPR = 3.5, ETCO2_ROSC = 5.6, ETCO2_FLOOR = 0.6;
+function etco2State(st) {
+  var w = st && st.airway;
+  if (!w || !w.capno) return { on: false };
+  if (w.oesoph) return { on: true, val: 0, kind: "flat" };
+  var jit = (st.mon && st.mon.etco2Jit) || 0;
+  if (st.pulse || st.roscPending) return { on: true, val: Math.round((ETCO2_ROSC + jit) * 10) / 10, kind: "rosc" };
+  if (st.cpr) return { on: true, val: Math.round((ETCO2_CPR + jit) * 10) / 10, kind: "cpr" };
+  var off = st.handsOffFrom == null ? 0 : Math.max(0, (st.clock || 0) - st.handsOffFrom);
+  var v = Math.max(ETCO2_FLOOR, ETCO2_CPR - 0.25 * off);
+  return { on: true, val: Math.round(v * 10) / 10, kind: "paused" };
+}
+function capnoSVG(es) {
+  var W = 132, H = 30, base = H - 3, top = 3;
+  var h = es.on && es.val > 0 ? Math.min(1, es.val / 7) * (base - top) : 0;
+  var d;
+  if (!h) d = "M0 " + base + " H" + W;
+  else {
+    var y = (base - h).toFixed(1);
+    /* two breaths in the window, about 10 a minute */
+    d = "M0 " + base + " H10 L16 " + y + " L50 " + (base - h * 0.92).toFixed(1) + " L54 " + base + " H76 L82 " + y + " L116 " + (base - h * 0.92).toFixed(1) + " L120 " + base + " H" + W;
+  }
+  return "<svg class='scn-capno' viewBox='0 0 " + W + " " + H + "' width='" + W + "' height='" + H + "' aria-hidden='true' focusable='false'><path d='M0 " + base + " H" + W + "' class='scn-capno-base'/><path d='" + d + "' class='scn-capno-wave'/></svg>";
+}
+function etco2Cell(st) {
+  var w = st.airway || {};
+  var es = etco2State(st);
+  var airway = w.adv ? (w.adv === "ett" ? (w.oesoph ? "Tracheal tube (just placed)" : "Tracheal tube: continuous compressions, about 10 breaths/min") : (w.leak ? "SGA leak: ventilation at 30:2" : "SGA: continuous compressions, about 10 breaths/min")) : (w.bvm ? "Bag-mask, 30:2" : "No airway adjunct yet");
+  var val, note;
+  if (!es.on) { val = "No trace"; note = "Appears once an SGA or tracheal tube is in, with waveform capnography"; }
+  else if (es.kind === "flat") { val = "Flat trace"; note = "No exhaled CO2 detected"; }
+  else {
+    val = es.val.toFixed(1) + " kPa";
+    note = es.kind === "rosc" ? "Sharp rise" : es.kind === "cpr" ? "Low during CPR" : "Falling: compressions paused";
+  }
+  var aria = "ETCO2 " + val + ". " + note + ". Airway: " + airway + ". Illustrative values.";
+  return "<div class='stat stat-etco2' aria-label='" + esc(aria) + "'><div class='stat-val'>" + esc(val) + "</div>" + (es.on ? capnoSVG(es) : "") + "<div class='stat-label'>Waveform ETCO2 <span class='stat-note'>" + esc(note) + "</span><span class='stat-note'>Airway: " + esc(airway) + "</span><span class='stat-note stat-note-review'>Illustrative values, for senior colleague review</span></div></div>";
+}
+function showsEtco2(st) {
+  if (!st) return false;
+  if (st.airway && (st.airway.capno || st.airway.bvm)) return true;
+  return extrasFor(st).kind === "arrest";
+}
+function signsOfLifeText(st) {
+  var capno = !!(st.airway && st.airway.capno && !st.airway.oesoph && !st.airway.leak);
+  return "Signs of life: the patient is making purposeful movements and starting to breathe" + (capno ? ", and the ETCO2 has risen sharply" : "") + ". Stop compressions and check rhythm and pulse now. Do not stop compressions for an ETCO2 rise alone, and do not use a low ETCO2 alone as a reason to stop resuscitation.";
+}
+
+function initAttached(st) {
+  var scene = (st.scn && st.scn.scene) || "";
+  var x = typeof extrasFor === "function" ? extrasFor(st) : {};
+  var pre = (st.scn && st.scn.start && st.scn.start.attached) || (x && x.attached) || {};
+  var pads = /pads are (on|still on)|defibrillator pads are (on|still on)/i.test(scene);
+  var mon = /Monitoring(?:, oxygen)? and /i.test(scene) || /on telemetry/i.test(scene);
+  st.attached = {
+    pads: pre.pads != null ? !!pre.pads : pads,
+    leads: pre.leads != null ? !!pre.leads : mon,
+    spo2: pre.spo2 != null ? !!pre.spo2 : mon,
+    nibp: pre.nibp != null ? !!pre.nibp : mon
+  };
+  if (st.attached.nibp && st.mon && st.mon.sys != null && st.pulse && !st.mon.lastNIBP) {
+    st.mon.lastNIBP = { sys: Math.round(st.mon.sys), dia: Math.round(st.mon.dia || 0), t: 0, seed: true };
+  }
+}
+function hasPads(st) { return !!(st && st.attached && st.attached.pads); }
+function hasEcgSource(st) {
+  if (!st || !st.attached) return true;
+  return !!(st.attached.pads || st.attached.leads);
+}
+function hasSpo2(st) { return !!(st && st.attached && st.attached.spo2); }
+function hasNibpCuff(st) { return !!(st && st.attached && st.attached.nibp); }
+function hasCapno(st) { return !!(st && st.airway && st.airway.capno); }
+var ATTACH_ACTS = { pads: 1, leads: 1, spo2Probe: 1, nibpCuff: 1 };
+var DEFIB_NEED_PADS = { shock: 1, sync: 1, charge: 1, clear: 1, padsAP: 1, pace: 1 };
+function attachOutcome(a, st) {
+  if (!st) return null;
+  if (!st.attached) initAttached(st);
+  if (DEFIB_NEED_PADS[a] && !st.attached.pads) return O("part", "a_noPads");
+  if (a === "nibp" && !st.attached.nibp) return O("info", "a_noCuff");
+  if (!ATTACH_ACTS[a]) return null;
+  var flag = a === "pads" ? "pads" : a === "leads" ? "leads" : a === "spo2Probe" ? "spo2" : "nibp";
+  var key = a === "pads" ? "a_pads" : a === "leads" ? "a_leads" : a === "spo2Probe" ? "a_spo2Probe" : "a_nibpCuff";
+  var already = a === "pads" ? "a_padsAlready" : a === "leads" ? "a_leadsAlready" : a === "spo2Probe" ? "a_spo2Already" : "a_cuffAlready";
+  if (st.attached[flag]) return O("info", already);
+  st.attached[flag] = true;
+  return O("ok", key);
+}
+/* Pleth pulse for one beat, x seconds after its QRS, rr the interval before that beat.
+   Foot about 0.18 s after the R wave, fast smooth upstroke, rounded peak, then a gradual
+   downslope with one dicrotic notch (two-Gaussian pulse model). Timings shorten and the
+   pulse gets smaller at fast rates or after a short RR. Illustrative teaching shape. */
+function plethPulse(x, rr) {
+  var k = Math.max(0.5, Math.min(1.15, rr / 0.8));
+  var amp = Math.max(0.42, Math.min(1, 0.45 + 0.6 * (rr - 0.3) / 0.5));
+  var x0 = x - 0.18, v = 0, d;
+  if (x0 < -0.15) return 0;
+  d = x0 - 0.13 * k; v += Math.exp(-0.5 * Math.pow(d / (d < 0 ? 0.05 * k : 0.1 * k), 2));
+  d = x0 - 0.36 * k; v += 0.42 * Math.exp(-0.5 * Math.pow(d / (0.075 * k), 2));
+  return amp * 0.82 * v;
+}
+function plethBeats() {
+  /* QRS times on the monitor's own clock: this sweep's beats, plus the last sweep's shifted back
+     one window so the pulse runs on unbroken across the sweep gap. */
+  if (typeof monitor === "undefined" || !monitor || !monitor.beats) return null;
+  return monitor.beats;
+}
+function spo2Sample(st, t) {
+  if (!hasSpo2(st)) return null;
+  if (!st.pulse) return 0.04 + 0.03 * Math.sin(t * 13);
+  var b = plethBeats();
+  if (!b || !b.length) return 0;
+  var v = 0;
+  for (var i = 0; i < b.length; i++) {
+    var x = t - b[i][0];
+    if (x < -0.2) break;
+    if (x < 1.6) v += plethPulse(x, b[i][1]);
+  }
+  return v;
+}
+function capnoSample(st, t) {
+  var es = typeof etco2State === "function" ? etco2State(st) : { on: false };
+  if (!es.on) return null;
+  if (es.kind === "flat" || !es.val) return 0;
+  var amp = Math.min(1, es.val / 7);
+  var period = (st.airway && st.airway.adv && !st.airway.oesoph) ? 6 : 2.4;
+  var ph = ((t % period) / period + 1) % 1;
+  var up = 0.12, plat = 0.42, down = 0.12;
+  if (ph < up) return amp * (ph / up);
+  if (ph < up + plat) return amp * (0.94 + 0.06 * ((ph - up) / plat));
+  if (ph < up + plat + down) return amp * (1 - (ph - up - plat) / down);
+  return 0;
+}
+function SweepLane(host, opts) {
+  this.host = host;
+  this.label = (opts && opts.label) || "";
+  this.colorClass = (opts && opts.colorClass) || "";
+  this.t = 0;
+  this.win = 10;
+  this.running = false;
+  host.innerHTML = "";
+  var W = PAD + 10 * MMS + 2, Hlane = 22, id = "ln" + (++uidN);
+  this.W = W; this.H = Hlane;
+  var svg = el("svg", { viewBox: "0 0 " + W + " " + Hlane, role: "img", "aria-label": this.label, preserveAspectRatio: "xMinYMin meet", "class": "mon-svg mon-svg-lane " + this.colorClass });
+  var defs = el("defs", {}, svg);
+  var cn = el("clipPath", { id: id + "cn" }, defs); this.cn = el("rect", { x: 0, y: 0, width: W, height: Hlane }, cn);
+  var co = el("clipPath", { id: id + "co" }, defs); this.co = el("rect", { x: W, y: 0, width: 0, height: Hlane }, co);
+  el("rect", { x: 0, y: 0, width: W, height: Hlane, "class": "defib-lane-bg" }, svg);
+  this.pOld = el("path", { "class": "defib-lane-wave", "clip-path": "url(#" + id + "co)" }, svg);
+  this.pNew = el("path", { "class": "defib-lane-wave", "clip-path": "url(#" + id + "cn)" }, svg);
+  this.tag = el("text", { "class": "defib-lane-tag", x: PAD + 1, y: 7 }, svg);
+  host.appendChild(svg);
+  this.cur = []; this.old = []; this.sample = null; this.offText = "";
+  this._base = Hlane - 3; this._gain = Hlane - 8;
+}
+SweepLane.prototype.setSampler = function (fn, offText, win) {
+  this.sample = fn;
+  this.offText = offText || "";
+  if (win) this.win = win;
+  this.rebuild();
+};
+SweepLane.prototype.rebuild = function (keepOld) {
+  var win = this.win, fn = this.sample, pts = [], i, n, t, y;
+  if (fn) {
+    n = Math.max(200, Math.round(win * 100));
+    for (i = 0; i <= n; i++) {
+      t = i * win / n;
+      y = fn(t);
+      pts.push([t, y == null ? 0 : y]);
+    }
+  }
+  this.cur = pts;
+  if (!keepOld) this.old = [];
+  this.tag.textContent = fn ? this.label : (this.offText || "");
+  this.draw();
+};
+SweepLane.prototype.draw = function () {
+  var base = this._base, gain = this._gain;
+  function d(pts) {
+    if (!pts || !pts.length) return "";
+    var i, out = "", x, y;
+    for (i = 0; i < pts.length; i++) {
+      x = PAD + pts[i][0] * MMS;
+      y = base - pts[i][1] * gain;
+      out += (i ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2);
+    }
+    return out;
+  }
+  this.pNew.setAttribute("d", d(this.cur));
+  this.pOld.setAttribute("d", d(this.old));
+  this.frame(this.t, this.win);
+};
+SweepLane.prototype.frame = function (t, win) {
+  this.t = t; if (win) this.win = win;
+  if (!this.running) {
+    this.cn.setAttribute("width", this.W); this.co.setAttribute("width", 0); return;
+  }
+  var x = PAD + t * MMS, gap = 0.4 * MMS;
+  this.cn.setAttribute("width", x);
+  this.co.setAttribute("x", x + gap);
+  this.co.setAttribute("width", Math.max(0, this.W - x - gap));
+};
+function syncSweepLanes(st) {
+  if (!st) return;
+  var win = (typeof monitor !== "undefined" && monitor && monitor.win) || 10;
+  if (st.plethLane) {
+    st.plethLane.win = win;
+    st.plethLane.running = !!(typeof monitor !== "undefined" && monitor && monitor.running);
+    /* Rebuild only when something that shapes the trace changes (probe, pulse, beats, window),
+       so the drawn sweep and the previous sweep never jump on a routine vitals refresh. */
+    var pk = [hasSpo2(st) ? 1 : 0, st.pulse ? 1 : 0, (monitor && monitor.beatsV) || 0, win].join("|");
+    if (st.plethLane._key !== pk) {
+      var had = !!st.plethLane.sample;
+      st.plethLane._key = pk;
+      st.plethLane.sample = hasSpo2(st) ? function (t) { return spo2Sample(st, t); } : null;
+      st.plethLane.offText = "Probe off";
+      st.plethLane.rebuild(had && !!st.plethLane.sample);
+    }
+  }
+  if (st.capnoLane) {
+    st.capnoLane.win = win;
+    st.capnoLane.running = !!(typeof monitor !== "undefined" && monitor && monitor.running);
+    st.capnoLane.setSampler(hasCapno(st) ? function (t) { return capnoSample(st, t); } : null, "No capnography", win);
+  }
+}
+function defibNum(fam, extraClass, label, val, unit, aria) {
+  return "<div class='defib-num defib-num-" + fam + (extraClass ? " " + extraClass : "") + "' aria-label='" + esc(aria || (label + " " + val + (unit ? " " + unit : ""))) + "'><div class='defib-num-lab'>" + esc(label) + "</div><div class='defib-num-read'><span class='stat-val defib-num-val'>" + esc(val) + "</span>" + (unit ? "<span class='defib-num-unit'>" + esc(unit) + "</span>" : "") + "</div></div>";
+}
+function monCaptionPush(parts, text) {
+  if (text && parts.indexOf(text) < 0) parts.push(text);
+}
+function renderClinicalFindings(st) {
+  var host = $("scnClinical");
+  if (!host) return;
+  var v = (st && st.vit) || {};
+  function cell(label, val) {
+    return "<div class='stat'><div class='stat-val'>" + esc(val || "") + "</div><div class='stat-label'>" + esc(label) + "</div></div>";
+  }
+  host.innerHTML = cell("Conscious level", v.consc || "") + cell("Life-threatening features", v.threats || "");
+}
+
 
 function initScenarioExtras(st) {
   var x = extrasFor(st);
@@ -4391,9 +4839,38 @@ function initScenarioExtras(st) {
     nextDrift: prefersReduced() ? 15 : 4,
     labs: Object.assign({ k: 4.3, na: 140, ica: 1.20, hb: 134, lactate: 1.1, ph: 7.40, pco2: 5.3, po2: 12.4, glu: 5.6, temp: 36.8, mg: 0.85 }, x.labs || {})
   };
+  initAirway(st, x);
+  initAttached(st);
+  st.roscPending = false;
   if (typeof syncMonBpFromVit === "function") syncMonBpFromVit(st);
 }
 
+function applyRoscMonitor(st) {
+  if (!st || !st.mon || !st.pulse) return;
+  var m = st.mon;
+  m.arrest = false;
+  var rate = (st.sig && st.sig.measure && st.sig.measure.rate)
+    || (st.rhythm && st.rhythm.opts && (st.rhythm.opts.rate || st.rhythm.opts.lo))
+    || m.hrBase || 100;
+  m.hrBase = rate;
+  if (!m.hr) m.hr = rate;
+  if (m.spo2Base == null) {
+    m.spo2Base = 95;
+    m.spo2 = 95;
+  } else if (m.spo2 == null) {
+    m.spo2 = m.spo2Base;
+  }
+  if (!m.rrBase) {
+    m.rrBase = 14;
+    m.rr = 14;
+  } else if (!m.rr) {
+    m.rr = m.rrBase;
+  }
+  if (typeof syncMonBpFromVit === "function") syncMonBpFromVit(st);
+  if (typeof hasNibpCuff === "function" && hasNibpCuff(st) && m.sys != null && m.lastNIBP && m.lastNIBP.unrecordable) {
+    m.lastNIBP = { t: st.clock || 0, sys: m.sys, dia: m.dia, unrecordable: false, auto: true };
+  }
+}
 function tickMonitor(st) {
   if (!st || !st.mon || st.done) return;
   var m = st.mon;
@@ -4408,6 +4885,8 @@ function tickMonitor(st) {
     m.spo2 = null;
     m.rr = 0;
     if (m.lastNIBP) m.lastNIBP.unrecordable = true;
+  } else if (typeof applyRoscMonitor === "function" && st.pulse && (m.spo2Base == null || !m.rrBase || !m.hr)) {
+    applyRoscMonitor(st);
   }
   if (typeof maybeAutoNIBP === "function") maybeAutoNIBP(st);
   var every = prefersReduced() ? 15 : 4;
@@ -4424,9 +4903,10 @@ function tickMonitor(st) {
     if (n > hi) n = hi;
     return n;
   }
-  if (!m.arrest && m.hrBase) m.hr = drift(m.hr || m.hrBase, m.hrBase, m.hrBase - 4, m.hrBase + 4, prefersReduced() ? 1 : 3);
+  if (!m.arrest && m.hrBase) m.hr = drift(m.hr || m.hrBase, m.hrBase, m.hrBase - 2, m.hrBase + 2, prefersReduced() ? 1 : 2);
   if (!m.arrest && m.spo2Base != null) m.spo2 = Math.round(drift(m.spo2 != null ? m.spo2 : m.spo2Base, m.spo2Base, Math.max(84, m.spo2Base - 3), Math.min(100, m.spo2Base + 2), 1));
   if (!m.arrest) m.rr = Math.round(drift(m.rr || m.rrBase, m.rrBase, Math.max(8, m.rrBase - 3), m.rrBase + 4, 1));
+  m.etco2Jit = Math.round((Math.random() * 0.4 - 0.2) * 10) / 10;
 }
 
 function parseBpString(s) {
@@ -4479,34 +4959,147 @@ function renderMonitor() {
   if (!SIM || !SIM.mon) { renderVitalsLegacy && renderVitalsLegacy(); return; }
   var m = SIM.mon, pulse = !!SIM.pulse;
   tickMonitor(SIM);
-  function cell(label, val, note, aria) {
-    var a = aria ? " aria-label='" + esc(aria) + "'" : "";
-    return "<div class='stat'" + a + "><div class='stat-val'>" + esc(val) + "</div><div class='stat-label'>" + esc(label) + (note ? " <span class='stat-note'>" + esc(note) + "</span>" : "") + "</div></div>";
+  if (!$("scnDefib")) {
+    function cell(label, val, note, aria) {
+      var a = aria ? " aria-label='" + esc(aria) + "'" : "";
+      return "<div class='stat'" + a + "><div class='stat-val'>" + esc(val) + "</div><div class='stat-label'>" + esc(label) + (note ? " <span class='stat-note'>" + esc(note) + "</span>" : "") + "</div></div>";
+    }
+    var hr = !pulse ? "No pulse" : (m.hr ? Math.round(m.hr) + " /min" : "Not yet checked");
+    var spo2 = !pulse ? "No trace" : (m.spo2 != null ? Math.round(m.spo2) + " %" : "No trace");
+    var rr = !pulse ? "Not breathing" : (m.rr != null ? Math.round(m.rr) + " /min" : "Not yet counted");
+    var nibp, nibpNote = "", nibpAria = "";
+    if (typeof isAskPending === "function" && isAskPending("nibp")) {
+      nibp = "Cycling…";
+      nibpNote = "Pending NIBP cycle";
+      nibpAria = "NIBP cycling";
+    } else if (!m.lastNIBP) {
+      nibp = "--/--";
+      nibpAria = "not yet measured";
+    } else if (!pulse || m.lastNIBP.unrecordable) {
+      nibp = "Unrecordable";
+      nibpNote = "Last cycled " + mmss(m.lastNIBP.t) + " · " + nibpAgeText(SIM, m.lastNIBP);
+      nibpAria = "NIBP unrecordable, last cycled " + mmss(m.lastNIBP.t) + ", " + nibpAgeText(SIM, m.lastNIBP);
+    } else {
+      nibp = m.lastNIBP.sys + "/" + m.lastNIBP.dia + " mmHg";
+      nibpNote = "Last measured " + mmss(m.lastNIBP.t) + " (NIBP) · " + nibpAgeText(SIM, m.lastNIBP);
+      nibpAria = "NIBP " + nibp + ", last measured " + mmss(m.lastNIBP.t) + ", " + nibpAgeText(SIM, m.lastNIBP);
+    }
+    var v = SIM.vit || {};
+    var html = cell("Heart rate", hr) + cell("SpO2", spo2, !pulse ? "No pulse: no pulse oximeter trace" : "") + cell("Respiratory rate", rr) + cell("NIBP", nibp, nibpNote, nibpAria);
+    if (showsEtco2(SIM)) html += etco2Cell(SIM);
+    html += cell("Conscious level", v.consc || "") + cell("Life-threatening features", v.threats || "");
+    $("scnVitals").innerHTML = html;
+    return;
   }
-  var hr = !pulse ? "No pulse" : (m.hr ? Math.round(m.hr) + " /min" : "Not yet checked");
-  var spo2 = !pulse ? "No trace" : (m.spo2 != null ? Math.round(m.spo2) + " %" : "No trace");
-  var rr = !pulse ? "Not breathing" : (m.rr != null ? Math.round(m.rr) + " /min" : "Not yet counted");
-  var nibp, nibpNote = "", nibpAria = "";
-  if (typeof isAskPending === "function" && isAskPending("nibp")) {
-    nibp = "Cycling…";
-    nibpNote = "Pending NIBP cycle";
-    nibpAria = "NIBP cycling";
-  } else if (!m.lastNIBP) {
-    nibp = "--/--";
-    nibpAria = "not yet measured";
-  } else if (!pulse || m.lastNIBP.unrecordable) {
-    nibp = "Unrecordable";
-    nibpNote = "Last cycled " + mmss(m.lastNIBP.t) + " · " + nibpAgeText(SIM, m.lastNIBP);
-    nibpAria = "NIBP unrecordable, last cycled " + mmss(m.lastNIBP.t) + ", " + nibpAgeText(SIM, m.lastNIBP);
+  var cap = [];
+  var hrVal, hrUnit = "", hrAria;
+  if (!hasEcgSource(SIM)) {
+    hrVal = "---"; hrUnit = "No pads"; hrAria = "Heart rate not shown, no pads or leads";
+    monCaptionPush(cap, "No ECG source");
+  } else if (!pulse) {
+    var gen = (SIM.rhythm && SIM.rhythm.gen) || "";
+    if (hasPads(SIM)) monCaptionPush(cap, "ECG from the pads");
+    else monCaptionPush(cap, "ECG from the 3-lead");
+    if (gen === "vf" || gen === "torsades") {
+      hrVal = "---"; hrAria = "Heart rate not shown, no consistent QRS rate";
+      monCaptionPush(cap, "No consistent QRS rate");
+    } else if (gen === "asystole") {
+      hrVal = "---"; hrAria = "Heart rate not shown, no QRS detected";
+      monCaptionPush(cap, "No QRS detected");
+    } else {
+      var rate = (SIM.sig && SIM.sig.measure && SIM.sig.measure.rate) || m.hrBase || 0;
+      hrVal = rate ? String(Math.round(rate)) : "---";
+      hrUnit = rate ? "/min" : "";
+      hrAria = "QRS rate " + (rate ? hrVal + " /min" : "not shown") + ", no pulse";
+      monCaptionPush(cap, "QRS rate, no pulse");
+    }
   } else {
-    nibp = m.lastNIBP.sys + "/" + m.lastNIBP.dia + " mmHg";
-    nibpNote = "Last measured " + mmss(m.lastNIBP.t) + " (NIBP) · " + nibpAgeText(SIM, m.lastNIBP);
-    nibpAria = "NIBP " + nibp + ", last measured " + mmss(m.lastNIBP.t) + ", " + nibpAgeText(SIM, m.lastNIBP);
+    hrVal = m.hr ? String(Math.round(m.hr)) : "---";
+    hrUnit = m.hr ? "/min" : "";
+    hrAria = "Heart rate " + (m.hr ? hrVal + " /min" : "not shown");
+    if (hasPads(SIM)) monCaptionPush(cap, "ECG from the pads");
+    else monCaptionPush(cap, "ECG from the 3-lead");
   }
-  var v = SIM.vit || {};
-  var html = cell("Heart rate", hr) + cell("SpO2", spo2, !pulse ? "No pulse: no pulse oximeter trace" : "") + cell("Respiratory rate", rr) + cell("NIBP", nibp, nibpNote, nibpAria);
-  html += cell("Conscious level", v.consc || "") + cell("Life-threatening features", v.threats || "");
-  $("scnVitals").innerHTML = html;
+  var spo2Val, spo2Unit = "", spo2Aria;
+  if (!hasSpo2(SIM)) {
+    spo2Val = "---"; spo2Unit = "Probe off"; spo2Aria = "SpO2 not shown, probe off";
+    monCaptionPush(cap, "SpO2 probe off");
+  } else if (!pulse) {
+    spo2Val = "---"; spo2Unit = "Poor"; spo2Aria = "SpO2 unreadable, no pulsatile signal";
+    monCaptionPush(cap, "SpO2 poor trace, no pulsatile signal");
+  } else if (m.spo2 != null) {
+    spo2Val = String(Math.round(m.spo2)); spo2Unit = "%"; spo2Aria = "SpO2 " + spo2Val + " %";
+  } else {
+    spo2Val = "---"; spo2Aria = "SpO2 no reading";
+  }
+  var rrVal, rrUnit = "", rrAria;
+  var w = SIM.airway || {};
+  if (!hasEcgSource(SIM) && !hasCapno(SIM)) {
+    rrVal = "---"; rrUnit = "Off"; rrAria = "Respiratory rate not shown, no resp tracing";
+  } else if (!pulse && hasCapno(SIM) && !w.oesoph) {
+    if (w.adv && !w.leak) { rrVal = "10"; rrUnit = "/min"; monCaptionPush(cap, "Ventilated rate about 10 breaths/min, illustrative"); }
+    else if (w.leak) { rrVal = "30:2"; monCaptionPush(cap, "SGA leak, ventilation at 30:2, illustrative"); }
+    else { rrVal = "30:2"; monCaptionPush(cap, "Bag-mask ventilation, 30:2, illustrative"); }
+    rrAria = "Respiratory rate " + ((w.adv && !w.leak) ? "10 /min, ventilated rate, illustrative" : (w.leak ? "30:2, SGA leak, illustrative" : "30:2, bag-mask ventilation, illustrative"));
+  } else if (!pulse) {
+    rrVal = "---"; rrUnit = "Off"; rrAria = "Respiratory rate not shown, not breathing";
+    monCaptionPush(cap, "Not breathing");
+  } else {
+    rrVal = m.rr != null ? String(Math.round(m.rr)) : "---";
+    rrUnit = m.rr != null ? "/min" : "";
+    rrAria = "Respiratory rate " + (m.rr != null ? rrVal + " /min" : "not shown");
+  }
+  var nibp, nibpUnit = "", nibpAria = "", mean = "";
+  if (!hasNibpCuff(SIM)) {
+    nibp = "---"; nibpUnit = "Cuff off"; nibpAria = "NIBP not shown, cuff off";
+    monCaptionPush(cap, "NIBP cuff off");
+  } else if (typeof isAskPending === "function" && isAskPending("nibp")) {
+    nibp = "---"; nibpUnit = "Cycling"; nibpAria = "NIBP cycling";
+    monCaptionPush(cap, "NIBP cycling");
+  } else if (!m.lastNIBP) {
+    nibp = "---"; nibpAria = "NIBP cuff on, not yet cycled";
+    monCaptionPush(cap, "NIBP cuff on, not yet cycled");
+  } else if (!pulse || m.lastNIBP.unrecordable) {
+    nibp = "---"; nibpUnit = "Unrec.";
+    nibpAria = "NIBP unrecordable, last cycled " + mmss(m.lastNIBP.t) + ", " + nibpAgeText(SIM, m.lastNIBP);
+    monCaptionPush(cap, "NIBP unrecordable, last cycled " + mmss(m.lastNIBP.t) + ", " + nibpAgeText(SIM, m.lastNIBP));
+  } else {
+    mean = Math.round(m.lastNIBP.dia + (m.lastNIBP.sys - m.lastNIBP.dia) / 3);
+    nibp = m.lastNIBP.sys + "/" + m.lastNIBP.dia;
+    nibpUnit = "(" + mean + ") mmHg";
+    nibpAria = "NIBP " + m.lastNIBP.sys + " over " + m.lastNIBP.dia + ", mean " + mean + ", last measured " + mmss(m.lastNIBP.t);
+    monCaptionPush(cap, "NIBP last measured " + mmss(m.lastNIBP.t) + ", " + nibpAgeText(SIM, m.lastNIBP));
+  }
+  var es = etco2State(SIM);
+  var airway = w.adv ? (w.adv === "ett" ? (w.oesoph ? "Tracheal tube (just placed)" : (pulse ? "Tracheal tube in place" : "Tracheal tube: continuous compressions, about 10 breaths/min")) : (pulse ? "SGA in place" : "SGA: continuous compressions, about 10 breaths/min")) : (w.bvm ? "Bag-mask, 30:2" : "No airway adjunct yet");
+  var etVal, etUnit = "", etAria;
+  if (!es.on) {
+    etVal = "---"; etUnit = "Off"; etAria = "ETCO2 not shown, no capnography";
+    monCaptionPush(cap, "No capnography");
+  } else if (es.kind === "flat") {
+    etVal = "0.0"; etUnit = "kPa";
+    etAria = "ETCO2 flat trace, no exhaled CO2 detected. Airway: " + airway;
+    monCaptionPush(cap, "ETCO2 flat trace, no exhaled CO2. A flat trace means a misplaced tube until proven otherwise");
+  } else {
+    etVal = es.val.toFixed(1); etUnit = "kPa";
+    var etFlag = es.kind === "rosc" ? "Sharp rise" : es.kind === "cpr" ? "Low during CPR" : "Falling, compressions paused";
+    etAria = "ETCO2 " + etVal + " kPa, " + etFlag + ". Airway: " + airway;
+    monCaptionPush(cap, "ETCO2 " + etFlag.toLowerCase());
+    if (es.kind === "rosc" && !pulse) monCaptionPush(cap, "Do not stop compressions for an ETCO2 rise alone");
+    if (es.kind === "cpr") monCaptionPush(cap, "A low ETCO2 alone is not a reason to stop resuscitation");
+    if (!pulse && w.adv && !w.oesoph && !w.leak) monCaptionPush(cap, "Continuous compressions, about 10 breaths/min");
+  }
+  monCaptionPush(cap, "Illustrative values, for senior colleague review");
+  $("scnVitals").innerHTML =
+    defibNum("ecg", "", "HR", hrVal, hrUnit, hrAria) +
+    defibNum("nibp", "", "NIBP", nibp, nibpUnit, nibpAria) +
+    defibNum("spo2", "", "SpO2", spo2Val, spo2Unit, spo2Aria) +
+    defibNum("rr", "", "RR", rrVal, rrUnit, rrAria) +
+    defibNum("etco2", "stat-etco2", "ETCO2", etVal, etUnit, etAria + ". Illustrative values");
+  var capEl = $("scnMonCaption");
+  if (capEl) capEl.textContent = cap.join(". ") + ".";
+  if (typeof renderClinicalFindings === "function") renderClinicalFindings(SIM);
+  if (typeof syncSweepLanes === "function") syncSweepLanes(SIM);
 }
 
 if (typeof SRC === "object") {
@@ -4536,6 +5129,7 @@ if (typeof TXT === "object") {
   TXT.harm_shockAsys = Tfb("A shock was delivered for asystole. Asystole is a non-shockable rhythm.", "ALS: non-shockable pathway", "harmAsys", { whyWrong: "Asystole is not a shockable rhythm.", event: "Shock delivered." });
   TXT.harm_adenUnstable = Tfb("Adenosine was given in an unstable tachycardia. The algorithm's unstable path is synchronised cardioversion, not adenosine.", "Tachyarrhythmia: unstable, synchronised shock", "harmAden", { whyWrong: "Adenosine is not the treatment for an unstable tachycardia.", event: "Adenosine given." });
   TXT.harm_adenUnstableAF = Tfb("Adenosine was given in unstable atrial fibrillation. This is an irregular narrow-complex tachycardia with life-threatening features. The algorithm's unstable path is synchronised cardioversion, not adenosine.", "Tachyarrhythmia: unstable, synchronised shock", "harmAdenAF", { whyWrong: "Adenosine is not the treatment for unstable, irregular atrial fibrillation.", event: "Adenosine given." });
+  TXT.harm_avnPreAF = Tfb("AV nodal blockade (adenosine or verapamil) can accelerate conduction down the accessory pathway, risking ventricular fibrillation. This case has ended.", "Tachyarrhythmia: AF with pre-excitation, procainamide or cardioversion", "tachy", { whyWrong: "Do not give an AV nodal blocker in pre-excited atrial fibrillation: it can accelerate conduction down the accessory pathway, risking VF.", event: "AV nodal blocker given." });
   TXT.harm_other = Tfb("This action was treated as a dangerous error in this simulation.", "Simulation: dangerous error", "harmOther", { whyWrong: "This action was treated as a dangerous error in this simulation.", event: "A dangerous action was recorded." });
   TXT.cause_ok = Tfb("The cause named fits this case.", "Identify reversible causes", "causesList", { outcome: "The cause named fits this case.", event: "A reversible cause was named." });
   TXT.cause_bad = Tfb("Nothing in this scene supports that reversible cause.", "Identify reversible causes", "causesList", { whyWrong: "Nothing in this scene supports that reversible cause.", event: "A reversible cause was named." });
@@ -4546,12 +5140,16 @@ function popupForMenu(id) {
   if (id === "scnAskList") return $("scnAskPopup");
   if (id === "scnCauseList") return $("scnCausePopup");
   if (id === "scnDrugList") return $("scnDrugPopup");
+  if (id === "scnShockList") return $("scnShockPopup");
+  if (id === "scnLogList") return $("scnLogPopup");
+  if (id === "scnAbgList") return $("scnAbgPopup");
   return $(id);
 }
 function openerForMenu(id) {
   if (id === "scnAskList") return document.querySelector("[data-a='ask']");
   if (id === "scnCauseList") return document.querySelector("[data-a='causes']");
   if (id === "scnDrugList") return document.querySelector("[data-a='drugs']");
+  if (id === "scnShockList") return document.querySelector("[data-a='shock']");
   return null;
 }
 function isScnMenuOpen(id) {
@@ -4567,11 +5165,12 @@ function setMenuExpanded(id, open) {
 }
 function positionScnPopup(panel, opener) {
   if (!panel) return;
-  if (panel.classList && panel.classList.contains("scn-drug-panel")) {
+  if (panel.classList && (panel.classList.contains("scn-drug-panel") || panel.classList.contains("scn-shock-panel") || panel.classList.contains("scn-log-panel") || panel.classList.contains("scn-abg-panel") || panel.classList.contains("scn-popup-centre"))) {
     panel.style.top = "";
     panel.style.left = "";
     panel.style.right = "";
     panel.style.width = "";
+    panel.style.transform = "";
     return;
   }
   if (window.matchMedia("(max-width: 699px)").matches) {
@@ -4579,6 +5178,7 @@ function positionScnPopup(panel, opener) {
     panel.style.left = "";
     panel.style.right = "";
     panel.style.width = "";
+    panel.style.transform = "";
     return;
   }
   var r = (opener && opener.getBoundingClientRect) ? opener.getBoundingClientRect() : null;
@@ -4603,7 +5203,7 @@ function positionScnPopup(panel, opener) {
   panel.style.width = Math.round(width) + "px";
 }
 function scnPopupKey(e) {
-  var openId = isScnMenuOpen("scnDrugList") ? "scnDrugList" : (isScnMenuOpen("scnAskList") ? "scnAskList" : (isScnMenuOpen("scnCauseList") ? "scnCauseList" : null));
+  var openId = isScnMenuOpen("scnDrugList") ? "scnDrugList" : (isScnMenuOpen("scnAskList") ? "scnAskList" : (isScnMenuOpen("scnCauseList") ? "scnCauseList" : (isScnMenuOpen("scnShockList") ? "scnShockList" : (isScnMenuOpen("scnLogList") ? "scnLogList" : (isScnMenuOpen("scnAbgList") ? "scnAbgList" : null)))));
   if (!openId) return;
   if (openId === "scnDrugList" && typeof drugTypeahead === "function") drugTypeahead(e);
   if (e.key === "Escape") { e.preventDefault(); closeScnMenu(openId); return; }
@@ -4629,8 +5229,18 @@ function closeScnMenu(id) {
   var opener = (panel && panel._opener) || openerForMenu(id);
   if (opener && opener.focus && document.contains(opener)) opener.focus();
 }
+function closeAllScnMenus() {
+  ["scnCauseList", "scnAskList", "scnDrugList", "scnShockList", "scnLogList", "scnAbgList"].forEach(function (id) {
+    if (typeof closeScnMenu === "function") closeScnMenu(id);
+  });
+}
+function clearScnOverlays() {
+  if (typeof hideScnToast === "function") hideScnToast();
+  closeAllScnMenus();
+}
+
 function openScnMenu(id, opener) {
-  ["scnCauseList", "scnAskList", "scnDrugList"].forEach(function (other) { if (other !== id) closeScnMenu(other); });
+  ["scnCauseList", "scnAskList", "scnDrugList", "scnShockList", "scnLogList", "scnAbgList"].forEach(function (other) { if (other !== id) closeScnMenu(other); });
   var pop = popupForMenu(id), panel = $(id);
   if (!pop || !panel) return;
   opener = opener || openerForMenu(id);
@@ -4739,8 +5349,8 @@ function previewNIBP(st) {
   }
   var sys = m.sysBase, dia = m.diaBase;
   if (sys == null) { sys = 118; dia = 72; }
-  var amtS = (typeof prefersReduced === "function" && prefersReduced()) ? 2 : 5;
-  var amtD = (typeof prefersReduced === "function" && prefersReduced()) ? 2 : 4;
+  var amtS = (typeof prefersReduced === "function" && prefersReduced()) ? 1 : 2;
+  var amtD = (typeof prefersReduced === "function" && prefersReduced()) ? 1 : 2;
   var tr = m.trend || 0;
   if (typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING) {
     sys = Math.round(sys + tr * 3);
@@ -4753,7 +5363,8 @@ function previewNIBP(st) {
 }
 
 function requestNIBPCycle() {
-  if (!SIM || SIM.done) return;
+  if (!SIM) return;
+  if (SIM.done) { if (typeof notifyCaseDone === "function") notifyCaseDone(); return; }
   var reading = previewNIBP(SIM);
   queuePendingResult({
     id: "nibp",
@@ -4878,6 +5489,7 @@ function deliverPending(p) {
     if (!quiet) {
       if (typeof renderFeedback === "function") renderFeedback(o, false);
       if ($("scnLive")) $("scnLive").textContent = p.label + " result: " + p.text;
+      if (p.id === "gas" && typeof showAbgToast === "function") showAbgToast(o, p);
     }
   }
   renderPending();
@@ -4990,27 +5602,41 @@ function missedStepLine(d) {
   return "Missed: " + name;
 }
 /* ===== Scenarios: actions, scripted branches, monitor and debrief ===== */
+var ACT_GROUPS = ["Monitoring", "Airway and breathing", "Circulation and defib", "Drugs", "Checks"];
+var PRIMARY_ACTS = ["cpr", "charge", "shock", "assess"];
 var ACTIONS = [
-  { id: "assess", label: "Check rhythm and pulse", g: "Assess and call" },
-  { id: "expert", label: "Seek expert help", g: "Assess and call" },
-  { id: "causes", label: "Identify reversible causes", g: "Assess and call" },
-  { id: "ask", label: "Ask for / check", g: "Assess and call" },
-  { id: "nibp", label: "Cycle NIBP now", g: "Assess and call" },
-  { id: "observe", label: "Observe and reassess later", g: "Assess and call" },
-  { id: "cpr", label: "Start CPR 30:2", g: "CPR and electrical" },
-  { id: "ff", label: "CPR for 2 minutes", g: "CPR and electrical" },
-  { id: "charge", label: "Charge defibrillator (continue CPR if in progress)", g: "CPR and electrical" },
-  { id: "clear", label: "Stop compressions, all clear", g: "CPR and electrical" },
-  { id: "shock", label: "Shock (unsynchronised)", g: "CPR and electrical" },
-  { id: "sync", label: "Synchronised DC cardioversion", g: "CPR and electrical" },
-  { id: "pace", label: "Transcutaneous pacing", g: "CPR and electrical" },
-  { id: "vagal", label: "Vagal manoeuvres", g: "CPR and electrical" },
-  { id: "decompress", label: "Chest decompression (needle or thoracostomy)", g: "CPR and electrical" },
-  { id: "padsAP", label: "Change pads to the antero-posterior position", g: "CPR and electrical" },
-  { id: "oxygen", label: "100% oxygen and check the airway", g: "CPR and electrical" },
-  { id: "pericardiocentesis", label: "Pericardiocentesis", g: "CPR and electrical" },
-  { id: "resternotomy", label: "Return to theatre / emergency re-sternotomy", g: "CPR and electrical" },
-  { id: "drugs", label: "Drugs and fluids", g: "Drugs and fluids" }
+  { id: "assess", label: "Check rhythm and pulse", g: "Checks" },
+  { id: "expert", label: "Seek expert help", g: "Checks" },
+  { id: "causes", label: "Identify reversible causes", g: "Checks" },
+  { id: "ask", label: "Ask for / check", g: "Checks" },
+  { id: "observe", label: "Observe and reassess later", g: "Checks" },
+  { id: "pads", label: "Apply defibrillator pads", g: "Monitoring" },
+  { id: "leads", label: "Apply 3-lead ECG", g: "Monitoring" },
+  { id: "spo2Probe", label: "Apply SpO2 probe", g: "Monitoring" },
+  { id: "nibpCuff", label: "Apply NIBP cuff", g: "Monitoring" },
+  { id: "nibp", label: "Cycle NIBP now", g: "Monitoring" },
+  { id: "cpr", label: "Start CPR 30:2", g: "Circulation and defib" },
+  { id: "ff", label: "Complete 2 min CPR cycle", g: "Circulation and defib" },
+  { id: "charge", label: "Charge defibrillator (continue CPR if in progress)", g: "Circulation and defib" },
+  { id: "clear", label: "Stop compressions, all clear", g: "Circulation and defib" },
+  { id: "shock", label: "Shock (unsynchronised)", g: "Circulation and defib" },
+  { id: "sync", label: "Synchronised DC cardioversion", g: "Circulation and defib" },
+  { id: "pace", label: "Transcutaneous pacing", g: "Circulation and defib" },
+  { id: "vagal", label: "Vagal manoeuvres", g: "Circulation and defib" },
+  { id: "needleDecomp", label: "Needle chest decompression", g: "Circulation and defib" },
+  { id: "thoracostomy", label: "Thoracostomy (chest decompression)", g: "Circulation and defib" },
+  { id: "padsAP", label: "Change pads to the antero-posterior position", g: "Circulation and defib" },
+  { id: "oxygen", label: "Give 100% oxygen", g: "Airway and breathing" },
+  { id: "airwayCheck", label: "Check the airway", g: "Airway and breathing" },
+  { id: "pericardiocentesis", label: "Pericardiocentesis", g: "Circulation and defib" },
+  { id: "resternotomy", label: "Return to theatre / emergency re-sternotomy", g: "Circulation and defib" },
+  { id: "airwayOpen", label: "Open the airway (head tilt, chin lift or jaw thrust)", g: "Airway and breathing" },
+  { id: "adjunct", label: "Oropharyngeal or nasopharyngeal airway", g: "Airway and breathing" },
+  { id: "bvm", label: "Bag-mask ventilation with oxygen, 30:2", g: "Airway and breathing" },
+  { id: "sga", label: "Supraglottic airway (skilled person)", g: "Airway and breathing" },
+  { id: "ett", label: "Tracheal tube (skilled person, pause under 5 s)", g: "Airway and breathing" },
+  { id: "sgaLeak", label: "SGA leak: switch back to 30:2", g: "Airway and breathing" },
+  { id: "drugs", label: "Drugs and fluids", g: "Drugs" }
 ];
 var ACT_EXTRA = [
   { id: "adr", label: "Adrenaline 1 mg IV" },
@@ -5019,10 +5645,12 @@ var ACT_EXTRA = [
   { id: "atro", label: "Atropine 500 micrograms IV" },
   { id: "aden", label: "Adenosine" },
   { id: "mg", label: "Magnesium 8 mmol (2 g) IV over 10 min" },
-  { id: "fluid", label: "IV fluid bolus" },
+  { id: "fluid", label: "IV crystalloid bolus" },
+  { id: "blood", label: "Blood products (massive haemorrhage protocol)" },
   { id: "bicarb", label: "Sodium bicarbonate 50 mmol IV" },
+  { id: "insulin", label: "Soluble insulin 10 units with glucose 25 g IV" },
   { id: "calcium", label: "Calcium chloride IV" },
-  { id: "amioInf", label: "Amiodarone 300 mg IV over 10 to 60 min" },
+  { id: "amioInf", label: "Amiodarone 300 mg IV over 10 to 60 min, then 900 mg IV over 24 h" },
   { id: "amio1020", label: "Amiodarone 300 mg IV over 10 to 20 min" },
   { id: "adrInf", label: "Adrenaline infusion 2 to 10 micrograms per minute" },
   { id: "iso", label: "Isoprenaline infusion 5 micrograms per minute" },
@@ -5034,7 +5662,7 @@ var ACT_EXTRA = [
   { id: "fibrin", label: "Fibrinolytic or thrombolytic drug" }
 ];
 var ACT = {}; ACTIONS.concat(ACT_EXTRA).forEach(function (a) { ACT[a.id] = a; });
-var ACT_TIME = { assess: 10, expert: 5, causes: 30, ask: 0, drugs: 0, nibp: 0, observe: 60, cpr: 5, skip: 0, charge: 5, clear: 5, shock: 15, sync: 30, pace: 60, vagal: 30, adr: 20, amio300: 20, amio150: 20, atro: 20, aden: 30, mg: 30, fluid: 30, bicarb: 20, calcium: 20, decompress: 30, amioInf: 30, amio1020: 30, adrInf: 30, iso: 30, procain: 30, verap: 20, kcl: 20, lido100: 20, lido50: 20, fibrin: 30, padsAP: 20, oxygen: 20, pericardiocentesis: 30, resternotomy: 30 };
+var ACT_TIME = { assess: 10, expert: 5, causes: 30, ask: 0, drugs: 0, nibp: 0, observe: 60, cpr: 5, skip: 0, charge: 5, clear: 5, shock: 15, sync: 30, pace: 60, vagal: 30, adr: 20, amio300: 20, amio150: 20, atro: 20, aden: 30, mg: 30, fluid: 30, bicarb: 20, insulin: 20, calcium: 20, decompress: 30, thoracostomy: 30, needleDecomp: 30, blood: 30, amioInf: 30, amio1020: 30, adrInf: 30, iso: 30, procain: 30, verap: 20, kcl: 20, lido100: 20, lido50: 20, fibrin: 30, padsAP: 20, oxygen: 0, airwayCheck: 0, pericardiocentesis: 30, resternotomy: 30, airwayOpen: 0, adjunct: 0, bvm: 0, sga: 0, ett: 0, sgaLeak: 0, pads: 0, leads: 0, spo2Probe: 0, nibpCuff: 0 };
 function adenLabel(n) { return n === 0 ? "Adenosine 6 mg rapid IV" : n === 1 ? "Adenosine 12 mg rapid IV" : "Adenosine 18 mg (RCUK) or 12 mg (BNF) rapid IV"; }
 
 /* ===== Drugs and fluids panel (catalogue, chooser, dose resolution) ===== */
@@ -5065,18 +5693,20 @@ var DRUG_ITEMS = [
   ] },
   { id: "amioSlow", group: "anti", name: "Amiodarone (slow IV load)", fixed: false, options: [
     { id: "amio1020", label: "300 mg IV over 10 to 20 min", event: "Amiodarone 300 mg IV over 10 to 20 min started." },
-    { id: "amioInf", label: "300 mg IV over 10 to 60 min", event: "Amiodarone 300 mg IV over 10 to 60 min started." }
+    { id: "amioInf", label: "300 mg IV over 10 to 60 min, then 900 mg IV over 24 h", event: "Amiodarone 300 mg IV over 10 to 60 min, then 900 mg IV over 24 h, started." }
   ] },
   { id: "procain", group: "anti", name: "Procainamide", fixed: true,
-    note: "Not stocked in many UK hospitals; follow local protocol.",
+    safeNote: "Not stocked in many UK hospitals; follow local protocol.",
     options: [
       { id: "procain", label: "10 to 15 mg/kg IV over 20 min (maximum 1 g)", event: "Procainamide 10 to 15 mg/kg IV over 20 min started." }
     ] },
   { id: "verap", group: "anti", name: "Verapamil", fixed: true, options: [
     { id: "verap", label: "5 to 10 mg IV over 2 min", event: "Verapamil 5 to 10 mg IV over 2 min given." }
   ] },
-  { id: "mg", group: "anti", name: "Magnesium", alsoGroup: "electro", fixed: true, options: [
-    { id: "mg", label: "8 mmol (2 g) IV over 10 min", event: "Magnesium 8 mmol (2 g) IV given." }
+  { id: "mg", group: "anti", name: "Magnesium", alsoGroup: "electro", fixed: true,
+    note: "Resuscitation Council UK Adult tachyarrhythmia algorithm V3 (March 2026): polymorphic VT with QT prolongation, magnesium 8 mmol IV over 10 min. That algorithm does not state a separate rate for pulseless arrest.",
+    options: [
+    { id: "mg", label: "8 mmol (2 g) IV over 10 min", event: "Magnesium 8 mmol (2 g) IV over 10 min given." }
   ] },
   { id: "atro", group: "brady", name: "Atropine", fixed: true, options: [
     { id: "atro", label: "500 micrograms IV", event: "Atropine 500 micrograms IV given." }
@@ -5085,28 +5715,40 @@ var DRUG_ITEMS = [
     { id: "adrInf", label: "2 to 10 micrograms per minute IV infusion", event: "Adrenaline infusion 2 to 10 micrograms per minute started." }
   ] },
   { id: "iso", group: "brady", name: "Isoprenaline infusion", fixed: true,
-    note: "This is the Resuscitation Council UK and BNF starting rate of 5 micrograms per minute. Local protocols often start lower and titrate under expert supervision.",
+    note: "This is the Resuscitation Council UK and BNF starting rate of 5 micrograms per minute.",
+    safeNote: "Local protocols often start lower and titrate under expert supervision.",
     options: [
       { id: "iso", label: "5 micrograms per minute IV infusion", event: "Isoprenaline infusion 5 micrograms per minute started." }
     ] },
   { id: "kcl", group: "electro", name: "Potassium chloride", fixed: true,
     note: "This option is the Resuscitation Council UK hypokalaemic cardiac arrest bolus only.",
     options: [
-      { id: "kcl", label: "20 mmol IV over 2 to 3 min, then 10 mmol over 2 min (cardiac arrest only)", event: "Potassium chloride 20 mmol IV over 2 to 3 min, then 10 mmol over 2 min, given." }
+      { id: "kcl", label: "20 mmol IV over 2 to 3 min, then 10 mmol over 2 min (cardiac arrest only)", doseLabel: "20 mmol IV over 2 to 3 min, then 10 mmol over 2 min", event: "Potassium chloride 20 mmol IV over 2 to 3 min, then 10 mmol over 2 min, given." }
     ] },
   { id: "calcium", group: "electro", name: "Calcium chloride", fixed: false, options: [
-    { id: "calcium:arrest", label: "10 mL of 10% IV bolus (cardiac arrest)", event: "Calcium chloride 10 mL of 10% IV bolus given." },
-    { id: "calcium:slow", label: "10 mL of 10% IV over 5 min (hyperkalaemia with ECG changes, pulse present)", event: "Calcium chloride 10 mL of 10% IV over 5 min given." }
+    { id: "calcium:arrest", label: "10 mL of 10% IV bolus (cardiac arrest)", doseLabel: "10 mL of 10% IV bolus", event: "Calcium chloride 10 mL of 10% IV bolus given." },
+    { id: "calcium:slow", label: "10 mL of 10% IV over 5 min (hyperkalaemia with ECG changes, pulse present)", doseLabel: "10 mL of 10% IV over 5 min", event: "Calcium chloride 10 mL of 10% IV over 5 min given." }
   ] },
   { id: "bicarb", group: "electro", name: "Sodium bicarbonate", fixed: true, options: [
     { id: "bicarb", label: "50 mmol IV", event: "Sodium bicarbonate 50 mmol IV given." }
   ] },
+  { id: "insulin", group: "electro", name: "Insulin and glucose", fixed: true,
+    note: "RCUK 2025 special circumstances dose for moderate and severe hyperkalaemia.",
+    safeNote: "Check the glucose afterwards and follow local protocol.",
+    options: [
+      { id: "insulin", label: "Soluble insulin 10 units with glucose 25 g IV", event: "Soluble insulin 10 units with glucose 25 g IV given." }
+    ] },
   { id: "fluid", group: "fluid", name: "Crystalloid bolus", fixed: false, options: [
     { id: "fluid:saline", label: "0.9% sodium chloride bolus", event: "0.9% sodium chloride bolus given." },
     { id: "fluid:balanced", label: "Balanced crystalloid bolus", event: "Balanced crystalloid bolus given." }
   ] },
+  { id: "blood", group: "fluid", name: "Blood products", fixed: true,
+    note: "Resuscitation Council UK 2025 Adult traumatic cardiac arrest algorithm: blood products / massive haemorrhage protocol.",
+    options: [
+    { id: "blood", label: "Blood products (massive haemorrhage protocol)", event: "Blood products given, following the massive haemorrhage protocol." }
+  ] },
   { id: "fibrin", group: "other", name: "Fibrinolytic or thrombolytic drug", fixed: true,
-    note: "No named agent or dose is given here. Follow local protocol.",
+    safeNote: "No named agent or dose is given here. Follow local protocol.",
     options: [
       { id: "fibrin", label: "Fibrinolytic or thrombolytic drug (follow local protocol)", event: "Fibrinolytic or thrombolytic drug given, following local protocol." }
     ] }
@@ -5216,7 +5858,7 @@ function recentDrugEntries(st) {
   for (var i = acts.length - 1; i >= 0 && out.length < 3; i--) {
     var id = baseAct(acts[i].act);
     var found = DRUG_OPT_INDEX[acts[i].act] || DRUG_OPT_INDEX[id];
-    if (!found && id !== "aden" && !ACT_ALIAS[acts[i].act] && ["adr","amio300","amio150","amioInf","amio1020","atro","aden","mg","fluid","bicarb","calcium","adrInf","iso","procain","verap","kcl","lido100","lido50","fibrin"].indexOf(id) < 0) continue;
+    if (!found && id !== "aden" && !ACT_ALIAS[acts[i].act] && ["adr","amio300","amio150","amioInf","amio1020","atro","aden","mg","fluid","blood","bicarb","insulin","calcium","adrInf","iso","procain","verap","kcl","lido100","lido50","fibrin"].indexOf(id) < 0) continue;
     var text = (acts[i].o && acts[i].o.event) || (acts[i].o && acts[i].o.label) || acts[i].text || acts[i].act;
     out.unshift({ t: acts[i].t, text: text });
   }
@@ -5251,6 +5893,23 @@ function updateDrugGiveState() {
   if (_drugOpenItem.fixed) { btn.disabled = false; return; }
   btn.disabled = !selectedDrugOpt();
 }
+function drugOptPickerLabel(opt) {
+  if (!opt) return "";
+  if (typeof hintsOn === "function" && !hintsOn() && opt.doseLabel) return opt.doseLabel;
+  return opt.label;
+}
+function drugChooserNotesHtml(item) {
+  if (!item) return "";
+  var parts = [];
+  if (item.safeNote) parts.push(item.safeNote);
+  if (typeof hintsOn === "function" && hintsOn() && item.note) parts.push(item.note);
+  return parts.map(function (t) { return "<p class='scn-drug-note'>" + esc(t) + "</p>"; }).join("");
+}
+function refreshOpenDrugChooser() {
+  if (!_drugOpenItem) return;
+  var btn = document.querySelector(".scn-drug-btn[aria-expanded='true']");
+  openDrugChooser(_drugOpenItem.id, btn);
+}
 function openDrugChooser(itemId, openerBtn) {
   var item = null;
   DRUG_ITEMS.forEach(function (x) { if (x.id === itemId) item = x; });
@@ -5264,9 +5923,9 @@ function openDrugChooser(itemId, openerBtn) {
   var group = drugGroupById(item.group);
   var radios = item.options.map(function (opt, i) {
     var checked = item.fixed && i === 0 ? " checked" : "";
-    return "<label class='scn-drug-opt'><input type='radio' name='scnDrugDose' value='" + esc(opt.id) + "'" + checked + ">" + esc(opt.label) + "</label>";
+    return "<label class='scn-drug-opt'><input type='radio' name='scnDrugDose' value='" + esc(opt.id) + "'" + checked + ">" + esc(drugOptPickerLabel(opt)) + "</label>";
   }).join("");
-  var note = item.note ? "<p class='scn-drug-note'>" + esc(item.note) + "</p>" : "";
+  var note = drugChooserNotesHtml(item);
   chooser.innerHTML = note +
     "<fieldset role='radiogroup' aria-label='Dose for " + esc(item.name) + "'>" +
     "<legend>Dose and route</legend>" + radios + "</fieldset>" +
@@ -5413,6 +6072,18 @@ function takeLido(st, which) {
 
 
 function O(v, keys, x) { x = x || {}; x.v = v; x.keys = [].concat(keys); return x; }
+function handleOrganisedOrPending(st, a, roscKey, roscOpts) {
+  if (!st || (st.phase !== "organised" && st.phase !== "organisedCheck")) return null;
+  if (a === "assess") return O("ok", roscKey, Object.assign({ end: true, pulse: true }, roscOpts || {}));
+  if (a === "ff") return O("info", "a_ffNoCPR");
+  if (a === "cpr") return O("bad", st.phase === "organisedCheck" ? "a_checkPulseFirst" : "s1_roscCPR");
+  if (a === "shock") return O("bad", "s1_roscShock");
+  return null;
+}
+function startOrganisedCheck(st, rhythm) {
+  st.phase = "organisedCheck";
+  return O("ok", "a_organisedCheck", { cprStop: true, cycleCheck: true, rhythm: rhythm, event: "Organised rhythm on the monitor." });
+}
 
 /* ===== Scenario timing: RCUK windows with about 30 seconds of grace ===== */
 var TIME_GRACE = 30;
@@ -5679,12 +6350,30 @@ function lastComparableLog(log) {
   }
   return null;
 }
+/* A repeated mistake is scored once. Two entries are the same mistake when the
+   action (ignoring the dose option) and the verdict match and either they are
+   consecutive clicks, or the feedback reason (keys) is identical anywhere earlier
+   in the case. Later repeats are logged as "not scored again". */
+function mistakeAct(act) { return typeof baseAct === "function" ? baseAct(act) : act; }
+function mistakeSig(act, o) { return mistakeAct(act) + "|" + o.v + "|" + (o.keys || []).join(","); }
+function sameMistakeEarlier(a, o) {
+  var sig = mistakeSig(a, o), log = SIM.log || [], i, l;
+  for (i = 0; i < log.length; i++) {
+    l = log[i];
+    if (!l || !l.o || !l.act || l.o.v !== o.v) continue;
+    if (l.o.notAction || l.o.isNudge || l.o.isReg) continue;
+    if (mistakeSig(l.act, l.o) === sig) return l;
+  }
+  return null;
+}
 function applyWrongClickCollapse(a, o) {
   if (!o || !SIM || !a) return o;
   if (o.v !== "bad" && o.v !== "part") return o;
   if (o.notScoredAgain) return o;
   var prev = lastComparableLog(SIM.log);
-  if (prev && prev.act === a && prev.o && prev.o.v === o.v) {
+  if (prev && !(mistakeAct(prev.act) === mistakeAct(a) && prev.o && prev.o.v === o.v)) prev = null;
+  if (!prev) prev = sameMistakeEarlier(a, o);
+  if (prev) {
     o.notScoredAgain = true;
     if ((o.logVerdict && /Too soon/.test(o.logVerdict)) || (prev.o.logVerdict && /Too soon/.test(prev.o.logVerdict))) {
       o.logVerdict = "Too soon (not scored again)";
@@ -5699,18 +6388,39 @@ function scoredDecisionEntries(log) {
     return l && l.o && l.o.v !== "info" && !l.o.notScoredAgain;
   });
 }
-function decisionScoreFromLog(log, regCalls) {
+function arrestAirwayTeachSteps() {
+  return [
+    ["airwayOpen", "Open the airway (head tilt, chin lift or jaw thrust)", "airwaySteps", "ALS: airway, start basic and progress stepwise", "airwayTeach"],
+    ["adjunct", "Oropharyngeal or nasopharyngeal airway", "airwaySteps", "ALS: airway, start basic and progress stepwise", "airwayTeach"],
+    ["bvm", "Bag-mask ventilation with oxygen, 30:2", "airwaySteps", "ALS: bag-mask ventilation, 30:2", "airwayTeach"],
+    ["sga", "SGA or tracheal tube (skilled person, pause under 5 s, confirm with waveform ETCO2)", "advAirway", "ALS: advanced airway during CPR", "airwayTeach"]
+  ];
+}
+function isArrestAirwayCase(st) {
+  if (!st || !st.scn) return false;
+  var x = typeof extrasFor === "function" ? extrasFor(st) : {};
+  if (x.kind !== "arrest") return false;
+  if (x.airway && x.airway.adv) return false;
+  return true;
+}
+function arrestAirwayGaps(st) {
+  if (!isArrestAirwayCase(st)) return [];
+  return arrestAirwayTeachSteps().filter(function (r) { return !(st.did && st.did[r[0]]); });
+}
+function decisionScoreFromLog(log, regCalls, st) {
   var counted = scoredDecisionEntries(log);
   var raw = counted.reduce(function (n, l) {
     return n + (l.o.v === "ok" || l.o.v === "late" ? 1 : l.o.v === "part" ? 0.5 : 0);
   }, 0);
-  return { pts: Math.max(0, raw - REG_PENALTY * (regCalls || 0)), of: counted.length, raw: raw };
+  var gaps = st ? arrestAirwayGaps(st) : [];
+  return { pts: Math.max(0, raw - REG_PENALTY * (regCalls || 0)), of: counted.length + gaps.length, raw: raw, airwayGaps: gaps };
 }
 
 var R_SINUS_ROSC = { gen: "sinus_tachy", opts: { lo: 100, hi: 112 } };
 
 var SCENARIOS = [
   { id: "s1", group: "Cardiac arrest", title: "Shockable arrest: VF to ROSC",
+    listTitle: "Monitored collapse on a medical ward",
     blurb: "Collapse on a medical ward. Monitored arrest with a shockable rhythm.",
     scene: "A 68-year-old collapses on a medical ward. Unresponsive and not breathing normally. The resuscitation team is present, CPR 30:2 has been started and defibrillator pads are on. Compressions are paused for the first rhythm check.",
     start: { rhythm: { gen: "vf" }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
@@ -5734,7 +6444,8 @@ var SCENARIOS = [
         st.justShocked = false; st.did.cpr = 1;
         return O("ok", "s1_cpr", { cprStart: true });
       }
-      if (st.justShocked && a !== "expert" && a !== "causes") return O("bad", "a_resumeFirst");
+      if (a === "oxygen" || a === "airwayCheck") return O("ok", a === "oxygen" ? "s1_oxygen" : "s1_airwayCheck");
+      if (st.justShocked && a !== "expert" && a !== "causes" && a !== "oxygen" && a !== "airwayCheck") return O("bad", "a_resumeFirst");
       if (a === "ff") {
         if (!st.cpr) return O("info", "a_ffNoCPR");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
@@ -5765,7 +6476,7 @@ var SCENARIOS = [
       }
       if (a === "amio150") {
         if (st.shocks >= 5 && st.amio && !st.amio150) { st.amio150 = true; st.did.amio150 = 1; return O("ok", "s1_amio150"); }
-        if (!st.amio) return O("part", "amio150_first");
+        if (!st.amio) return O("bad", "amio150_first");
         return O("bad", "a_amio150");
       }
       if (a === "lido100" || a === "lido50") return takeLido(st, a);
@@ -5782,7 +6493,7 @@ var SCENARIOS = [
     blurb: "Post-operative patient found unresponsive. Something on the ward explains it.",
     scene: "A 54-year-old on a surgical ward, the day after abdominal surgery, is found unresponsive and not breathing normally. CPR 30:2 is under way and pads are on. The nurse mentions the wound drain has filled with fresh blood over the past hour. Compressions are paused for a rhythm check.",
     start: { rhythm: { gen: "pea", opts: { lo: 110, hi: 125 } }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
-    req: [["cpr", "CPR 30:2 without delay", "als"], ["adr", "Adrenaline 1 mg as soon as possible", "adrNon"], ["causes", "Identify the reversible cause (hypovolaemia)", "causes"], ["fluid", "IV fluid for hypovolaemia", "fluid"]],
+    req: [["cpr", "CPR 30:2 without delay", "als"], ["adr", "Adrenaline 1 mg as soon as possible", "adrNon"], ["causes", "Identify the reversible cause (hypovolaemia)", "causes"], ["blood", "Blood products for haemorrhage", "fluid"]],
     step: function (a, st) {
       if (st.phase === "organised") {
         if (a === "assess") return O("ok", "s2_rosc", { end: true, pulse: true, vit: { pulse: "Present, weak", bp: "84/50 mmHg", consc: "Unresponsive but breathing", threats: "Immediately post-ROSC" }, phys: "roscHypovol" });
@@ -5817,7 +6528,8 @@ var SCENARIOS = [
         return takeAdr(st, "s2_adr", "s2_adrRepeat", { kind: "nonshock", soonKey: "s2_adrSoon", phys: "adr" });
       }
       if (a === "causes") { st.cause = true; st.did.causes = 1; return O("ok", "s2_causes", { phys: "hypovol" }); }
-      if (a === "fluid") { st.fluid = true; st.did.fluid = 1; return O(st.cause ? "ok" : "part", st.cause ? "s2_fluid" : ["s2_fluidEarly", "s2_fluid"]); }
+      if (a === "blood") { st.fluid = true; st.did.fluid = 1; st.did.blood = 1; return O(st.cause ? "ok" : "part", st.cause ? "s2_blood" : ["s2_bloodEarly", "s2_blood"]); }
+      if (a === "fluid") { st.did.fluidAttempt = 1; return O("part", "s2_crystalloid"); }
       if (a === "expert") return O("ok", "s2_expert");
       return null;
     } },
@@ -5917,6 +6629,7 @@ var SCENARIOS = [
     } },
 
   { id: "s6", group: "Tachycardia", title: "Torsades de pointes",
+    listTitle: "Repeated light-headed spells",
     blurb: "Repeated light-headed spells in an inpatient on several drugs.",
     scene: "A 71-year-old inpatient taking several QT-prolonging drugs has repeated brief spells of light-headedness. The monitor alarms.",
     start: { rhythm: { gen: "torsades", opts: { runLen: 2.4 } }, pulse: true, vit: { pulse: "Present between runs", bp: "104/62 mmHg between runs", consc: "Alert, light-headed during runs", threats: "None sustained; runs are self-terminating" } },
@@ -5937,7 +6650,7 @@ var SCENARIOS = [
         return done(O("ok", "s6_mg", { rhythm: { gen: "sinus", opts: { rate: 62, longQT: true } }, phys: "mg", vit: { pulse: "Present, regular", bp: "112/68 mmHg", threats: "None; runs have stopped" } }));
       }
       if (a === "causes") { st.cause = true; st.did.causes = 1; return done(O("ok", "s6_causes")); }
-      if (a === "amio300" || a === "amio150") { st.arrest = true; return O("bad", "s6_amio", { pulse: false, rhythm: { gen: "torsades", opts: {} }, phys: "amioQT", vit: { pulse: "Absent", bp: "Not recordable", consc: "Unresponsive", threats: "Cardiac arrest" } }); }
+      if (a === "amio300" || a === "amio150") { st.arrest = true; return O("bad", "s6_amio", { pulse: false, rhythm: { gen: "torsades", opts: { sustained: true } }, phys: "amioQT", vit: { pulse: "Absent", bp: "Not recordable", consc: "Unresponsive", threats: "Cardiac arrest" } }); }
       if (a === "pace") {
         if (st.paced) return O("info", "s6_paceAgain");
         st.paced = true; st.did.pace = 1;
@@ -5954,7 +6667,7 @@ var SCENARIOS = [
 ];
 
 HIDDEN_SCENARIOS.push(
-  { id: "h11", hidden: true, idleNudge: true, group: "Bradycardia", title: "Narrow-complex complete heart block that responds to atropine",
+  { id: "h11", idleNudge: true, group: "Bradycardia", title: "Narrow-complex complete heart block that responds to atropine",
     listTitle: "Bradycardia with poor perfusion after a faint",
     blurb: "A faint on the ward, then a slow regular rhythm and low blood pressure.",
     scene: "A 68-year-old had a brief faint on the ward and is now awake but pale, sweaty and confused. Monitoring and IV access are in place. The blood pressure is 76/42 mmHg.",
@@ -5990,7 +6703,7 @@ HIDDEN_SCENARIOS.push(
       return null;
     } },
 
-  { id: "h12", hidden: true, idleNudge: true, group: "Bradycardia", title: "Sinus bradycardia with life-threatening features that responds to atropine",
+  { id: "h12", idleNudge: true, group: "Bradycardia", title: "Sinus bradycardia with life-threatening features that responds to atropine",
     listTitle: "A slow sinus rhythm after a faint",
     blurb: "A faint after a bowel motion, now pale and hypotensive with a slow sinus rhythm.",
     scene: "A 71-year-old had a brief faint after a bowel motion. They are now awake but pale, sweaty and drowsy. Monitoring and IV access are in place. The blood pressure is 74/40 mmHg.",
@@ -6022,7 +6735,7 @@ HIDDEN_SCENARIOS.push(
       return null;
     } },
 
-  { id: "h13", hidden: true, group: "Cardiac arrest", title: "Refractory VF needing a second antiarrhythmic dose and a pad-position change",
+  { id: "h13", group: "Cardiac arrest", title: "Refractory VF needing a second antiarrhythmic dose and a pad-position change",
     listTitle: "A prolonged shockable arrest",
     blurb: "A shockable arrest that is still shockable after the usual first drugs.",
     scene: "A 58-year-old collapses in a clinic waiting area. They are unresponsive and not breathing normally. CPR 30:2 has been started and pads are on in the antero-lateral position. Compressions are paused for the first rhythm check.",
@@ -6083,7 +6796,7 @@ HIDDEN_SCENARIOS.push(
       if (a === "amio300") return takeAmio300(st, "s1_amio", { phys: "amio" });
       if (a === "amio150") {
         if (st.shocks >= 5 && st.amio && !st.amio150) { st.amio150 = true; st.did.amio150 = 1; return O("ok", "s1_amio150"); }
-        if (!st.amio) return O("part", "amio150_first");
+        if (!st.amio) return O("bad", "amio150_first");
         return O("bad", "a_amio150");
       }
       if (a === "lido100" || a === "lido50") return takeLido(st, a);
@@ -6098,57 +6811,67 @@ HIDDEN_SCENARIOS.push(
 );
 
 HIDDEN_SCENARIOS.push(
-  { id: "h14", hidden: true, group: "Cardiac arrest", title: "VF then PEA from hypovolaemia",
-    listTitle: "A shockable arrest that changes",
-    blurb: "An arrest call after a bleed; the first rhythm may not last.",
+  { id: "h14", group: "Cardiac arrest", title: "VF then PEA from hypovolaemia",
+    listTitle: "Found unresponsive on a surgical ward",
+    blurb: "An arrest call after major abdominal surgery; the wound drain has filled with fresh blood.",
     scene: "A 49-year-old on a surgical ward, the day after major abdominal surgery, is found unresponsive and not breathing normally. The drain has filled with fresh blood. CPR 30:2 is under way and pads are on. Compressions are paused for a rhythm check.",
     start: { rhythm: { gen: "vf" }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
-    req: [["shock", "Shock the first VF without delay", "shock"], ["cpr", "CPR 30:2", "als"], ["adr", "Adrenaline 1 mg as soon as the rhythm is non-shockable, or after the third shock if it stays shockable", "adrNon"], ["causes", "Identify the reversible cause (hypovolaemia)", "causes"], ["fluid", "IV fluid for hypovolaemia", "fluid"]],
+    req: [["shock", "Shock the first VF without delay", "shock"], ["cpr", "CPR 30:2", "als"], ["adr", "Adrenaline 1 mg as soon as the rhythm is non-shockable, or after the third shock if it stays shockable", "adrNon"], ["causes", "Identify the reversible cause (hypovolaemia)", "causes"], ["blood", "Blood products for haemorrhage", "fluid"]],
     due: function (st) {
       var out = hiddenDueArrestAdr(st);
       if (st.becamePea && (!st.did.causes || !st.did.fluid) && (st.cpr || st.checked || (st.actionN || 0) >= 2)) {
-        out.push(dueItem(st.did.causes ? "fluid" : "causes", st.did.causes ? "IV fluid for hypovolaemia" : "Identify the reversible cause (hypovolaemia)", "Think about reversible causes", "Have you thought about reversible causes?", st.did.causes ? "fluid" : "causes", st.did.causes ? "ALS: fluids for hypovolaemia" : "ALS: identify and treat reversible causes"));
+        out.push(dueItem(st.did.causes ? "blood" : "causes", st.did.causes ? "Blood products for haemorrhage" : "Identify the reversible cause (hypovolaemia)", "Think about reversible causes", "Have you thought about reversible causes?", st.did.causes ? "fluid" : "causes", st.did.causes ? "Traumatic cardiac arrest algorithm: blood products" : "ALS: identify and treat reversible causes"));
       }
       return out;
     },
     step: function (a, st) {
+      /* No silent rhythm change during CPR: ROSC is confirmed only at a rhythm and
+         pulse check, either at the end of the 2-minute cycle or at an early check
+         prompted by signs of life. CPR for 2 minutes jumps to the end of the cycle
+         and, once ROSC has happened, to that check. */
       var roscVit = { pulse: "Present, weak", bp: "84/50 mmHg", consc: "Unresponsive but breathing", threats: "Immediately post-ROSC" };
-      if (st.phase === "organised") {
-        if (a === "assess") return O("ok", "h14_rosc", { end: true, pulse: true, vit: roscVit, phys: "roscHypovol" });
-        if (a === "ff") return O("info", "a_ffNoCPR");
-        if (a === "cpr") return O("bad", "s1_roscCPR");
-        if (a === "shock") return O("bad", "s1_roscShock");
+      var roscRhythm = { gen: "sinus", opts: { rate: 100 } };
+      function roscReady() { return st.becamePea && st.did.fluid && st.did.causes; }
+      function markPending(o) {
+        if (!roscReady() || st.roscPending) return o;
+        st.roscPending = true;
+        if (st.cpr || o.cprStart) { o.signsOfLife = signsOfLifeText(st); o.keys = o.keys.concat("h14_signs"); }
+        return o;
       }
-      if (a === "cpr") { if (st.cpr) return O("info", "a_cprRunning"); return O("ok", "s1_cpr", { cprStart: true }); }
+      if (a === "cpr") {
+        if (st.cpr) return O("info", "a_cprRunning");
+        var co = O("ok", "s1_cpr", { cprStart: true });
+        if (st.roscPending) { co.signsOfLife = signsOfLifeText(st); co.keys = co.keys.concat("h14_signs"); }
+        return co;
+      }
       if (a === "ff") {
         if (!st.cpr) return O("info", "a_ffNoCPR");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
+        if (st.roscPending) return O("ok", "h14_ffCheck", { end: true, pulse: true, cprStop: true, cycleCheck: true, rhythm: roscRhythm, phys: "roscHypovol", vit: roscVit });
         if (!st.becamePea && (st.shocks || 0) >= 1) {
           st.becamePea = true;
           return O("ok", "h14_nowPea", { cprStop: true, cycleCheck: true, rhythm: { gen: "pea", opts: { lo: 110, hi: 125 } } });
         }
-        if (st.becamePea && st.did.fluid && st.did.causes) { st.phase = "organised"; return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "pea", opts: { lo: 90, hi: 110 } } }); }
         return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: st.becamePea ? { gen: "pea", opts: { lo: 110, hi: 125 } } : { gen: "vf" } });
       }
       if (a === "assess") {
         if (!st.cpr) {
-          if (st.phase === "organised") return O("ok", "h14_rosc", { end: true, pulse: true, vit: roscVit, phys: "roscHypovol" });
           if (!st.checked) { st.checked = true; return O("ok", "s1_assess", { vit: { pulse: "Absent" } }); }
+          if (st.roscPending) return O("ok", "h14_rosc", { end: true, pulse: true, rhythm: roscRhythm, phys: "roscHypovol", vit: roscVit });
           if (st.monitorReady) {
             st.monitorReady = false;
-            if (st.becamePea && st.did.fluid && st.did.causes) return O("ok", "h14_rosc", { end: true, pulse: true, rhythm: { gen: "sinus", opts: { rate: 100 } }, phys: "roscHypovol", vit: roscVit });
             if (st.becamePea) return O("ok", "h14_nowPea", { vit: { pulse: "Absent" }, rhythm: { gen: "pea", opts: { lo: 110, hi: 125 } } });
             return O("ok", "n_noPulse", { vit: { pulse: "Absent" } });
           }
           return O("info", "a_assessAgain");
         }
+        if (st.roscPending) return O("ok", "h14_roscEarly", { end: true, pulse: true, cprStop: true, cycleCheck: true, rhythm: roscRhythm, phys: "roscHypovol", vit: roscVit });
         if (st.clock - st.cycleStart < 120) return O("bad", "a_interrupt");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
         if (!st.becamePea && (st.shocks || 0) >= 1) {
           st.becamePea = true;
           return O("ok", "h14_nowPea", { cprStop: true, cycleCheck: true, rhythm: { gen: "pea", opts: { lo: 110, hi: 125 } }, vit: { pulse: "Absent" } });
         }
-        if (st.becamePea && st.did.fluid && st.did.causes) return O("ok", "h14_rosc", { end: true, pulse: true, cprStop: true, rhythm: { gen: "sinus", opts: { rate: 100 } }, phys: "roscHypovol", vit: roscVit });
         return O("ok", "n_noPulse", { cprStop: true, cycleCheck: true, vit: { pulse: "Absent" } });
       }
       if (a === "shock") {
@@ -6161,13 +6884,14 @@ HIDDEN_SCENARIOS.push(
         if (!st.becamePea && (st.shocks || 0) < 3) return O("bad", "s1_adrEarly");
         return takeAdr(st, "s1_adr", "s1_adrRepeat", { kind: st.becamePea ? "non" : "post3", soonKey: "a_adrSoon", phys: "adr" });
       }
-      if (a === "causes") { st.did.causes = 1; return O("ok", "s2_causes"); }
-      if (a === "fluid") { st.fluid = true; st.did.fluid = 1; return O(st.did.causes ? "ok" : "part", st.did.causes ? "s2_fluid" : ["s2_fluidEarly", "s2_fluid"]); }
+      if (a === "causes") { st.did.causes = 1; return markPending(O("ok", "s2_causes")); }
+      if (a === "blood") { st.fluid = true; st.did.fluid = 1; st.did.blood = 1; return markPending(O(st.did.causes ? "ok" : "part", st.did.causes ? "s2_blood" : ["s2_bloodEarly", "s2_blood"])); }
+      if (a === "fluid") { st.did.fluidAttempt = 1; return markPending(O("part", "s2_crystalloid")); }
       if (a === "sync") return O("bad", "a_sync");
       return null;
     } },
 
-  { id: "h15", hidden: true, group: "Cardiac arrest", title: "PEA from suspected pulmonary embolism, treated with a fibrinolytic",
+  { id: "h15", group: "Cardiac arrest", title: "PEA from suspected pulmonary embolism, treated with a fibrinolytic",
     listTitle: "Non-shockable arrest after sudden collapse",
     blurb: "Sudden collapse after recent long-distance travel; an organised rhythm without a pulse.",
     scene: "A 62-year-old who arrived yesterday after a long-haul flight collapses with sudden breathlessness, then becomes unresponsive and is not breathing normally. CPR 30:2 has been started and pads are on. Compressions are paused for a rhythm check.",
@@ -6183,12 +6907,8 @@ HIDDEN_SCENARIOS.push(
     step: function (a, st) {
       var roscVit = { pulse: "Present, weak", bp: "88/54 mmHg", consc: "Unresponsive but breathing", threats: "Immediately post-ROSC" };
       var ready = function () { return st.did.fibrin && (st.cyclesAfterFibrin || 0) >= 2; };
-      if (st.phase === "organised") {
-        if (a === "assess") return O("ok", "h15_rosc", { end: true, pulse: true, vit: roscVit, phys: "rosc" });
-        if (a === "ff") return O("info", "a_ffNoCPR");
-        if (a === "cpr") return O("bad", "s1_roscCPR");
-        if (a === "shock") return O("bad", "s1_roscShock");
-      }
+      var pending = handleOrganisedOrPending(st, a, "h15_rosc", { vit: roscVit, phys: "rosc", rhythm: { gen: "sinus", opts: { rate: 110 } } });
+      if (pending) return pending;
       if (a === "cpr") { if (st.cpr) return O("info", "a_cprRunning"); return O("ok", "s1_cpr", { cprStart: true }); }
       if (a === "ff") {
         if (!st.cpr) {
@@ -6197,7 +6917,7 @@ HIDDEN_SCENARIOS.push(
         }
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
         if (st.did.fibrin) st.cyclesAfterFibrin = (st.cyclesAfterFibrin || 0) + 1;
-        if (ready()) { st.phase = "organised"; return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "pea", opts: { lo: 90, hi: 110 } } }); }
+        if (ready()) return startOrganisedCheck(st, { gen: "sinus", opts: { rate: 110 } });
         return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "pea", opts: { lo: 120, hi: 140 } } });
       }
       if (a === "assess") {
@@ -6206,7 +6926,7 @@ HIDDEN_SCENARIOS.push(
           if (!st.checked) { st.checked = true; return O("ok", "s2_assess", { vit: { pulse: "Absent" } }); }
           if (st.monitorReady) {
             st.monitorReady = false;
-            if (ready()) return O("ok", "h15_rosc", { end: true, pulse: true, rhythm: { gen: "sinus", opts: { rate: 110 } }, phys: "rosc", vit: roscVit });
+            if (ready()) return startOrganisedCheck(st, { gen: "sinus", opts: { rate: 110 } });
             return O("ok", "n_noPulse", { vit: { pulse: "Absent" } });
           }
           return O("info", "a_assessAgain");
@@ -6214,7 +6934,7 @@ HIDDEN_SCENARIOS.push(
         if (st.clock - st.cycleStart < 120) return O("bad", "a_interrupt");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
         if (st.did.fibrin) st.cyclesAfterFibrin = (st.cyclesAfterFibrin || 0) + 1;
-        if (ready()) return O("ok", "h15_rosc", { end: true, pulse: true, cprStop: true, rhythm: { gen: "sinus", opts: { rate: 110 } }, phys: "rosc", vit: roscVit });
+        if (ready()) return startOrganisedCheck(st, { gen: "sinus", opts: { rate: 110 } });
         return O("ok", "n_noPulse", { cprStop: true, cycleCheck: true, vit: { pulse: "Absent" } });
       }
       if (a === "adr") return takeAdr(st, "s2_adr", "s1_adrRepeat", { kind: "non", soonKey: "a_adrSoon", phys: "adr" });
@@ -6228,7 +6948,7 @@ HIDDEN_SCENARIOS.push(
       return null;
     } },
 
-  { id: "h16", hidden: true, group: "Cardiac arrest", title: "PEA after recent cardiac surgery, emergency re-sternotomy",
+  { id: "h16", group: "Cardiac arrest", title: "PEA after recent cardiac surgery, emergency re-sternotomy",
     listTitle: "Non-shockable arrest in the cardiac recovery area",
     blurb: "The second day after heart surgery, an organised rhythm without a pulse.",
     scene: "A 66-year-old is on the cardiac recovery unit, day 2 after coronary artery bypass grafts. They become unresponsive and are not breathing normally. CPR 30:2 has been started and pads are on. Compressions are paused for a rhythm check. The chest drain output has increased.",
@@ -6243,17 +6963,13 @@ HIDDEN_SCENARIOS.push(
     },
     step: function (a, st) {
       var roscVit = { pulse: "Present, weak", bp: "90/56 mmHg", consc: "Unresponsive but breathing", threats: "Immediately post-ROSC, in theatre" };
-      if (st.phase === "organised") {
-        if (a === "assess") return O("ok", "h16_rosc", { end: true, pulse: true, vit: roscVit, phys: "rosc" });
-        if (a === "ff") return O("info", "a_ffNoCPR");
-        if (a === "cpr") return O("bad", "s1_roscCPR");
-        if (a === "shock") return O("bad", "s1_roscShock");
-      }
+      var pending = handleOrganisedOrPending(st, a, "h16_rosc", { vit: roscVit, phys: "rosc", rhythm: { gen: "sinus", opts: { rate: 90 } } });
+      if (pending) return pending;
       if (a === "cpr") { if (st.cpr) return O("info", "a_cprRunning"); return O("ok", "s1_cpr", { cprStart: true }); }
       if (a === "ff") {
         if (!st.cpr) return O("info", "a_ffNoCPR");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
-        if (st.did.resternotomy) { st.phase = "organised"; return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "pea", opts: { lo: 80, hi: 100 } } }); }
+        if (st.did.resternotomy) return startOrganisedCheck(st, { gen: "sinus", opts: { rate: 90 } });
         return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "pea", opts: { lo: 40, hi: 55 } } });
       }
       if (a === "assess") {
@@ -6262,14 +6978,14 @@ HIDDEN_SCENARIOS.push(
           if (!st.checked) { st.checked = true; return O("ok", "s2_assess", { vit: { pulse: "Absent" } }); }
           if (st.monitorReady) {
             st.monitorReady = false;
-            if (st.did.resternotomy) return O("ok", "h16_rosc", { end: true, pulse: true, rhythm: { gen: "sinus", opts: { rate: 90 } }, phys: "rosc", vit: roscVit });
+            if (st.did.resternotomy) return startOrganisedCheck(st, { gen: "sinus", opts: { rate: 90 } });
             return O("ok", "n_noPulse", { vit: { pulse: "Absent" } });
           }
           return O("info", "a_assessAgain");
         }
         if (st.clock - st.cycleStart < 120) return O("bad", "a_interrupt");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
-        if (st.did.resternotomy) return O("ok", "h16_rosc", { end: true, pulse: true, cprStop: true, rhythm: { gen: "sinus", opts: { rate: 90 } }, phys: "rosc", vit: roscVit });
+        if (st.did.resternotomy) return startOrganisedCheck(st, { gen: "sinus", opts: { rate: 90 } });
         return O("ok", "n_noPulse", { cprStop: true, cycleCheck: true, vit: { pulse: "Absent" } });
       }
       if (a === "adr") return takeAdr(st, "s2_adr", "s1_adrRepeat", { kind: "non", soonKey: "a_adrSoon", phys: "adr" });
@@ -6285,61 +7001,86 @@ HIDDEN_SCENARIOS.push(
       return null;
     } },
 
-  { id: "h17", hidden: true, group: "Cardiac arrest", title: "PEA from hypoxia, 100% oxygen and an airway check",
+  { id: "h17", group: "Cardiac arrest", title: "PEA from hypoxia, 100% oxygen and an airway check",
     listTitle: "Non-shockable arrest after a difficult intubation",
     blurb: "Just after intubation the patient is blue, with an organised rhythm and no pulse.",
-    scene: "A 55-year-old has just been intubated on the ward after a difficult airway. They are deeply cyanosed, unresponsive and not breathing normally. CPR 30:2 has been started and pads are on. Compressions are paused for a rhythm check.",
+    scene: "A 55-year-old has just been intubated on the ward after a difficult airway. They are deeply cyanosed, unresponsive and not breathing normally. CPR 30:2 has been started and pads are on. Waveform capnography is connected to the tracheal tube. Compressions are paused for a rhythm check.",
     start: { rhythm: { gen: "pea", opts: { lo: 40, hi: 50 } }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally, deeply cyanosed", threats: "Cardiac arrest" } },
-    req: [["cpr", "CPR 30:2 without delay", "als"], ["adr", "Adrenaline 1 mg as soon as possible", "adrNon"], ["causes", "Identify the reversible cause (hypoxia)", "causes"], ["oxygen", "100% oxygen and check the airway", "special"]],
+    req: [["cpr", "CPR 30:2 without delay", "als"], ["adr", "Adrenaline 1 mg as soon as possible", "adrNon"], ["causes", "Identify the reversible cause (hypoxia)", "causes"], ["airwayCheck", "Check the airway", "special"], ["oxygen", "Give 100% oxygen", "special"]],
     due: function (st) {
       var out = hiddenDueArrestAdr(st);
       if (!st.did.causes && (st.cpr || st.checked || (st.actionN || 0) >= 2)) out.push(dueItem("causes", "Identify the reversible cause (hypoxia)", "Think about reversible causes", "Have you thought about reversible causes?", "causes", "ALS: identify and treat reversible causes"));
-      if (st.did.causes && !st.did.oxygen) out.push(dueItem("oxygen", "100% oxygen and check the airway", "Review treatment of hypoxia", "Have you thought about the airway and oxygen?", "special", "Special circumstances: 100% oxygen and the airway"));
+      if (st.did.causes && !st.did.airwayCheck) out.push(dueItem("airwayCheck", "Check the airway", "Review treatment of hypoxia", "Have you thought about the airway and oxygen?", "special", "Special circumstances: 100% oxygen and the airway"));
+      if (st.did.causes && !st.did.oxygen) out.push(dueItem("oxygen", "Give 100% oxygen", "Review treatment of hypoxia", "Have you thought about the airway and oxygen?", "special", "Special circumstances: 100% oxygen and the airway"));
       return out;
     },
     step: function (a, st) {
+      /* No silent rhythm change during CPR: ROSC is confirmed only at a rhythm and
+         pulse check, either at the end of the 2-minute cycle or at an early check
+         prompted by signs of life. CPR for 2 minutes jumps to the end of the cycle
+         and, once ROSC has happened, to that check. Same rule as h14, once the
+         tube is re-sited and hypoxia is treated. */
       var roscVit = { pulse: "Present", bp: "100/62 mmHg", consc: "Unresponsive but breathing, colour improving", threats: "Immediately post-ROSC" };
-      if (st.phase === "organised") {
-        if (a === "assess") return O("ok", "h17_rosc", { end: true, pulse: true, vit: roscVit, phys: "rosc" });
-        if (a === "ff") return O("info", "a_ffNoCPR");
-        if (a === "cpr") return O("bad", "s1_roscCPR");
-        if (a === "shock") return O("bad", "s1_roscShock");
+      var roscRhythm = { gen: "sinus", opts: { rate: 96 } };
+      var peaRhythm = { gen: "pea", opts: { lo: 40, hi: 50 } };
+      function roscReady() { return !!(st.did.oxygen && st.did.airwayCheck); }
+      function markPending(o) {
+        if (!roscReady() || st.roscPending) return o;
+        st.roscPending = true;
+        if (st.cpr || o.cprStart) { o.signsOfLife = signsOfLifeText(st); o.keys = o.keys.concat("h17_signs"); }
+        return o;
       }
-      if (a === "cpr") { if (st.cpr) return O("info", "a_cprRunning"); return O("ok", "s1_cpr", { cprStart: true }); }
+      if (a === "cpr") {
+        if (st.cpr) return O("info", "a_cprRunning");
+        var co = O("ok", "s1_cpr", { cprStart: true });
+        if (st.roscPending) { co.signsOfLife = signsOfLifeText(st); co.keys = co.keys.concat("h17_signs"); }
+        return co;
+      }
       if (a === "ff") {
         if (!st.cpr) return O("info", "a_ffNoCPR");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
-        if (st.did.oxygen) { st.phase = "organised"; return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "pea", opts: { lo: 80, hi: 100 } } }); }
-        return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "pea", opts: { lo: 40, hi: 50 } } });
+        if (st.roscPending) return O("ok", "h17_ffCheck", { end: true, pulse: true, cprStop: true, cycleCheck: true, rhythm: roscRhythm, phys: "rosc", vit: roscVit });
+        return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: peaRhythm });
       }
       if (a === "assess") {
         if (!st.cpr) {
-          if (st.phase === "organised") return O("ok", "h17_rosc", { end: true, pulse: true, vit: roscVit, phys: "rosc" });
-          if (!st.checked) { st.checked = true; return O("ok", "s2_assess", { vit: { pulse: "Absent" } }); }
+          if (!st.checked) { st.checked = true; return O("ok", st.airway && st.airway.oesoph ? ["s2_assess", "h17_flat"] : "s2_assess", { vit: { pulse: "Absent" } }); }
+          if (st.roscPending) return O("ok", "h17_rosc", { end: true, pulse: true, rhythm: roscRhythm, phys: "rosc", vit: roscVit });
           if (st.monitorReady) {
             st.monitorReady = false;
-            if (st.did.oxygen) return O("ok", "h17_rosc", { end: true, pulse: true, rhythm: { gen: "sinus", opts: { rate: 96 } }, phys: "rosc", vit: roscVit });
             return O("ok", "n_noPulse", { vit: { pulse: "Absent" } });
           }
           return O("info", "a_assessAgain");
         }
+        if (st.roscPending) return O("ok", "h17_roscEarly", { end: true, pulse: true, cprStop: true, cycleCheck: true, rhythm: roscRhythm, phys: "rosc", vit: roscVit });
         if (st.clock - st.cycleStart < 120) return O("bad", "a_interrupt");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
-        if (st.did.oxygen) return O("ok", "h17_rosc", { end: true, pulse: true, cprStop: true, rhythm: { gen: "sinus", opts: { rate: 96 } }, phys: "rosc", vit: roscVit });
         return O("ok", "n_noPulse", { cprStop: true, cycleCheck: true, vit: { pulse: "Absent" } });
       }
       if (a === "adr") return takeAdr(st, "s2_adr", "s1_adrRepeat", { kind: "non", soonKey: "a_adrSoon", phys: "adr" });
       if (a === "causes") { st.did.causes = 1; return O("ok", "h17_causes"); }
+      if (a === "airwayCheck" || ((a === "ett" || a === "sga") && st.airway && st.airway.oesoph)) {
+        var wasOesoph = !!(st.airway && st.airway.oesoph);
+        st.did.airwayCheck = 1;
+        if (st.airway) { st.airway.oesoph = false; st.airway.capno = true; st.airway.bvm = true; st.airway.open = true; if (a === "sga") st.airway.adv = "sga"; }
+        /* Re-siting an oesophageal tube already teaches bag-mask ventilation with 100% oxygen. */
+        if (wasOesoph && (a === "ett" || a === "sga")) st.did.oxygen = 1;
+        var okKey = (a === "ett" || a === "sga") ? "h17_resite" : "h17_airwayCheck";
+        var keys = st.did.causes ? [okKey] : ["h17_oxygenEarly", okKey];
+        if (wasOesoph && a === "airwayCheck") keys.push("h17_resite");
+        return markPending(O(st.did.causes ? "ok" : "part", keys));
+      }
       if (a === "oxygen") {
         st.did.oxygen = 1;
-        return O(st.did.causes ? "ok" : "part", st.did.causes ? "h17_oxygen" : ["h17_oxygenEarly", "h17_oxygen"]);
+        var oxKeys = st.did.causes ? ["h17_oxygen"] : ["h17_oxygenEarly", "h17_oxygen"];
+        return markPending(O(st.did.causes ? "ok" : "part", oxKeys));
       }
       if (a === "shock") return O("bad", "s2_shock");
       if (a === "sync") return O("bad", "a_sync");
       return null;
     } },
 
-  { id: "h18", hidden: true, group: "Cardiac arrest", title: "Hypokalaemic cardiac arrest treated with a potassium bolus",
+  { id: "h18", group: "Cardiac arrest", title: "Hypokalaemic cardiac arrest treated with a potassium bolus",
     listTitle: "Non-shockable arrest in a patient on diuretics",
     blurb: "An arrest in a patient on high-dose diuretics, with an organised or flat rhythm and no pulse.",
     scene: "A 74-year-old on high-dose loop and thiazide diuretics is found unresponsive and not breathing normally. CPR 30:2 has been started and pads are on. Compressions are paused for a rhythm check.",
@@ -6354,17 +7095,13 @@ HIDDEN_SCENARIOS.push(
     },
     step: function (a, st) {
       var roscVit = { pulse: "Present, weak", bp: "88/54 mmHg", consc: "Unresponsive but breathing", threats: "Immediately post-ROSC" };
-      if (st.phase === "organised") {
-        if (a === "assess") return O("ok", "h18_rosc", { end: true, pulse: true, vit: roscVit, phys: "rosc" });
-        if (a === "ff") return O("info", "a_ffNoCPR");
-        if (a === "cpr") return O("bad", "s1_roscCPR");
-        if (a === "shock") return O("bad", "s1_roscShock");
-      }
+      var pending = handleOrganisedOrPending(st, a, "h18_rosc", { vit: roscVit, phys: "rosc", rhythm: { gen: "sinus", opts: { rate: 80 } } });
+      if (pending) return pending;
       if (a === "cpr") { if (st.cpr) return O("info", "a_cprRunning"); return O("ok", "s1_cpr", { cprStart: true }); }
       if (a === "ff") {
         if (!st.cpr) return O("info", "a_ffNoCPR");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
-        if (st.did.kcl && st.did.causes) { st.phase = "organised"; return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "pea", opts: { lo: 60, hi: 80 } } }); }
+        if (st.did.kcl && st.did.causes) return startOrganisedCheck(st, { gen: "sinus", opts: { rate: 80 } });
         return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "asystole" } });
       }
       if (a === "assess") {
@@ -6373,14 +7110,14 @@ HIDDEN_SCENARIOS.push(
           if (!st.checked) { st.checked = true; return O("ok", "h1_assess", { vit: { pulse: "Absent" } }); }
           if (st.monitorReady) {
             st.monitorReady = false;
-            if (st.did.kcl && st.did.causes) return O("ok", "h18_rosc", { end: true, pulse: true, rhythm: { gen: "sinus", opts: { rate: 80 } }, phys: "rosc", vit: roscVit });
+            if (st.did.kcl && st.did.causes) return startOrganisedCheck(st, { gen: "sinus", opts: { rate: 80 } });
             return O("ok", "n_noPulse", { vit: { pulse: "Absent" } });
           }
           return O("info", "a_assessAgain");
         }
         if (st.clock - st.cycleStart < 120) return O("bad", "a_interrupt");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
-        if (st.did.kcl && st.did.causes) return O("ok", "h18_rosc", { end: true, pulse: true, cprStop: true, rhythm: { gen: "sinus", opts: { rate: 80 } }, phys: "rosc", vit: roscVit });
+        if (st.did.kcl && st.did.causes) return startOrganisedCheck(st, { gen: "sinus", opts: { rate: 80 } });
         return O("ok", "n_noPulse", { cprStop: true, cycleCheck: true, vit: { pulse: "Absent" } });
       }
       if (a === "adr") return takeAdr(st, "s2_adr", "s1_adrRepeat", { kind: "non", soonKey: "a_adrSoon", phys: "adr" });
@@ -6396,7 +7133,7 @@ HIDDEN_SCENARIOS.push(
 );
 
 HIDDEN_SCENARIOS.push(
-  { id: "h19", hidden: true, idleNudge: true, group: "Tachycardia", title: "Stable broad-complex tachycardia when sedation or anaesthesia risk is too high",
+  { id: "h19", idleNudge: true, group: "Tachycardia", title: "Stable broad-complex tachycardia when sedation or anaesthesia risk is too high",
     listTitle: "Regular broad-complex tachycardia in a frail patient",
     blurb: "A frail patient with palpitations who looks well, but sedation or anaesthesia would be high risk.",
     scene: "An 84-year-old with a previous myocardial infarction attends with palpitations for two hours. Alert, talking, no chest pain, no breathlessness, blood pressure is 124/72 mmHg. They are frail, had a full meal an hour ago, and the airway looks difficult. The team judges that sedation or anaesthesia risk is too high. Monitoring and IV access are in place.",
@@ -6436,7 +7173,7 @@ HIDDEN_SCENARIOS.push(
       return null;
     } },
 
-  { id: "h20", hidden: true, idleNudge: true, group: "Tachycardia", title: "Unstable VT after three failed synchronised shocks",
+  { id: "h20", idleNudge: true, group: "Tachycardia", title: "Unstable VT after three failed synchronised shocks",
     listTitle: "Unstable broad-complex tachycardia that persists",
     blurb: "Chest pain and a fast regular broad rhythm that does not correct with the first shocks.",
     scene: "A 61-year-old with a previous myocardial infarction has chest pain and light-headedness. Conscious but pale and clammy. Blood pressure is 78/42 mmHg. Monitoring, oxygen and IV access are in place; defibrillator pads are on.",
@@ -6484,7 +7221,7 @@ HIDDEN_SCENARIOS.push(
       return null;
     } },
 
-  { id: "h21", hidden: true, idleNudge: true, group: "Tachycardia", title: "Pre-excited atrial fibrillation",
+  { id: "h21", idleNudge: true, group: "Tachycardia", title: "Pre-excited atrial fibrillation",
     listTitle: "An irregular broad-complex tachycardia",
     blurb: "A young adult with palpitations and an irregular broad rhythm, looking reasonably well.",
     scene: "A 24-year-old with a history of an 'extra pathway' attends with sudden palpitations for 40 minutes. Alert and talking, no chest pain. Blood pressure is 108/70 mmHg. Monitoring and IV access are in place; defibrillator pads are on.",
@@ -6521,7 +7258,7 @@ HIDDEN_SCENARIOS.push(
       return null;
     } },
 
-  { id: "h22", hidden: true, idleNudge: true, group: "Tachycardia", title: "Known SVT: stable regular narrow-complex tachycardia",
+  { id: "h22", idleNudge: true, group: "Tachycardia", title: "Known SVT: stable regular narrow-complex tachycardia",
     listTitle: "Regular narrow-complex tachycardia in a patient with known SVT",
     blurb: "Sudden palpitations in someone with known SVT, alert and stable.",
     scene: "A 29-year-old with known SVT attends with sudden palpitations. Alert and talking, no chest pain, no breathlessness. Blood pressure is 122/76 mmHg. Monitoring and a large IV cannula are in place.",
@@ -6596,13 +7333,13 @@ function electricalShockIndicated(st) {
 function handleDefibSafety(a, st) {
   var indicated = electricalShockIndicated(st);
   if (a === "charge") {
-    if (!indicated) return O("bad", "a_chargePulse");
     st.charged = true;
+    if (!indicated) return O("bad", "a_chargePulse");
     return O("ok", st.cpr ? "a_chargeCpr" : "a_charge");
   }
   if (a === "clear") {
-    if (!indicated) return O("bad", "a_clearPulse");
     st.cleared = true;
+    if (!indicated) return O("bad", "a_clearPulse");
     if (st.cpr) return O("ok", "a_clear", { cprStop: true });
     return O("ok", st.pulse ? "a_clearReady" : "a_clear", { cprStop: true });
   }
@@ -6623,10 +7360,53 @@ function applyDefibSafetyToShock(o, st) {
   }
   return o;
 }
+function shockActionLabel(mode) {
+  return mode === "sync" ? "Synchronised shock" : "Unsynchronised shock";
+}
+function resolveShockAction(raw) {
+  if (!raw || typeof raw !== "string") return null;
+  if (raw === "shock" || raw === "sync") {
+    return { raw: raw, id: raw, mode: raw === "sync" ? "sync" : "unsync", label: ACT[raw] ? ACT[raw].label : raw, event: raw === "sync" ? "Synchronised shock delivered." : "Unsynchronised shock delivered." };
+  }
+  var m = /^shock:(unsync|sync)(?::[a-z0-9]+)?$/.exec(raw);
+  if (!m) return null;
+  var mode = m[1], id = mode === "sync" ? "sync" : "shock";
+  var lab = shockActionLabel(mode);
+  return { raw: raw, id: id, mode: mode, label: lab, event: lab + " delivered." };
+}
+function recommendedShock(st) {
+  if (!st) return { mode: null, note: "" };
+  var gen = (st.rhythm && st.rhythm.gen) || "";
+  var pulse = !!st.pulse;
+  var shockable = gen === "vf" || gen === "vt" || gen === "torsades";
+  if ((!pulse || st.arrest) && shockable) {
+    return { mode: "unsync", note: "Unsynchronised defibrillation is indicated." };
+  }
+  if (pulse && electricalShockIndicated(st)) {
+    return { mode: "sync", note: "Synchronised cardioversion is indicated." };
+  }
+  return { mode: null, note: "" };
+}
+function annotateShockChoice(o, a, plan, resolved) {
+  if (!o || (a !== "shock" && a !== "sync")) return o;
+  if (o.incorrect && o.incorrect.kind) return o;
+  var chosen = a === "sync" ? "sync" : "unsync";
+  if (plan && plan.mode && chosen !== plan.mode) {
+    o.incorrect = {
+      kind: "mode",
+      text: chosen === "unsync"
+        ? "Unsynchronised shock when synchronised cardioversion was indicated"
+        : "Synchronised cardioversion when unsynchronised defibrillation was indicated"
+    };
+  } else if (o.harm && (o.harm.id === "harm_shockPulse" || o.harm.id === "harm_shockAsys")) {
+    o.incorrect = { kind: "mode", text: o.harm.label || "Incorrect shock mode" };
+  }
+  return o;
+}
 function genericOutcome(a, st) {
   if (a === "charge" || a === "clear") return handleDefibSafety(a, st);
   if (!st.pulse) {
-    var m = { atro: "a_atro", aden: "a_aden", vagal: "a_vagal", sync: "a_sync", pace: "a_pace", mg: "a_mg", bicarb: "a_bicarb", calcium: "a_calcium", fluid: "a_fluid", observe: "a_observe", amio150: "a_amio150", amio300: "a_amio300", adr: "s1_adrEarly", ff: "a_ffNoCPR", decompress: "a_decompress", amioInf: "a_amioInf", amio1020: "a_amioInf", adrInf: "a_adrInf", iso: "a_iso", procain: "a_procain", verap: "a_verap", kcl: "a_kcl", lido100: "a_lido", lido50: "a_lido", fibrin: "a_fibrin", padsAP: "a_padsAP", oxygen: "a_oxygen", pericardiocentesis: "a_pericardiocentesis", resternotomy: "a_resternotomy" };
+    var m = { atro: "a_atro", aden: "a_aden", vagal: "a_vagal", sync: "a_sync", pace: "a_pace", mg: "a_mg", bicarb: "a_bicarb", insulin: "a_insulin", calcium: "a_calcium", fluid: "a_fluid", blood: "a_blood", observe: "a_observe", amio150: "a_amio150", amio300: "a_amio300", adr: "s1_adrEarly", ff: "a_ffNoCPR", decompress: "a_decompress", thoracostomy: "a_decompress", needleDecomp: "a_decompress", amioInf: "a_amioInf", amio1020: "a_amioInf", adrInf: "a_adrInf", iso: "a_iso", procain: "a_procain", verap: "a_verap", kcl: "a_kcl", lido100: "a_lido", lido50: "a_lido", fibrin: "a_fibrin", padsAP: "a_padsAP", oxygen: "a_oxygen", airwayCheck: "a_airwayCheck", pericardiocentesis: "a_pericardiocentesis", resternotomy: "a_resternotomy" };
     if (a === "expert") return O("ok", "a_expert");
     if (a === "causes") return O("ok", "a_causes");
     if (a === "cpr") { if (st.cpr) return O("info", "a_cprRunning"); return O("ok", "s1_cpr", { cprStart: true }); }
@@ -6639,7 +7419,7 @@ function genericOutcome(a, st) {
     }
     return O("bad", m[a] || "a_observe");
   }
-  var p = { cpr: "p_cpr", shock: "p_shock", adr: "p_adr", amio300: "p_amio", amio150: "p_amio150", atro: "p_atro", aden: "p_aden", vagal: "p_vagal", sync: "p_sync", pace: "p_pace", mg: "p_mg", fluid: "p_fluid", bicarb: "p_bicarb", calcium: "p_calcium", observe: "p_observe", expert: "p_expert", causes: "p_causes", ff: "a_ffNoCPR", assess: "a_assessAgain", decompress: "p_decompress", amioInf: "p_amioInf", amio1020: "p_amioInf", adrInf: "p_adrInf", iso: "p_iso", procain: "p_procain", verap: "p_verap", kcl: "p_kcl", lido100: "p_lido", lido50: "p_lido", fibrin: "p_fibrin", padsAP: "p_padsAP", oxygen: "p_oxygen", pericardiocentesis: "p_pericardiocentesis", resternotomy: "p_resternotomy" };
+  var p = { cpr: "p_cpr", shock: "p_shock", adr: "p_adr", amio300: "p_amio", amio150: "p_amio150", atro: "p_atro", aden: "p_aden", vagal: "p_vagal", sync: "p_sync", pace: "p_pace", mg: "p_mg", fluid: "p_fluid", blood: "p_blood", bicarb: "p_bicarb", insulin: "p_insulin", calcium: "p_calcium", observe: "p_observe", expert: "p_expert", causes: "p_causes", ff: "a_ffNoCPR", assess: "a_assessAgain", decompress: "p_decompress", thoracostomy: "p_decompress", needleDecomp: "p_decompress", amioInf: "p_amioInf", amio1020: "p_amioInf", adrInf: "p_adrInf", iso: "p_iso", procain: "p_procain", verap: "p_verap", kcl: "p_kcl", lido100: "p_lido", lido50: "p_lido", fibrin: "p_fibrin", padsAP: "p_padsAP", oxygen: "p_oxygen", airwayCheck: "p_airwayCheck", pericardiocentesis: "p_pericardiocentesis", resternotomy: "p_resternotomy" };
   var v = (a === "expert" || a === "causes") ? "ok" : (a === "ff" || a === "assess") ? "info" : "bad";
   return O(v, p[a]);
 }
@@ -6660,12 +7440,13 @@ function genericOutcome(a, st) {
 
 /* ===== Animated monitor ===== */
 function prefersReduced() { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
-function Monitor(host) {
+function Monitor(host, opts) {
   this.host = host; host.innerHTML = "";
   this.win = host.clientWidth && host.clientWidth < 620 ? 6 : 10;
   var W = PAD + this.win * MMS + 2, id = "mon" + (++uidN);
   this.W = W;
-  var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Live monitor, lead II. Rhythm changes are announced as text.", preserveAspectRatio: "xMinYMin meet", "class": "mon-svg" });
+  this.theme = (opts && opts.theme) || "";
+  var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": this.theme === "clinical" ? "Patient monitor ECG, lead II, sweeping in real time. The rhythm is announced as text, not named on the screen." : "Live monitor, lead II. Rhythm changes are announced as text.", preserveAspectRatio: "xMinYMin meet", "class": "mon-svg" + (this.theme === "clinical" ? " mon-svg-clinical" : "") });
   var defs = el("defs", {}, svg);
   var p1 = el("pattern", { id: id + "m", width: 1, height: 1, patternUnits: "userSpaceOnUse" }, defs);
   el("path", { d: "M1 0 V1 M0 1 H1", stroke: "var(--ecg-minor)", "stroke-width": 0.09, fill: "none" }, p1);
@@ -6680,7 +7461,7 @@ function Monitor(host) {
   this.pOld = el("path", { "class": "ecg-trace", "clip-path": "url(#" + id + "co)" }, svg);
   this.pNew = el("path", { "class": "ecg-trace", "clip-path": "url(#" + id + "cn)" }, svg);
   this.head = el("circle", { "class": "mon-head", r: 0.9, cx: PAD, cy: BASE }, svg);
-  this.tag = el("text", { "class": "ann-text mon-tag", x: PAD + 1, y: 4 }, svg);
+  this.tag = el("text", { "class": "ann-text mon-tag", x: PAD + 1, y: 7 }, svg);
   host.appendChild(svg);
   this.t = 0; this.cur = null; this.old = null; this.raf = 0; this.running = false; this.gen = null;
 }
@@ -6697,15 +7478,51 @@ Monitor.prototype.locked = function (spec) {
   return { gen: spec.gen, opts: Object.assign({}, spec.opts || {}, this.lock || {}) };
 };
 Monitor.prototype.set = function (spec, cpr, keepDrawn) {
+  var key = spec.gen + "|" + JSON.stringify(spec.opts || {}), t = this.t, b;
+  /* Same rhythm and same CPR state (for example a probe or pads attached): keep the recording
+     that is already running rather than splicing in a new one, so neither trace jumps. */
+  if (keepDrawn && this.curFull && this.lastSig && this.lockKey === key && this.cprOn === cpr) {
+    b = { pts: this.curFull, s: this.lastSig };
+  } else {
+    b = this.build(this.locked(spec), cpr, Math.floor(Math.random() * 2147483647));
+    this.lastSig = b.s;
+    this.lockKey = key; this.lock = b.s.lock || null;
+    this.setBeats(b.s, keepDrawn && this.running ? t : null);
+    this.curFull = keepDrawn && this.running && this.curFull ? this.curFull.filter(function (p) { return p[0] < t; }).concat(b.pts.filter(function (p) { return p[0] >= t; })) : b.pts;
+  }
   this.spec = spec; this.cprOn = cpr;
-  var b = this.build(this.locked(spec), cpr, Math.floor(Math.random() * 2147483647)), t = this.t;
-  this.lastSig = b.s;
-  this.lockKey = spec.gen + "|" + JSON.stringify(spec.opts || {}); this.lock = b.s.lock || null;
+  var connected = typeof hasEcgSource !== "function" || hasEcgSource(typeof SIM !== "undefined" ? SIM : null);
+  if (!connected) {
+    this.cur = []; this.old = [];
+    this.tag.textContent = "No pads";
+    this.draw();
+    return b.s;
+  }
   if (keepDrawn && this.cur && this.running) this.cur = this.cur.filter(function (p) { return p[0] < t; }).concat(b.pts.filter(function (p) { return p[0] >= t; }));
   else this.cur = b.pts;
-  this.tag.textContent = cpr ? "Compressions in progress: artefact on the trace" : "";
+  this.tag.textContent = cpr ? "Compressions in progress: artefact on the trace" : (this.theme === "clinical" ? "ECG lead II" : "");
   this.draw();
   return b.s;
+};
+/* Beat list [[tR, rrBefore], ...] for the current sweep, on the monitor clock. */
+Monitor.prototype.setBeats = function (s, keepBefore, wrapped) {
+  var win = this.win, prev = [], cur = (this.beats || []);
+  var q = (s && s.qrs ? s.qrs.slice() : []).sort(function (a, b) { return a - b; }).filter(function (x) { return x <= win + 0.05; });
+  if (wrapped) prev = cur.filter(function (b) { return b[0] >= 0 && b[0] <= win; }).map(function (b) { return [b[0] - win, b[1]]; }).filter(function (b) { return b[0] > -2; });
+  else if (keepBefore != null) { prev = cur.filter(function (b) { return b[0] < keepBefore; }); q = q.filter(function (x) { return x >= keepBefore; }); }
+  if (wrapped && q.length > 1) {
+    /* Each sweep is drawn fresh at the left edge, so drop a carried-over beat that would sit
+       closer than about 0.6 RR to the first new beat (avoids a double pulse there). */
+    var rr0 = q[1] - q[0];
+    prev = prev.filter(function (b) { return q[0] - b[0] >= 0.6 * rr0; });
+  }
+  var out = prev.slice(), last = out.length ? out[out.length - 1][0] : null;
+  for (var i = 0; i < q.length; i++) {
+    var rr = last != null && !(wrapped && i === 0) ? q[i] - last : (i + 1 < q.length ? q[i + 1] - q[i] : 0.8);
+    if (last != null && q[i] - last < 0.12) continue;
+    out.push([q[i], Math.max(0.25, Math.min(2, rr))]); last = q[i];
+  }
+  this.beats = out; this.beatsV = (this.beatsV || 0) + 1;
 };
 Monitor.prototype.draw = function () {
   var win = this.win, f = function (pts) { return pts ? pathFrom(pts.filter(function (p) { return p[0] <= win; }), PAD) : ""; };
@@ -6717,18 +7534,27 @@ Monitor.prototype.frame = function () {
   var x = PAD + this.t * MMS, gap = 0.4 * MMS;
   this.cn.setAttribute("width", x);
   this.co.setAttribute("x", x + gap); this.co.setAttribute("width", Math.max(0, this.W - x - gap));
-  var pts = this.cur, k = Math.min(pts.length - 1, Math.max(0, Math.round(this.t * FS)));
+  var pts = this.cur || [];
+  if (!pts.length) { this.head.style.display = "none"; return; }
+  var k = Math.min(pts.length - 1, Math.max(0, Math.round(this.t * FS)));
   this.head.style.display = ""; this.head.setAttribute("cx", x); this.head.setAttribute("cy", BASE - pts[k][1] * GAIN);
 };
 Monitor.prototype.start = function () {
-  if (prefersReduced()) { this.running = false; this.frame(); return; }
+  /* The sweep is the content (a live monitor), so it runs even with reduced motion. */
   if (this.running) return;
   this.running = true; var self = this, last = performance.now();
   function tick(now) {
     if (!self.running) return;
     self.t += Math.min(0.1, (now - last) / 1000); last = now;
-    if (self.t >= self.win) { self.t -= self.win; self.old = self.cur; self.cur = self.build(self.locked(self.spec), self.cprOn, Math.floor(Math.random() * 2147483647)).pts; self.draw(); }
+    if (self.t >= self.win) {
+      self.t -= self.win; self.old = self.cur;
+      var nb = self.spec ? self.build(self.locked(self.spec), self.cprOn, Math.floor(Math.random() * 2147483647)) : null;
+      self.setBeats(nb ? nb.s : null, null, true); self.curFull = nb ? nb.pts : null;
+      self.cur = (nb && (typeof hasEcgSource !== "function" || hasEcgSource(typeof SIM !== "undefined" ? SIM : null))) ? nb.pts : [];
+      self.draw(); if (self.onWrap) self.onWrap(self.t, self.win);
+    }
     self.frame();
+    if (self.onFrame) self.onFrame(self.t, self.win);
     self.raf = requestAnimationFrame(tick);
   }
   this.raf = requestAnimationFrame(tick);
@@ -6753,21 +7579,36 @@ function sameLine(a, b) {
   a = normLine(a); b = normLine(b);
   return !!(a && b && (a === b || a.indexOf(b) === 0 || b.indexOf(a) === 0));
 }
-function txtHTML(k) { return esc(TXT[k].full) + verTag(k); }
+function txtHTML(k) { return esc(TXT[k].full) + verTag(k) + reviewTag(k); }
 
 var HINTS_KEY = "anaesthetic-physiology-scn-hints";
-function hintsOn() { try { return localStorage.getItem(HINTS_KEY) === "on"; } catch (e) { return false; } }
+function hintsLocked() {
+  return !!(typeof SIM !== "undefined" && SIM && (SIM.random || SIM.challenge || (typeof challenge !== "undefined" && challenge && challenge.on)));
+}
+function hintsOn() {
+  if (hintsLocked()) return false;
+  try { return localStorage.getItem(HINTS_KEY) === "on"; } catch (e) { return false; }
+}
 function setHints(on) {
+  if (hintsLocked()) { syncHintsToggle(); return; }
   try { localStorage.setItem(HINTS_KEY, on ? "on" : "off"); } catch (e) {}
   syncHintsToggle();
   if (SIM && SIM.lastFb) {
     renderFeedback(SIM.lastFb.o, SIM.lastFb.changed);
     announceFeedback(SIM.lastFb.o);
   }
+  if (typeof refreshOpenDrugChooser === "function") refreshOpenDrugChooser();
+  if (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnShockList") && typeof fillShockHint === "function") fillShockHint();
+  if (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnAbgList") && typeof fillAbgSheet === "function") fillAbgSheet();
 }
 function syncHintsToggle() {
   var b = $("scnHints"); if (!b) return;
-  var on = hintsOn();
+  var locked = typeof hintsLocked === "function" && hintsLocked();
+  var on = !locked && hintsOn();
+  b.disabled = !!locked;
+  b.setAttribute("aria-disabled", locked ? "true" : "false");
+  if (locked) b.setAttribute("title", "Show solution is off and locked in Random and Challenge");
+  else b.removeAttribute("title");
   b.setAttribute("aria-checked", on ? "true" : "false");
   b.classList.toggle("is-on", on);
   var st = $("scnHintsState"); if (st) st.textContent = on ? "On" : "Off";
@@ -6798,6 +7639,7 @@ function announceFeedback(o) {
     bits.push(raw);
   }
   push(o.verdictText ? o.verdictText + "." : (o.label + ": " + VERD[o.v][1] + "."));
+  if (o.signsOfLife) push(o.signsOfLife);
   if (o.regLine) push(o.regLine);
   else if (o.nudgeText) push(o.nudgeText);
   if (hintsOn()) {
@@ -6884,6 +7726,11 @@ function classifyReqSteps(st) {
     seen[d.id] = 1;
     missed.push([d.id, d.name, d.src, d.guideline]);
   });
+  arrestAirwayGaps(st).forEach(function (r) {
+    if (seen[r[0]]) return;
+    seen[r[0]] = 1;
+    notReached.push(r);
+  });
   return { missed: missed, notReached: notReached };
 }
 
@@ -6917,7 +7764,7 @@ function outstandingSteps(st) {
       out.push(dueItem("adrRepeat", "Repeat adrenaline 1 mg every 3 to 5 minutes", "Review drug timing later in the arrest", "Have you thought about whether any drugs are due again?", "adrNon", "ALS: adrenaline every 3 to 5 min"));
     }
     if ((!st.did.causes || !st.did.fluid) && (st.cpr || st.checked || (st.actionN || 0) >= 2)) {
-      out.push(dueItem(st.did.causes ? "fluid" : "causes", st.did.causes ? "IV fluid for hypovolaemia" : "Identify the reversible cause (hypovolaemia)", "Think about reversible causes", "Have you thought about reversible causes?", st.did.causes ? "fluid" : "causes", st.did.causes ? "ALS: fluids only if arrest caused by hypovolaemia" : "ALS: identify and treat reversible causes"));
+      out.push(dueItem(st.did.causes ? "blood" : "causes", st.did.causes ? "Blood products for haemorrhage" : "Identify the reversible cause (hypovolaemia)", "Think about reversible causes", "Have you thought about reversible causes?", st.did.causes ? "fluid" : "causes", st.did.causes ? "Traumatic cardiac arrest algorithm: blood products" : "ALS: identify and treat reversible causes"));
     }
   } else if (id === "s3") {
     var s3interim = !!(st.paced || st.did.adrInf || st.did.iso);
@@ -7019,6 +7866,7 @@ function actionMatchesDue(a, id) {
   if (a === "adr" && id === "adrRepeat") return true;
   if (a === "sync" && id === "sync2") return true;
   if ((a === "adrInf" || a === "iso") && id === "pace") return true;
+  if ((a === "ett" || a === "sga") && (id === "airwayCheck" || id === "oxygen") && SIM && SIM.scn && SIM.scn.id === "h17") return true;
   if (a.indexOf("cause:") === 0 && id === "causes") return true;
   return false;
 }
@@ -7090,10 +7938,18 @@ function applyReview(a, o) {
           o.endReason = "missed";
         }
       } else if (stillDue.length && !didDueStep) {
-        var copyR = overdueNudgeCopy(1, []);
-        o.nudge = 1;
+        SIM.nudgeStreak = (SIM.nudgeStreak || 0) + 1;
+        SIM.endedDue = stillDue;
+        var nR = SIM.nudgeStreak >= 3 ? 3 : SIM.nudgeStreak;
+        var copyR = overdueNudgeCopy(nR, nR === 2 ? uniqueField(stillDue, "category") : []);
+        o.nudge = nR;
         o.nudgeText = copyR.text;
-        o.separateNudge = { n: 1, text: copyR.text, key: copyR.key, verdict: copyR.verdict, due: copyDueItems(stillDue) };
+        o.nudgeCats = copyR.cats || o.nudgeCats;
+        o.separateNudge = { n: nR, text: copyR.text, key: copyR.key, verdict: copyR.verdict, due: copyDueItems(stillDue) };
+        if (nR >= 3) {
+          o.end = true;
+          o.endReason = "missed";
+        }
       }
     }
     noteDueSteps(SIM);
@@ -7134,7 +7990,7 @@ function callReg() {
   logEvent(null, line);
   renderFeedback(o, false);
   announceFeedback(o);
-  if (window.innerWidth < 900) $("scnFeedback").scrollIntoView({ block: "start", behavior: prefersReduced() ? "auto" : "smooth" });
+  if (typeof showScnToast === "function") showScnToast(o);
 }
 
 var lastScn = null;
@@ -7236,7 +8092,25 @@ function renderScnChooser() {
   });
 }
 
+function renderScene() {
+  if (!SIM || !SIM.scn) return;
+  var el = $("scnScene");
+  if (!el) return;
+  var text = SIM.scn.scene || "";
+  var pauseRe = / Compressions are paused for (?:the first |a )?rhythm check\./;
+  if (pauseRe.test(text) || SIM.scn.id === "h14") {
+    var movedOn = !!(SIM.checked || (SIM.rhythmChecks || 0) > 0 || SIM.cpr || SIM.pulse || SIM.done);
+    if (movedOn) {
+      text = text.replace(pauseRe, "");
+      if (SIM.pulse) text += " A pulse has returned.";
+      else if (SIM.cpr) text += " Compressions have been restarted.";
+      else text += " Compressions are paused for a rhythm check.";
+    }
+  }
+  el.innerHTML = "<strong>Scene</strong>" + esc(text);
+}
 function startScenario(id, random) {
+  if (typeof clearScnOverlays === "function") clearScnOverlays();
   if (typeof clearAskPending === "function") clearAskPending();
   if (!random && challenge.on) {
     challenge.on = false;
@@ -7252,12 +8126,28 @@ function startScenario(id, random) {
   $("scnDebrief").classList.add("hidden"); $("scnPanels").classList.remove("hidden");
   var listN = listIndex(s);
   $("scnTitle").textContent = challenge.on ? "Challenge case" : random ? "Random case" : listN >= 0 ? "Scenario " + (listN + 1) + ": " + listTitle(s) : listTitle(s);
-  $("scnScene").innerHTML = "<strong>Scene</strong>" + esc(s.scene);
+  renderScene();
   $("scnLog").innerHTML = "";
-  monitor = new Monitor($("scnMonitor"));
+  if ($("scnLiveLog")) $("scnLiveLog").innerHTML = "";
+  if ($("scnLive")) $("scnLive").textContent = "";
+  if (typeof syncHintsToggle === "function") syncHintsToggle();
+  monitor = new Monitor($("scnMonitor"), $("scnDefib") ? { theme: "clinical" } : null);
+  if ($("scnPleth") && $("scnCapnoWave") && typeof SweepLane === "function") {
+    SIM.plethLane = new SweepLane($("scnPleth"), { label: "SpO2 pleth", colorClass: "lane-spo2" });
+    SIM.capnoLane = new SweepLane($("scnCapnoWave"), { label: "ETCO2", colorClass: "lane-etco2" });
+    monitor.onFrame = function (t, win) {
+      if (SIM && SIM.plethLane) SIM.plethLane.frame(t, win);
+      if (SIM && SIM.capnoLane) SIM.capnoLane.frame(t, win);
+    };
+    monitor.onWrap = function () {
+      if (SIM && SIM.plethLane) { SIM.plethLane.old = SIM.plethLane.cur.slice(); SIM.plethLane.rebuild(true); }
+      if (SIM && SIM.capnoLane) { SIM.capnoLane.old = SIM.capnoLane.cur.slice(); SIM.capnoLane.rebuild(true); }
+    };
+  }
   SIM.sig = monitor.set(s.start.rhythm, false, false);
   SIM.rhythm = s.start.rhythm;
   monitor.start();
+  if (typeof syncSweepLanes === "function") syncSweepLanes(SIM);
   renderActions();
   logEvent(null, "Scenario started. " + s.scene.split(". ")[0] + ".");
   $("scnFeedback").innerHTML = "<p class='explain-kicker'>Feedback</p><p class='ep-wait'>Choose an action. Each choice is checked against the RCUK 2025 algorithms; the rhythm responds.</p>";
@@ -7279,26 +8169,305 @@ function scrollToScenario() {
 function debriefFold(id, title, body) {
   return "<details class='scn-debrief-fold'><summary><span class='scn-debrief-chevron' aria-hidden='true'></span><h3 class='viva-group' id='" + id + "'>" + esc(title) + "</h3></summary><div class='scn-debrief-fold-body'>" + body + "</div></details>";
 }
+
+function cprCycleRunning() {
+  return !!(SIM && SIM.cpr && !SIM.done);
+}
+function cprCycleLeft() {
+  if (!SIM || !SIM.cycleOpen) return 0;
+  return Math.max(0, 120 - (SIM.clock - SIM.cycleStart));
+}
+function ffButtonLabel() {
+  var lab = "Complete 2 min CPR cycle";
+  if (!cprCycleRunning()) return lab;
+  if (SIM.cycleOpen) {
+    var left = cprCycleLeft();
+    lab += left > 0 ? " (" + mmss(left) + " left)" : " (cycle complete)";
+  }
+  return lab;
+}
+var FF_ICON = "<svg class='act-ff-icon' viewBox='0 0 24 24' width='20' height='20' aria-hidden='true' focusable='false' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v6l4 2'/></svg>";
+var scnToastTimer = null;
+var scnToastBound = false;
+function toastHost() {
+  var el = $("scnToast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "scnToast";
+    el.className = "scn-toast";
+    el.hidden = true;
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.setAttribute("aria-atomic", "true");
+    el.tabIndex = 0;
+    (document.body || document.documentElement).appendChild(el);
+  }
+  if (!scnToastBound) {
+    scnToastBound = true;
+    el.addEventListener("click", function (ev) {
+      var act = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-toast-act");
+      if (act === "assess") { ev.stopPropagation(); hideScnToast(); assessFromButton(); return; }
+      if (act === "log") { ev.stopPropagation(); hideScnToast(); if (typeof openLiveLog === "function") openLiveLog(); return; }
+      if (act === "abg") { ev.stopPropagation(); hideScnToast(); if (typeof openAbgSheet === "function") openAbgSheet(); return; }
+      if (act === "debrief") { ev.stopPropagation(); hideScnToast(); if (SIM && !SIM.done) { if (typeof openLiveLog === "function") openLiveLog(); return; } if (typeof showDebrief === "function") showDebrief(); return; }
+      hideScnToast();
+    });
+    el.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" || ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); hideScnToast(); }
+    });
+  }
+  return el;
+}
+function hideScnToast() {
+  var el = $("scnToast");
+  if (!el) return;
+  if (scnToastTimer) { clearTimeout(scnToastTimer); scnToastTimer = null; }
+  el.hidden = true;
+  el.removeAttribute("data-persist");
+  el.className = "scn-toast";
+  el.innerHTML = "";
+}
+function toastLook(v) {
+  if (v === "ok") return { label: "Correct", icon: ICON_OK, cls: "scn-toast--ok" };
+  if (v === "late") return { label: "Correct but late", icon: ICON_LATE, cls: "scn-toast--late" };
+  if (v === "part") return { label: "Partly right", icon: ICON_OK, cls: "scn-toast--part" };
+  if (v === "bad") return { label: "Not quite", icon: ICON_NO, cls: "scn-toast--bad" };
+  return { label: "Noted", icon: "<span class='verdict-glyph' aria-hidden='true'>" + ((VERD[v] && VERD[v][0]) || "·") + "</span>", cls: "scn-toast--info" };
+}
+function showScnToast(o, opts) {
+  if (typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING) return;
+  opts = opts || {};
+  if (window.innerWidth >= 900 && !opts.allowDesktop) return;
+  if (!o) return;
+  var persist = !!(o.signsOfLife || o.end || opts.ended || opts.persist || (o.harm && o.endReason === "harm"));
+  var el = toastHost();
+  if (el.dataset.persist === "1" && !persist && !el.hidden) return;
+  if (scnToastTimer) { clearTimeout(scnToastTimer); scnToastTimer = null; }
+  var look = toastLook(o.v);
+  var detail = o.signsOfLife || o.regLine || o.label || "";
+  if (opts.ended && !o.signsOfLife) {
+    if (o.harm && o.endReason === "harm") detail = "Patient harmed: scenario ended.";
+    else if (SIM && SIM.endReason === "complete") detail = "Scenario complete.";
+    else if (SIM && SIM.endReason) detail = "Scenario ended.";
+  }
+  var html = "<span class='scn-toast__icon'>" + look.icon + "</span><span class='scn-toast__body'><strong class='scn-toast__verdict'>" + esc(look.label) + "</strong>";
+  if (detail) html += "<span class='scn-toast__text'>" + esc(detail) + "</span>";
+  html += "</span>";
+  if (o.signsOfLife && SIM && !SIM.done) html += "<button type='button' class='scn-toast__act' data-toast-act='assess'>Rhythm check</button>";
+  else if (SIM && !SIM.done && !o.end && !opts.ended) html += "<button type='button' class='scn-toast__act' data-toast-act='log'>View event log</button>";
+  if ((o.end || opts.ended) && SIM && SIM.done && $("scnDebriefBtn")) html += "<button type='button' class='scn-toast__act' data-toast-act='debrief'>Open the debrief</button>";
+  el.className = "scn-toast " + look.cls + (persist ? " scn-toast--persist" : "") + (opts.extraClass ? " " + opts.extraClass : "");
+  el.innerHTML = html;
+  el.hidden = false;
+  if (persist) el.setAttribute("data-persist", "1");
+  else el.removeAttribute("data-persist");
+  el.setAttribute("aria-label", look.label + (detail ? ": " + detail : "") + ". Tap to dismiss.");
+  if (!persist) {
+    scnToastTimer = setTimeout(function () { hideScnToast(); }, 3000);
+  }
+}
+
+
+function syncLiveLog() {
+  var live = $("scnLiveLog");
+  var src = $("scnLog");
+  if (!live || !src) return;
+  live.innerHTML = src.innerHTML;
+  if (live.parentNode) live.parentNode.scrollTop = live.parentNode.scrollHeight;
+}
+function openLiveLog(opener) {
+  if (!SIM || SIM.done) return;
+  syncLiveLog();
+  openScnMenu("scnLogList", opener || document.querySelector("[data-toast-act='log']"));
+}
+
+
+var ABG_SPEC = [
+  { re: /pH\s+(-?[\d.]+)/i, label: "pH", unit: "", lo: 7.35, hi: 7.45 },
+  { re: /PaCO2\s+(-?[\d.]+)/i, label: "PaCO2", unit: "kPa", lo: 4.7, hi: 6.0 },
+  { re: /PaO2\s+(-?[\d.]+)/i, label: "PaO2", unit: "kPa", lo: 11, hi: 13 },
+  { re: /lactate\s+(-?[\d.]+)/i, label: "Lactate", unit: "mmol/L", lo: null, hi: 1.999 },
+  { re: /K\+\s+(-?[\d.]+)/i, label: "K+", unit: "mmol/L", lo: 3.5, hi: 5.3 },
+  { re: /Na\+\s+(-?[\d.]+)/i, label: "Na+", unit: "mmol/L", lo: 135, hi: 145 },
+  { re: /ionised Ca\s+(-?[\d.]+)/i, label: "Ionised Ca", unit: "mmol/L", lo: 1.10, hi: 1.30 },
+  { re: /Hb\s+(-?[\d.]+)/i, label: "Hb", unit: "g/L", lo: 120, hi: 170 }
+];
+function parseAbgText(text) {
+  var src = String(text || "");
+  var out = [];
+  ABG_SPEC.forEach(function (spec) {
+    var m = spec.re.exec(src);
+    if (!m) return;
+    var val = parseFloat(m[1]);
+    if (!isFinite(val)) return;
+    var flag = null;
+    if (spec.lo != null && val < spec.lo) flag = { dir: "low", arrow: "\u2193", word: "low" };
+    else if (spec.hi != null && val > spec.hi) flag = { dir: "high", arrow: "\u2191", word: "high" };
+    out.push({ label: spec.label, value: m[1], unit: spec.unit, flag: flag });
+  });
+  return out;
+}
+function formatAbgItem(item, compact) {
+  var val = item.value + (item.unit ? " " + item.unit : "");
+  var flag = "";
+  if (item.flag) {
+    flag = " <span class='scn-abg-flag' aria-label='" + esc(item.flag.word) + "'>" + esc(item.flag.arrow + " " + item.flag.word) + "</span>";
+  }
+  if (compact) return esc(item.label) + " " + esc(val) + flag;
+  return "<span class='scn-abg-name'>" + esc(item.label) + "</span><span class='scn-abg-val'>" + esc(val) + "</span>" + (flag || "<span></span>");
+}
+function abgHintText(rec) {
+  if (!rec || !hintsOn()) return "";
+  if (rec.relevant) return "This result may help you identify a reversible cause. Name it using Identify reversible causes.";
+  return "";
+}
+function fillAbgSheet() {
+  var list = $("scnAbgValues");
+  var note = $("scnAbgNote");
+  if (!list) return;
+  var rec = SIM && SIM.lastAbg;
+  var items = rec ? parseAbgText(rec.text) : [];
+  list.innerHTML = items.map(function (item) { return "<li>" + formatAbgItem(item, false) + "</li>"; }).join("");
+  var hint = abgHintText(rec);
+  if (note) {
+    if (hint) { note.hidden = false; note.textContent = hint; }
+    else { note.hidden = true; note.textContent = ""; }
+  }
+}
+function openAbgSheet(opener) {
+  if (!SIM || SIM.done || !SIM.lastAbg) return;
+  fillAbgSheet();
+  openScnMenu("scnAbgList", opener || document.querySelector("[data-toast-act='abg']"));
+}
+function showAbgToast(o, p) {
+  if (typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING) return;
+  if (!SIM || !p) return;
+  SIM.lastAbg = { text: p.text, relevant: !!p.relevant, label: p.label || "Blood gas" };
+  var items = parseAbgText(p.text);
+  var el = toastHost();
+  if (scnToastTimer) { clearTimeout(scnToastTimer); scnToastTimer = null; }
+  var look = toastLook("info");
+  var html = "<span class='scn-toast__icon'>" + look.icon + "</span><span class='scn-toast__body'><strong class='scn-toast__verdict'>Blood gas result</strong>";
+  if (items.length) {
+    html += "<ul class='scn-toast__abg'>";
+    items.forEach(function (item) { html += "<li>" + formatAbgItem(item, true) + "</li>"; });
+    html += "</ul>";
+  } else if (p.text) {
+    html += "<span class='scn-toast__text'>" + esc(p.text) + "</span>";
+  }
+  html += "</span>";
+  if (SIM && !SIM.done) html += "<button type='button' class='scn-toast__act' data-toast-act='abg'>View full ABG</button>";
+  el.className = "scn-toast scn-toast--info scn-toast--persist scn-toast--abg";
+  el.innerHTML = html;
+  el.hidden = false;
+  el.setAttribute("data-persist", "1");
+  var spoken = items.map(function (item) {
+    return item.label + " " + item.value + (item.unit ? " " + item.unit : "") + (item.flag ? " " + item.flag.word : "");
+  }).join(", ");
+  el.setAttribute("aria-label", "Blood gas result" + (spoken ? ": " + spoken : "") + ". View full ABG, or tap to dismiss.");
+}
+
+function fillShockHint() {
+  var hint = $("scnShockHint");
+  if (!hint) return;
+  var plan = (SIM && typeof recommendedShock === "function") ? recommendedShock(SIM) : null;
+  if (!hintsOn() || !plan || !plan.note) {
+    hint.hidden = true;
+    hint.textContent = "";
+    return;
+  }
+  hint.hidden = false;
+  hint.textContent = "Suggested in this case: " + plan.note;
+}
+function openShockChooser(opener) {
+  if (!SIM || SIM.done) return;
+  var form = $("scnShockForm");
+  if (form) form.reset();
+  fillShockHint();
+  openScnMenu("scnShockList", opener || document.querySelector("[data-a='shock']"));
+}
+function submitShockChooser(e) {
+  if (e) e.preventDefault();
+  if (!SIM || SIM.done) { closeScnMenu("scnShockList"); return; }
+  var form = $("scnShockForm");
+  if (!form) return;
+  var modeEl = form.querySelector("input[name='scnShockMode']:checked");
+  if (!modeEl) return;
+  var raw = "shock:" + modeEl.value;
+  closeScnMenu("scnShockList");
+  doAction(raw);
+}
+
+function actionButtonState(a) {
+  var lab = a.label, disabled = !!(SIM && SIM.done);
+  var pads = typeof hasPads === "function" ? hasPads(SIM) : !!(SIM && SIM.attached && SIM.attached.pads);
+  if (a.id === "cpr") lab = (SIM && (SIM.cpr || SIM.cycleOpen)) ? "Continue CPR" : "Start CPR";
+  else if (a.id === "assess") lab = "Rhythm check";
+  else if (a.id === "charge") lab = "Charge";
+  else if (a.id === "shock") lab = "Shock";
+  else if (a.id === "ff") {
+    lab = ffButtonLabel();
+    if (!cprCycleRunning()) disabled = true;
+  }
+  if (!disabled && !pads && { charge: 1, shock: 1, clear: 1, sync: 1, pace: 1, padsAP: 1 }[a.id]) {
+    disabled = true;
+    if (a.id === "charge") lab = "Charge (pads needed)";
+    else if (a.id === "shock") lab = "Shock (pads needed)";
+    else if (a.id === "clear") lab = "All clear (pads needed)";
+    else if (a.id === "sync") lab = "Sync cardioversion (pads needed)";
+    else if (a.id === "pace") lab = "Pacing (pads needed)";
+    else if (a.id === "padsAP") lab = "AP pads (pads needed)";
+  }
+  return { lab: lab, disabled: disabled };
+}
+function actionButtonHtml(a, extraClass) {
+  var st = actionButtonState(a);
+  var aria = " aria-label='" + esc(st.lab) + "'";
+  if (a.id === "ff") aria = " aria-label='" + esc(st.lab) + "'";
+  else if (a.id === "causes") aria = " aria-label='" + esc(st.lab) + "' aria-haspopup='dialog' aria-controls='scnCauseList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnCauseList") ? "true" : "false") + "'";
+  else if (a.id === "ask") aria = " aria-label='" + esc(st.lab) + "' aria-haspopup='dialog' aria-controls='scnAskList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnAskList") ? "true" : "false") + "'";
+  else if (a.id === "drugs") aria = " aria-label='" + esc(st.lab) + "' aria-haspopup='dialog' aria-controls='scnDrugList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnDrugList") ? "true" : "false") + "'";
+  else if (a.id === "shock") aria = " aria-label='" + esc(st.lab) + "' aria-haspopup='dialog' aria-controls='scnShockList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnShockList") ? "true" : "false") + "'";
+  var cls = "act-btn" + (a.id === "ff" ? " act-ff" : "") + (extraClass ? " " + extraClass : "");
+  var inner = (a.id === "ff" ? FF_ICON : "") + esc(st.lab);
+  return "<button type='button' class='" + cls + "' data-a='" + a.id + "'" + aria + (st.disabled ? " disabled" : "") + ">" + inner + "</button>";
+}
 function renderActions() {
-  var host = $("scnActions"), groups = [];
-  ACTIONS.forEach(function (a) { if (groups.indexOf(a.g) < 0) groups.push(a.g); });
-  host.innerHTML = groups.map(function (g, gi) {
+  var host = $("scnActions"), groups = ACT_GROUPS ? ACT_GROUPS.slice() : [];
+  if (!groups.length) ACTIONS.forEach(function (a) { if (groups.indexOf(a.g) < 0) groups.push(a.g); });
+  var primary = (PRIMARY_ACTS || []).map(function (id) {
+    return ACTIONS.filter(function (a) { return a.id === id; })[0];
+  }).filter(Boolean);
+  var skipId = {};
+  primary.forEach(function (a) { skipId[a.id] = 1; });
+  var ffAct = ACTIONS.filter(function (a) { return a.id === "ff"; })[0];
+  var deskFf = window.innerWidth >= 900;
+  var ffPrimary = !!(ffAct && cprCycleRunning() && !deskFf);
+  var ffClock = !!(ffAct && cprCycleRunning() && deskFf);
+  if (ffPrimary || ffClock) skipId.ff = 1;
+  skipId.sync = 1;
+  var html = "<div class='act-primary' role='group' aria-label='Common actions'>" + primary.map(function (a) { return actionButtonHtml(a); }).join("") + (ffPrimary ? actionButtonHtml(ffAct, "act-ff-primary") : "") + "</div>";
+  html += groups.map(function (g, gi) {
+    var acts = ACTIONS.filter(function (a) { return a.g === g && !skipId[a.id]; });
+    if (!acts.length) return "";
     return "<div class='act-group'><h3 class='scen-group-label' id='act-g" + gi + "'>" + esc(g) + "</h3><div class='act-row' role='group' aria-labelledby='act-g" + gi + "'>" +
-      ACTIONS.filter(function (a) { return a.g === g; }).map(function (a) {
-        var lab = a.label;
-        var aria = "";
-        if (a.id === "ff") aria = " aria-label='CPR for 2 minutes'";
-        else if (a.id === "causes") aria = " aria-haspopup='dialog' aria-controls='scnCauseList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnCauseList") ? "true" : "false") + "'";
-        else if (a.id === "ask") aria = " aria-haspopup='dialog' aria-controls='scnAskList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnAskList") ? "true" : "false") + "'";
-        else if (a.id === "drugs") aria = " aria-haspopup='dialog' aria-controls='scnDrugList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnDrugList") ? "true" : "false") + "'";
-        return "<button type='button' class='act-btn" + (a.id === "ff" ? " act-ff" : "") + "' data-a='" + a.id + "'" + aria + (SIM.done ? " disabled" : "") + ">" + esc(lab) + "</button>";
-      }).join("") + "</div></div>";
+      acts.map(function (a) { return actionButtonHtml(a); }).join("") + "</div></div>";
   }).join("");
-  host.querySelectorAll(".act-btn").forEach(function (b) { b.addEventListener("click", function () { doAction(b.dataset.a); }); });
+  host.innerHTML = html;
+  host.querySelectorAll(".act-btn").forEach(function (b) { b.addEventListener("click", function () { if (b.dataset.a === "shock") { openShockChooser(b); return; } if (b.dataset.a === "assess") { assessFromButton(); return; } doAction(b.dataset.a); }); });
   var skipHost = $("scnSkipHost");
   if (skipHost) {
     skipHost.innerHTML = "<button type='button' class='scn-skip' id='scnSkip' aria-label='Skip time, advances the clock by 1 minute, not an algorithm action'" + (SIM.done ? " disabled" : "") + ">Skip time</button>";
     $("scnSkip").addEventListener("click", function () { doAction("skip"); });
+  }
+  var ffHost = $("scnFfHost");
+  if (ffHost) {
+    if (ffClock && ffAct) {
+      ffHost.innerHTML = actionButtonHtml(ffAct, "act-ff-primary");
+      ffHost.querySelector(".act-btn").addEventListener("click", function () { doAction("ff"); });
+    } else {
+      ffHost.innerHTML = "";
+    }
   }
   var reg = $("scnReg");
   if (reg) reg.disabled = !!(SIM && SIM.done);
@@ -7332,6 +8501,15 @@ function renderClock() {
   }
   txt += " · Shocks delivered " + SIM.nShocks;
   $("scnClock").textContent = txt;
+  document.querySelectorAll(".act-btn[data-a='ff']").forEach(function (btn) {
+    var lab = ffButtonLabel();
+    var off = !cprCycleRunning();
+    btn.disabled = off || !!(SIM && SIM.done);
+    btn.setAttribute("aria-label", lab);
+    var icon = btn.querySelector(".act-ff-icon");
+    var iconHtml = icon ? icon.outerHTML : (FF_ICON || "");
+    btn.innerHTML = iconHtml + lab;
+  });
 }
 function logSeparateNudge(o) {
   var n = o.separateNudge;
@@ -7354,9 +8532,27 @@ function logEvent(o, text, act) {
   else item.innerHTML = "<span class='log-t'>" + mmss(li.t) + "</span><span class='log-mark' aria-hidden='true'>\u2022</span><span class='log-text'><em>" + esc(text) + "</em></span>";
   host.appendChild(item);
   host.parentNode.scrollTop = host.parentNode.scrollHeight;
+  if (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnLogList") && typeof syncLiveLog === "function") syncLiveLog();
+}
+function notifyCaseDone() {
+  if (!SIM || typeof O !== "function") return;
+  var o = O("info", "n_caseDone", { event: "The scenario is complete. Further actions are not taken.", notAction: true });
+  o.label = "Scenario complete";
+  o.verdictText = "Scenario complete";
+  if (typeof renderFeedback === "function") renderFeedback(o, false);
+  if (typeof announceFeedback === "function") announceFeedback(o);
+  if (typeof showScnToast === "function") showScnToast(o);
+}
+function assessFromButton() {
+  if (!SIM || SIM.done) return;
+  var now = Date.now();
+  if (SIM._assessTap && now - SIM._assessTap < 1000) return;
+  SIM._assessTap = now;
+  doAction("assess");
 }
 function doAction(a) {
-  if (!SIM || SIM.done) return;
+  if (!SIM) return;
+  if (SIM.done) { notifyCaseDone(); return; }
   snapshotDue();
   if (a && a.indexOf("cause:") === 0) { pickCause(a.slice(6)); return; }
   if (a && a.indexOf("ask:") === 0) { doAsk(a.slice(4)); return; }
@@ -7364,6 +8560,8 @@ function doAction(a) {
   if (a === "ask") { fillAskList(); openScnMenu("scnAskList", document.querySelector("[data-a='ask']")); return; }
   if (a === "drugs") { fillDrugPanel(); openScnMenu("scnDrugList", document.querySelector("[data-a='drugs']")); return; }
   var resolved = typeof resolveDrugAction === "function" ? resolveDrugAction(a) : { raw: a, id: a };
+  var shockRes = typeof resolveShockAction === "function" ? resolveShockAction(a) : null;
+  if (shockRes) resolved = shockRes;
   SIM._act = resolved;
   var rawAct = a;
   a = resolved.id || a;
@@ -7385,13 +8583,28 @@ function doAction(a) {
     return;
   }
   if (a === "nibp") {
+    var cuffNeed = typeof attachOutcome === "function" ? attachOutcome("nibp", SIM) : null;
+    if (cuffNeed) { doActionFinish("nibp", cuffNeed, 0, rawAct); return; }
     if (typeof requestNIBPCycle === "function") requestNIBPCycle();
     return;
   }
-  var harm = typeof detectHarm === "function" ? detectHarm(a, SIM) : null;
   var label = (resolved && resolved.label) || (a === "aden" && resolved && resolved.dose ? ("Adenosine " + resolved.dose + " mg rapid IV") : (ACT[a] ? ACT[a].label : (rawAct || a)));
-  var o = SIM.scn.step(a, SIM) || genericOutcome(a, SIM);
-  if (a === "shock" || a === "sync") o = applyDefibSafetyToShock(o, SIM);
+  var shockPlan = (a === "shock" || a === "sync") ? recommendedShock(SIM) : null;
+  var o = (typeof attachOutcome === "function" && attachOutcome(a, SIM)) || (AIRWAY_ACTS[a] && airwayOutcome(a, SIM)) || null;
+  var blockedByPads = !!(o && o.keys && o.keys.indexOf("a_noPads") >= 0);
+  if (!o && !blockedByPads && (a === "shock" || a === "sync") && !SIM.charged) {
+    o = O("bad", "a_shockUncharged", { event: "The defibrillator is not charged. No shock was delivered." });
+    o.verdictText = "The defibrillator is not charged";
+  } else if (!o) {
+    o = SIM.scn.step(a, SIM) || genericOutcome(a, SIM);
+  }
+  if (!blockedByPads && (a === "shock" || a === "sync") && SIM.charged) o = applyDefibSafetyToShock(o, SIM);
+  var unchargedShock = !!(o && o.keys && o.keys.indexOf("a_shockUncharged") >= 0);
+  if (!unchargedShock && (a === "shock" || a === "sync") && o && o.v !== "bad" && SIM.handsOffFrom != null && (SIM.clock - SIM.handsOffFrom) > 30) {
+    o.v = "part";
+    o.keys = (o.keys || []).concat(["a_longPause"]);
+  }
+  var harm = (!blockedByPads && !unchargedShock && typeof detectHarm === "function") ? detectHarm(a, SIM) : null;
   if (a === "ff" && !SIM.cpr && !SIM.pulse && SIM.phase !== "organised" && o.keys && o.keys.indexOf("a_ffNoCPR") >= 0) {
     o = O("ok", "n_skip", { cprStart: true, cprStop: true, cycleCheck: true });
   }
@@ -7400,7 +8613,7 @@ function doAction(a) {
     o.keys = [harm.id].concat(o.keys || []);
     o.v = "bad";
     // An unsynchronised shock with a pulse would fail the ALS assessment, so the case always ends.
-    var alwaysEnd = harm.id === "harm_shockPulse" || harm.id === "harm_shockDuringCpr";
+    var alwaysEnd = harm.id === "harm_shockPulse" || harm.id === "harm_shockDuringCpr" || harm.id === "harm_avnPreAF";
     if (harm.id === "harm_shockDuringCpr") o.keys = [harm.id];
     if (alwaysEnd || !hintsOn()) {
       o.end = true;
@@ -7413,6 +8626,7 @@ function doAction(a) {
   }
   if (!o.label) o.label = label;
   if (resolved && resolved.event && o.event == null) o.event = resolved.event;
+  if (!blockedByPads && !unchargedShock && (a === "shock" || a === "sync")) annotateShockChoice(o, a, shockPlan, resolved);
   doActionFinish(a, o, null, rawAct);
 }
 function startCprIfNeeded() {
@@ -7453,6 +8667,7 @@ function checkHandsOff() {
 function doActionFinish(a, o, timeCost, rawAct) {
   if (!SIM || !o) return;
   var logAct = rawAct || a;
+  if (a === "shock" || a === "sync") logAct = a;
   var label = o.label || (ACT[a] ? ACT[a].label : (rawAct || a));
   if (timeCost == null) {
     if (a === "ff") {
@@ -7477,13 +8692,14 @@ function doActionFinish(a, o, timeCost, rawAct) {
   if (o.pulse !== undefined) SIM.pulse = o.pulse;
   if (o.vit) Object.keys(o.vit).forEach(function (k) { SIM.vit[k] = o.vit[k]; });
   if (SIM.mon) SIM.mon.arrest = !SIM.pulse;
-  if (typeof syncMonBpFromVit === "function") syncMonBpFromVit(SIM);
+  if (o.pulse === true && typeof applyRoscMonitor === "function") applyRoscMonitor(SIM);
+  else if (typeof syncMonBpFromVit === "function") syncMonBpFromVit(SIM);
   if (typeof checkHandsOff === "function" && checkHandsOff()) return;
   o.label = label; o.t = SIM.clock;
   if (typeof applyWrongClickCollapse === "function") applyWrongClickCollapse(a, o);
   if (o.event == null && typeof defaultEvent === "function") o.event = defaultEvent(a, label, SIM && SIM._act);
   if (a === "assess") {
-    var pulsePhrase = SIM.pulse ? "Pulse present" : "No pulse";
+    var pulsePhrase = SIM.pulse ? (o.pulse === true ? "Pulse present: ROSC" : "Pulse present") : "No pulse";
     var statesPulse = /\bpulse present\b|\bno pulse\b|\bno palpable[^.]*pulse\b/i;
     o.pulseLine = pulsePhrase + ".";
     if (o.event && !statesPulse.test(o.event)) o.event = o.event.replace(/\.?$/, ". ") + pulsePhrase + ".";
@@ -7491,14 +8707,15 @@ function doActionFinish(a, o, timeCost, rawAct) {
     label = "Check rhythm and pulse: " + pulsePhrase;
     o.label = label;
   }
-  if ((a === "shock" || a === "sync") && o.keys && ["a_shockMid", "a_shockTwice", "a_resumeFirst", "p_shock", "s2_shock", "s4_sync", "s6_sync", "s1_roscShock", "a_sync", "p_sync", "h1_shock", "h2_shock", "h4_shockAsys", "h9_sync"].indexOf(o.keys[o.keys.length - 1]) < 0) SIM.nShocks++;
+  if ((a === "shock" || a === "sync") && o.keys && ["a_shockMid", "a_shockTwice", "a_resumeFirst", "p_shock", "s2_shock", "s4_sync", "s6_sync", "s1_roscShock", "a_sync", "p_sync", "h1_shock", "h2_shock", "h4_shockAsys", "h9_sync", "a_shockNoSeq", "a_shockUncharged"].indexOf(o.keys[o.keys.length - 1]) < 0) SIM.nShocks++;
   if (!o.dueAt) o.dueAt = copyDueItems(SIM.dueItemsBeforeAction || []);
   if (a !== "skip") applyReview(a, o);
   logEvent(o, label, logAct);
+  if (o.signsOfLife) logEvent(null, o.signsOfLife);
   if (o.separateNudge) logSeparateNudge(o);
   var changed = false;
   if (o.rhythm) { changed = !SIM.rhythm || o.rhythm.gen !== SIM.rhythm.gen || JSON.stringify(o.rhythm.opts || {}) !== JSON.stringify(SIM.rhythm.opts || {}); SIM.rhythm = o.rhythm; }
-  if (!MODEL_RUNNING && typeof monitor !== "undefined" && monitor && (o.rhythm || o.cprStart || o.cprStop)) {
+  if (!MODEL_RUNNING && typeof monitor !== "undefined" && monitor && (o.rhythm || o.cprStart || o.cprStop || (typeof ATTACH_ACTS !== "undefined" && ATTACH_ACTS[a]))) {
     SIM.sig = monitor.set(SIM.rhythm, SIM.cpr, true);
   }
   if (changed) {
@@ -7509,11 +8726,11 @@ function doActionFinish(a, o, timeCost, rawAct) {
     if (o.end) finishScenario(!o.endReason || o.endReason === "complete", o.endReason);
     return;
   }
-  renderVitals(); renderClock(); renderFeedback(o, changed);
-  if ((a === "aden" || a === "drugs") && o.v !== "info") renderActions();
+  renderScene(); renderVitals(); renderClock(); renderFeedback(o, changed);
+  renderActions();
   announceFeedback(o);
   if (o.end) finishScenario(!o.endReason || o.endReason === "complete", o.endReason);
-  if (window.innerWidth < 900) $("scnFeedback").scrollIntoView({ block: "start", behavior: prefersReduced() ? "auto" : "smooth" });
+  if (typeof showScnToast === "function") showScnToast(o);
 }
 
 function rhythmLabel(gen) {
@@ -7546,6 +8763,7 @@ function renderFeedback(o, changed) {
     return;
   }
   var on = hintsOn();
+  if (o.signsOfLife) html += "<p class='scn-nudge scn-signs' role='alert'><strong>" + esc(o.signsOfLife) + "</strong></p>";
   function addFb(inner, cls) {
     if (!inner) return;
     var n = normLine(inner);
@@ -7583,10 +8801,12 @@ function renderFeedback(o, changed) {
   }
   if (o.pulseLine) addFb(esc(o.pulseLine), "scn-fb");
   if (!o.regLine && o.nudge && o.nudgeText && o.nudge !== "cap") addFb(esc(o.nudgeText), "scn-nudge");
+  if (!on && hasReviewKey(o)) html += "<p class='scn-fb'><span class='vtag tag-review'>For senior colleague review</span></p>";
   $("scnFeedback").innerHTML = html;
 }
 function finishScenario(completed, reason) {
   if (!SIM || SIM.done) return;
+  if (typeof clearScnOverlays === "function") clearScnOverlays();
   SIM.done = true; SIM.completed = completed; SIM.endReason = reason || (completed ? "complete" : "early");
   if (!MODEL_RUNNING) {
     clearInterval(simTimer);
@@ -7601,6 +8821,17 @@ function finishScenario(completed, reason) {
     endLine = missNames.length ? "Scenario ended: key step missed. Missed: " + missNames.join("; ") : "Scenario ended: key step missed.";
   } else if (SIM.endReason === "cap") endLine = "Scenario ended: too many cycles without a resolution.";
   else endLine = completed ? "Scenario complete." : "Scenario ended early.";
+  var outcomeLine = "";
+  if (completed && SIM.lastFb && SIM.lastFb.o) {
+    var ok = SIM.lastFb.o, i, tx;
+    for (i = (ok.keys || []).length - 1; i >= 0; i--) {
+      tx = TXT[ok.keys[i]];
+      if (tx && tx.outcome) { outcomeLine = tx.outcome; break; }
+    }
+    if (!outcomeLine) outcomeLine = ok.event || "";
+    if (outcomeLine && sameLine(outcomeLine, endLine)) outcomeLine = "";
+  }
+  if (outcomeLine) endLine = endLine.replace(/\.?$/, "") + ": " + withPeriod(outcomeLine);
   logEvent(null, endLine);
   var challengeSuccess = false;
   if (challenge.on && SIM.challenge) {
@@ -7617,6 +8848,12 @@ function finishScenario(completed, reason) {
     showDebrief();
   } else {
     var b = $("scnFeedback"), btn = document.createElement("div"); btn.className = "predict-actions";
+    if (endLine && b && !sameLine(b.innerText || "", endLine)) {
+      var pEnd = document.createElement("p");
+      pEnd.className = "scn-fb";
+      pEnd.textContent = endLine;
+      b.appendChild(pEnd);
+    }
     var nextHtml = challengeSuccess ? "<button type='button' id='scnChallengeNext'>Next challenge case</button>" : "";
     btn.innerHTML = nextHtml + "<button type='button' id='scnDebriefBtn'" + (challengeSuccess ? " class='secondary'" : "") + ">Open the debrief</button>";
     b.appendChild(btn);
@@ -7626,6 +8863,7 @@ function finishScenario(completed, reason) {
   syncScnBanner();
   if (typeof syncChallengeUi === "function") syncChallengeUi({ reveal: true });
   if (typeof syncSourceBox === "function") syncSourceBox();
+  if (typeof showScnToast === "function" && SIM && SIM.lastFb) showScnToast(SIM.lastFb.o, { ended: true });
 }
 
 function syncSourceBox() {
@@ -7640,8 +8878,9 @@ function syncSourceBox() {
   var mobile = false;
   try { mobile = window.matchMedia("(max-width: 700px)").matches; } catch (e) {}
   if (box.tagName === "DETAILS") {
+    /* Collapsed on the chooser and during a case (phones included); open again in the debrief. */
     if (running && mobile) box.open = false;
-    else if (!running && !inDebrief && !mobile) box.open = false;
+    else if (!running && !inDebrief) box.open = false;
     else box.open = true;
   }
 }
@@ -7689,6 +8928,8 @@ function physWhyFor(id, scn) {
     amio300: "amio",
     amio150: "amio",
     decompress: "roscTension",
+    thoracostomy: "roscTension",
+    needleDecomp: "roscTension",
     fluid: "roscHypovol",
     mg: "mg"
   })[id];
@@ -7714,7 +8955,7 @@ function dueRank(d, scn) {
   }
   if (id === "adr" || id === "atro" || id === "vagal" || id === "mg" || id === "amio300") return 2;
   if (id === "aden" || id === "aden2" || id === "adenNext" || id === "amio150" || id === "adrRepeat" || id === "pace" || id === "amioInf") return 3;
-  if (id === "calcium" || id === "fluid" || id === "decompress") return 4;
+  if (id === "calcium" || id === "fluid" || id === "blood" || id === "decompress" || id === "thoracostomy" || id === "insulin") return 4;
   if (id === "causes") return 6;
   if (id === "ff" || id === "assess") return 7;
   return 5;
@@ -7849,7 +9090,7 @@ function debriefReqItem(s, r, kind) {
     quotes = verQuotes(rk);
   }
   if (!quotes && src) quotes = esc(src);
-  var extra = kind === "notReached" ? "<p>This step was not yet due when the case ended, so it is not marked as missed.</p>" : "";
+  var extra = kind === "notReached" ? (r[4] === "airwayTeach" ? "<p>This airway step was not done. It is listed as not reached: it counts as 0 in the decision score and does not block ROSC.</p>" : "<p>This step was not yet due when the case ended, so it is not marked as missed.</p>") : "";
   var ca = kind === "missed" ? renderCorrectAnswer(correctAnswerForMissed(s, r)) : "";
   return "<li class='db-item db-bad'><p class='db-head'><span class='predict-mark' aria-hidden='true'>✗</span><span><strong>" + label + ":</strong> " + esc(r[1]) + tag + "</span></p>" + extra + ca + (g ? "<p class='scn-src'><strong>Guideline step:</strong> " + esc(g) + "</p>" : "") + sourceLinesBlock(quotes) + "</li>";
 }
@@ -7895,22 +9136,57 @@ function debriefEntryBody(l) {
   return parts.join("");
 }
 function showDebrief() {
+  if (typeof closeAllScnMenus === "function") closeAllScnMenus();
+  else if (typeof closeScnMenu === "function") closeScnMenu("scnLogList");
   var s = SIM.scn, acts = SIM.log.filter(function (l) { return l.o; });
-  var score = decisionScoreFromLog(SIM.log, SIM.regCalls || 0);
+  var score = decisionScoreFromLog(SIM.log, SIM.regCalls || 0, SIM);
   var counted = scoredDecisionEntries(SIM.log);
   var raw = score.raw, regN = SIM.regCalls || 0, pts = score.pts;
   var classified = classifyReqSteps(SIM);
   var missed = classified.missed, notReached = classified.notReached;
-  var html = "<p class='explain-kicker'>Debrief</p><h2 class='explain-title' id='scnDebriefTitle' tabindex='-1'>" + (SIM.random ? "Random case revealed: " : "") + esc(s.title) + "</h2>";
+  var incorrect = [];
+  (SIM.log || []).forEach(function (l) {
+    var o = l.o;
+    if (o && o.incorrect && o.incorrect.text && !o.isNudge && !o.notAction && !o.isReg) {
+      incorrect.push({ t: l.t, text: o.incorrect.text, label: "Incorrect" });
+    }
+  });
   var ended = SIM.endReason === "harm" ? "Patient harmed: scenario ended" : SIM.endReason === "handsOff" ? "Scenario ended: prolonged interruption to compressions" : SIM.endReason === "missedShock" ? "Scenario ended: the first shock was missed" : SIM.endReason === "missed" ? (function () { var n = (SIM.endedDue || []).map(function (d) { return d.name; }).filter(Boolean); return n.length ? "Scenario ended: key step missed. Missed: " + n.join("; ") : "Scenario ended: key step missed"; }()) : SIM.endReason === "cap" ? "Scenario ended: too many cycles without a resolution" : (SIM.completed ? "Scenario completed" : "Scenario ended early");
+  /* Progress: tell the app frame about this attempt once (it saves it through the store). Scoring is unchanged. */
+  if (!SIM.resultSent && !(typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING)) {
+    SIM.resultSent = true;
+    try {
+      var late = [], well = [];
+      var log = (SIM.log || []).map(function (l) {
+        var o = l.o, v = o ? o.v : "info", lab = o ? (logVerdictLabel(o) || "") : "";
+        if (o && !o.isNudge && !o.notAction && !o.isReg) {
+          if (v === "late") late.push({ t: l.t, text: l.text || "", label: lab });
+          if (v === "ok") well.push({ t: l.t, text: l.text || "", label: lab });
+        }
+        return { t: l.t, text: l.text || "", act: l.act || "", v: v || "info", label: lab };
+      });
+      window.dispatchEvent(new CustomEvent("physio:resus-result", { detail: {
+        id: s.id, title: listTitle(s), n: listIndex(s) + 1, pts: pts, of: score.of, simSec: SIM.clock,
+        completed: !!SIM.completed, outcome: SIM.endReason || (SIM.completed ? "complete" : "ended"),
+        random: !!SIM.random, solution: !!hintsOn(), challenge: !!(challenge && challenge.on),
+        ended: ended, log: log,
+        missed: missed.map(function (r) { return r[1] || ""; }),
+        incorrect: incorrect,
+        late: late, well: well
+      } }));
+    } catch (e) {}
+  }
+  var html = "<p class='explain-kicker'>Debrief</p><h2 class='explain-title' id='scnDebriefTitle' tabindex='-1'>" + (SIM.random ? "Random case revealed: " : "") + esc(s.title) + "</h2>";
   var hasAtroCollapse = (SIM.log || []).some(function (l) { return l.o && l.act === "atro" && (l.o.notScoredAgain || l.o.logVerdict); });
   var hasOtherCollapse = (SIM.log || []).some(function (l) { return l.o && l.o.notScoredAgain && l.act !== "atro"; });
   var atroScoreNote = "";
   if (hasAtroCollapse) atroScoreNote += " A run of too-early repeat atropine doses counts as one decision; further too-early doses in the same run are logged as too soon but are not scored again.";
-  if (hasOtherCollapse) atroScoreNote += " Identical consecutive wrong clicks of the same action count as one decision; further clicks in the same run are logged but are not scored again.";
-  html += "<p class='big-score'>" + pts + " of " + counted.length + " decisions</p><p>" + ended + " at a simulated time of " + mmss(SIM.clock) + ". Correct and correct but late score 1, partly right 0.5, not quite 0; noted actions are not scored." + atroScoreNote + " Each time you call the reg, 0.5 is deducted from the decision score (minimum 0). Reg called: " + regN + "." + (missed.length ? " Missed steps are listed below." : "") + (notReached.length ? " Steps that were not yet due are listed as not reached." : "") + "</p>";
+  if (hasOtherCollapse) atroScoreNote += " A repeated mistake counts as one decision: identical consecutive wrong clicks of the same action, or the same wrong action for the same reason later in the case, are logged but not scored again.";
+  var airwayNote = (score.airwayGaps && score.airwayGaps.length) ? " Airway steps that were not done are listed as not reached and count as 0 in the decision score; they do not block ROSC." : "";
+  html += "<p class='big-score'>" + pts + " of " + score.of + " decisions</p><p>" + ended + " at a simulated time of " + mmss(SIM.clock) + ". Correct and correct but late score 1, partly right 0.5, not quite 0; noted actions are not scored." + atroScoreNote + " Each time you call the reg, 0.5 is deducted from the decision score (minimum 0). Reg called: " + regN + "." + airwayNote + (missed.length ? " Missed steps are listed below." : "") + (notReached.length ? " Steps that were not yet due, including undone airway teaching steps, are listed as not reached." : "") + "</p>";
   html += posterLineFor(s);
   html += renderLogCompare(s, SIM.log);
+  if (incorrect.length) html += "<h3 class='viva-group'>Incorrect actions</h3><ul class='debrief-list'>" + incorrect.map(function (it) { return "<li>" + esc(it.text) + "</li>"; }).join("") + "</ul>";
   if (missed.length) html += "<h3 class='viva-group'>Missed steps</h3><ul class='debrief-list'>" + missed.map(function (r) { return debriefReqItem(s, r, "missed"); }).join("") + "</ul>";
   if (notReached.length) html += "<h3 class='viva-group'>Not reached</h3><ul class='debrief-list'>" + notReached.map(function (r) { return debriefReqItem(s, r, "notReached"); }).join("") + "</ul>";
   ([].concat(s.extra || [])).forEach(function (xk) {
@@ -7953,6 +9229,7 @@ function showDebrief() {
   $("scnDebriefTitle").focus({ preventScroll: false });
 }
 function showChooser() {
+  if (typeof clearScnOverlays === "function") clearScnOverlays();
   if (monitor) monitor.stop();
   clearInterval(simTimer); SIM = null;
   if (challenge.on) stopChallenge(true);
@@ -8012,23 +9289,32 @@ var srcBtn = $("scnSourcesBtn"), srcClose = $("scnSourcesClose"), srcBg = $("scn
 if (srcBtn) srcBtn.addEventListener("click", openSourcesModal);
 if (srcClose) srcClose.addEventListener("click", closeSourcesModal);
 if (srcBg) srcBg.addEventListener("click", closeSourcesModal);
-var causeClose = $("scnCauseClose"), askClose = $("scnAskClose"), drugClose = $("scnDrugClose");
+var causeClose = $("scnCauseClose"), askClose = $("scnAskClose"), drugClose = $("scnDrugClose"), shockClose = $("scnShockClose"), logClose = $("scnLogClose"), abgClose = $("scnAbgClose");
 if (causeClose) causeClose.addEventListener("click", function () { closeScnMenu("scnCauseList"); });
 if (askClose) askClose.addEventListener("click", function () { closeScnMenu("scnAskList"); });
 if (drugClose) drugClose.addEventListener("click", function () { closeScnMenu("scnDrugList"); });
-var causeBg = $("scnCauseBackdrop"), askBg = $("scnAskBackdrop"), drugBg = $("scnDrugBackdrop");
+if (shockClose) shockClose.addEventListener("click", function () { closeScnMenu("scnShockList"); });
+if (logClose) logClose.addEventListener("click", function () { closeScnMenu("scnLogList"); });
+if (abgClose) abgClose.addEventListener("click", function () { closeScnMenu("scnAbgList"); });
+var causeBg = $("scnCauseBackdrop"), askBg = $("scnAskBackdrop"), drugBg = $("scnDrugBackdrop"), shockBg = $("scnShockBackdrop"), logBg = $("scnLogBackdrop"), abgBg = $("scnAbgBackdrop");
 if (causeBg) causeBg.addEventListener("click", function () { closeScnMenu("scnCauseList"); });
 if (askBg) askBg.addEventListener("click", function () { closeScnMenu("scnAskList"); });
 if (drugBg) drugBg.addEventListener("click", function () { closeScnMenu("scnDrugList"); });
+if (shockBg) shockBg.addEventListener("click", function () { closeScnMenu("scnShockList"); });
+if (logBg) logBg.addEventListener("click", function () { closeScnMenu("scnLogList"); });
+if (abgBg) abgBg.addEventListener("click", function () { closeScnMenu("scnAbgList"); });
+if ($("scnShockCancel")) $("scnShockCancel").addEventListener("click", function () { closeScnMenu("scnShockList"); });
+if ($("scnShockForm")) $("scnShockForm").addEventListener("submit", submitShockChooser);
 window.addEventListener("resize", function () {
   if (typeof isScnMenuOpen === "function" && typeof positionScnPopup === "function") {
     if (isScnMenuOpen("scnAskList")) positionScnPopup($("scnAskList"), openerForMenu("scnAskList"));
     if (isScnMenuOpen("scnCauseList")) positionScnPopup($("scnCauseList"), openerForMenu("scnCauseList"));
     if (isScnMenuOpen("scnDrugList")) positionScnPopup($("scnDrugList"), openerForMenu("scnDrugList"));
+    if (isScnMenuOpen("scnShockList")) positionScnPopup($("scnShockList"), openerForMenu("scnShockList"));
   }
 });
 
-if ($("scnHints")) $("scnHints").addEventListener("click", function () { setHints(!hintsOn()); });
+if ($("scnHints")) $("scnHints").addEventListener("click", function () { if (typeof hintsLocked === "function" && hintsLocked()) return; setHints(!hintsOn()); });
 try {
   window.matchMedia("(max-width: 700px)").addEventListener("change", function () {
     if (typeof syncSourceBox === "function") syncSourceBox();
@@ -8047,7 +9333,7 @@ if ($("scnReg")) $("scnReg").addEventListener("click", callReg);
   });
 })();
 if ($("scnHints")) syncHintsToggle();
-window.__scn = { start: startScenario, random: randomScenario, startChallenge: startChallenge, challenge: function () { return { on: challenge.on, score: challenge.score, best: challengeBest(), justEnded: challenge.justEnded, lastScore: challenge.lastScore }; }, setChallengeBest: function (n) { saveChallengeBest(n); }, act: doAction, enter: enterScenarioMode, exit: exitScenarioMode, debrief: showDebrief, finish: finishScenario, hints: hintsOn, setHints: setHints, callReg: callReg, restart: function () { if (SIM) startScenario(SIM.scn.id, SIM.random); }, pickCause: pickCause, ask: doAsk, due: function () { return outstandingSteps(SIM); }, useFakeTimers: function (on) { if (typeof useFakeAskTimers === "function") useFakeAskTimers(!!on); }, advanceTimers: function (ms) { if (typeof advanceAskTimers === "function") advanceAskTimers(ms); }, pending: function () { return typeof listAskPending === "function" ? listAskPending() : []; }, requestNibp: function () { if (typeof requestNIBPCycle === "function") requestNIBPCycle(); }, get sim() { return SIM; }, get base() { return SCENARIOS; }, get hidden() { return HIDDEN_SCENARIOS; }, get all() { return ALL_SCENARIOS; }, get listed() { return listedScenarios(); }, listTitle: listTitle, listIndex: listIndex, classify: function () { return classifyReqSteps(SIM); }, caps: function () { return SIM ? { reviews: SIM.reviews || 0, actions: SIM.actionN || 0, reviewSafety: reviewSafetyCap(SIM), actionSafety: actionSafetyCap(SIM), reviewsWhenReady: SIM.reviewsWhenReady, actionsWhenReady: SIM.actionsWhenReady, allRequiredAvailable: allRequiredAvailable(SIM) } : null; }, setClock: function (s) { if (SIM) { SIM.clock = s; if (typeof checkHandsOff === "function") checkHandsOff(); } }, score: function () { return decisionScoreFromLog((SIM && SIM.log) || [], (SIM && SIM.regCalls) || 0); }, markPacingPartlyRightAfterFourFailedAtropine: function (on) { if (arguments.length) MARK_PACING_PARTLY_RIGHT_AFTER_FOUR_FAILED_ATROPINE = !!on; return MARK_PACING_PARTLY_RIGHT_AFTER_FOUR_FAILED_ATROPINE; }, timing: { repeat: repeatIntervalWindow, cycle: cycleDrugWindow, adrRepeat: function () { return adrRepeatStatus(SIM); }, firstAdr: function () { return SIM ? (SIM.adrT && SIM.adrT.length ? adrRepeatStatus(SIM) : ((SIM.shocks || 0) >= 3 ? cycleDrugWindow(SIM.checksAfter3 || 0, SIM) : cycleDrugWindow(SIM.rhythmChecks || 0, SIM))) : null; }, dueSeverity: function () { return (outstandingSteps(SIM) || []).map(function (d) { return { id: d.id, severity: dueSeverity(SIM, d) }; }); } } };
+window.__scn = { start: startScenario, random: randomScenario, openShock: openShockChooser, openLog: openLiveLog, openAbg: openAbgSheet, shockPlan: function () { return recommendedShock(SIM); }, startChallenge: startChallenge, challenge: function () { return { on: challenge.on, score: challenge.score, best: challengeBest(), justEnded: challenge.justEnded, lastScore: challenge.lastScore }; }, setChallengeBest: function (n) { saveChallengeBest(n); }, act: doAction, enter: enterScenarioMode, exit: exitScenarioMode, debrief: showDebrief, finish: finishScenario, hints: hintsOn, setHints: setHints, callReg: callReg, restart: function () { if (SIM) startScenario(SIM.scn.id, SIM.random); }, pickCause: pickCause, ask: doAsk, due: function () { return outstandingSteps(SIM); }, useFakeTimers: function (on) { if (typeof useFakeAskTimers === "function") useFakeAskTimers(!!on); }, advanceTimers: function (ms) { if (typeof advanceAskTimers === "function") advanceAskTimers(ms); }, pending: function () { return typeof listAskPending === "function" ? listAskPending() : []; }, requestNibp: function () { if (typeof requestNIBPCycle === "function") requestNIBPCycle(); }, get sim() { return SIM; }, get base() { return SCENARIOS; }, get hidden() { return HIDDEN_SCENARIOS; }, get all() { return ALL_SCENARIOS; }, get listed() { return listedScenarios(); }, listTitle: listTitle, listIndex: listIndex, classify: function () { return classifyReqSteps(SIM); }, caps: function () { return SIM ? { reviews: SIM.reviews || 0, actions: SIM.actionN || 0, reviewSafety: reviewSafetyCap(SIM), actionSafety: actionSafetyCap(SIM), reviewsWhenReady: SIM.reviewsWhenReady, actionsWhenReady: SIM.actionsWhenReady, allRequiredAvailable: allRequiredAvailable(SIM) } : null; }, setClock: function (s) { if (SIM) { SIM.clock = s; if (typeof checkHandsOff === "function") checkHandsOff(); } }, score: function () { return decisionScoreFromLog((SIM && SIM.log) || [], (SIM && SIM.regCalls) || 0, SIM); }, markPacingPartlyRightAfterFourFailedAtropine: function (on) { if (arguments.length) MARK_PACING_PARTLY_RIGHT_AFTER_FOUR_FAILED_ATROPINE = !!on; return MARK_PACING_PARTLY_RIGHT_AFTER_FOUR_FAILED_ATROPINE; }, timing: { repeat: repeatIntervalWindow, cycle: cycleDrugWindow, adrRepeat: function () { return adrRepeatStatus(SIM); }, firstAdr: function () { return SIM ? (SIM.adrT && SIM.adrT.length ? adrRepeatStatus(SIM) : ((SIM.shocks || 0) >= 3 ? cycleDrugWindow(SIM.checksAfter3 || 0, SIM) : cycleDrugWindow(SIM.rhythmChecks || 0, SIM))) : null; }, dueSeverity: function () { return (outstandingSteps(SIM) || []).map(function (d) { return { id: d.id, severity: dueSeverity(SIM, d) }; }); } } };
 /* ===== Ideal pathway for each scenario (shown only in the debrief) ===== */
 var SRC_ALS = "RCUK 2025 Adult ALS guideline";
 var SRC_ALS_A = "RCUK 2025 Adult ALS algorithm";
@@ -8070,6 +9356,54 @@ function IP(id, label, why, src, alts, opts) {
     if (opts.after) o.after = opts.after;
   }
   return o;
+}
+
+
+var ARREST_AIRWAY_CASES = ["s1", "s2", "h1", "h2", "h3", "h4", "h9", "h13", "h14", "h15", "h16", "h18"];
+function arrestAirwayIdealBasic() {
+  return [
+    IP("airwayOpen", "Open the airway", "Start with basic manoeuvres: head tilt and chin lift, or jaw thrust.", SRC_ALS),
+    IP("adjunct", "Oropharyngeal or nasopharyngeal airway", "Add an oropharyngeal or nasopharyngeal airway if needed, then ventilate.", SRC_ALS, { after: ["airwayOpen"] }),
+    IP("bvm", "Bag-mask ventilation with oxygen, 30:2", "Give bag-mask ventilation with the highest feasible oxygen at 30:2, each breath over 1 s. Use a two-person technique if needed.", SRC_ALS, { after: ["airwayOpen", "adjunct"] })
+  ];
+}
+function arrestAirwayIdealAdv() {
+  return [
+    IP("sga", "SGA or tracheal tube (skilled person, pause under 5 s)", "Once bag-mask ventilation has been attempted, a skilled person may place an SGA or tracheal tube, pausing compressions for less than 5 s. Confirm a tracheal tube with a sustained waveform ETCO2 trace, then give continuous compressions at about 10 breaths a minute.", SRC_ALS, ["ett"], { after: ["bvm"] })
+  ];
+}
+function withArrestAirway(steps) {
+  var out = [], cprSeen = 0, basic = false, adv = false, i;
+  (steps || []).forEach(function (step) {
+    out.push(step);
+    if (step && step.id === "cpr") {
+      cprSeen++;
+      if (cprSeen === 1 && !basic) { out = out.concat(arrestAirwayIdealBasic()); basic = true; }
+      if (cprSeen === 2 && !adv) { out = out.concat(arrestAirwayIdealAdv()); adv = true; }
+    }
+  });
+  if (basic && !adv) {
+    for (i = out.length - 1; i >= 0; i--) {
+      if (out[i].id === "bvm") { out = out.slice(0, i + 1).concat(arrestAirwayIdealAdv(), out.slice(i + 1)); adv = true; break; }
+    }
+  }
+  return out;
+}
+function withModelAirway(acts) {
+  var out = [], cprSeen = 0, basic = false, adv = false, i;
+  (acts || []).forEach(function (a) {
+    out.push(a);
+    if (a === "cpr") {
+      cprSeen++;
+      if (cprSeen === 1 && !basic) { out.push("airwayOpen", "adjunct", "bvm"); basic = true; }
+      if (cprSeen === 2 && !adv) { out.push("sga"); adv = true; }
+    }
+  });
+  if (basic && !adv) {
+    i = out.indexOf("bvm");
+    if (i >= 0) { out.splice(i + 1, 0, "sga"); adv = true; }
+  }
+  return out;
 }
 
 var IDEAL_PATHS = {
@@ -8099,13 +9433,14 @@ var IDEAL_PATHS = {
     IP("cpr", "CPR 30:2 without delay", "High-quality CPR with minimal interruption is the priority.", SRC_ALS),
     IP("adr", "Adrenaline 1 mg as soon as possible", "Adrenaline's alpha-1 vasoconstriction raises aortic diastolic pressure during CPR, and so coronary and cerebral perfusion pressure.", SRC_ALS),
     IP("causes", "Identify the reversible cause (hypovolaemia)", "Identify and treat reversible causes early. This can be done at any time once the arrest is recognised.", SRC_ALS_A, { orderFree: true }),
-    IP("fluid", "Give IV fluid for hypovolaemia", "Restoring circulating volume raises preload, so each beat can eject a palpable stroke volume again. Fluids during CPR are given only if the arrest is caused by hypovolaemia.", SRC_ALS, { after: ["causes"] }),
+    IP("blood", "Give blood products for haemorrhage", "The Resuscitation Council UK 2025 Adult traumatic cardiac arrest algorithm lists blood products / massive haemorrhage protocol. Restoring circulating volume raises preload, so each beat can eject a palpable stroke volume again.", SRC_SPEC, { after: ["causes"] }),
     IP("ff", "CPR for 2 minutes", "Resume CPR for 2 minutes and then reassess.", SRC_ALS),
     IP("assess", "Check rhythm and pulse", "Look for ROSC after treating the cause.", SRC_ALS_A)
   ],
   s3: [
     IP("assess", "Check rhythm and pulse", "Confirm the bradycardia and the life-threatening features. Monitoring and IV access are already in place.", SRC_BRADY),
     IP("atro", "Atropine 500 micrograms IV, repeated to a maximum of 3 mg", "Atropine 500 micrograms IV is first-line when life-threatening features are present. Assess the response after each dose. " + ATROPINE_SPACING_TEACHING + " " + ATROPINE_CHB_ALS_JUDGEMENT, SRC_BRADY, null, { orderFree: true }),
+    IP("pads", "Apply defibrillator pads", "Transcutaneous pacing needs defibrillator pads on the chest.", SRC_ALS),
     IP("pace", "Transcutaneous pacing, or an isoprenaline or adrenaline infusion", "If the response to atropine is unsatisfactory, use transcutaneous pacing, or an isoprenaline or adrenaline infusion, as an interim measure. These can run alongside repeat atropine; pacing does not have to wait until the full 3 mg has been given. Arrange expert help and transvenous pacing. " + ATROPINE_CHB_ALS_JUDGEMENT, SRC_BRADY, ["adrInf", "iso"]),
     IP("expert", "Seek expert help", "Seek expert help early and consider transvenous pacing. Calling for help early is correct and does not put later treatment out of order.", SRC_BRADY, { orderFree: true })
   ],
@@ -8136,6 +9471,8 @@ var IDEAL_PATHS = {
     IP("adr", "Adrenaline 1 mg as soon as possible", "Adrenaline's alpha-1 vasoconstriction raises aortic diastolic pressure during CPR, and so coronary and cerebral perfusion pressure.", SRC_ALS),
     IP("causes", "Identify the reversible cause (hyperkalaemia)", "Name and treat reversible causes early. In this case the reversible cause is hyperkalaemia. Naming the cause can be done at any time once the arrest is recognised.", SRC_ALS_A, { orderFree: true }),
     IP("calcium", "Calcium chloride 10 mL of 10% IV", "Calcium antagonises the membrane effect of high potassium without immediately lowering the serum potassium.", SRC_SPEC, { after: ["causes"] }),
+    IP("bicarb", "Sodium bicarbonate 50 mmol IV, through a separate line or with a flush in between", "In hyperkalaemic cardiac arrest, administer 10 mL 10% calcium chloride IV and 50 mmol sodium bicarbonate IV, through separate lines or with a flush in between.", SRC_SPEC, { after: ["causes"] }),
+    IP("insulin", "Soluble insulin 10 units with glucose 25 g IV", "Resuscitation Council UK special circumstances 2025: for moderate (6.0-6.4 mmol/L) and severe (greater than 6.5 mmol/L) hyperkalaemia, give 10 units soluble insulin and 25 g glucose IV. In cardiac arrest this is given in addition to calcium and sodium bicarbonate, not instead of them.", SRC_SPEC, { after: ["causes"] }),
     IP("ff", "Continue CPR cycles, with adrenaline every 3 to 5 minutes", "After treating the cause, continue 2-minute cycles of CPR and repeat adrenaline every 3 to 5 minutes until there is a return of spontaneous circulation.", SRC_ALS),
     IP("assess", "Check rhythm and pulse (ROSC)", "Reassess the rhythm and pulse after treating the cause; a return of spontaneous circulation is the aim.", SRC_ALS_A)
   ],
@@ -8144,7 +9481,7 @@ var IDEAL_PATHS = {
     IP("cpr", "CPR 30:2 without delay", "High-quality CPR with minimal interruption is the priority.", SRC_ALS),
     IP("adr", "Adrenaline 1 mg as soon as possible", "Adrenaline's alpha-1 vasoconstriction raises aortic diastolic pressure during CPR, and so coronary and cerebral perfusion pressure.", SRC_ALS),
     IP("causes", "Identify the reversible cause (tension pneumothorax)", "Identify and treat reversible causes early. Naming the cause can be done at any time once the arrest is recognised.", SRC_ALS_A, { orderFree: true }),
-    IP("decompress", "Chest decompression", "Decompressing the chest lets the lung re-expand, intrathoracic pressure falls and venous return is restored, so each beat again ejects a palpable stroke volume.", SRC_SPEC, { after: ["causes"] }),
+    IP("thoracostomy", "Thoracostomy (chest decompression)", "The Resuscitation Council UK 2025 Adult traumatic cardiac arrest algorithm lists bilateral chest decompression (thoracostomies). Decompressing the chest lets the lung re-expand, intrathoracic pressure falls and venous return is restored, so each beat again ejects a palpable stroke volume.", SRC_SPEC, { after: ["causes"] }),
     IP("ff", "CPR for 2 minutes", "Resume CPR for 2 minutes and then reassess.", SRC_ALS),
     IP("assess", "Check rhythm and pulse", "Look for ROSC after treating the cause.", SRC_ALS_A)
   ],
@@ -8212,13 +9549,16 @@ var IDEAL_PATHS = {
   h7: [
     IP("assess", "Check rhythm and pulse", "Confirm a stable regular broad complex tachycardia, with no life-threatening features.", SRC_TACHY),
     IP("expert", "Careful sedation or anaesthesia", "A conscious patient needs careful sedation or anaesthesia before synchronised cardioversion.", SRC_ALS, { orderFree: true }),
+    IP("pads", "Apply defibrillator pads", "Synchronised cardioversion needs defibrillator pads on the chest.", SRC_ALS),
     IP("charge", "Charge the defibrillator (continue CPR if in progress)", "Charge before the shock. Continue CPR if it is already in progress.", SRC_ALS),
     IP("clear", "All clear", "Check all is clear, then deliver the synchronised shock.", SRC_ALS),
     IP("sync", "Synchronised cardioversion", "The Adult tachyarrhythmia algorithm (V3 March 2026) lists synchronised shock(s) first for stable broad and regular tachycardia treated as VT. Drug treatments are only if sedation or anaesthesia risk is too high.", SRC_TACHY)
   ],
+
   h8: [
     IP("assess", "Check rhythm and pulse", "Confirm broad-complex complete heart block. There are no current life-threatening features, but there is a risk of asystole.", SRC_BRADY),
     IP("expert", "Seek expert help", "When there is a risk of asystole, the algorithm prompts you to seek expert help early and consider transvenous pacing. Calling for help early is correct and does not put later treatment out of order.", SRC_BRADY, { orderFree: true }),
+    IP("pads", "Apply defibrillator pads", "Transcutaneous pacing needs defibrillator pads on the chest.", SRC_ALS),
     IP("pace", "Transcutaneous pacing, or an adrenaline or isoprenaline infusion", "Use transcutaneous pacing, or an adrenaline or isoprenaline infusion, as a bridge if transvenous pacing is not immediately available, and seek expert help.", SRC_BRADY, ["adrInf", "iso"])
   ],
   h9: [
@@ -8292,9 +9632,8 @@ var IDEAL_PATHS = {
     IP("cpr", "Restart CPR for PEA", "In a non-shockable arrest, resume CPR without delay.", SRC_ALS),
     IP("adr", "Adrenaline 1 mg as soon as possible", "In a non-shockable arrest, give adrenaline 1 mg as soon as possible.", SRC_ALS),
     IP("causes", "Identify the reversible cause (hypovolaemia)", "Always address the reversible causes, including hypovolaemia.", SRC_SPEC),
-    IP("fluid", "IV fluid for hypovolaemia", "Give fluids during CPR only if cardiac arrest is caused by hypovolaemia. Use either isotonic saline or balanced crystalloids.", SRC_ALS, ["fluid"]),
-    IP("ff", "CPR for 2 minutes", "Continue CPR after treating the cause, then reassess.", SRC_ALS),
-    IP("assess", "Check rhythm and pulse", "Look for ROSC after the cycle of CPR.", SRC_ALS_A)
+    IP("blood", "Blood products for haemorrhage", "The Resuscitation Council UK 2025 Adult traumatic cardiac arrest algorithm lists blood products / massive haemorrhage protocol as the fluid treatment in haemorrhage.", SRC_SPEC, ["blood"]),
+    IP("assess", "Signs of life: stop and check rhythm and pulse", "When signs of life appear during CPR, use a combination of clinical and physiological signs (consciousness, purposeful movement, an arterial waveform, an ETCO2 rise) before stopping for a rhythm and pulse check. An ETCO2 rise alone is not a reason to stop compressions, and a low ETCO2 alone is not a reason to stop resuscitation. Otherwise check at the end of the 2-minute cycle.", SRC_ALS, ["ff"])
   ],
   h15: [
     IP("assess", "Check rhythm and pulse", "Confirm PEA, a non-shockable arrest.", SRC_ALS_A),
@@ -8321,9 +9660,9 @@ var IDEAL_PATHS = {
     IP("cpr", "CPR 30:2 without delay", "Start or continue CPR in a non-shockable arrest.", SRC_ALS),
     IP("adr", "Adrenaline 1 mg as soon as possible", "In a non-shockable arrest, give adrenaline 1 mg as soon as possible.", SRC_ALS),
     IP("causes", "Identify the reversible cause (hypoxia)", "Always address hypoxia among the reversible causes.", SRC_SPEC),
-    IP("oxygen", "100% oxygen and check the airway", "Treat life-threatening hypoxia with 100% oxygen. Ensure the airway is secure and exclude unrecognised oesophageal intubation.", SRC_SPEC),
-    IP("ff", "CPR for 2 minutes", "Continue CPR after treating the cause, then reassess.", SRC_ALS),
-    IP("assess", "Check rhythm and pulse", "Look for ROSC after the airway is corrected.", SRC_ALS_A)
+    IP("airwayCheck", "Check the airway", "Ensure the airway is secure and exclude unrecognised oesophageal intubation: a flat capnography trace during CPR means the tube is in the oesophagus until proven otherwise.", SRC_SPEC, ["ett", "sga"]),
+    IP("oxygen", "Give 100% oxygen", "Treat life-threatening hypoxia with 100% oxygen.", SRC_SPEC),
+    IP("assess", "Signs of life: stop and check rhythm and pulse", "When signs of life appear during CPR, use a combination of clinical and physiological signs (consciousness, purposeful movement, an arterial waveform, an ETCO2 rise) before stopping for a rhythm and pulse check. An ETCO2 rise alone is not a reason to stop compressions, and a low ETCO2 alone is not a reason to stop resuscitation. Otherwise check at the end of the 2-minute cycle.", SRC_ALS, ["ff"])
   ],
   h18: [
     IP("assess", "Check rhythm and pulse", "Confirm a non-shockable arrest.", SRC_ALS_A),
@@ -8383,6 +9722,10 @@ function stepMustFollow(first, second) {
   if (first.orderFree || second.orderFree) return false;
   return true;
 }
+ARREST_AIRWAY_CASES.forEach(function (id) {
+  if (IDEAL_PATHS[id]) IDEAL_PATHS[id] = withArrestAirway(IDEAL_PATHS[id]);
+});
+
 function markIdealPath(ideal, log) {
   var acts = (log || []).filter(function (l) { return l.o && l.act && !l.o.isNudge && !l.o.isReg; }).map(function (l) {
     return { id: idealActId(l.act), t: l.t };
@@ -8435,34 +9778,38 @@ function renderIdealPath(s, log, opt) {
 /* ===== Model answer event log: run the ideal path through the engine ===== */
 var MODEL_ACTS = {
   s1: ["assess","charge","clear","shock","cpr","charge","ff","clear","shock","cpr","charge","ff","clear","shock","cpr","adr","amio300","ff","assess"],
-  s2: ["assess","cpr","adr","ask:gas","cause:hypovolaemia","fluid","ff","assess"],
-  s3: ["assess","expert","ask:ecg12","nibp","atro","pace"],
+  s2: ["assess","cpr","adr","ask:gas","cause:hypovolaemia","blood","ff","assess"],
+  s3: ["assess","expert","ask:ecg12","nibp","atro","pads","pace"],
   s4: ["assess","ask:ecg12","nibp","vagal","aden:6","aden:12"],
   s5: ["assess","ask:ecg12","nibp","expert","charge","clear","sync","charge","clear","sync"],
   s6: ["assess","ask:ecg12","ask:gas","mg","cause:hypokalaemia"],
-  h1: ["assess","cpr","adr","ask:gas","cause:hyperkalaemia","calcium:arrest","ff","assess"],
-  h2: ["assess","cpr","adr","ask:examine","cause:tension","decompress","ff","assess"],
+  h1: ["assess","cpr","adr","ask:gas","cause:hyperkalaemia","calcium:arrest","bicarb","insulin","ff","assess"],
+  h2: ["assess","cpr","adr","ask:examine","cause:tension","thoracostomy","ff","assess"],
   h3: ["assess","charge","clear","shock","cpr","charge","ff","clear","shock","cpr","charge","ff","clear","shock","cpr","adr","amio300","charge","ff","clear","shock","cpr","charge","ff","clear","shock","cpr","ff","assess"],
   h4: ["assess","charge","clear","shock","cpr","ff","assess","cpr","adr","ff","assess"],
   h5: ["assess","ask:ecg12","nibp","vagal","aden:6","aden:12","aden:18"],
   h6: ["assess","ask:ecg12","nibp","expert","charge","clear","sync","charge","clear","sync"],
-  h7: ["assess","ask:ecg12","nibp","expert","charge","clear","sync"],
-  h8: ["assess","expert","ask:ecg12","nibp","pace"],
+  h7: ["assess","ask:ecg12","nibp","expert","pads","charge","clear","sync"],
+  h8: ["assess","expert","ask:ecg12","nibp","pads","pace"],
   h9: ["assess","charge","clear","shock","cpr","mg","ff","assess"],
   h10: ["assess","ask:ecg12","nibp","expert","charge","clear","sync"],
   h11: ["assess","ask:ecg12","nibp","expert","atro"],
   h12: ["assess","ask:ecg12","nibp","expert","atro"],
   h13: ["assess","charge","clear","shock","cpr","charge","ff","clear","shock","cpr","charge","ff","clear","shock","cpr","adr","amio300","padsAP","charge","ff","clear","shock","cpr","charge","ff","clear","shock","cpr","amio150","ff","assess"],
-  h14: ["assess","charge","clear","shock","cpr","ff","assess","cpr","adr","ask:gas","cause:hypovolaemia","fluid:saline","ff","assess"],
+  h14: ["assess","charge","clear","shock","cpr","ff","assess","cpr","adr","ask:gas","cause:hypovolaemia","blood","assess"],
   h15: ["assess","cpr","adr","ask:history","cause:thrombosis","fibrin","ff","cpr","ff","assess"],
   h16: ["assess","cpr","adr","ask:examine","cause:tamponade","resternotomy","ff","assess"],
-  h17: ["assess","cpr","adr","ask:airway","cause:hypoxia","oxygen","ff","assess"],
+  h17: ["assess","cpr","adr","ask:airway","cause:hypoxia","airwayCheck","oxygen","assess"],
   h18: ["assess","cpr","adr","ask:gas","cause:hypokalaemia","kcl","ff","assess"],
   h19: ["assess","ask:ecg12","nibp","expert","procain"],
   h20: ["assess","ask:ecg12","nibp","expert","charge","clear","sync","charge","clear","sync","charge","clear","sync","amio1020","charge","clear","sync"],
   h21: ["assess","ask:ecg12","nibp","expert","procain"],
   h22: ["assess","ask:ecg12","nibp","vagal","aden:6","aden:12"]
 };
+ARREST_AIRWAY_CASES.forEach(function (id) {
+  if (MODEL_ACTS[id]) MODEL_ACTS[id] = withModelAirway(MODEL_ACTS[id]);
+});
+
 var MODEL_LOG_CACHE = {};
 
 function isModelRequest(a) {

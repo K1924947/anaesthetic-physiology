@@ -1,18 +1,45 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-ds="app">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>The Physio Lab · Teaching tools</title>
+<meta name="description" content="Core physiology teaching tools for medical students and foundation doctors.">
+<link rel="canonical" href="https://thephysiolab.co.uk/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="The Physio Lab · Teaching tools">
+<meta property="og:description" content="Core physiology teaching tools for medical students and foundation doctors.">
+<meta property="og:url" content="https://thephysiolab.co.uk/">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Physio Lab · Teaching tools">
+<meta name="twitter:description" content="Core physiology teaching tools for medical students and foundation doctors.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=20261118">
-<link rel="stylesheet" href="assets/layout.css?v=20261121c">
-<script src="assets/theme.js?v=20261118"></script>
+<link rel="stylesheet" href="assets/site.css?v=20261129a">
+<link rel="stylesheet" href="assets/layout.css?v=20261130b">
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<link rel="stylesheet" href="assets/ds.css?v=20261130a">
+<script src="assets/store.js?v=20261130a" defer></script>
+<script src="assets/resus-index.js?v=20261128a" defer></script>
+<script src="assets/app.js?v=20261130a" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -31,60 +58,103 @@
         </button>
       </div>
     </div>
-    <div class="brand">
-      <h1 class="title">Teaching tools</h1>
-    </div>
   </header>
 
-  <main id="main">
-    <p class="home-intro">Built by an FY2 doctor heading for anaesthetic training.</p>
+  <main id="main" class="home-landing">
+    <section class="home-hero" aria-labelledby="home-h">
+      <p class="ds-kicker">The Physio Lab</p>
+      <h1 class="ds-h1" id="home-h">Welcome</h1>
+      <p class="ds-lede">Interactive physiology tools you can change and watch respond, for medical students and foundation doctors.</p>
+    </section>
 
-    <section class="home-section" aria-labelledby="home-learn-h">
-      <h2 class="home-section-title" id="home-learn-h">Learn</h2>
-      <p class="home-section-lede">Physiology topics, starting with the heart.</p>
-      <div class="jcard-grid topics">
-<a class="jcard" href="cardiac">
-        <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 42S8 32 4.5 22.5C2 15 6.5 8 13.5 8c4.5 0 7.5 2.5 10.5 6.5C27 10.5 30 8 34.5 8 41.5 8 46 15 43.5 22.5 40 32 24 42 24 42z"/></svg></span>
-        <h2 class="jcard-title">Cardiac</h2>
-        <p class="jcard-desc">Interactive loops, waveforms and notes for the heart. Five tools are live; three are under construction.</p>
-        <p class="jcard-meta">5 tools live, 3 coming soon</p>
-        <span class="jcard-open">Open topic <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
-      </a>
-<a class="jcard is-uc" href="respiratory">
-        <div class="jcard-top"><span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 5v13"/><path d="M23 18c-1.3-4.5-11.5-5.5-14 2.5-2.7 8 1.3 18 9.4 19.6 3.6.9 4.6-1.8 4.6-6.3V18z"/><path d="M25 18c1.3-4.5 11.5-5.5 14 2.5 2.7 8-1.3 18-9.4 19.6-3.6.9-4.6-1.8-4.6-6.3V18z"/></svg></span><span class="uc-label"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2 13.5h12M3.2 13.5l2.4-8h4.8l2.4 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M4.4 10.5h7.2M5.3 8h5.4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>Coming soon</span></div>
-        <h2 class="jcard-title">Respiratory</h2>
-        <p class="jcard-desc">Gas exchange and ventilation tools, still in planning.</p>
-        <span class="jcard-open is-off">See what is planned <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
-      </a>
+    <aside id="install-tip" class="install-tip" hidden>
+      <div class="install-tip-body">
+        <p class="install-tip-text">Add The Physio Lab to your Home Screen to use it like an app. <a href="install">How to add it</a>.</p>
+        <button type="button" class="install-tip-hide" id="install-tip-hide">Hide</button>
+      </div>
+    </aside>
+
+    <section class="home-section home-features-sec" aria-label="Start here">
+      <div class="home-feature-grid">
+        <a class="home-feature home-cta home-feature--cardiac" href="cardiac">
+          <span class="home-feature-badge jcard-icon" aria-hidden="true">
+            <svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 42S8 32 4.5 22.5C2 15 6.5 8 13.5 8c4.5 0 7.5 2.5 10.5 6.5C27 10.5 30 8 34.5 8 41.5 8 46 15 43.5 22.5 40 32 24 42 24 42z"/></svg>
+          </span>
+          <div class="home-feature-body">
+            <h2 class="home-feature-title jcard-title">Cardiac</h2>
+            <p class="home-feature-desc jcard-desc">Interactive ECG tools, loops, waveforms and notes for the heart.</p>
+            <p class="home-feature-meta jcard-meta">5 tools</p>
+            <span class="home-feature-start">Start <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
+          </div>
+        </a>
+        <a class="home-feature home-cta home-feature--resus" href="Resus_Scenarios">
+          <span class="home-feature-badge jcard-icon" aria-hidden="true">
+            <svg class="card-icon-svg" viewBox="0 0 48 48" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="5" y="9" width="38" height="26" rx="3"/><path d="M9 24h7l3-7 4 13 3-9 2 3h11"/><path d="M18 41h12M24 35v6"/></svg>
+          </span>
+          <div class="home-feature-body">
+            <h2 class="home-feature-title jcard-title">Resus Scenarios</h2>
+            <p class="home-feature-desc jcard-desc">Cardiac arrest and peri-arrest cases based on the RCUK algorithms, with a live monitor, event log and debrief.</p>
+            <p class="home-feature-meta jcard-meta">28 cases</p>
+            <span class="home-feature-start">Start <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
+          </div>
+        </a>
       </div>
     </section>
 
-    <section class="home-section" aria-labelledby="home-practise-h">
-      <h2 class="home-section-title" id="home-practise-h">Practise</h2>
-      <p class="home-section-lede">Cases to work through. Room is left here for future A to E stations.</p>
-      <div class="jcard-grid topics">
-<a class="jcard" href="Resus_Scenarios">
-        <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="9" width="38" height="26" rx="3"/><path d="M9 24h7l3-7 4 13 3-9 2 3h11"/><path d="M18 41h12M24 35v6"/></svg></span>
-        <h2 class="jcard-title">Resus Scenarios</h2>
-        <p class="jcard-desc">Cardiac arrest and peri-arrest cases based on the RCUK algorithms, with a live monitor, event log and debrief.</p>
-        <p class="jcard-meta">28 cases</p>
-        <span class="jcard-open">Start a scenario <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
-      </a>
-      <div class="jcard is-uc" aria-disabled="true">
-        <div class="jcard-top"><span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="8" width="32" height="32" rx="4"/><path d="M16 20h16M16 26h16M16 32h10"/></svg></span><span class="uc-label"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2 13.5h12M3.2 13.5l2.4-8h4.8l2.4 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M4.4 10.5h7.2M5.3 8h5.4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>Coming soon</span></div>
-        <h2 class="jcard-title">A to E stations</h2>
-        <p class="jcard-desc">Structured A to E practice stations will sit here later.</p>
-        <span class="jcard-open is-off">Coming soon <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
-      </div>
-      </div>
+    <section class="home-section" aria-labelledby="home-how-h">
+      <h2 class="home-section-title" id="home-how-h">What you can do</h2>
+      <ol class="home-how">
+        <li>
+          <span class="home-how-n" aria-hidden="true">1</span>
+          <div>
+            <h3 class="home-how-title">Learn</h3>
+            <p>Open the tool library and change a model, strip or loop to see what happens.</p>
+          </div>
+        </li>
+        <li>
+          <span class="home-how-n" aria-hidden="true">2</span>
+          <div>
+            <h3 class="home-how-title">Practise</h3>
+            <p>Work through quizzes and cases, including ECG rhythms.</p>
+          </div>
+        </li>
+        <li>
+          <span class="home-how-n" aria-hidden="true">3</span>
+          <div>
+            <h3 class="home-how-title">Run resus cases</h3>
+            <p>Manage cardiac arrest and peri-arrest cases against the RCUK algorithms.</p>
+          </div>
+        </li>
+        <li>
+          <span class="home-how-n" aria-hidden="true">4</span>
+          <div>
+            <h3 class="home-how-title">Track progress</h3>
+            <p>Review finished Resus attempts, including missed and incorrect steps, on Progress.</p>
+          </div>
+        </li>
+      </ol>
     </section>
+
+    <section class="home-section" aria-labelledby="home-new-h">
+      <h2 class="home-section-title" id="home-new-h">What's new</h2>
+      <ul class="home-news">
+        <li>Home is now a landing page, with Cardiac and Resus as the main starts. The full tool list lives on Learn.</li>
+        <li>In Resus, Shock opens a chooser for synchronised or unsynchronised delivery.</li>
+        <li>On a phone, Resus actions show a short toast. You can open the live event log from the toast without ending the case.</li>
+        <li>When a blood gas comes back, a toast shows the key values on a phone or a desktop. View full ABG opens the result without ending the case.</li>
+        <li>The Resus monitor can be Classic paper (the default) or Bedside black, and the choice is remembered on this device.</li>
+      </ul>
+    </section>
+
+    <p class="home-browse"><a class="ds-link" href="learn">Browse all tools <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a></p>
+
 
     <details class="about-card" id="about">
       <summary class="about-summary"><h2 class="about-title" id="about-title">About</h2><span class="about-toggle" aria-hidden="true"></span></summary>
       <div class="about-cols">
         <div>
           <h3 class="about-label">Who I am</h3>
-          <p>I'm Dr Ed Kim, a UK Foundation Year 2 (FY2) doctor preparing for anaesthetic training. I build these tools in my spare time. They started as personal study tools; if they help others, all the better.</p>
+          <p>I'm Dr Ed Kim, a UK Foundation Year 2 (FY2) doctor. I build these tools in my spare time. They started as personal study tools; if they help others, all the better.</p>
           <h3 class="about-label">Why</h3>
           <p>Physiology sticks when you understand it from first principles. Changing a value and watching the loop or strip respond builds understanding that lasts, not the kind that gets you through an exam and disappears.</p>
         </div>
@@ -92,11 +162,11 @@
           <h3 class="about-label">What it is</h3>
           <p>Free, interactive core physiology tools: cardiac now, respiratory to follow. Sources include Resus Council UK (RCUK) guidelines, the BNF and standard physiology texts. Everything runs in your browser, with no account and no download.</p>
           <h3 class="about-label">Who it's for</h3>
-          <p>Medical students, foundation doctors and anyone revising physiology, including for exams such as the MSRA, FRCA and USMLE.</p>
+          <p>Medical students, foundation doctors and anyone revising physiology, including for exams such as the MSRA and USMLE.</p>
         </div>
       </div>
     </details>
-    <p class="about-note"><strong>A teaching tool, not clinical guidance.</strong> Always follow local protocols and current guidelines. Spotted an error or have an idea? Use the <a href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="2 minute feedback form, opens Google Forms in a new tab">2 minute feedback form</a>.</p>
+    <p class="about-note"><strong>A teaching tool, not clinical guidance.</strong> Always follow local protocols and current guidelines. I really appreciate feedback: spotted an error, have an idea, or just want to say how useful you found it? <a href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a>.</p>
   </main>
 
   <footer>
@@ -105,6 +175,8 @@
       <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
       <span class="footer-break" aria-hidden="true"></span>
       <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
       <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
     </p>
   </footer>
@@ -151,6 +223,34 @@
     if (l) openAbout();
   });
   openIfAboutHash();
+})();
+</script>
+
+<script>
+(function () {
+  var tip = document.getElementById("install-tip");
+  var btn = document.getElementById("install-tip-hide");
+  if (!tip || !btn) return;
+  var key = "physiolab-install-tip-hidden";
+  function standalone() {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  }
+  function phone() {
+    var narrow = window.matchMedia && window.matchMedia("(max-width: 700px)").matches;
+    var touch = window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    return !!(narrow || touch);
+  }
+  if (!standalone()) {
+    try {
+      if (localStorage.getItem(key) !== "1" && phone()) tip.hidden = false;
+    } catch (e) {
+      if (phone()) tip.hidden = false;
+    }
+  }
+  btn.addEventListener("click", function () {
+    tip.hidden = true;
+    try { localStorage.setItem(key, "1"); } catch (e) {}
+  });
 })();
 </script>
 </body>

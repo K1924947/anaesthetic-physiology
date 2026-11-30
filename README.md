@@ -1,6 +1,6 @@
 # The Physio Lab
 
-Interactive physiology teaching tools built by Dr Ed Kim. No installation required: open any page in a browser.
+Interactive physiology teaching tools built by Dr Ed Kim. Open any page in a browser, or add the site to your Home Screen (see Use it like an app).
 
 **Site:** [The Physio Lab](https://thephysiolab.co.uk/)
 
@@ -41,6 +41,13 @@ An interactive lead II rhythm tool with synthetic strips, callipers, conduction 
 - Teaching simulation, not clinical guidance
 
 ---
+
+### ECG Conduction and ECG in 3D
+
+These ECG tools are listed as coming soon on the live site and are not linked from the hub.
+
+---
+
 
 ### Cardiac Action Potential
 
@@ -88,7 +95,11 @@ No login or download needed. Open the live tools directly in any browser:
 - [Cardiac Action Potential](https://thephysiolab.co.uk/Cardiac_Action_Potential)
 - [Cardiac Murmurs](https://thephysiolab.co.uk/Cardiac_Murmurs)
 
-Three further cardiac tools are under construction and are not available yet.
+ECG Conduction and ECG in 3D are coming soon. Arterial Pressure Waveform, Heart Failure notes and the Myocardial Infarction Timeline remain under construction.
+
+Resus Scenarios (28 cases) is available from the home page.
+
+A short guide, [Use it like an app](https://thephysiolab.co.uk/install), explains how to add the site to a Home Screen.
 
 ---
 

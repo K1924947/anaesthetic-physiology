@@ -91,6 +91,42 @@ if (chooserOk) pass("dose chooser: adenosine unselected, fixed-dose preselected,
 else fail("dose chooser: adenosine unselected, fixed-dose preselected, clock unchanged", chooser);
 
 await page.locator("#scnDrugList").screenshot({ path: path.join(SHOT, "desktop-dose-chooser.png") });
+
+const notes = await page.evaluate(() => {
+  const s = window.__scn;
+  const open = (id) => {
+    const b = document.querySelector("[data-drug='" + id + "']");
+    if (b) b.click();
+    const note = Array.from(document.querySelectorAll(".scn-drug-note")).map((el) => el.textContent).join(" ");
+    const labels = Array.from(document.querySelectorAll(".scn-drug-opt")).map((el) => el.textContent.trim());
+    const back = document.getElementById("scnDrugBack");
+    if (back) back.click();
+    return { note, labels };
+  };
+  s.setHints(false);
+  const off = { insulin: open("insulin"), calcium: open("calcium"), kcl: open("kcl"), procain: open("procain"), iso: open("iso") };
+  s.setHints(true);
+  const on = { insulin: open("insulin"), calcium: open("calcium"), kcl: open("kcl"), procain: open("procain"), iso: open("iso") };
+  s.setHints(false);
+  return { off, on };
+});
+const offClean = !/hyperkalaem|hypokalaem|special circumstances|Resuscitation Council UK|BNF/i.test(JSON.stringify(notes.off))
+  && /Check the glucose afterwards/.test(notes.off.insulin.note)
+  && /Not stocked in many UK hospitals/.test(notes.off.procain.note)
+  && /Local protocols often start lower/.test(notes.off.iso.note)
+  && !/Resuscitation Council UK|BNF/.test(notes.off.iso.note)
+  && notes.off.calcium.labels.every((l) => !/hyperkalaem|cardiac arrest/i.test(l))
+  && notes.off.kcl.labels.every((l) => !/cardiac arrest|hypokalaem/i.test(l));
+const onShows = /moderate and severe hyperkalaemia/.test(notes.on.insulin.note)
+  && /Check the glucose afterwards/.test(notes.on.insulin.note)
+  && /hypokalaemic cardiac arrest/.test(notes.on.kcl.note)
+  && /Resuscitation Council UK and BNF starting rate/.test(notes.on.iso.note)
+  && /Local protocols often start lower/.test(notes.on.iso.note)
+  && notes.on.calcium.labels.some((l) => /hyperkalaemia with ECG changes/.test(l))
+  && notes.on.calcium.labels.some((l) => /cardiac arrest/.test(l));
+if (offClean && onShows) pass("dose panel hides indication text when Show solution is off, and shows it when on", notes);
+else fail("dose panel hides indication text when Show solution is off, and shows it when on", notes);
+
 // close chooser to show the grouped panel
 await page.evaluate(() => {
   const back = document.getElementById("scnDrugBack");

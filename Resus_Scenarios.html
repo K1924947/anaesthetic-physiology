@@ -1,21 +1,47 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-ds="app">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Resus Scenarios · The Physio Lab</title>
 <meta name="description" content="Cardiac arrest and peri-arrest cases based on the RCUK algorithms. Simulation for teaching, not clinical guidance.">
+<link rel="canonical" href="https://thephysiolab.co.uk/Resus_Scenarios">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Resus Scenarios · The Physio Lab">
+<meta property="og:description" content="Cardiac arrest and peri-arrest cases based on the RCUK algorithms. Simulation for teaching, not clinical guidance.">
+<meta property="og:url" content="https://thephysiolab.co.uk/Resus_Scenarios">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Resus Scenarios · The Physio Lab">
+<meta name="twitter:description" content="Cardiac arrest and peri-arrest cases based on the RCUK algorithms. Simulation for teaching, not clinical guidance.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118f">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118f">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=20261118f">
-<link rel="stylesheet" href="assets/layout.css?v=20261118f">
+<link rel="stylesheet" href="assets/site.css?v=20261129a">
+<link rel="stylesheet" href="assets/layout.css?v=20261130b">
 <link rel="stylesheet" href="assets/pv-core.css?v=20261118f">
 <link rel="stylesheet" href="assets/pv-tool.css?v=20261118f">
-<script src="assets/theme.js?v=20261118f"></script>
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<link rel="stylesheet" href="assets/ds.css?v=20261130a">
+<script src="assets/store.js?v=20261130a" defer></script>
+<script src="assets/resus-index.js?v=20261128a" defer></script>
+<script src="assets/app.js?v=20261130a" defer></script>
 
 
 <style>
@@ -74,6 +100,11 @@ html[data-theme="colour-blind"] {
 .strip-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 2px 2px 0; }
 .strip-title { font-family: var(--font-serif); font-size: 19px; font-weight: 600; letter-spacing: -0.02em; margin: 0; line-height: 1.25; min-width: 0; }
 .strip-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (min-width: 900px) {
+  .scn-card-main .strip-head { flex-wrap: nowrap; align-items: center; }
+  .scn-card-main .strip-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .scn-card-main .strip-tools { flex: 0 0 auto; flex-wrap: nowrap; }
+}
 .tool-btn {
   font-family: var(--font-sans); font-size: 13px; font-weight: 700; min-height: 40px; padding: 6px 12px;
   border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer;
@@ -206,6 +237,177 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
 .scn-card-main { display: grid; gap: 8px; min-width: 0; }
 .scn-clock { margin: 0; font-family: var(--font-sans); font-weight: 700; font-size: 15px; padding: 4px 10px; border: 2px solid var(--text); border-radius: var(--radius-pill); justify-self: start; font-variant-numeric: tabular-nums; max-width: 100%; }
 .scn-monitor { min-width: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+
+/* Clinical defibrillator / patient monitor. One colour per family, always labelled.
+   Classic (default): light ECG paper, pink square grid, black trace, beige
+   vitals tiles with dark text. Colours are hardcoded so the paper stays light
+   in the dark app theme too. */
+.defib-mon {
+  --mon-bg: #FFF9F5;
+  --mon-fg: #111111;
+  --mon-ecg: #111111;
+  --mon-spo2: #005A9E;
+  --mon-etco2: #B34700;
+  --mon-nibp: #B01070;
+  --mon-rr: #4E5968;
+  --mon-grid: #EDB497;
+  --mon-rule: #E4C9B8;
+  --mon-tile: #F3E6DC;
+  --mon-val: #111111;
+  --ecg-paper: #FFF9F5;
+  --ecg-minor: #F8DFD2;
+  --ecg-major: #EDB497;
+  --ecg-ink: #111111;
+  background: var(--mon-bg);
+  color: var(--mon-fg);
+  border: 2px solid #EDB497;
+  border-radius: 8px;
+  overflow: hidden;
+  min-width: 0;
+}
+.defib-mon-bar {
+  display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--mon-rule);
+  font-family: var(--font-sans);
+  font-size: 12px; font-weight: 700;
+}
+.defib-mon-review { font-weight: 600; color: #4E5968; }
+.defib-mon-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.defib-mon-body { grid-template-columns: minmax(0, 1fr); }
+.defib-mon-waves { min-width: 0; }
+.defib-wave { position: relative; border-top: 1px solid var(--mon-rule); min-width: 0; }
+.defib-wave-ecg { border-top: 0; }
+.defib-mon .scn-monitor { border: 0; border-radius: 0; }
+.defib-mon .mon-svg { width: 100%; height: auto; display: block; background: var(--mon-bg); }
+.defib-mon .ecg-trace { stroke: var(--mon-ecg); stroke-width: 0.42; }
+.defib-mon .mon-head { fill: var(--mon-ecg); }
+.defib-mon .mon-tag, .defib-mon .ann-text { fill: var(--mon-fg); stroke: var(--mon-bg); stroke-width: 0.35px; paint-order: stroke; font-size: 5px; font-weight: 700; }
+.defib-mon .ecg-cal { display: none; }
+.defib-lane-bg { fill: var(--mon-bg); }
+.defib-lane-wave { fill: none; stroke: currentColor; stroke-width: 0.45; stroke-linejoin: round; stroke-linecap: round; }
+.defib-lane-tag { font-family: var(--font-sans); font-size: 5px; font-weight: 700; fill: currentColor; stroke: var(--mon-bg); stroke-width: 0.35px; paint-order: stroke; }
+.mon-svg-lane.lane-spo2 { color: var(--mon-spo2); }
+.mon-svg-lane.lane-etco2 { color: var(--mon-etco2); }
+/* Numbers sit under the traces so digits can stay large at every width. */
+#scnVitals.defib-mon-nums,
+.defib-mon-nums {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--mon-rule);
+  min-width: 0;
+  margin: 0;
+}
+.defib-num { padding: 6px 8px 8px; border-right: 1px solid var(--mon-rule); min-width: 0; overflow: hidden; background: var(--mon-tile); }
+.defib-num:last-child { border-right: 0; }
+.defib-num-lab { font-family: var(--font-sans); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.2; }
+.defib-num-read { display: flex; align-items: baseline; gap: 4px; min-width: 0; margin-top: 2px; }
+#scnVitals.defib-mon-nums .defib-num-val,
+.defib-num-val {
+  font-family: var(--font-sans);
+  font-size: clamp(26px, 3.8vw, 42px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--mon-val, inherit);
+  white-space: nowrap;
+}
+.defib-num-unit { font-size: 12px; font-weight: 700; line-height: 1.1; white-space: nowrap; flex-shrink: 0; color: var(--mon-val, inherit); }
+.defib-num-ecg { color: var(--mon-ecg); }
+.defib-num-spo2 { color: var(--mon-spo2); }
+.defib-num-etco2 { color: var(--mon-etco2); }
+.defib-num-nibp { color: var(--mon-nibp); }
+.defib-num-rr { color: var(--mon-rr); }
+.defib-num-nibp .defib-num-read { flex-direction: column; align-items: flex-start; gap: 1px; }
+.defib-num-nibp .defib-num-unit { white-space: nowrap; font-size: 11px; }
+.defib-mon-caption {
+  margin: 0;
+  padding: 6px 10px 8px;
+  border-top: 1px solid var(--mon-rule);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #111111;
+}
+.scn-clinical { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.scn-clinical .stat-val { font-size: 15px; overflow-wrap: anywhere; }
+.scn-clinical .stat-label { font-size: 13px; }
+@media (max-width: 699px) {
+  #scnVitals.defib-mon-nums,
+  .defib-mon-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .defib-num { border-bottom: 1px solid var(--mon-rule); }
+  .defib-num:nth-child(3n) { border-right: 0; }
+  .defib-num:nth-last-child(-n+2) { border-bottom: 0; }
+  #scnVitals.defib-mon-nums .defib-num-val,
+  .defib-num-val { font-size: clamp(24px, 7.4vw, 34px); }
+}
+@media (max-width: 420px) {
+  #scnVitals.defib-mon-nums,
+  .defib-mon-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .defib-num:nth-child(3n) { border-right: 1px solid var(--mon-rule); }
+  .defib-num:nth-child(2n) { border-right: 0; }
+  .defib-num:nth-last-child(-n+2) { border-bottom: 0; }
+  .defib-num:nth-child(n+5) { border-bottom: 0; }
+}
+
+/* Bedside black: only when the user picks it. Pure black screen, grey bezel,
+   slightly thicker traces. Same layout as Classic; lighter family colours so
+   they read on black (white or light grey ECG, blue SpO2, orange ETCO2,
+   magenta NIBP, grey RR). */
+html[data-monitor="bedside"] .defib-mon {
+  --mon-bg: #000000;
+  --mon-fg: #EDEDED;
+  --mon-ecg: #EDEDED;
+  --mon-spo2: #4C8DDB;
+  --mon-etco2: #E07A00;
+  --mon-nibp: #C44AA8;
+  --mon-rr: #C8C8C8;
+  --mon-grid: #1A1A1A;
+  --mon-rule: #2A2A2A;
+  --mon-tile: #000000;
+  --mon-val: inherit;
+  --ecg-paper: #000000;
+  --ecg-minor: #0A0A0A;
+  --ecg-major: #1A1A1A;
+  --ecg-ink: #EDEDED;
+  background: var(--mon-bg);
+  border: 8px solid #3A3A3A;
+  border-bottom-width: 11px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px #5A5A5A;
+}
+html[data-monitor="bedside"] .defib-mon .ecg-trace { stroke-width: 0.55; }
+html[data-monitor="bedside"] .defib-mon .defib-lane-wave { stroke-width: 0.58; }
+html[data-monitor="bedside"] .defib-mon-caption { color: #E0E0E0; }
+html[data-monitor="bedside"] .defib-mon-review { color: #D0D0D0; }
+@media (max-width: 699px) {
+  html[data-monitor="bedside"] .defib-mon {
+    border-width: 6px;
+    border-bottom-width: 8px;
+  }
+}
+
+/* Monitor-bar style switch: paper tokens on Classic, dark tokens on Bedside. */
+.defib-mon .app-mon-style { color: var(--mon-fg); flex: 1 1 auto; justify-content: flex-end; }
+.defib-mon .app-mon-style-lab { color: var(--mon-fg); }
+.defib-mon .ds-seg { background: #F3E6DC; border-color: #C9A892; }
+.defib-mon .ds-seg label { color: #111111; min-height: 36px; padding: 0 10px; font-size: 12px; }
+.defib-mon .ds-seg input:checked + label { background: #FFF9F5; border-color: #111111; color: #111111; }
+html[data-monitor="bedside"] .defib-mon .ds-seg { background: #1A1A1A; border-color: #5A5A5A; }
+html[data-monitor="bedside"] .defib-mon .ds-seg label { color: #EDEDED; }
+html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { background: #000000; border-color: #EDEDED; color: #EDEDED; }
+@media (max-width: 720px) {
+  .defib-mon .app-mon-style { display: none; }
+}
+
+
 .mon-svg { display: block; width: 100%; height: auto; }
 .mon-head { fill: var(--primary); }
 .mon-tag { font-size: 2.6px; }
@@ -217,16 +419,127 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
 @media (min-width: 900px) { .scn-panels { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } }
 .scn-panels .explain-panel, .scn-debrief { min-height: 0; max-height: none; }
 .scn-right { display: grid; gap: 12px; min-width: 0; }
+.act-primary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0 0 10px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+}
+.act-primary .act-btn {
+  min-height: 52px;
+  padding: 8px 10px;
+  text-align: center;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .act-group { margin: 0 0 10px; padding-left: 10px; border-left: 4px solid var(--text); }
 .act-group:nth-child(2) { border-left-style: double; border-left-width: 5px; }
 .act-group:nth-child(3) { border-left-style: dashed; }
 .act-group:nth-child(4) { border-left-style: dotted; }
+.act-group:nth-child(5) { border-left-width: 6px; }
 .act-group .scen-group-label { margin: 0 0 6px; border-left: 0; padding-left: 0; }
 .act-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.act-btn { min-height: 44px; padding: 6px 8px; font-family: var(--font-sans); font-size: 14px; font-weight: 600; line-height: 1.25; text-align: left; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer; min-width: 0; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+.act-btn { min-height: 48px; padding: 8px 10px; font-family: var(--font-sans); font-size: 14px; font-weight: 600; line-height: 1.25; text-align: left; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer; min-width: 0; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
 .act-btn:hover:not(:disabled) { border-color: var(--text); }
-.act-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.act-btn:disabled { opacity: 1; cursor: not-allowed; background: var(--surface-2, #f3f3f3); color: var(--text); border-style: dashed; }
 .act-ff { grid-column: 1 / -1; border-style: dashed; }
+
+.act-primary .act-ff,
+.act-ff-primary {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  border-style: solid;
+}
+.act-ff-icon { width: 20px; height: 20px; flex: none; }
+.act-group .act-ff { border-style: dashed; font-weight: 600; }
+.scn-toast {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(var(--ds-topbar-h, 58px) + env(safe-area-inset-top, 0px) + 8px);
+  z-index: 65;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: min(36rem, calc(100vw - 24px));
+  padding: 10px 12px;
+  background: var(--surface, #fff);
+  color: var(--text);
+  border: 2px solid var(--text);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(17, 17, 17, 0.18);
+  cursor: pointer;
+  text-align: left;
+}
+.scn-toast[hidden] { display: none !important; }
+.scn-toast__icon { flex: none; width: 28px; height: 28px; }
+.scn-toast__icon .icon,
+.scn-toast__icon svg { width: 28px; height: 28px; display: block; }
+.scn-toast__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.scn-toast__verdict { font-size: 14px; line-height: 1.25; }
+.scn-toast__text { font-size: 14px; line-height: 1.35; }
+.scn-toast__act {
+  flex: none;
+  margin-left: auto;
+  min-height: 44px;
+  padding: 6px 10px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  border: 2px solid var(--text);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.scn-toast__act:focus-visible { outline: 3px solid var(--focus, var(--text)); outline-offset: 2px; }
+.scn-toast--ok { border-style: solid; }
+.scn-toast--late { border-style: dotted; }
+.scn-toast--bad { border-style: dashed; }
+.scn-toast--part { border-style: solid; border-width: 2px; }
+.scn-toast--info { border-style: solid; }
+.scn-toast--persist { cursor: pointer; }
+@media (max-width: 899px) {
+  .scn-toast {
+    top: auto;
+    bottom: calc(var(--ds-tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 8px);
+  }
+}
+@media (min-width: 900px) {
+  .scn-toast:not(.scn-toast--abg) { display: none !important; }
+}
+.scn-toast__abg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.scn-toast__abg li { margin: 0; }
+.scn-abg-flag { font-weight: 700; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .scn-toast { transition: none; }
+}
+
+@media (max-width: 560px) {
+  .act-primary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .verdict-glyph { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 2px solid currentColor; border-radius: 50%; font-size: 13px; font-weight: 700; margin-right: 6px; vertical-align: -4px; }
 .scn-hints {
   appearance: none;
@@ -411,20 +724,20 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
   .scn-source-box .scn-source-body p { margin: 0 0 8px; font-size: 0.95rem; }
 }
 @media (max-width: 700px) {
-  body.scn-case-running .scn-source-box { margin-bottom: 12px; padding: 10px 12px; }
-  body.scn-case-running .scn-source-box > summary {
+  .scn-source-box { margin-bottom: 12px; padding: 10px 12px; }
+  .scn-source-box > summary {
     display: flex;
     align-items: flex-start;
     gap: 10px;
     cursor: pointer;
     min-height: 44px;
   }
-  body.scn-case-running .scn-source-box > summary:focus-visible {
+  .scn-source-box > summary:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
     border-radius: 8px;
   }
-  body.scn-case-running .scn-source-chevron {
+  .scn-source-chevron {
     flex: none;
     display: grid;
     place-items: center;
@@ -438,10 +751,17 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
     font-size: 16px;
     line-height: 1;
   }
-  body.scn-case-running .scn-source-chevron::before { content: "+"; }
-  body.scn-case-running .scn-source-box[open] > summary .scn-source-chevron::before { content: "\2212"; }
-  body.scn-case-running .scn-source-box h2 { margin: 0 0 4px; }
-  body.scn-case-running .scn-source-toggle-hint { display: block; margin: 0; }
+  .scn-source-chevron::before { content: "+"; }
+  .scn-source-box[open] > summary .scn-source-chevron::before { content: "\2212"; }
+  .scn-source-box h2 { margin: 0 0 4px; }
+  .scn-source-toggle-hint { display: block; margin: 0; }
+  /* Phone: references in the source box, feedback and debrief stay readable and tappable */
+  .scn-source-list li { margin: 0 0 10px; }
+  .scn-src, .scn-quotes { font-size: 15px; line-height: 1.5; }
+  body .vtag { font-size: 14px; line-height: 1.7; }
+  body .vtag a { overflow-wrap: anywhere; }
+  body .vq { margin-top: 6px; }
+  body .vq-cell { font-size: 14px; min-width: 0; }
 }
 .scn-banner-link { text-decoration: none; color: inherit; }
 .scn-banner-link .test-banner-title { text-decoration: underline; }
@@ -453,7 +773,6 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
 .db-phys { font-size: 14px; }
 @media (max-width: 899px) { .scn-right { display: contents; } #scnFeedback { order: 1; } .scn-actions-card { order: 2; } .scn-log-card { order: 3; } }
 @media (max-width: 480px) { .act-btn { font-size: 13px; padding: 6px; } .scn-log li { grid-template-columns: 42px 16px minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .mon-head { display: none; } }
 
 /* Random scenario */
 .scn-random-wrap { margin: 0 0 14px; }
@@ -562,6 +881,12 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
 .vtag-k { font-weight: 700; }
 .tag-phys { border-style: dotted; border-radius: 999px; }
 .tag-sim { border-style: dashed; border-radius: 0; }
+.tag-review { border-style: double; border-width: 3px; border-radius: 2px; font-weight: 700; }
+.scn-signs { border-left-width: 6px; font-size: 16px; }
+.stat-etco2 .scn-capno { display: block; margin: 4px auto 2px; max-width: 100%; height: auto; color: var(--text); }
+.scn-capno-base { fill: none; stroke: currentColor; stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.5; }
+.scn-capno-wave { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.stat-etco2 .stat-note { display: block; }
 .vq { display: block; margin-top: 3px; }
 .vq-note { font-style: italic; }
 .vq-cell { font-size: 13px; min-width: 220px; }
@@ -577,8 +902,13 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
   background: var(--surface); color: var(--text); font-size: 14px; line-height: 1.4;
 }
 .scn-under-review svg { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 1px; }
-.scn-under-review .scn-sources-btn { vertical-align: middle; }
 .scn-under-review strong { font-weight: 700; }
+.scn-under-review .scn-sources-btn { min-height: 26px; padding: 0 10px; margin-left: 4px; font-size: 13px; vertical-align: middle; }
+@media (min-width: 701px) and (max-height: 800px) {
+  .scn-under-review { margin: 0 0 4px; padding: 2px 8px; font-size: 13px; line-height: 1.3; }
+  .scn-under-review svg { width: 15px; height: 15px; }
+  .scn-under-review .scn-sources-btn { min-height: 22px; }
+}
 .scn-note { margin: 0 0 16px; font-size: 15px; }
 .scn-review-note {
   margin: 0 0 16px;
@@ -616,9 +946,6 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
   .scn-source-toggle-hint { font-size: 0.82rem; }
   .scn-note { margin: 0 0 6px; font-size: 14px; }
   .scn-review-note { margin: 0 0 6px; padding: 4px 8px; font-size: 13px; }
-  .scn-under-review { margin: 0 0 4px; padding: 2px 8px; font-size: 13px; line-height: 1.3; }
-  .scn-under-review svg { width: 15px; height: 15px; }
-  .scn-under-review .scn-sources-btn { min-height: 24px; padding: 0 8px; margin-left: 4px; font-size: 13px; }
   .scn-guide { margin: 0 0 8px; padding: 4px 8px; }
   .scn-guide > summary { min-height: 32px; font-size: 15px; }
   .scn-random { min-height: 40px; padding: 6px 10px; }
@@ -654,6 +981,42 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
 .scn-skip:hover:not(:disabled) { background: var(--surface-2, var(--bg)); }
 .scn-skip:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 .scn-skip:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.scn-ff-host { display: none; }
+@media (min-width: 900px) {
+  .scn-ff-host:not(:empty) {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    flex: none;
+    height: auto;
+    max-height: 56px;
+  }
+  .scn-ff-host .act-ff,
+  .scn-ff-host .act-ff-primary {
+    grid-column: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: none;
+    height: auto;
+    min-height: 44px;
+    max-height: 56px;
+    padding: 6px 14px;
+    font-weight: 700;
+    border-style: solid;
+    border-radius: 999px;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .scn-ff-host .act-ff-icon { width: 20px; height: 20px; flex: none; }
+}
+@media (max-width: 899px) {
+  .scn-ff-host { display: none !important; }
+}
+
 .scn-sub-btn { width: 100%; text-align: left; }
 .scn-popup { position: fixed; inset: 0; z-index: 70; }
 .scn-popup[hidden] { display: none !important; }
@@ -682,6 +1045,12 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
     width: min(28rem, calc(100vw - 32px));
     max-height: min(70vh, 36rem);
     border-radius: 16px;
+  }
+  .scn-popup-panel.scn-popup-centre {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
   }
 }
 /* Mobile: bottom sheet. */
@@ -820,6 +1189,146 @@ body.scn-popup-open { overflow: hidden; }
 }
 .act-btn[data-a="drugs"] { font-weight: 700; }
 
+
+
+/* Full ABG result sheet. Phone: top sheet. Does not end the case. */
+.scn-popup-panel.scn-abg-panel { display: flex; flex-direction: column; }
+.scn-abg-panel .scn-abg-body { flex: 1; min-height: 0; overflow: auto; }
+.scn-abg-list { list-style: none; margin: 0; padding: 0; }
+.scn-abg-list li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.9fr) minmax(0, 1.1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  min-height: 40px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+}
+.scn-abg-name { font-weight: 700; }
+.scn-abg-val { font-variant-numeric: tabular-nums; }
+.scn-abg-note {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border: 2px dashed var(--text);
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+@media (min-width: 700px) {
+  .scn-popup-panel.scn-abg-panel {
+    left: 50%;
+    top: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    width: min(32rem, calc(100vw - 32px));
+    max-height: min(80vh, 40rem);
+  }
+}
+@media (max-width: 699px) {
+  .scn-popup-panel.scn-abg-panel {
+    left: 0; right: 0; top: 0; bottom: auto; width: 100%;
+    max-height: min(88vh, calc(100dvh - 12px));
+    border-radius: 0 0 16px 16px;
+    border-left: 0; border-right: 0; border-top: 0;
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+}
+
+/* Live event log sheet. Phone: top sheet so the page does not jump. Does not end the case. */
+.scn-popup-panel.scn-log-panel { display: flex; flex-direction: column; }
+.scn-log-panel .scn-log-scroll { flex: 1; min-height: 0; overflow: auto; max-height: none; }
+.scn-log-panel .scn-popup-lead { margin: 0 0 10px; }
+@media (min-width: 700px) {
+  .scn-popup-panel.scn-log-panel {
+    left: 50%;
+    top: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    width: min(32rem, calc(100vw - 32px));
+    max-height: min(80vh, 40rem);
+  }
+}
+@media (max-width: 699px) {
+  .scn-popup-panel.scn-log-panel {
+    left: 0; right: 0; top: 0; bottom: auto; width: 100%;
+    max-height: min(88vh, calc(100dvh - 12px));
+    border-radius: 0 0 16px 16px;
+    border-left: 0; border-right: 0; border-top: 0;
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+}
+
+/* Shock mode chooser. Phone: top sheet so the page does not jump. */
+.scn-popup-panel.scn-shock-panel { display: flex; flex-direction: column; }
+@media (min-width: 700px) {
+  .scn-popup-panel.scn-shock-panel {
+    left: 50%;
+    top: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    width: min(28rem, calc(100vw - 32px));
+    max-height: min(80vh, 40rem);
+  }
+}
+@media (max-width: 699px) {
+  .scn-popup-panel.scn-shock-panel {
+    left: 0; right: 0; top: 0; bottom: auto; width: 100%;
+    max-height: min(88vh, calc(100dvh - 12px));
+    border-radius: 0 0 16px 16px;
+    border-left: 0; border-right: 0; border-top: 0;
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+}
+.scn-shock-hint {
+  margin: 0 0 12px; padding: 8px 10px;
+  border: 2px dashed var(--text); border-radius: 10px;
+  font-size: 14px; line-height: 1.4;
+}
+.scn-shock-chooser fieldset { border: 0; margin: 0 0 14px; padding: 0; }
+.scn-shock-chooser legend { font-weight: 700; font-size: 14px; margin: 0 0 8px; }
+.scn-shock-chooser { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.scn-shock-body { overflow: auto; min-height: 0; padding-bottom: 4px; }
+.scn-shock-opts { display: grid; gap: 6px; }
+.scn-shock-opt {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 6px 12px;
+  border: 2px solid var(--text); border-radius: 12px;
+  background: var(--surface); color: var(--text);
+  font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.scn-shock-opt input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--text); }
+.scn-shock-opt:has(input:checked) { background: var(--surface-2, var(--bg)); box-shadow: inset 0 0 0 1px var(--text); }
+.scn-shock-shape {
+  flex: none; display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border: 2px solid currentColor; color: var(--text);
+}
+.scn-shock-shape--unsync { border-radius: 4px; }
+.scn-shock-shape--sync { border-radius: 50%; }
+.scn-shock-opt-text { display: flex; flex-direction: column; gap: 1px; }
+.scn-shock-opt-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.scn-shock-footer {
+  flex: none;
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin: 8px 0 0; padding: 8px 0 0;
+  background: var(--surface);
+}
+.scn-shock-deliver, .scn-shock-cancel {
+  min-height: 44px; padding: 8px 16px; border-radius: 999px; cursor: pointer;
+  font-family: var(--font-sans); font-size: 15px; font-weight: 700;
+}
+.scn-shock-deliver {
+  border: 2px solid var(--text); background: var(--text); color: var(--bg);
+}
+.scn-shock-deliver:disabled { opacity: 0.5; cursor: not-allowed; }
+.scn-shock-cancel {
+  border: 2px solid var(--text); background: var(--surface); color: var(--text);
+}
+.scn-shock-deliver:focus-visible, .scn-shock-cancel:focus-visible, .scn-shock-opt:focus-within {
+  outline: 3px solid var(--focus, var(--text)); outline-offset: 2px;
+}
+
+
 .scn-alg-link { margin: 10px 0 0; }
 .scn-alg-link a { color: var(--text); font-weight: 700; font-size: 16px; text-decoration: underline; text-underline-offset: 3px; }
 .scn-alg-link a:hover { text-decoration-thickness: 2px; }
@@ -879,12 +1388,103 @@ body.scn-popup-open { overflow: hidden; }
 
 .correct-ans { margin: 8px 0 0; padding: 8px 10px; border: 1.5px solid var(--text); border-radius: 8px; background: var(--surface-2); font-size: 15px; }
 .correct-ans-src { display: inline; font-family: var(--font-sans); font-size: 13px; font-weight: 600; }
+
+/* ===== Phone app layout (720 px or less): see assets/ds.css and assets/app.js ===== */
+@media (max-width: 720px) {
+  /* Chooser: the source box stays open but cannot fill the screen */
+  .scn-source-box[open] > .scn-source-body { max-height: 24vh; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+
+  /* Running case: monitor first, notes after the case, header trimmed */
+  body.scn-case-running .tool-view-header .subtitle,
+  body.scn-case-running .tool-view-header .scn-source-disclaimer { display: none; }
+  body.scn-case-running .tool-view-header h1 { font-size: 24px; margin: 4px 0 6px; }
+  body.scn-case-running #scnWrap { display: flex; flex-direction: column; }
+  body.scn-case-running #scnWrap > * { min-width: 0; }
+  body.scn-case-running #scnWrap > .scn-note,
+  body.scn-case-running #scnWrap > .scn-review-note { order: 5; }
+  body.scn-case-running .scn-source-box .scn-source-toggle-hint { display: none; }
+  body.scn-case-running .scn-source-box { padding: 4px 12px; margin-bottom: 8px; }
+  body.scn-case-running .scn-source-box h2 { margin: 0; font-size: 17px; }
+  body.scn-case-running .scn-source-box > summary { align-items: center; }
+  body.scn-case-running .scn-card-main > .strip-head { order: 0; }
+  body.scn-case-running .scn-card-main > .scn-clock-row { order: 1; margin: 0; }
+  body.scn-case-running .scn-card-main > .defib-mon { order: 2; }
+  body.scn-case-running .scn-card-main > #scnMonMeta { order: 3; }
+  body.scn-case-running .scn-card-main > .stem { order: 4; }
+  body.scn-case-running .scn-card-main > .scn-clinical { order: 5; }
+  body.scn-case-running .scn-card-main > .scn-pending { order: 6; }
+  body.scn-case-running .page { padding-left: 10px; padding-right: 10px; }
+  body.scn-case-running .graph-card.scn-card-main { padding: 12px 10px; }
+  body.scn-case-running .scn-card-main .strip-title { font-size: 19px; line-height: 1.25; }
+  body.scn-case-running .scn-card-main .strip-tools { gap: 6px; }
+  body.scn-case-running .scn-card-main .strip-tools > button { min-height: 44px; padding: 4px 10px; font-size: 13px; }
+  body.scn-case-running .page { padding-bottom: calc(var(--pl-dock-h, 170px) + var(--pl-tab-h, 60px) + var(--pl-safe-b, 0px) + 24px); }
+
+  /* Docked actions: primary row and group tabs sit above the tab bar */
+  body.scn-case-running .scn-actions-card.pl-dock {
+    position: fixed; left: 0; right: 0; bottom: calc(var(--pl-tab-h, 60px) + var(--pl-safe-b, 0px)); z-index: 61;
+    display: flex; flex-direction: column; margin: 0; padding: 8px 10px; box-sizing: border-box;
+    max-height: calc(100vh - var(--pl-tab-h, 60px) - 24px); max-height: calc(100dvh - var(--pl-tab-h, 60px) - 24px);
+    border: 0; border-top: 1px solid var(--border); border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 24px rgba(26, 35, 48, 0.14);
+  }
+  body.scn-case-running .pl-dock .scn-actions-head { display: none; }
+  body.scn-case-running .pl-dock #scnActions { display: flex; flex-direction: column; order: 1; min-height: 0; }
+  body.scn-case-running .pl-dock .act-primary {
+    order: 2; position: static; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0;
+  }
+  body.scn-case-running .pl-dock .act-primary .act-btn { min-height: 52px; padding: 4px; font-size: 14px; line-height: 1.2; }
+  body.scn-case-running .pl-dock .act-ff-primary { min-height: 52px; font-size: 16px; }
+  body.scn-case-running .pl-dock .act-group { display: none; }
+  body.scn-case-running .pl-dock .pl-act-tabs { display: grid; order: 3; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 6px 0 0; }
+  .pl-act-tab {
+    min-height: 44px; min-width: 0; padding: 2px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface-2); color: var(--text); font-family: var(--font-sans); font-size: 12.5px; font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+  }
+  .pl-chip-short { display: none; }
+  @media (max-width: 360px) { .pl-chip-long { display: none; } .pl-chip-short { display: inline; } }
+  .pl-act-tab.is-on { border: 2px solid var(--text); background: var(--surface); font-weight: 800; }
+  .pl-act-tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+
+  /* Open sheet: the chosen group above the primary row */
+  body.scn-case-running .pl-dock.pl-sheet-open .scn-actions-head { display: flex; align-items: center; gap: 8px; order: 0; margin: 0 0 8px; }
+  body.scn-case-running .pl-dock.pl-sheet-open .scn-actions-head .explain-kicker { display: none; }
+  body.scn-case-running .pl-dock.pl-sheet-open .scn-actions-head { flex-wrap: nowrap; }
+  body.scn-case-running .pl-dock.pl-sheet-open .scn-actions-heading { flex: 1 1 auto; min-width: 0; }
+  body.scn-case-running .pl-dock.pl-sheet-open .scn-actions-head .explain-title { font-size: 18px; line-height: 1.2; margin: 0; }
+  body.scn-case-running .pl-dock.pl-sheet-open .scn-reg { flex: none; padding-left: 10px; padding-right: 10px; }
+  body.scn-case-running .pl-dock.pl-sheet-open .act-group.pl-on {
+    display: block; order: 1; max-height: min(52vh, 440px); max-height: min(52dvh, 440px); overflow-y: auto; overscroll-behavior: contain; margin: 0 0 10px;
+  }
+  body.scn-case-running .pl-dock.pl-sheet-open .act-group.pl-on .scen-group-label { display: none; }
+  body.scn-case-running .pl-dock.pl-sheet-open .act-group .act-btn { min-height: 52px; font-size: 14px; }
+  body.scn-case-running .pl-dock.pl-sheet-open { animation: pl-sheet-up 0.18s ease-out; }
+  body.scn-case-running .pl-dock .pl-sheet-close {
+    display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 44px; padding: 0 10px;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text);
+    font-family: var(--font-sans); font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  body.scn-case-running .pl-dock .pl-sheet-close:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  body.scn-case-running .pl-dock .pl-sheet-close span[aria-hidden] { font-size: 20px; line-height: 1; }
+  body.scn-case-running .pl-dock .scn-reg { min-height: 44px; }
+  body.scn-case-running .pl-sheet-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(17, 17, 17, 0.38); }
+
+  /* Event log and debrief: wrap, never scroll sideways */
+  .scn-log-scroll { overflow-x: hidden; }
+  .scn-log li > * { min-width: 0; overflow-wrap: anywhere; }
+  #scnDebrief { overflow-wrap: anywhere; }
+  #scnDebrief table { display: block; max-width: 100%; overflow-x: auto; }
+}
+@keyframes pl-sheet-up { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  body.scn-case-running .pl-dock.pl-sheet-open { animation: none; }
+}
 </style>
 </head>
 <body>
 <a class="skip-link" href="#tool">Skip to the scenarios</a>
 <div class="page page-wide page-tool">
-  <header class="site-header tool-view-header">
+  <header class="site-header tool-view-header scn-about-header">
     <div class="site-header-top">
       <a class="site-mark" href="./">
         <img class="site-logo" src="assets/logo.svg?v=20261118f" width="20" height="20" alt="">
@@ -907,14 +1507,15 @@ body.scn-popup-open { overflow: hidden; }
     </nav>
 
     <h1>Resus Scenarios</h1>
+    <details class="scn-about" id="scnAbout" open>
+      <summary>
+        <span>About these cases</span>
+        <span class="scn-about-kicker">Sources, disclaimer and how they work</span>
+      </summary>
+      <div class="scn-about-body">
     <p class="subtitle">Cardiac arrest and peri-arrest cases based on the RCUK algorithms.</p>
     <p class="scn-source-disclaimer">Not affiliated with or endorsed by Resuscitation Council UK. Rhythm recognition practice is on the <a href="ECG_Rhythm_Quiz">ECG Rhythms</a>.</p>
-  </header>
-
-  <main id="main">
-    <section id="tool" aria-label="Resuscitation scenarios">
-
-      <details class="scn-source-box" id="scnSourceBox" open>
+      <details class="scn-source-box" id="scnSourceBox">
         <summary>
           <span class="scn-source-chevron" aria-hidden="true"></span>
           <span>
@@ -923,10 +1524,10 @@ body.scn-popup-open { overflow: hidden; }
           </span>
         </summary>
         <div class="scn-source-body">
-        <p>These cases are marked against the Resuscitation Council UK algorithm posters. Visit the official RCUK website at least once and read those posters, plus the ALS course information, rather than practising only on this page.</p>
+        <p>These cases are marked against the Resuscitation Council UK Adult ALS Guidelines 2025 (published 27 October 2025) and the official algorithm posters. Visit the official RCUK website at least once and read those guidelines and posters, plus the ALS course information, rather than practising only on this page.</p>
         <p class="scn-source-disclaimer">Not affiliated with or endorsed by Resuscitation Council UK.</p>
         <ul class="scn-source-list">
-          <li><a href="https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-advanced-life-support-guidelines" target="_blank" rel="noopener noreferrer">RCUK 2025 Adult Advanced Life Support guidelines (opens in a new tab)</a></li>
+          <li><a href="https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-advanced-life-support-guidelines" target="_blank" rel="noopener noreferrer">RCUK Adult ALS Guidelines 2025 (published 27 October 2025; opens in a new tab)</a></li>
           <li><a href="https://www.resus.org.uk/sites/default/files/2025-10/Adult%20ALS%20algorithm%202025.pdf" target="_blank" rel="noopener noreferrer">RCUK 2025 Adult ALS algorithm poster (PDF, opens in a new tab)</a></li>
           <li><a href="https://www.resus.org.uk/sites/default/files/2026-03/Adult%20tachyarrhythmia%20algorithm%20V3%20March%202026.pdf" target="_blank" rel="noopener noreferrer">RCUK Adult tachyarrhythmia algorithm V3 March 2026 (PDF, opens in a new tab)</a></li>
           <li><a href="https://www.resus.org.uk/sites/default/files/2025-10/Adult%20bradyarrhythmia%202025.pdf" target="_blank" rel="noopener noreferrer">RCUK 2025 Adult bradyarrhythmia algorithm poster (PDF, opens in a new tab)</a></li>
@@ -935,10 +1536,15 @@ body.scn-popup-open { overflow: hidden; }
         </ul>
         </div>
       </details>
-
-<div id="scnWrap">
                 <p class="scn-under-review" role="note"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="8.5" width="2" height="6" rx="1" fill="currentColor"/><circle cx="10" cy="5.8" r="1.25" fill="currentColor"/></svg><span><strong>Under review:</strong> these cases are still being checked by senior clinicians. Use them for learning with care, not as clinical guidance. Follow your local protocols and current RCUK guidance. <button type="button" class="scn-sources-btn" id="scnSourcesBtn">Sources and disclaimer</button></span></p>
-                <p class="scn-review-note">Some doses and regimens, including procainamide, the isoprenaline infusion rate and the potassium arrest bolus wording, are pending anaesthetist review. Requiring a charge-then-all-clear sequence before a synchronised shock is a teaching choice that mirrors the unsynchronised ALS defibrillation sequence; the tachyarrhythmia algorithm says synchronised cardioversion but does not spell out that charge step. Follow local protocol.</p>
+                <p class="scn-review-note">Some doses and regimens, including procainamide, the isoprenaline infusion rate and the potassium arrest bolus wording, are pending senior colleague review. New content is tagged <span class="vtag tag-review">For senior colleague review</span>. Requiring a charge-then-all-clear sequence before a synchronised shock is a teaching choice that mirrors the unsynchronised ALS defibrillation sequence; the tachyarrhythmia algorithm says synchronised cardioversion but does not spell out that charge step. Follow local protocol.</p>
+      </div>
+    </details>
+  </header>
+
+  <main id="main">
+    <section id="tool" aria-label="Resuscitation scenarios">
+<div id="scnWrap">
         <div class="scn-modal" id="scnSourcesModal" hidden aria-hidden="true">
           <div class="scn-modal-backdrop" id="scnSourcesBackdrop" tabindex="-1"></div>
           <div class="scn-modal-panel" role="dialog" aria-modal="true" aria-labelledby="scnSourcesTitle">
@@ -946,9 +1552,10 @@ body.scn-popup-open { overflow: hidden; }
               <h2 class="explain-title" id="scnSourcesTitle" tabindex="-1">Sources and disclaimer</h2>
               <button type="button" class="tool-btn" id="scnSourcesClose">Close</button>
             </div>
-            <p>Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines. Scenarios are scripted and simplified; each statement is labelled Source, Physiology or Simulation simplification.</p>
+            <p>Teaching simulation based on the Resuscitation Council UK Adult ALS Guidelines 2025 (published 27 October 2025), the official adult ALS algorithm posters, and the BNF. Not clinical guidance; follow local protocols and current guidelines. Scenarios are scripted and simplified; each statement is labelled Source, Physiology or Simulation simplification. Energy selection, a choice of drug dose, and an IV or IO access step are intentionally simplified.</p>
+            <p>New in this update and pending senior colleague review: the stepwise airway actions (including the SGA leak switch back to 30:2), the illustrative waveform ETCO2 values, the signs-of-life prompt (an ETCO2 rise alone does not justify stopping compressions, and a low ETCO2 alone is not a reason to stop resuscitation), pad position teaching, the drugs accepted alongside calcium in one arrest case, and the defibrillator and patient monitor numbers (shown only once the corresponding pads, leads, probe, cuff or capnography are attached). In the feedback these are tagged For senior colleague review.</p>
             <ul class="scn-source-links">
-              <li><a href="https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-advanced-life-support-guidelines" target="_blank" rel="noopener" aria-label="RCUK 2025 Adult ALS guideline, opens in a new tab">RCUK 2025 Adult ALS guideline</a></li>
+              <li><a href="https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-advanced-life-support-guidelines" target="_blank" rel="noopener" aria-label="RCUK Adult ALS Guidelines 2025, published 27 October 2025, opens in a new tab">RCUK Adult ALS Guidelines 2025 (published 27 October 2025)</a></li>
               <li><a href="https://www.resus.org.uk/sites/default/files/2025-10/Adult%20ALS%20algorithm%202025.pdf" target="_blank" rel="noopener" aria-label="RCUK 2025 Adult ALS algorithm, opens a PDF in a new tab">RCUK 2025 Adult ALS algorithm</a></li>
               <li><a href="https://www.resus.org.uk/sites/default/files/2025-10/Adult%20bradyarrhythmia%202025.pdf" target="_blank" rel="noopener" aria-label="RCUK 2025 Adult bradycardia algorithm, opens a PDF in a new tab">RCUK 2025 Adult bradycardia algorithm</a></li>
               <li><a href="https://www.resus.org.uk/sites/default/files/2026-03/Adult%20tachyarrhythmia%20algorithm%20V3%20March%202026.pdf" target="_blank" rel="noopener" aria-label="RCUK 2025 Adult tachyarrhythmia algorithm, opens a PDF in a new tab">RCUK 2025 Adult tachyarrhythmia algorithm</a></li>
@@ -966,14 +1573,16 @@ body.scn-popup-open { overflow: hidden; }
             <ol class="scn-guide-steps">
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 8 h16 a2 2 0 0 1 2 2 v8 a2 2 0 0 1-2 2 H4 a2 2 0 0 1-2-2 v-8 a2 2 0 0 1 2-2 z M8 8 V6 a2 2 0 0 1 2-2 h4 a2 2 0 0 1 2 2 v2"/></svg></span><span class="scn-guide-n" aria-hidden="true">1</span><span>Pick a listed case, or choose Random scenario. Random picks from all of the cases in the list. The name of a random case is revealed in the debrief, not while you are playing.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5 h16 a1 1 0 0 1 1 1 v10 a1 1 0 0 1-1 1 H4 a1 1 0 0 1-1-1 V6 a1 1 0 0 1 1-1 z M8 21 h8 M12 17 v4"/></svg></span><span class="scn-guide-n" aria-hidden="true">2</span><span>Read the patient and the monitor, then choose actions in the order you would in real life. Use Identify reversible causes and Ask for / check when you need a list of causes or a test result. Each opens as a pop-up, so you do not have to scroll the actions list. Requested results, and Cycle NIBP now, appear after a short real-time delay and do not advance the simulated clock. You can keep treating while they are pending. After the first Cycle NIBP, the cuff then repeats every 2 minutes of simulated time; a further Cycle NIBP now resets that interval. Nothing you should have to request is shown up front.</span></li>
-              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 7 v5 l3 2 M12 3 a9 9 0 1 0 0 18 a9 9 0 1 0 0-18"/></svg></span><span class="scn-guide-n" aria-hidden="true">3</span><span>CPR for 2 minutes performs two minutes of CPR and shows the rhythm on the monitor. Skip time only advances the clock and does not count as an action. Check rhythm and pulse is a separate step.</span></li>
+              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 7 v5 l3 2 M12 3 a9 9 0 1 0 0 18 a9 9 0 1 0 0-18"/></svg></span><span class="scn-guide-n" aria-hidden="true">3</span><span>Complete 2 min CPR cycle performs two minutes of CPR and shows the rhythm on the monitor. Skip time only advances the clock and does not count as an action. Check rhythm and pulse is a separate step.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 6 h14 a2 2 0 0 1 2 2 v7 a2 2 0 0 1-2 2 H9 l-4 3 v-3 H5 a2 2 0 0 1-2-2 V8 a2 2 0 0 1 2-2 z"/></svg></span><span class="scn-guide-n" aria-hidden="true">4</span><span>With Show solution off, feedback still gives a short reason when an action is not quite or partly right, and a one-line reason if a dangerous error ends the case. It will not show the full model answer or tell you the next step.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 16 v3 M12 11 v8 M18 6 v13"/></svg></span><span class="scn-guide-n" aria-hidden="true">5</span><span>If a key step is overdue you will get escalating nudges. After the third nudge the case ends. The debrief names the missed step and the correct action; the live nudges stay vague.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="scn-guide-n" aria-hidden="true">6</span><span>Call the reg gives a hint. Each call deducts 0.5 from the decision score, with a minimum of 0.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 8 h10 a4 4 0 0 1 0 8 H7 a4 4 0 0 1 0-8 z M17 12 a2 2 0 1 1 0 0.01"/></svg></span><span class="scn-guide-n" aria-hidden="true">7</span><span>Show solution is off by default. Turn it on for more guidance, including why the rhythm changed and the guideline link.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 4 h8 l2 3 v13 H6 V7 z M8 4 V7 h8 V4"/></svg></span><span class="scn-guide-n" aria-hidden="true">8</span><span>The debrief shows your score, what you missed, and the guideline for each decision.</span></li>
-              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 l2 4 5 .5-3.5 3 1 5L12 13.5 7.5 15.5l1-5L5 7.5 10 7z"/></svg></span><span class="scn-guide-n" aria-hidden="true">9</span><span>An unsynchronised shock in a patient with a pulse ends the case immediately, whether Show solution is on or off, with the words Patient harmed: scenario ended and a short reason. It would fail the ALS assessment. Other dangerous errors (for example CPR in a patient with a pulse, or shocking asystole) end the case immediately when Show solution is off; with Show solution on, those are marked Not quite and the case continues. The debrief explains why.</span></li>
+              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 l2 4 5 .5-3.5 3 1 5L12 13.5 7.5 15.5l1-5L5 7.5 10 7z"/></svg></span><span class="scn-guide-n" aria-hidden="true">9</span><span>An unsynchronised shock in a patient with a pulse ends the case immediately, whether Show solution is on or off, with the words Patient harmed: scenario ended and a short reason. It would fail the ALS assessment. Giving adenosine or verapamil in pre-excited atrial fibrillation also ends the case immediately, because AV nodal blockade can accelerate conduction down the accessory pathway, risking ventricular fibrillation. Other dangerous errors (for example CPR in a patient with a pulse, or shocking asystole) end the case immediately when Show solution is off; with Show solution on, those are marked Not quite and the case continues. The debrief explains why.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 6 h16 v12 H4 z M8 6 V4 h8 v2"/></svg></span><span class="scn-guide-n" aria-hidden="true">10</span><span>Restart starts the same case again.</span></li>
+              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2 16 h5 l2-6 3 9 2-5 h8"/></svg></span><span class="scn-guide-n" aria-hidden="true">11</span><span>Airway and breathing actions are done by a team member alongside CPR and do not advance the clock. Work stepwise: open the airway, add an airway adjunct if needed, bag-mask ventilation at 30:2, then a supraglottic airway or tracheal tube placed by a skilled person. Once an advanced airway is in, compressions are continuous with about 10 breaths a minute, and waveform ETCO2 appears on the monitor. Its values are illustrative. If signs of life appear during CPR you will be told to stop and check rhythm and pulse; otherwise a return of circulation is confirmed at the rhythm and pulse check at the end of the 2-minute cycle.</span></li>
+              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6 h18 M3 12 h18 M3 18 h18"/></svg></span><span class="scn-guide-n" aria-hidden="true">12</span><span>The patient monitor is a dark screen, and nothing is shown until you attach it. Apply defibrillator pads or a 3-lead ECG to see the ECG; pads are also needed before a shock or pacing. The SpO2 probe, NIBP cuff and waveform capnography each bring up their own reading and trace. Unattached boxes read ---, with a label such as No pads or Probe off. Colours are labelled and are not used alone: white or light grey for the ECG, blue for SpO2, orange for ETCO2, magenta for NIBP, and grey for respiratory rate. Numbers on the monitor are illustrative and pending senior colleague review. Energy selection, a choice of drug dose, and an IV or IO access step are intentionally simplified in this simulation.</span></li>
             </ol>
           </details>
           <script>
@@ -1009,11 +1618,24 @@ body.scn-popup-open { overflow: hidden; }
                 <button type="button" class="tool-btn" id="scnBack">All scenarios</button>
               </div>
             </div>
-            <div class="scn-clock-row"><p class="scn-clock" id="scnClock" aria-label="Simulated time, CPR cycle and shocks">Time 00:00</p><span class="scn-shot-clock" id="scnShotClock" hidden aria-live="polite"></span><p class="scn-challenge-status" id="scnChallengeStatus" hidden aria-live="polite"></p><button type="button" class="tool-btn scn-challenge-next" id="scnChallengeNextBar" hidden>Next challenge case</button><span id="scnSkipHost"></span></div>
+            <div class="scn-clock-row"><p class="scn-clock" id="scnClock" aria-label="Simulated time, CPR cycle and shocks">Time 00:00</p><span class="scn-shot-clock" id="scnShotClock" hidden aria-live="polite"></span><span id="scnFfHost" class="scn-ff-host"></span><p class="scn-challenge-status" id="scnChallengeStatus" hidden aria-live="polite"></p><button type="button" class="tool-btn scn-challenge-next" id="scnChallengeNextBar" hidden>Next challenge case</button><span id="scnSkipHost"></span></div>
             <p class="stem" id="scnScene"></p>
-            <div class="scn-monitor" id="scnMonitor"></div>
-            <p class="strip-meta">Monitor lead II, sweeping in real time; 1 s per large block of 5. The rhythm is not named until you assess it.</p>
-            <div class="live-readout scn-vitals" id="scnVitals" aria-label="Monitor values: heart rate, SpO2, respiratory rate and NIBP"></div>
+            <div class="defib-mon" id="scnDefib">
+              <div class="defib-mon-bar">
+                <span class="defib-mon-name">Patient monitor</span>
+              </div>
+              <div class="defib-mon-body">
+                <div class="defib-mon-waves">
+                  <div class="defib-wave defib-wave-ecg"><div class="scn-monitor" id="scnMonitor"></div></div>
+                  <div class="defib-wave defib-wave-spo2" id="scnPleth"></div>
+                  <div class="defib-wave defib-wave-etco2" id="scnCapnoWave"></div>
+                </div>
+                <div class="defib-mon-nums" id="scnVitals" aria-label="Monitor values: heart rate, NIBP, SpO2, respiratory rate and ETCO2"></div>
+              </div>
+              <p class="defib-mon-caption" id="scnMonCaption"></p>
+            </div>
+            <p class="strip-meta" id="scnMonMeta">ECG lead II on the monitor, sweeping in real time, 1 s per large block of 5, once pads or a 3-lead ECG are attached. The rhythm is not named until you assess it. Colours are labelled: white or light grey ECG, blue SpO2, orange ETCO2, magenta NIBP, grey respiratory rate.</p>
+            <div class="scn-clinical" id="scnClinical" aria-label="Clinical findings"></div>
               <div class="scn-pending" id="scnPending" hidden>
                 <h2 class="scn-pending-title" id="scnPendingTitle">Pending results</h2>
                 <ul class="scn-pending-list" id="scnPendingList"></ul>
@@ -1046,7 +1668,7 @@ body.scn-popup-open { overflow: hidden; }
 
         <div class="scn-popup" id="scnCausePopup" hidden>
           <div class="scn-popup-backdrop" id="scnCauseBackdrop" tabindex="-1"></div>
-          <div class="scn-popup-panel" id="scnCauseList" role="dialog" aria-modal="true" aria-labelledby="scnCauseTitle">
+          <div class="scn-popup-panel scn-popup-centre" id="scnCauseList" role="dialog" aria-modal="true" aria-labelledby="scnCauseTitle">
             <div class="scn-popup-head">
               <h2 class="scn-popup-title" id="scnCauseTitle">Identify reversible causes</h2>
               <button type="button" class="scn-popup-close" id="scnCauseClose" aria-label="Close Identify reversible causes">
@@ -1081,23 +1703,98 @@ body.scn-popup-open { overflow: hidden; }
               </button>
             </div>
             <div class="scn-drug-body">
-            <p class="scn-popup-lead">Choose the drug, then the dose and route. Nothing is given until you press Give. Opening this panel does not advance the clock. Some doses and regimens, including procainamide, the isoprenaline infusion rate and the potassium arrest bolus wording, are pending anaesthetist review. Requiring a charge-then-all-clear sequence before a synchronised shock is a teaching choice that mirrors the unsynchronised ALS defibrillation sequence; the tachyarrhythmia algorithm says synchronised cardioversion but does not spell out that charge step. Follow local protocol.</p>
+            <p class="scn-popup-lead">Choose the drug, then the dose and route. Nothing is given until you press Give. Opening this panel does not advance the clock. Some doses and regimens, including procainamide, the isoprenaline infusion rate and the potassium arrest bolus wording, are pending senior colleague review. Follow local protocol.</p>
             <div class="scn-drug-recent" id="scnDrugRecent" hidden></div>
             <div id="scnDrugBrowse"></div>
             </div>
           </div>
         </div>
 
+        <div class="scn-popup" id="scnShockPopup" hidden>
+          <div class="scn-popup-backdrop" id="scnShockBackdrop" tabindex="-1"></div>
+          <div class="scn-popup-panel scn-shock-panel" id="scnShockList" role="dialog" aria-modal="true" aria-labelledby="scnShockTitle">
+            <div class="scn-popup-head">
+              <h2 class="scn-popup-title" id="scnShockTitle">Deliver a shock</h2>
+              <button type="button" class="scn-popup-close" id="scnShockClose" aria-label="Close shock chooser">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+            <p class="scn-popup-lead">Choose whether the shock is synchronised or unsynchronised. Nothing is delivered until you press Deliver shock.</p>
+            <div id="scnShockHint" class="scn-shock-hint" hidden></div>
+            <form class="scn-shock-chooser" id="scnShockForm">
+              <div class="scn-shock-body">
+              <fieldset>
+                <legend>Mode</legend>
+                <div class="scn-shock-opts" role="radiogroup" aria-label="Shock mode">
+                  <label class="scn-shock-opt"><input type="radio" name="scnShockMode" value="unsync" required><span class="scn-shock-shape scn-shock-shape--unsync" aria-hidden="true"></span><span class="scn-shock-opt-text"><span>Unsynchronised</span><span class="scn-shock-opt-kicker">Defibrillation</span></span></label>
+                  <label class="scn-shock-opt"><input type="radio" name="scnShockMode" value="sync" required><span class="scn-shock-shape scn-shock-shape--sync" aria-hidden="true"></span><span class="scn-shock-opt-text"><span>Synchronised</span><span class="scn-shock-opt-kicker">Cardioversion</span></span></label>
+                </div>
+              </fieldset>
+              </div>
+              <div class="scn-shock-footer">
+                <button type="submit" class="scn-shock-deliver" id="scnShockDeliver">Deliver shock</button>
+                <button type="button" class="scn-shock-cancel" id="scnShockCancel">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+
+
+        <div class="scn-popup" id="scnAbgPopup" hidden>
+          <div class="scn-popup-backdrop" id="scnAbgBackdrop" tabindex="-1"></div>
+          <div class="scn-popup-panel scn-abg-panel" id="scnAbgList" role="dialog" aria-modal="true" aria-labelledby="scnAbgTitle">
+            <div class="scn-popup-head">
+              <h2 class="scn-popup-title" id="scnAbgTitle">Blood gas</h2>
+              <button type="button" class="scn-popup-close" id="scnAbgClose" aria-label="Close blood gas result">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+            <p class="scn-popup-lead">The case is still running. This is the blood gas result, not the debrief.</p>
+            <div class="scn-abg-body">
+              <ul class="scn-abg-list" id="scnAbgValues"></ul>
+              <div id="scnAbgNote" class="scn-abg-note" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="scn-popup" id="scnLogPopup" hidden>
+          <div class="scn-popup-backdrop" id="scnLogBackdrop" tabindex="-1"></div>
+          <div class="scn-popup-panel scn-log-panel" id="scnLogList" role="dialog" aria-modal="true" aria-labelledby="scnLogTitle">
+            <div class="scn-popup-head">
+              <h2 class="scn-popup-title" id="scnLogTitle">Event log</h2>
+              <button type="button" class="scn-popup-close" id="scnLogClose" aria-label="Close event log">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+            <p class="scn-popup-lead">The case is still running. This is the live event log, not the debrief.</p>
+            <div class="scn-log-scroll" tabindex="0" aria-label="Event log, newest at the bottom"><ol class="scn-log" id="scnLiveLog"></ol></div>
+          </div>
+        </div>
+
           <div class="card explain-panel scn-debrief hidden" id="scnDebrief"></div>
         </div>
         <div class="visually-hidden" aria-live="polite" id="scnLive"></div>
+        <div id="scnToast" class="scn-toast" hidden role="status" aria-live="polite" aria-atomic="true" tabindex="0"></div>
       </div>
       
       <p class="disclaimer">Teaching tool, not clinical guidance. Management is marked against the RCUK algorithm posters. Guideline and BNF prose is used only as debrief teaching notes and is labelled as such.</p>
       <div class="visually-hidden" aria-live="assertive" id="live"></div>
     </section>
   </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-disc">I really appreciate feedback: spotted an error in a case, a step that felt unfair, have an idea, or just want to say how useful you found it? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
+  </footer>
 </div>
-<script src="assets/ecg-app.js?v=20261129avnrt"></script>
+<script src="assets/ecg-app.js?v=20261130tdp3" defer></script>
 </body>
 </html>

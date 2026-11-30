@@ -121,6 +121,10 @@
     bind();
   }
 
+  /* Charts listen for themechange. Fire it again when light/dark changes so
+     traces, axes and labels are redrawn from the current tokens. */
+  window.addEventListener("schemechange", function () { apply(read()); });
+
   function ensurePatterns(svg) {
     if (!svg) return;
     var NS = "http://www.w3.org/2000/svg";
@@ -179,6 +183,8 @@
   }
 
   window.PhysioTheme = {
+    /* Used by the Profile page switch, which is not the header toggle */
+    setColourBlind: function (on) { write(!!on); apply(!!on); },
     token: token,
     tokens: tokens,
     cue: cue,

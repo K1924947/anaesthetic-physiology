@@ -129,11 +129,13 @@ const seq = await page.evaluate(() => {
   scn.act("shock");
   const noCharge = reasonOf("shock");
   const noChargeFb = (document.getElementById("scnFeedback") || {}).innerText || "";
+  const noChargeShocks = scn.sim.nShocks || scn.sim.shocks || 0;
 
   scn.start("s1");
   scn.act("assess");
   scn.act("cpr");
   const cprFirst = reasonOf("cpr");
+  scn.act("charge");
   scn.act("shock");
   const mid = reasonOf("shock");
   const midFb = (document.getElementById("scnFeedback") || {}).innerText || "";
@@ -152,6 +154,7 @@ const seq = await page.evaluate(() => {
     scn.start("s1");
     scn.act("assess");
     scn.act("cpr");
+    scn.act("charge");
     scn.act("shock");
     const row = last("shock");
     const fb = (document.getElementById("scnFeedback") || {}).innerText || "";
@@ -174,6 +177,14 @@ const seq = await page.evaluate(() => {
   scn.act("assess");
   scn.act("cpr");
   scn.act("shock");
+  const peaUncharged = reasonOf("shock");
+  const peaUnchargedDone = !!scn.sim.done;
+  scn.start("s2");
+  scn.act("assess");
+  scn.act("cpr");
+  scn.act("charge");
+  scn.act("clear");
+  scn.act("shock");
   const pea = reasonOf("shock");
   const peaDone = !!scn.sim.done;
 
@@ -182,12 +193,12 @@ const seq = await page.evaluate(() => {
     label: b.textContent.trim()
   }));
 
-  return { skip, skipFb, firstOk, secondOk, noCharge, noChargeFb, cprFirst, mid, midFb, midState, midBoth, pea, peaDone, labels };
+  return { skip, skipFb, firstOk, secondOk, noCharge, noChargeFb, noChargeShocks, cprFirst, mid, midFb, midState, midBoth, pea, peaDone, peaUncharged, peaUnchargedDone, labels };
 });
 
-const skipOk = seq.skip.v === "part" && /charge|clear|all clear/i.test(seq.skipFb + (seq.skip.keys || []).join(" "));
-if (skipOk) pass("shock without charge or clear is Partly right, with a short reason", { keys: seq.skip.keys, fb: seq.skipFb.slice(0, 240) });
-else fail("shock without charge or clear is Partly right, with a short reason", seq.skip);
+const skipOk = seq.skip.v === "bad" && (seq.skip.keys || []).indexOf("a_shockUncharged") !== -1 && !/delivered/i.test(seq.skip.log || "");
+if (skipOk) pass("shock without charge or clear is not delivered", { keys: seq.skip.keys, fb: seq.skipFb.slice(0, 240) });
+else fail("shock without charge or clear is not delivered", seq.skip);
 
 if (seq.firstOk === "ok" && seq.secondOk === "ok") pass("charge, clear, shock then resume CPR scores Correct", { firstOk: seq.firstOk, secondOk: seq.secondOk });
 else fail("charge, clear, shock then resume CPR scores Correct", { firstOk: seq.firstOk, secondOk: seq.secondOk });
@@ -195,9 +206,9 @@ else fail("charge, clear, shock then resume CPR scores Correct", { firstOk: seq.
 if (seq.cprFirst.v === "ok" || seq.cprFirst.v === "info") pass("starting CPR before the first shock is not penalised", seq.cprFirst);
 else fail("starting CPR before the first shock is not penalised", seq.cprFirst);
 
-const noChargeOk = seq.noCharge.v === "part" && (seq.noCharge.keys || []).indexOf("a_shockNoSeq") !== -1;
-if (noChargeOk) pass("a shock after all clear but without charging is Partly right", { keys: seq.noCharge.keys, fb: (seq.noChargeFb || "").slice(0, 240) });
-else fail("a shock after all clear but without charging is Partly right", seq.noCharge);
+const noChargeOk = seq.noCharge.v === "bad" && (seq.noCharge.keys || []).indexOf("a_shockUncharged") !== -1 && !seq.noChargeShocks;
+if (noChargeOk) pass("a shock after all clear but without charging is not delivered", { keys: seq.noCharge.keys, fb: (seq.noChargeFb || "").slice(0, 240) });
+else fail("a shock after all clear but without charging is not delivered", { noCharge: seq.noCharge, shocks: seq.noChargeShocks });
 
 const midEnds = seq.midBoth && seq.midBoth.length === 2 && seq.midBoth.every((r) =>
   r.done && !r.completed && r.endReason === "harm" && r.v === "bad"
@@ -206,13 +217,16 @@ const midEnds = seq.midBoth && seq.midBoth.length === 2 && seq.midBoth.every((r)
 if (midEnds) pass("a shock during CPR ends the case as a harm, Show solution on or off", seq.midBoth);
 else fail("a shock during CPR ends the case as a harm, Show solution on or off", { midState: seq.midState, midBoth: seq.midBoth, mid: seq.mid, fb: seq.midFb });
 
-if (seq.pea.v === "bad" && !seq.peaDone) pass("unsynchronised shock in PEA remains Not quite and does not end the case", seq.pea);
-else fail("unsynchronised shock in PEA remains Not quite and does not end the case", { pea: seq.pea, peaDone: seq.peaDone });
+const peaUnchargedOk = seq.peaUncharged && seq.peaUncharged.v === "bad" && (seq.peaUncharged.keys || []).indexOf("a_shockUncharged") !== -1 && !seq.peaUnchargedDone;
+if (peaUnchargedOk) pass("an uncharged shock in PEA is not delivered and does not end the case", seq.peaUncharged);
+else fail("an uncharged shock in PEA is not delivered and does not end the case", { peaUncharged: seq.peaUncharged, peaUnchargedDone: seq.peaUnchargedDone });
+if (seq.pea.v === "bad" && !seq.peaDone) pass("a delivered unsynchronised shock in PEA remains Not quite and does not end the case", seq.pea);
+else fail("a delivered unsynchronised shock in PEA remains Not quite and does not end the case", { pea: seq.pea, peaDone: seq.peaDone });
 
-const hasCharge = seq.labels.some((b) => b.id === "charge" && /Charge defibrillator \(continue CPR if in progress\)/i.test(b.label));
-const hasClear = seq.labels.some((b) => b.id === "clear" && /Stop compressions, all clear/i.test(b.label));
-if (hasCharge && hasClear) pass("charge and clear actions are in the CPR and electrical group", seq.labels);
-else fail("charge and clear actions are in the CPR and electrical group", seq.labels);
+const hasCharge = seq.labels.some((b) => b.id === "charge" && /^Charge$|^Charge \(pads needed\)$/i.test(b.label));
+const hasClear = seq.labels.some((b) => b.id === "clear" && /Stop compressions, all clear|All clear \(pads needed\)/i.test(b.label));
+if (hasCharge && hasClear) pass("charge and clear actions are available in Circulation and defib", seq.labels);
+else fail("charge and clear actions are available in Circulation and defib", seq.labels);
 
 const pulseCharge = await page.evaluate(() => {
   const scn = window.__scn;
@@ -254,6 +268,19 @@ const pulseCharge = await page.evaluate(() => {
   scn.start("s5");
   scn.act("assess");
   scn.act("shock");
+  const unsyncNoChargeRow = last("shock");
+  const s5unsyncNoCharge = {
+    v: unsyncNoChargeRow && unsyncNoChargeRow.o && unsyncNoChargeRow.o.v,
+    done: !!scn.sim.done,
+    keys: unsyncNoChargeRow && unsyncNoChargeRow.o && unsyncNoChargeRow.o.keys,
+    event: unsyncNoChargeRow && unsyncNoChargeRow.o && unsyncNoChargeRow.o.event,
+    harmId: unsyncNoChargeRow && unsyncNoChargeRow.o && unsyncNoChargeRow.o.harm && unsyncNoChargeRow.o.harm.id
+  };
+  scn.start("s5");
+  scn.act("assess");
+  scn.act("charge");
+  scn.act("clear");
+  scn.act("shock");
   const unsyncRow = last("shock");
   const s5unsync = {
     v: unsyncRow && unsyncRow.o && unsyncRow.o.v,
@@ -266,6 +293,7 @@ const pulseCharge = await page.evaluate(() => {
   scn.start("s4");
   scn.act("assess");
   const s4assess = Object.assign(reasonOf("assess"), { fb: fb() });
+  scn.act("pads");
   scn.act("charge");
   const s4charge = Object.assign(reasonOf("charge"), { fb: fb() });
 
@@ -279,7 +307,7 @@ const pulseCharge = await page.evaluate(() => {
 
   const chargeLabel = Array.from(document.querySelectorAll("[data-a='charge']")).map((b) => b.textContent.trim())[0] || "";
 
-  return { s5assess, s5charge, s5syncNoCharge, s5syncOk, s5unsync, s4assess, s4charge, s3assess, s2assess, chargeLabel };
+  return { s5assess, s5charge, s5syncNoCharge, s5syncOk, s5unsync, s5unsyncNoCharge, s4assess, s4charge, s3assess, s2assess, chargeLabel };
 });
 
 function mentionsPulse(row, expect) {
@@ -302,23 +330,26 @@ const chargeOk = pulseCharge.s5charge.v === "ok" && (pulseCharge.s5charge.keys |
 if (chargeOk) pass("charging before synchronised cardioversion in pulsed VT is Correct", { keys: pulseCharge.s5charge.keys, fb: (pulseCharge.s5charge.fb || "").slice(0, 240) });
 else fail("charging before synchronised cardioversion in pulsed VT is Correct", pulseCharge.s5charge);
 
-const noSeq = pulseCharge.s5syncNoCharge.v === "part" && (pulseCharge.s5syncNoCharge.keys || []).indexOf("a_shockNoSeq") !== -1;
-if (noSeq) pass("a synchronised shock without charging is Partly right, same pattern as unsynchronised", pulseCharge.s5syncNoCharge);
-else fail("a synchronised shock without charging is Partly right, same pattern as unsynchronised", pulseCharge.s5syncNoCharge);
+const noSeq = pulseCharge.s5syncNoCharge.v === "bad" && (pulseCharge.s5syncNoCharge.keys || []).indexOf("a_shockUncharged") !== -1;
+if (noSeq) pass("a synchronised shock without charging is not delivered", pulseCharge.s5syncNoCharge);
+else fail("a synchronised shock without charging is not delivered", pulseCharge.s5syncNoCharge);
 
 if (pulseCharge.s5syncOk.v === "ok") pass("charge, all clear, then synchronised shock scores Correct", pulseCharge.s5syncOk);
 else fail("charge, all clear, then synchronised shock scores Correct", pulseCharge.s5syncOk);
 
+const unsyncNoChargeOk = pulseCharge.s5unsyncNoCharge && pulseCharge.s5unsyncNoCharge.v === "bad" && (pulseCharge.s5unsyncNoCharge.keys || []).indexOf("a_shockUncharged") !== -1 && !pulseCharge.s5unsyncNoCharge.done && !pulseCharge.s5unsyncNoCharge.harmId;
+if (unsyncNoChargeOk) pass("an unsynchronised shock with a pulse is not delivered if the defibrillator is uncharged", pulseCharge.s5unsyncNoCharge);
+else fail("an unsynchronised shock with a pulse is not delivered if the defibrillator is uncharged", pulseCharge.s5unsyncNoCharge);
 const unsyncEnds = pulseCharge.s5unsync.done && !pulseCharge.s5unsync.completed && pulseCharge.s5unsync.endReason === "harm" && pulseCharge.s5unsync.harmId === "harm_shockPulse";
-if (unsyncEnds) pass("an unsynchronised shock with a pulse still ends the case", pulseCharge.s5unsync);
-else fail("an unsynchronised shock with a pulse still ends the case", pulseCharge.s5unsync);
+if (unsyncEnds) pass("a delivered unsynchronised shock with a pulse still ends the case", pulseCharge.s5unsync);
+else fail("a delivered unsynchronised shock with a pulse still ends the case", pulseCharge.s5unsync);
 
 const s4not = pulseCharge.s4charge.v === "bad" && (pulseCharge.s4charge.keys || []).indexOf("a_chargePulse") !== -1 && !/not for unsynchronised/i.test(pulseCharge.s4charge.fb || "");
 if (s4not) pass("charging is not Correct when a shock is not the next step", { keys: pulseCharge.s4charge.keys, fb: (pulseCharge.s4charge.fb || "").slice(0, 240) });
 else fail("charging is not Correct when a shock is not the next step", pulseCharge.s4charge);
 
-if (pulseCharge.chargeLabel === "Charge defibrillator (continue CPR if in progress)") pass("charge button says continue CPR if in progress", pulseCharge.chargeLabel);
-else fail("charge button says continue CPR if in progress", pulseCharge.chargeLabel);
+if (pulseCharge.chargeLabel === "Charge" || pulseCharge.chargeLabel === "Charge (pads needed)") pass("charge button uses a short, clear label", pulseCharge.chargeLabel);
+else fail("charge button uses a short, clear label", pulseCharge.chargeLabel);
 
 await page.close();
 await browser.close();

@@ -1,22 +1,47 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-ds="tool">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ECG Basics · The Physio Lab</title>
 <meta name="description" content="A really basic ECG page: what the P wave, PR interval, QRS, ST segment, T wave, QT interval, QTc, RR interval and rate mean, with normal values.">
+<link rel="canonical" href="https://thephysiolab.co.uk/ECG_Basics">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="ECG Basics · The Physio Lab">
+<meta property="og:description" content="A really basic ECG page: what the P wave, PR interval, QRS, ST segment, T wave, QT interval, QTc, RR interval and rate mean, with normal values.">
+<meta property="og:url" content="https://thephysiolab.co.uk/ECG_Basics">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ECG Basics · The Physio Lab">
+<meta name="twitter:description" content="A really basic ECG page: what the P wave, PR interval, QRS, ST segment, T wave, QT interval, QTc, RR interval and rate mean, with normal values.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=20261118">
-<link rel="stylesheet" href="assets/layout.css?v=20261118">
+<link rel="stylesheet" href="assets/site.css?v=20261129a">
+<link rel="stylesheet" href="assets/layout.css?v=20261130b">
 <link rel="stylesheet" href="assets/pv-core.css?v=20261118">
 <link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
 <link rel="stylesheet" href="assets/ecg-basics.css?v=20261125c">
-<script src="assets/theme.js?v=20261118"></script>
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<link rel="stylesheet" href="assets/ds.css?v=20261130a">
+<script src="assets/store.js?v=20261130a" defer></script>
+<script src="assets/app.js?v=20261130a" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#tool">Skip to the labelled beat</a>
@@ -61,13 +86,13 @@
           <span class="test-cta-label">Start</span>
         </button>
       </div>
-      <div class="test-banner scn-banner scn-banner-soon" aria-disabled="true">
+      <div class="test-banner scn-banner" aria-disabled="true">
         <span class="test-banner-icon" aria-hidden="true"><svg width="22" height="16" viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 14c3-1 5-7 6-7 2 6 3 9 5 9 2 0 3-6 7-10"/><circle cx="5" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg></span>
         <div class="test-banner-copy">
           <h2 class="test-banner-title">See it in 3D</h2>
-          <p class="test-banner-tag">Watch how these waves are written as the impulse travels through a 3D heart, and how each lead sees that same beat. Coming soon.</p>
+          <p class="test-banner-tag">Coming soon. Watch how these waves are written as the impulse travels through a 3D heart, and how each lead sees that same beat.</p>
         </div>
-        <span class="test-banner-cta">Coming soon</span>
+        <span class="test-banner-cta is-off">Coming soon</span>
       </div>
     </div>
 
@@ -261,13 +286,13 @@
       <p class="visually-hidden" id="quizLive" aria-live="polite"></p>
     </div>
 
-    <div class="next-card next-card-soon" aria-disabled="true">
+    <div class="next-card" aria-disabled="true">
       <span class="next-icon" aria-hidden="true"><svg width="26" height="18" viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 14c3-1 5-7 6-7 2 6 3 9 5 9 2 0 3-6 7-10"/><circle cx="5" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg></span>
       <div class="test-banner-copy">
         <h2 class="test-banner-title">Next: see it in 3D</h2>
-        <p class="test-banner-tag">Watch how these waves are written as the impulse travels through a 3D heart, and how each lead sees that same beat.</p>
+        <p class="test-banner-tag">Coming soon. Watch how these waves are written as the impulse travels through a 3D heart, and how each lead sees that same beat.</p>
       </div>
-      <span class="next-link next-link-soon">Coming soon</span>
+      <span class="next-link is-off">Coming soon</span>
     </div>
 
 
@@ -345,10 +370,11 @@
       <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
       <span class="footer-break" aria-hidden="true"></span>
       <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
       <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
     </p>
   </footer>
 </div>
-<script src="assets/ecg-basics.js?v=20261125c"></script>
+<script src="assets/ecg-basics.js?v=20261125c" defer></script>
 </body>
 </html>
