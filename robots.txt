@@ -1,4 +1,18 @@
 # Staging only. Do not merge this file to main: it would tell search
 # engines not to index the live site at thephysiolab.co.uk.
+# Claude crawlers are allowed to read staging so the QA agent can retest.
+# Search engines still match User-agent: * and the noindex header in _headers.
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
 User-agent: *
 Disallow: /
