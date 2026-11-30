@@ -421,7 +421,7 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
 .scn-right { display: grid; gap: 12px; min-width: 0; }
 .act-primary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   margin: 0 0 12px;
   padding: 0 0 10px;
@@ -530,11 +530,9 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
 @media (max-width: 899px) {
   .scn-toast {
     top: auto;
-    bottom: calc(var(--ds-tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 8px);
-  }
-  /* Lift the action dock so a visible toast never covers the controls. */
-  body.has-scn-toast.scn-case-running .scn-actions-card.pl-dock {
-    bottom: calc(var(--pl-tab-h, 60px) + var(--pl-safe-b, 0px) + var(--scn-toast-h, 72px) + 8px);
+    /* Sit just above the action dock (or the tab bar if the dock is not up).
+       --scn-toast-bottom is set from the measured dock and tab bar heights. */
+    bottom: var(--scn-toast-bottom, calc(var(--pl-tab-h, 60px) + var(--pl-safe-b, 0px) + var(--pl-dock-h, 170px) + 8px));
   }
   body.has-scn-toast.scn-case-running .page {
     padding-bottom: calc(var(--pl-dock-h, 170px) + var(--pl-tab-h, 60px) + var(--pl-safe-b, 0px) + var(--scn-toast-h, 72px) + 32px);
@@ -1466,9 +1464,9 @@ body.scn-popup-open { overflow: hidden; }
   body.scn-case-running .pl-dock .scn-actions-head { display: none; }
   body.scn-case-running .pl-dock #scnActions { display: flex; flex-direction: column; order: 1; min-height: 0; }
   body.scn-case-running .pl-dock .act-primary {
-    order: 2; position: static; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0;
+    order: 2; position: static; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0;
   }
-  body.scn-case-running .pl-dock .act-primary .act-btn { min-height: 52px; padding: 4px; font-size: 14px; line-height: 1.2; }
+  body.scn-case-running .pl-dock .act-primary .act-btn { min-height: 52px; padding: 4px 2px; font-size: 13px; line-height: 1.15; }
   body.scn-case-running .pl-dock .act-ff-primary { min-height: 52px; font-size: 16px; }
   body.scn-case-running .pl-dock .act-group { display: none; }
   body.scn-case-running .pl-dock .pl-act-tabs { display: grid; order: 3; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 6px 0 0; }
@@ -1832,6 +1830,6 @@ body.scn-popup-open { overflow: hidden; }
     <p class="footer-disc">I really appreciate feedback: spotted an error in a case, a step that felt unfair, have an idea, or just want to say how useful you found it? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
   </footer>
 </div>
-<script src="assets/ecg-app.js?v=20261130-6" defer></script>
+<script src="assets/ecg-app.js?v=20261130-7" defer></script>
 </body>
 </html>
