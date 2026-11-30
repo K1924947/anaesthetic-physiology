@@ -10,20 +10,20 @@
 <script src="assets/boot.js?v=20261128d"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
-<meta name="description" content="Interactive cardiac murmurs: see the pressure gradient behind each murmur, its timing, shape and where to listen, with library recordings and a Test yourself quiz.">
+<meta name="description" content="Interactive cardiac murmurs: see the pressure gradient behind each murmur, its timing, shape and where to listen, with a Test yourself quiz.">
 <link rel="canonical" href="https://thephysiolab.co.uk/Cardiac_Murmurs">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="The Physio Lab">
 <meta property="og:locale" content="en_GB">
 <meta property="og:title" content="Cardiac Murmurs · The Physio Lab">
-<meta property="og:description" content="Interactive cardiac murmurs: see the pressure gradient behind each murmur, its timing, shape and where to listen, with library recordings and a Test yourself quiz.">
+<meta property="og:description" content="Interactive cardiac murmurs: see the pressure gradient behind each murmur, its timing, shape and where to listen, with a Test yourself quiz.">
 <meta property="og:url" content="https://thephysiolab.co.uk/Cardiac_Murmurs">
 <meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Cardiac Murmurs · The Physio Lab">
-<meta name="twitter:description" content="Interactive cardiac murmurs: see the pressure gradient behind each murmur, its timing, shape and where to listen, with library recordings and a Test yourself quiz.">
+<meta name="twitter:description" content="Interactive cardiac murmurs: see the pressure gradient behind each murmur, its timing, shape and where to listen, with a Test yourself quiz.">
 <meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,16 +33,15 @@
 
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css?v=20261129a">
-<link rel="stylesheet" href="assets/layout.css?v=20261130a">
+<link rel="stylesheet" href="assets/layout.css?v=20261130b">
 <link rel="stylesheet" href="assets/pv-core.css?v=20261118">
 <link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
 <link rel="stylesheet" href="assets/murmurs.css?v=20261129m">
-<link rel="stylesheet" href="assets/heart-sounds.css?v=20261129l">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
-<link rel="stylesheet" href="assets/ds.css?v=20261128e">
-<script src="assets/store.js?v=20261129a" defer></script>
-<script src="assets/app.js?v=20261129h" defer></script>
+<link rel="stylesheet" href="assets/ds.css?v=20261130a">
+<script src="assets/store.js?v=20261130a" defer></script>
+<script src="assets/app.js?v=20261130a" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#tool">Skip to the murmur tool</a>
@@ -120,35 +119,6 @@
         <div class="tool-stage">
           <div class="graph-card">
             <div class="mm-legend" id="mmLegend" aria-hidden="true"></div>
-            <div class="mm-sound-tools" id="mmSoundTools">
-            <div class="mm-sound-bar" id="mmSoundBar">
-              <button type="button" class="ds-btn ds-btn--primary mm-sound-btn" id="mmSoundBtn" data-lesion="as" aria-pressed="false">
-                <svg class="mm-sound-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M3 10v4h4l5 4V6L7 10H3z"></path>
-                  <path d="M16 9.5a4 4 0 0 1 0 5"></path>
-                  <path d="M18.5 7a7 7 0 0 1 0 10"></path>
-                </svg>
-                <span class="mm-sound-label">Play</span>
-              </button>
-              <button type="button" class="ds-btn mm-sound-restart" id="mmSoundRestart">Start again</button>
-              <div class="mm-sound-scrub">
-                <label class="visually-hidden" for="mmSoundScrub">Position in the recording</label>
-                <input type="range" id="mmSoundScrub" min="0" max="61.8" step="0.01" value="0">
-                <span class="mm-sound-time" id="mmSoundTime">0:00 / 1:01</span>
-              </div>
-              <p class="mm-sound-note" id="mmSoundNote">A University of Michigan library recording, tied to this drawing. Play starts or resumes; pause keeps the place.</p>
-            </div>
-            <div class="mm-volume" id="mmVolume">
-              <svg class="mm-volume-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <path d="M3 10v4h4l5 4V6L7 10H3z"></path>
-                <path d="M16 9.5a4 4 0 0 1 0 5"></path>
-                <path d="M18.5 7a7 7 0 0 1 0 10"></path>
-              </svg>
-              <label class="mm-volume-label" for="mmVolumeSlider">Volume</label>
-              <input type="range" id="mmVolumeSlider" min="0" max="100" step="1" value="100" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100 percent">
-              <span class="mm-volume-value" id="mmVolumeValue">100%</span>
-            </div>
-            </div>
             <div class="mm-svg-box" id="mmSvgBox">
               <svg id="mmSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mm-svg-title mm-svg-desc"></svg>
             </div>
@@ -228,18 +198,14 @@
           <div class="nums-table-wrap" id="numsWrap"></div>
         </div>
       </div>
-      <div class="mm-listen" id="hsListen">
-        <h3 class="mm-listen-title" id="listen-heading">Listen</h3>
-        <p>Clips that belong with a named murmur are on that murmur's panel, with play, pause, loop and the official phonocardiogram. This section has the remaining library recordings: normal sounds, splits, extra sounds, and two clips that do not map cleanly onto a murmur above. To test yourself on the recordings and the diagrams together, use <strong>Test yourself</strong> at the top of the page. That test is a single finite round, with no repeats.</p>
-        <div id="hsLibrary" data-filter="remaining"></div>
-        <aside class="hs-credit" aria-labelledby="hs-credit-h">
-          <h3 id="hs-credit-h">Source and licence</h3>
-          <p>Audio and phonocardiogram diagrams are from the <cite>Heart Sound and Murmur Library</cite> by Richard D. Judge, M.D., F.A.C.C., and Rajesh Mangrulkar, M.D., University of Michigan Medical School, published by Open.Michigan.</p>
-          <p>Source: <a href="https://deepblue.lib.umich.edu/handle/2027.42/120554">https://deepblue.lib.umich.edu/handle/2027.42/120554</a>. Licence: <a href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0</a>.</p>
-          <p>The MP3s and diagrams are the original files from the April 2015 library zip, used unmodified. Live DeepBlue was blocked by a Cloudflare challenge, so the official zip was taken from the Internet Archive snapshot of that same DeepBlue bitstream. Two pulmonic diagram filenames in the zip do not match the title printed on the diagram; those diagrams are shown with the clip whose library title matches the printed title. Two clips have no matching diagram in the zip, so this page adds a simple labelled timing diagram for those (not from the library).</p>
-          <p>These clips may be simulated rather than recordings from patients: a MedEdPORTAL comment on the related Professional Skill Builder called them computer-generated, and the library pages do not clearly say.</p>
-          <p>If you reuse this page or its files, keep this credit, link the licence, and share adaptations under CC BY-SA.</p>
-        </aside>
+            <div class="mm-listen">
+        <h3 class="mm-listen-title">Listen to real recordings (external sites, check their terms)</h3>
+        <p>This page does not play sounds. These libraries let you listen on their own sites. We do not embed the audio, and you should check each site's terms before use.</p>
+        <ul>
+          <li><a href="https://teachingheartauscultation.com/heart-sounds-mp3-downloads" target="_blank" rel="noopener">Teaching Heart Auscultation: heart sound MP3 downloads</a></li>
+          <li><a href="https://depts.washington.edu/physdx/heart/demo.html" target="_blank" rel="noopener">University of Washington: heart sounds and murmurs demonstration</a></li>
+          <li><a href="https://www.littmann.com/en-us/home/education/" target="_blank" rel="noopener">3M Littmann education (Littmann Learning)</a></li>
+        </ul>
       </div>
       <details class="revise-sources">
         <summary>Sources</summary>
@@ -273,8 +239,6 @@
   </footer>
 </div>
 <script src="assets/graph-tween.js?v=20261118" defer></script>
-<script src="assets/heart-sounds-sync.js?v=20261129l" defer></script>
-<script src="assets/heart-sounds.js?v=20261129l" defer></script>
 <script src="assets/murmurs.js?v=20261129m" defer></script>
 </body>
 </html>

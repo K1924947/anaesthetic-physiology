@@ -2,21 +2,19 @@
    - Pages (HTML): network first, so updates are never stuck; the cached copy
      is only used when offline.
    - Assets (CSS, JS, images): stale-while-revalidate.
-   - Heart sound MP3s and library diagrams are not precached; they are
-     runtime-cached the first time they are requested, to keep the first load small.
-   - Only same-origin GET requests are handled. Everything else, including the
-     waitlist POST to Supabase, goes straight to the network and is never cached.
+   - Only same-origin GET requests are handled. Anything other than a same-origin
+     GET goes straight to the network and is never cached.
    Bump CACHE_VERSION whenever you want old caches thrown away. */
-var CACHE_VERSION = "20261130-4";
+var CACHE_VERSION = "20261130-5";
 var CACHE = "physiolab-" + CACHE_VERSION;
 
 var PAGES = [
-  "./", "cardiac", "respiratory", "privacy", "ECG_Basics", "ECG_Conduction", "ECG_3D",
-  "ECG_Rhythm_Quiz", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Heart_Sounds", "Resus_Scenarios", "saved",
+  "./", "cardiac", "respiratory", "privacy", "install", "ECG_Basics",
+  "ECG_Rhythm_Quiz", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Resus_Scenarios", "saved",
   "learn", "practise", "progress", "profile", "Arterial_Waveform", "HF_Notes", "MI_Timeline", "404"
 ];
 var ASSETS = [
-  "assets/site.css", "assets/layout.css", "assets/theme.js", "assets/pwa.js", "assets/waitlist.js",
+  "assets/site.css", "assets/layout.css", "assets/theme.js", "assets/pwa.js",
   "assets/boot.js", "assets/store.js", "assets/ds.css", "assets/app.js", "assets/resus-index.js",
   "assets/logo.svg", "assets/favicon.svg", "assets/favicon-32.png", "assets/apple-touch-icon.png",
   "assets/icon-192.png", "assets/icon-512.png", "assets/icon-maskable-512.png", "assets/og-image.png",
@@ -24,7 +22,6 @@ var ASSETS = [
   "assets/ecg-conduction.css", "assets/ecg-conduction.js",
   "assets/ecg3d.css", "assets/ecg3d-revamp.css", "assets/ecg3d.js",
   "assets/graph-tween.js", "assets/murmurs.css", "assets/murmurs.js",
-  "assets/heart-sounds.css", "assets/heart-sounds.js", "assets/heart-sounds-sync.js",
   "assets/pv-core.css", "assets/pv-tool.css", "assets/pv-tool.js",
   "assets/vendor/three/three.module.min.js", "assets/vendor/three/LICENSE.txt"
 ];

@@ -1,7 +1,7 @@
 /* The Physio Lab design system.
    Tokens (spacing, radii, type scale, colour) and one set of components used
    everywhere: buttons, cards, chips, list rows, stats, switches, segmented
-   controls, bottom sheets, the Plus badge, and the app frame (top bar, desktop
+   controls, bottom sheets, and the app frame (top bar, desktop
    nav, phone tab bar).
 
    Colour rule (Ed is red-green colour blind): one colour per family only,
@@ -197,7 +197,6 @@ a.ds-card:active { background: var(--ds-surface-2); }
 .ds-tag--orange { color: var(--ds-orange); border-style: dashed; }
 .ds-tag--magenta { color: var(--ds-magenta); border-style: dotted; }
 .ds-tag--grey { color: var(--ds-grey); }
-.ds-plus-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--ds-r-pill); background: var(--ds-text); color: var(--ds-surface); font-family: var(--font-sans); font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 
 /* ---------- List rows ---------- */
 .ds-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-border); border-radius: var(--ds-r-lg); background: var(--ds-surface); overflow: hidden; }

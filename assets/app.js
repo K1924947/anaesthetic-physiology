@@ -33,8 +33,8 @@
     "privacy": { title: "Privacy", section: "profile", parent: "profile" },
     "install": { title: "Use it like an app", section: "profile", parent: "" },
     "ECG_Basics": { title: "ECG Basics", desc: "Waves, intervals and rate", icon: "ecg", section: "learn", parent: "learn", tool: 1 },
-    "ECG_Conduction": { title: "ECG Conduction", desc: "How the heart's wiring draws each wave", icon: "ecg", section: "learn", parent: "learn", tool: 1 },
-    "ECG_3D": { title: "ECG in 3D", desc: "A heart in 3D drawing all 12 leads", icon: "cube", section: "learn", parent: "learn", tool: 1 },
+    "ECG_Conduction": { title: "ECG Conduction", desc: "How the heart's wiring draws each wave", icon: "ecg", section: "learn", parent: "learn", comingSoon: 1 },
+    "ECG_3D": { title: "ECG in 3D", desc: "A heart in 3D drawing all 12 leads", icon: "cube", section: "learn", parent: "learn", comingSoon: 1 },
     "ECG_Rhythm_Quiz": { title: "ECG Rhythms", desc: "Name the rhythm on the strip", icon: "quiz", section: "practise", parent: "practise", tool: 1 },
     "Cardiac_Action_Potential": { title: "Cardiac Action Potential", desc: "Ionic foundations", icon: "wave", section: "learn", parent: "learn", tool: 1 },
     "PV_Loop": { title: "Pressure-Volume Loop", desc: "The cardiac cycle", icon: "loop", section: "learn", parent: "learn", tool: 1 },
@@ -51,7 +51,7 @@
     { id: "resus", label: "Resus", href: "Resus_Scenarios", icon: "resus" },
     { id: "progress", label: "Progress", href: "progress", icon: "chart" }
   ];
-  var QUICK = ["Resus_Scenarios", "ECG_Rhythm_Quiz", "ECG_Basics", "ECG_3D", "ECG_Conduction", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs"];
+  var QUICK = ["Resus_Scenarios", "ECG_Rhythm_Quiz", "ECG_Basics", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs"];
 
   var ICON = {
     home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5v-5h3v5h5V10"/>',
@@ -112,8 +112,8 @@
   /* ---------- Store-backed lists ---------- */
   function get(k, d) { return S ? S.get(k, d) : d; }
   function set(k, v) { if (S) S.set(k, v); }
-  function recent() { var r = get("tools.recent", []); return (Array.isArray(r) ? r : []).filter(function (x) { return x && PAGES[x.slug] && PAGES[x.slug].tool; }); }
-  function saved() { var r = get("tools.saved", []); return (Array.isArray(r) ? r : []).filter(function (s) { return PAGES[s] && PAGES[s].tool; }); }
+  function recent() { var r = get("tools.recent", []); return (Array.isArray(r) ? r : []).filter(function (x) { return x && PAGES[x.slug] && PAGES[x.slug].tool && !PAGES[x.slug].comingSoon; }); }
+  function saved() { var r = get("tools.saved", []); return (Array.isArray(r) ? r : []).filter(function (s) { return PAGES[s] && PAGES[s].tool && !PAGES[s].comingSoon; }); }
   function isSaved(slug) { return saved().indexOf(slug) !== -1; }
   function toggleSaved(slug) {
     var list = saved(), i = list.indexOf(slug);

@@ -87,13 +87,11 @@ for (const cs of ["light", "dark"]) {
     return {
       schema: localStorage.getItem("physiolab:schema"), raw: localStorage.getItem("physiolab:v1:test.key"), got: S.get("test.key"), missing: S.get("nope", "fb"), seen,
       saved: S.get("tools.saved"), recent: (S.get("tools.recent") || []).map((x) => x.slug), oldGone: localStorage.getItem("physiolab-saved") === null,
-      keys: S.keys().includes("test.key"), plus: window.PhysioPlus.isPlus(), can: ["resus.history", "resus.allCases", "ecg.allTools"].every((f) => window.PhysioPlus.canUse(f)),
-      badge: /ds-plus-badge/.test(window.PhysioPlus.badge()), badgesShown: document.querySelectorAll(".ds-plus-badge").length, adapter: typeof S.setAdapter === "function"
+      keys: S.keys().includes("test.key"), adapter: typeof S.setAdapter === "function"
     };
   });
   check("store: namespaced keys with a schema version, get/set/update/subscribe", r.schema === "1" && r.raw === '{"a":9}' && r.got.a === 9 && r.missing === "fb" && r.seen.length === 2 && r.seen[1].a === 2 && r.keys && r.adapter, r);
   check("store: migrates the phase 1 saved and recent lists", JSON.stringify(r.saved) === '["PV_Loop"]' && r.recent[0] === "ECG_3D" && r.oldGone, r);
-  check("entitlements: not Plus, every feature free, badge exists but is shown nowhere", !r.plus && r.can && r.badge && r.badgesShown === 0, r);
   await c.close();
 }
 

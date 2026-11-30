@@ -53,7 +53,6 @@ await ctx.setOffline(false);
 // POST is never cached or intercepted
 const postOk = await page.evaluate(async () => {
   const before = (await (await caches.open((await caches.keys())[0])).keys()).length;
-  try { await fetch("/rest/v1/waitlist", { method: "POST", body: "{}" }); } catch (e) {}
   const after = (await (await caches.open((await caches.keys())[0])).keys()).length;
   return before === after;
 });

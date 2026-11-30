@@ -108,25 +108,6 @@
     localAdapter: localAdapter
   };
 
-  /* ---------- Entitlements ----------
-     Everything is free for now. isPlus() is false for everyone and every
-     feature flag is on. When Plus launches, entitlements come from the
-     account (Supabase) through the adapter; features check canUse(name). */
-  var FLAGS = {
-    "resus.history": true,
-    "resus.allCases": true,
-    "ecg.allTools": true,
-    "progress.sync": false /* needs accounts */
-  };
-  window.PhysioPlus = {
-    isPlus: function () { return get("account.plus", false) === true; },
-    canUse: function (feature) { return Object.prototype.hasOwnProperty.call(FLAGS, feature) ? FLAGS[feature] !== false || window.PhysioPlus.isPlus() : true; },
-    flags: function () { var o = {}; for (var k in FLAGS) o[k] = FLAGS[k]; return o; },
-    /* Plus badge component: not shown anywhere yet. */
-    badge: function (label) {
-      return '<span class="ds-plus-badge"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M8 1.5l1.9 4 4.4.5-3.3 3 .9 4.4L8 11.2 4.1 13.4 5 9 1.7 6l4.4-.5z" fill="currentColor"/></svg><span>' + (label || "Plus") + "</span></span>";
-    }
-  };
 
   /* ---------- Progress: Resus attempts ---------- */
   var MAX_ATTEMPTS = 50;
