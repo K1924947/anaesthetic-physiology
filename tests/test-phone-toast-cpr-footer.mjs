@@ -160,8 +160,8 @@ const desk = await page.evaluate(() => {
     clockTop: clock.top
   };
 });
-check("desktop keeps the four primary actions and shows the CPR cycle button beside the cycle timer when CPR is running, with no toast",
-  JSON.stringify(desk.four) === JSON.stringify(["cpr", "charge", "shock", "assess"])
+check("desktop keeps the five primary actions and shows the CPR cycle button beside the cycle timer when CPR is running, with no toast",
+  JSON.stringify(desk.four) === JSON.stringify(["cpr", "charge", "clear", "shock", "assess"])
   && !desk.inPrimary
   && desk.ff && desk.ff.visible && desk.ff.h >= 44 && desk.ff.top >= 0 && desk.ff.top < 400
   && /Complete 2 min CPR cycle/.test(desk.ff.lab)

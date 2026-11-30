@@ -5603,7 +5603,7 @@ function missedStepLine(d) {
 }
 /* ===== Scenarios: actions, scripted branches, monitor and debrief ===== */
 var ACT_GROUPS = ["Monitoring", "Airway and breathing", "Circulation and defib", "Drugs", "Checks"];
-var PRIMARY_ACTS = ["cpr", "charge", "shock", "assess"];
+var PRIMARY_ACTS = ["cpr", "charge", "clear", "shock", "assess"];
 var ACTIONS = [
   { id: "assess", label: "Check rhythm and pulse", g: "Checks" },
   { id: "expert", label: "Seek expert help", g: "Checks" },
@@ -8219,15 +8219,44 @@ function toastHost() {
   }
   return el;
 }
+var scnToastSpaceBound = false;
+function toastAnchorBottom() {
+  var dock = document.querySelector("body.scn-case-running .scn-actions-card.pl-dock");
+  var bar = document.querySelector(".app-tabbar");
+  var gap = 8;
+  var top = 0;
+  if (dock) {
+    var dr = dock.getBoundingClientRect();
+    if (dr.height > 0) top = dr.top;
+  }
+  if (!top && bar) {
+    var br = bar.getBoundingClientRect();
+    if (br.height > 0) top = br.top;
+  }
+  if (!top) return 0;
+  return Math.max(gap, Math.round(window.innerHeight - top) + gap);
+}
+function bindToastSpaceWatch() {
+  if (scnToastSpaceBound) return;
+  scnToastSpaceBound = true;
+  window.addEventListener("resize", syncToastSpace);
+  var dock = document.querySelector(".scn-actions-card");
+  if (dock && window.ResizeObserver) new ResizeObserver(function () { syncToastSpace(); }).observe(dock);
+}
 function syncToastSpace() {
+  bindToastSpaceWatch();
   var el = $("scnToast");
   var on = !!(el && !el.hidden);
   document.body.classList.toggle("has-scn-toast", on);
   if (on) {
     var h = Math.ceil(el.getBoundingClientRect().height);
+    var bottom = toastAnchorBottom();
     document.body.style.setProperty("--scn-toast-h", (h > 0 ? h : 72) + "px");
+    if (bottom) document.body.style.setProperty("--scn-toast-bottom", bottom + "px");
+    else document.body.style.removeProperty("--scn-toast-bottom");
   } else {
     document.body.style.removeProperty("--scn-toast-h");
+    document.body.style.removeProperty("--scn-toast-bottom");
   }
 }
 function hideScnToast() {
@@ -8418,6 +8447,7 @@ function actionButtonState(a) {
   if (a.id === "cpr") lab = (SIM && (SIM.cpr || SIM.cycleOpen)) ? "Continue CPR" : "Start CPR";
   else if (a.id === "assess") lab = "Rhythm check";
   else if (a.id === "charge") lab = "Charge";
+  else if (a.id === "clear") lab = "All clear";
   else if (a.id === "shock") lab = "Shock";
   else if (a.id === "ff") {
     lab = ffButtonLabel();
@@ -8437,6 +8467,7 @@ function actionButtonState(a) {
 function actionButtonHtml(a, extraClass) {
   var st = actionButtonState(a);
   var aria = " aria-label='" + esc(st.lab) + "'";
+  if (a.id === "clear" && st.lab === "All clear") aria = " aria-label='Stop compressions, all clear'";
   if (a.id === "ff") aria = " aria-label='" + esc(st.lab) + "'";
   else if (a.id === "causes") aria = " aria-label='" + esc(st.lab) + "' aria-haspopup='dialog' aria-controls='scnCauseList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnCauseList") ? "true" : "false") + "'";
   else if (a.id === "ask") aria = " aria-label='" + esc(st.lab) + "' aria-haspopup='dialog' aria-controls='scnAskList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnAskList") ? "true" : "false") + "'";

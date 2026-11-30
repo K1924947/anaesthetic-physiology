@@ -178,12 +178,13 @@ const ui = await page.evaluate(() => {
 });
 check("action groups follow ALS order",
   JSON.stringify(ui.groups) === JSON.stringify(["Monitoring", "Airway and breathing", "Circulation and defib", "Drugs", "Checks"]), ui.groups);
-check("a fixed primary row holds Start CPR, Charge, Shock and Rhythm check",
-  ui.primary.map((b) => b.id).join(",") === "cpr,charge,shock,assess"
+check("a fixed primary row holds Start CPR, Charge, All clear, Shock and Rhythm check",
+  ui.primary.map((b) => b.id).join(",") === "cpr,charge,clear,shock,assess"
   && /Start CPR/i.test(ui.primary[0].label)
   && ui.primary[1].label === "Charge"
-  && ui.primary[2].label === "Shock"
-  && ui.primary[3].label === "Rhythm check"
+  && ui.primary[2].label === "All clear"
+  && ui.primary[3].label === "Shock"
+  && ui.primary[4].label === "Rhythm check"
   && ui.primary.every((b) => b.h >= 44), ui.primary);
 check("disabled defibrillator actions are labelled when pads are off",
   ui.noPads.shock && ui.noPads.shock.disabled && ui.noPads.shock.label === "Shock (pads needed)"
