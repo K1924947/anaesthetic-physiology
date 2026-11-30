@@ -540,7 +540,17 @@ GEN.torsades = function (s, R, o) {
   var t0 = o.t0 || 0, tHi = t0 + DUR, pr = 0.16;
   var rate = Math.round(tdpR(recSeed, 0).u(208, 244));
   s.lock = { recSeed: recSeed };
-  var lobes = tdpLobes(recSeed, t0 - 1, tHi + 1);
+  var lobes = tdpLobes(recSeed, -40, tHi + 1);
+  if (o.sustained) {
+    /* Put time 0 in the body of a spindle so the first screen is a readable run, not a waist. */
+    var L, i, want, d;
+    for (i = 0; i < lobes.length; i++) if (lobes[i].t1 > 0.5) { L = lobes[i]; break; }
+    if (L) {
+      want = L.t0 + (L.t1 - L.t0) * Math.max(0.32, Math.min(0.48, L.att));
+      d = want;
+      lobes.forEach(function (lobe) { lobe.t0 -= d; lobe.t1 -= d; });
+    }
+  }
   var beats = tdpBeatTimes(recSeed, t0 - 0.6, tHi + 0.5, rate);
   if (o.sustained) {
     s.lock.sustained = true;
