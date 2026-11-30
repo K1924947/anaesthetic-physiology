@@ -391,25 +391,43 @@ GEN.ve = function (s, R, o) {
   s.meta = { pr: pr, qrs: 0.08, pattern: pattern, veQrs: 0.16 };
 };
 GEN.torsades = function (s, R, o) {
-  var rr = 60 / R.u(54, 62), pr = 0.16, t = R.u(0.3, 0.6);
-  for (var i = 0; i < 2; i++) { sBeat(s, t, { pr: pr, rr: rr, qt: 0.6, longQT: true, tAmp: 0.34 }); t += rr; }
-  s.span(t - 2 * rr - 0.04, t - 2 * rr - 0.04 + 0.64, "QT about 0.64 s");
-  var ts = t - rr + 0.5; /* R on T */
-  s.a(ts, "VE on T wave");
-  var f = R.u(3.6, 4.3), tw = R.u(2.6, 3.4), ph = R.u(0, 1);
-  s.cont.push(function (tt) {
-    if (tt < ts) return 0;
-    if (o.runLen && tt > ts + o.runLen) return 0;
-    var ramp = Math.min(1, (tt - ts) / 0.15) * (o.runLen ? Math.min(1, (ts + o.runLen - tt) / 0.15) : 1);
-    var env = Math.cos(2 * Math.PI * ((tt - ts) / tw + 0.03));
-    var x = 2 * Math.PI * f * (tt - ts) + ph;
-    return ramp * 1.25 * env * (Math.sin(x) + 0.25 * Math.sin(2 * x + 0.6));
-  });
-  s.a(ts + tw * 0.25 + 0.03, "Twisting point");
-  if (o.runLen) { var t2 = ts + o.runLen + 0.9; while (t2 < DUR + 0.6) { sBeat(s, t2, { pr: pr, rr: rr, qt: 0.6, longQT: true, tAmp: 0.34 }); t2 += rr; } }
+  var f = o.f || R.u(3.6, 4.3), tw = o.tw || R.u(2.6, 3.4), ph = o.ph != null ? o.ph : R.u(0, 1);
+  var rr = 60 / R.u(54, 62), pr = 0.16, ts;
+  s.lock = { f: f, tw: tw, ph: ph };
+  if (o.sustained) {
+    /* Pulseless arrest: already in polymorphic VT from the first sample, with no looping sinus lead-in. */
+    s.lock.sustained = true;
+    ts = o.ts != null ? o.ts : R.u(-tw, 0);
+    s.cont.push(function (tt) {
+      var env = Math.cos(2 * Math.PI * ((tt - ts) / tw + 0.03));
+      var x = 2 * Math.PI * f * (tt - ts) + ph;
+      return 1.25 * env * (Math.sin(x) + 0.25 * Math.sin(2 * x + 0.6));
+    });
+    var twist = ts + tw * 0.25 + 0.03;
+    while (twist < 0.2) twist += tw;
+    s.a(twist, "Twisting point");
+  } else {
+    var t = R.u(0.3, 0.6);
+    for (var i = 0; i < 2; i++) { sBeat(s, t, { pr: pr, rr: rr, qt: 0.6, longQT: true, tAmp: 0.34 }); t += rr; }
+    s.span(t - 2 * rr - 0.04, t - 2 * rr - 0.04 + 0.64, "QT about 0.64 s");
+    ts = t - rr + 0.5; /* R on T */
+    s.a(ts, "VE on T wave");
+    s.cont.push(function (tt) {
+      if (tt < ts) return 0;
+      if (o.runLen && tt > ts + o.runLen) return 0;
+      var ramp = Math.min(1, (tt - ts) / 0.15) * (o.runLen ? Math.min(1, (ts + o.runLen - tt) / 0.15) : 1);
+      var env = Math.cos(2 * Math.PI * ((tt - ts) / tw + 0.03));
+      var x = 2 * Math.PI * f * (tt - ts) + ph;
+      return ramp * 1.25 * env * (Math.sin(x) + 0.25 * Math.sin(2 * x + 0.6));
+    });
+    s.a(ts + tw * 0.25 + 0.03, "Twisting point");
+    if (o.runLen) { var t2 = ts + o.runLen + 0.9; while (t2 < DUR + 0.6) { sBeat(s, t2, { pr: pr, rr: rr, qt: 0.6, longQT: true, tAmp: 0.34 }); t2 += rr; } }
+  }
   s.meta = { qrs: 0.14, prText: "n/a during VT", polyRate: Math.round(f * 60) };
-  /* Bug fix: only the 2 sinus beats are in s.qrs, so the generic counter reported about 57 /min and "regular". */
-  s.meta.rateText = "about " + s.meta.polyRate + " /min in the polymorphic VT run (after 2 sinus beats)";
+  /* Bug fix: only the sinus beats are in s.qrs, so the generic counter reported about 57 /min and "regular". */
+  s.meta.rateText = o.sustained
+    ? "about " + s.meta.polyRate + " /min"
+    : "about " + s.meta.polyRate + " /min in the polymorphic VT run (after 2 sinus beats)";
 };
 GEN.wpw = function (s, R, o) {
   var rate = R.u(62, 88), rr = 60 / rate, pr = R.u(0.08, 0.1);
@@ -4027,7 +4045,7 @@ HIDDEN_SCENARIOS.push(
     listTitle: "Sudden collapse in an inpatient",
     blurb: "An inpatient on several QT-prolonging drugs becomes unresponsive and pulseless.",
     scene: "A 69-year-old inpatient on several QT-prolonging drugs, with a potassium of 3.0 mmol/L this morning, becomes unresponsive and pulseless. CPR 30:2 has been started and pads are on. Compressions are paused for a rhythm check. The QT was already long on this morning's ECG.",
-    start: { rhythm: { gen: "torsades", opts: {} }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
+    start: { rhythm: { gen: "torsades", opts: { sustained: true } }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
     req: [["shock", "Unsynchronised shock for pulseless polymorphic VT", "alsPriority"], ["cpr", "Resume CPR immediately after the shock", "als"], ["mg", "Magnesium 8 mmol (2 g) IV", "tdp"]],
     due: function (st) {
       var out = [];
@@ -4065,7 +4083,7 @@ HIDDEN_SCENARIOS.push(
         if (!st.cpr) return O("info", "a_ffNoCPR");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
         if (st.shocks >= 1 && st.did.mg) { st.phase = "organised"; return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "sinus", opts: { rate: 62, longQT: true } } }); }
-        return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "torsades" } });
+        return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "torsades", opts: { sustained: true } } });
       }
       if (a === "assess") {
         if (!st.cpr) {
@@ -4077,7 +4095,7 @@ HIDDEN_SCENARIOS.push(
         if (st.clock - st.cycleStart < 120) return O("bad", "a_interrupt");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
         if (st.shocks >= 1 && st.did.mg) return O("ok", "h9_rosc", { end: true, pulse: true, cprStop: true, rhythm: { gen: "sinus", opts: { rate: 62, longQT: true } }, phys: "rosc", vit: roscVit });
-        return O("ok", "h9_assess", { cprStop: true, cycleCheck: true, rhythm: { gen: "torsades" }, vit: { pulse: "Absent" } });
+        return O("ok", "h9_assess", { cprStop: true, cycleCheck: true, rhythm: { gen: "torsades", opts: { sustained: true } }, vit: { pulse: "Absent" } });
       }
       if (a === "mg") {
         if (st.did.mg) return O("info", "s6_mgAgain");
@@ -6632,7 +6650,7 @@ var SCENARIOS = [
         return done(O("ok", "s6_mg", { rhythm: { gen: "sinus", opts: { rate: 62, longQT: true } }, phys: "mg", vit: { pulse: "Present, regular", bp: "112/68 mmHg", threats: "None; runs have stopped" } }));
       }
       if (a === "causes") { st.cause = true; st.did.causes = 1; return done(O("ok", "s6_causes")); }
-      if (a === "amio300" || a === "amio150") { st.arrest = true; return O("bad", "s6_amio", { pulse: false, rhythm: { gen: "torsades", opts: {} }, phys: "amioQT", vit: { pulse: "Absent", bp: "Not recordable", consc: "Unresponsive", threats: "Cardiac arrest" } }); }
+      if (a === "amio300" || a === "amio150") { st.arrest = true; return O("bad", "s6_amio", { pulse: false, rhythm: { gen: "torsades", opts: { sustained: true } }, phys: "amioQT", vit: { pulse: "Absent", bp: "Not recordable", consc: "Unresponsive", threats: "Cardiac arrest" } }); }
       if (a === "pace") {
         if (st.paced) return O("info", "s6_paceAgain");
         st.paced = true; st.did.pace = 1;
