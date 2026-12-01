@@ -63,7 +63,7 @@
          so the form does not reveal who has signed up. */
       if (r.ok || r.status === 409) {
         form.reset();
-        say("ok", "You're on the Plus waitlist. We will email you at " + email + " when Plus is ready to try. You can unsubscribe at any time from the link in those emails, or by writing to [CONTACT EMAIL].");
+        say("ok", "You're on the Plus waitlist. We will email you at " + email + " when Plus is ready to try. You can unsubscribe at any time from the link in those emails, or by writing to contact@thephysiolab.co.uk.");
       } else {
         say("err", "Sorry, that did not work. Please try again in a moment.");
       }

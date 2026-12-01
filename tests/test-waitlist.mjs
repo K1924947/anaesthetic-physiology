@@ -40,7 +40,7 @@ await p2.selectOption("#waitlist-role", "foundation doctor");
 await p2.click("#waitlist-form button[type=submit]");
 await p2.waitForFunction(() => /on the Plus waitlist/.test(document.getElementById("waitlist-status").textContent));
 ok("POST has apikey, minimal return, JSON body", req && req.method === "POST" && req.headers.apikey === "anon-test" && req.headers.prefer === "return=minimal" && JSON.parse(req.body).email === "b@example.com" && JSON.parse(req.body).role === "foundation doctor", req);
-ok("success message uses a text prefix, names the email and shows the contact placeholder", /^Done\./.test(await p2.locator("#waitlist-status").textContent()) && /at b@example\.com when/.test(await p2.locator("#waitlist-status").textContent()) && /\[CONTACT EMAIL\]/.test(await p2.locator("#waitlist-status").textContent()));
+ok("success message uses a text prefix, names the email and shows the contact address", /^Done\./.test(await p2.locator("#waitlist-status").textContent()) && /at b@example\.com when/.test(await p2.locator("#waitlist-status").textContent()) && /contact@thephysiolab\.co\.uk/.test(await p2.locator("#waitlist-status").textContent()));
 ok("POST carries consent version and source", JSON.parse(req.body).consent_version === "waitlist-2026-11-27" && JSON.parse(req.body).source === "home", req);
 
 // Duplicate (409) is shown as success; server error as failure.
