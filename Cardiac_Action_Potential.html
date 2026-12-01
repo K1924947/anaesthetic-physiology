@@ -32,7 +32,7 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
 
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=20261201-1">
+<link rel="stylesheet" href="assets/site.css?v=20261201-2">
 <link rel="stylesheet" href="assets/layout.css?v=20261130a">
 <link rel="stylesheet" href="assets/pv-core.css?v=20261118">
 <link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
@@ -110,6 +110,8 @@
 .tag-S { background: var(--surface); }
 .tag-P { border-style: dashed; }
 .tag-M { border-style: dotted; background: var(--surface-2); }
+.vtag { display: inline-block; max-width: 100%; box-sizing: border-box; vertical-align: baseline; font-family: var(--font-sans); font-size: 12px; font-weight: 600; color: var(--text); background: var(--surface-2); border: 1.5px solid var(--text); border-radius: 6px; padding: 0 5px; margin-left: 4px; line-height: 1.6; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.tag-review { border-style: double; border-width: 3px; border-radius: 2px; font-weight: 700; }
 .src-note { display: block; font-family: var(--font-sans); font-size: 12px; color: var(--muted); margin-top: 1px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; padding: 0; list-style: none; }
 .chips li { font-family: var(--font-sans); font-size: 12.5px; font-weight: 700; border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; padding: 1px 7px; }
@@ -348,7 +350,7 @@
                 <tr><th scope="row">Escape rates</th><td><div class="val">AV node and bundle of His about 40 to 50 /min (junctional escape also given as 40 to 60); ventricular foci about 30 to 40 /min</div><div class="src">Klabunde, Overdrive suppression; Abnormal rhythms: definitions</div></td></tr>
                 <tr><th scope="row">Equilibrium potentials</th><td><div class="val">EK about −96 mV (K+ 4 mmol/L); ENa about +52 mV; ECa about +134 mV</div><div class="src">Klabunde, Membrane potentials</div></td></tr>
                 <tr><th scope="row">Conduction velocity</th><td><div class="val">Atria 0.5; AV node 0.05; bundle branches 2; Purkinje 4 m/s</div><div class="src">Klabunde, Electrical conduction</div></td></tr>
-                <tr><th scope="row">Hyperkalaemia</th><td><div class="val">Defined as over 5.2 mmol/L; mild 5.3 to 6.0, moderate 6.0 to 6.9, severe 7.0 or more; ECG changes generally do not appear until moderate (6.0 mmol/L or more)</div><div class="src">LITFL, Hyperkalaemia</div></td></tr>
+                <tr><th scope="row">Hyperkalaemia</th><td><div class="val">Defined as 5.5 mmol/L or more; mild 5.5 to 5.9, moderate 6.0 to 6.4, severe 6.5 or more. <span class="vtag tag-review">For senior colleague review</span></div><div class="src">UK Kidney Association, Treatment of Acute Hyperkalaemia in Adults (October 2023)</div></td></tr>
                 <tr><th scope="row">Hypokalaemia</th><td><div class="val">Under 3.5 mmol/L; mild 3.0 to 3.4, moderate 2.5 to 2.9, severe 2.4 or less</div><div class="src">LITFL, Hypokalaemia</div></td></tr>
                 <tr><th scope="row">Corrected calcium</th><td><div class="val">Normal about 2.1 to 2.6 mmol/L; severe hypercalcaemia over 3.4; severe hypocalcaemia under 1.9</div><div class="src">LITFL, Hypercalcaemia and Hypocalcaemia (lower limit 2.1 or 2.2)</div></td></tr>
                 <tr><th scope="row">Adenosine half-life</th><td><div class="val">Under 10 s (about 8 to 10 s)</div><div class="src">Klabunde, Adenosine; BNF, Arrhythmias</div></td></tr>
@@ -385,6 +387,7 @@
             <li>Klabunde RE. <cite>CV Physiology</cite> (cvphysiology.com): Non-pacemaker action potentials; Sinoatrial node action potentials; Regulation of pacemaker activity; Membrane potentials; Na+/K+-ATPase; Action potentials; Normal and abnormal electrical conduction; Overdrive suppression; Abnormal rhythms: definitions; Electrocardiogram; Cardiac excitation-contraction coupling.</li>
             <li>Klabunde RE. <cite>CV Pharmacology</cite> (cvpharmacology.com): Antiarrhythmic drugs; Class I and Class III antiarrhythmics; Beta-blockers; Calcium-channel blockers; Adenosine; Digoxin.</li>
             <li><cite>BNF</cite> (bnf.nice.org.uk): Arrhythmias treatment summary; adenosine; amiodarone; digoxin; disopyramide; flecainide; lidocaine; metoprolol; sotalol; verapamil.</li>
+            <li>UK Kidney Association. <cite>Clinical Practice Guideline: Treatment of Acute Hyperkalaemia in Adults</cite> (October 2023).</li>
             <li>LITFL ECG Library: Hyperkalaemia; Hypokalaemia; Hypercalcaemia; Hypocalcaemia; Digoxin effect; Myocardial ischaemia; QT interval.</li>
             <li>Guyton AC, Hall JE. <cite>Textbook of Medical Physiology</cite>; Hampton JR. <cite>The ECG Made Easy</cite>: standard background, not checked online for this page.</li>
           </ul>
