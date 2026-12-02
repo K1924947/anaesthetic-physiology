@@ -89,22 +89,22 @@ const SCENARIOS = {
   },
   mr: {
     label: "Mitral regurgitation",
-    loop: "The left-hand limb is not vertical: volume falls while pressure is still rising, because blood leaves into the atrium as soon as ventricular pressure exceeds atrial pressure. EDV is large, total SV (forward plus regurgitant) is large, and peak pressure may be lower.",
+    loop: "The right-hand limb is not vertical: volume falls while pressure is still rising, because blood leaves into the atrium as soon as ventricular pressure exceeds atrial pressure. EDV is large, total SV (forward plus regurgitant) is large, and peak pressure may be lower.",
     why: "There is no true isovolumetric contraction if the mitral valve is incompetent. The LV ejects into a low-impedance left atrium as well as into the aorta, so total stroke volume can be large while forward (aortic) stroke volume is reduced.",
     haem: "Total SV (the loop width) is large, so the calculated EF can look high even when forward output is reduced. LVEDP (and left-atrial pressure) tend to be higher because of the volume load. Forward SV is not the same as the loop width.",
     predict: [
-      { q: "What happens to the left-hand (contraction) limb?", options: ["It stays vertical", "It slants: volume falls as pressure rises", "It slants: volume rises as pressure falls"], answer: 1 },
+      { q: "What happens to the right-hand (contraction) limb?", options: ["It stays vertical", "It slants: volume falls as pressure rises", "It slants: volume rises as pressure falls"], answer: 1 },
       { q: "The width of the loop is:", options: ["Forward (aortic) SV only", "Total SV (forward plus regurgitant), so EF can look high", "Always smaller than normal"], answer: 1 }
     ],
     params: { esv: 45, edv: 165, esp: 100, peakP: 112, edp: 16, avOpen: 80, isoConLeak: 35, isoRelGain: 0, espvrSlope: 2.0, edpvrSteep: 1 }
   },
   ar: {
     label: "Aortic regurgitation",
-    loop: "The right-hand limb is not vertical: volume rises as pressure falls, because blood returns from the aorta while both valves should, in a competent heart, be closed. EDV and total SV are large. The aortic valve opens at a lower pressure, reflecting a low aortic diastolic pressure.",
+    loop: "The left-hand limb is not vertical: volume rises as pressure falls, because blood returns from the aorta while both valves should, in a competent heart, be closed. EDV and total SV are large. The aortic valve opens at a lower pressure, reflecting a low aortic diastolic pressure.",
     why: "There is no true isovolumetric relaxation if the aortic valve leaks. The LV is volume-overloaded. A wide aortic pulse pressure (higher systolic, lower diastolic) is the arterial counterpart of that diastolic runoff.",
     haem: "Total SV (loop width) is large and EF may look well preserved. LVEDP tends to rise with the volume load. AV opening pressure is lower than the normal 80 mmHg schematic.",
     predict: [
-      { q: "What happens to the right-hand (relaxation) limb?", options: ["It stays vertical", "It slants: volume rises as pressure falls", "It slants: volume falls as pressure rises"], answer: 1 },
+      { q: "What happens to the left-hand (relaxation) limb?", options: ["It stays vertical", "It slants: volume rises as pressure falls", "It slants: volume falls as pressure rises"], answer: 1 },
       { q: "Aortic valve opening pressure is:", options: ["Higher than normal", "Lower than the normal 80 mmHg schematic", "Unchanged"], answer: 1 }
     ],
     params: { esv: 50, edv: 175, esp: 130, peakP: 150, edp: 18, avOpen: 50, isoConLeak: 0, isoRelGain: 40, espvrSlope: 2.0, edpvrSteep: 1 }
