@@ -6761,7 +6761,7 @@ HIDDEN_SCENARIOS.push(
       if (a === "ff") {
         if (!st.cpr) return O("info", "a_ffNoCPR");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
-        if (ready()) { st.phase = "organised"; return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "vf" } }); }
+        if (ready()) { st.phase = "organised"; return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "sinus", opts: { rate: 90 } } }); }
         return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "vf" }, phys: "vfPersists" });
       }
       if (a === "assess") {
@@ -7718,6 +7718,7 @@ function classifyReqSteps(st) {
   ((st.scn && st.scn.req) || []).forEach(function (r) {
     if (st.did && st.did[r[0]]) return;
     seen[r[0]] = 1;
+    if ((st.log || []).some(function (l) { return l.act === r[0] && l.o && (l.o.v === "ok" || l.o.v === "late"); })) return;
     if (stepWasAvailable(st, r[0])) missed.push(r);
     else notReached.push(r);
   });
