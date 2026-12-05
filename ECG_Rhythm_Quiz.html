@@ -101,7 +101,11 @@ html[data-theme="colour-blind"] {
   .rp-sub { grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 6px; }
   .rp-sub .scen-group-label { margin: 0; font-size: 14px; line-height: 1.2; padding-left: 6px; }
   .rp-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-  .rp-row .scen-btn { min-height: 40px; font-size: 13px; }
+  .rp-row:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp-row .scen-btn { min-height: 40px; font-size: 13px; overflow-wrap: anywhere; }
+}
+@media (max-width: 520px) {
+  .rp-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Strip stage */
@@ -841,5 +845,5 @@ body.scn-popup-open { overflow: hidden; }
     <p class="footer-disc">Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines. Sources: <a href="https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-advanced-life-support-guidelines" target="_blank" rel="noopener">RCUK 2025 Adult ALS guideline</a>, <a href="https://www.resus.org.uk/sites/default/files/2025-10/Adult%20ALS%20algorithm%202025.pdf" target="_blank" rel="noopener">ALS algorithm</a>, <a href="https://www.resus.org.uk/sites/default/files/2025-10/Adult%20bradyarrhythmia%202025.pdf" target="_blank" rel="noopener">bradyarrhythmia algorithm</a>, <a href="https://www.resus.org.uk/sites/default/files/2026-03/Adult%20tachyarrhythmia%20algorithm%20V3%20March%202026.pdf" target="_blank" rel="noopener">tachyarrhythmia algorithm (March 2026)</a>, <a href="https://bnf.nice.org.uk/" target="_blank" rel="noopener">BNF</a>.</p>
   </footer>
 </div>
-<script src="assets/ecg-app.js?v=20261204-1" defer></script>
+<script src="assets/ecg-app.js?v=20261205-1" defer></script>
 </body></html>
