@@ -820,6 +820,17 @@ button.lbl.lead:focus-visible {
   border-radius: 10px;
   box-shadow: 0 8px 28px rgba(17, 17, 17, 0.18);
   font-family: var(--font-sans);
+  box-sizing: border-box;
+}
+@media (max-width: 639px) {
+  .stage-bar { position: relative; }
+  .show-wrap { position: static; }
+  .show-panel {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+  }
 }
 .show-panel[hidden] { display: none !important; }
 .show-panel-title { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
