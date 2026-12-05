@@ -4584,6 +4584,13 @@ function etco2State(st) {
   if (st.pulse || st.roscPending) return { on: true, val: Math.round((ETCO2_ROSC + jit) * 10) / 10, kind: "rosc" };
   if (st.cpr) return { on: true, val: Math.round((ETCO2_CPR + jit) * 10) / 10, kind: "cpr" };
   var off = st.handsOffFrom == null ? 0 : Math.max(0, (st.clock || 0) - st.handsOffFrom);
+  // h13 only: after the last cycle the organised rhythm is on the monitor before the pulse is known,
+  // so ETCO2 rises towards the post-ROSC value rather than falling. Other cases are unchanged.
+  if (st.scn && st.scn.id === "h13" && st.phase === "organised") {
+    var target = ETCO2_ROSC + jit, from = ETCO2_CPR + jit;
+    var rise = Math.min(target, from + 0.14 * off);
+    return { on: true, val: Math.round(rise * 10) / 10, kind: "rising" };
+  }
   var v = Math.max(ETCO2_FLOOR, ETCO2_CPR - 0.25 * off);
   return { on: true, val: Math.round(v * 10) / 10, kind: "paused" };
 }
@@ -4602,13 +4609,13 @@ function capnoSVG(es) {
 function etco2Cell(st) {
   var w = st.airway || {};
   var es = etco2State(st);
-  var airway = w.adv ? (w.adv === "ett" ? (w.oesoph ? "Tracheal tube (just placed)" : "Tracheal tube: continuous compressions, about 10 breaths/min") : (w.leak ? "SGA leak: ventilation at 30:2" : "SGA: continuous compressions, about 10 breaths/min")) : (w.bvm ? "Bag-mask, 30:2" : "No airway adjunct yet");
+  var airway = w.adv ? (w.adv === "ett" ? (w.oesoph ? "Tracheal tube (just placed)" : ((st.pulse || !st.cpr) ? "Tracheal tube in place" : "Tracheal tube: continuous compressions, about 10 breaths/min")) : (w.leak ? "SGA leak: ventilation at 30:2" : ((st.pulse || !st.cpr) ? "SGA in place" : "SGA: continuous compressions, about 10 breaths/min"))) : (w.bvm ? "Bag-mask, 30:2" : "No airway adjunct yet");
   var val, note;
   if (!es.on) { val = "No trace"; note = "Appears once an SGA or tracheal tube is in, with waveform capnography"; }
   else if (es.kind === "flat") { val = "Flat trace"; note = "No exhaled CO2 detected"; }
   else {
     val = es.val.toFixed(1) + " kPa";
-    note = es.kind === "rosc" ? "Sharp rise" : es.kind === "cpr" ? "Low during CPR" : "Falling: compressions paused";
+    note = es.kind === "rosc" ? "Sharp rise" : es.kind === "cpr" ? "Low during CPR" : es.kind === "rising" ? "Rising: compressions paused" : "Falling: compressions paused";
   }
   var aria = "ETCO2 " + val + ". " + note + ". Airway: " + airway + ". Illustrative values.";
   return "<div class='stat stat-etco2' aria-label='" + esc(aria) + "'><div class='stat-val'>" + esc(val) + "</div>" + (es.on ? capnoSVG(es) : "") + "<div class='stat-label'>Waveform ETCO2 <span class='stat-note'>" + esc(note) + "</span><span class='stat-note'>Airway: " + esc(airway) + "</span><span class='stat-note stat-note-review'>Illustrative values, for senior colleague review</span></div></div>";
@@ -5071,7 +5078,7 @@ function renderMonitor() {
     monCaptionPush(cap, "NIBP last measured " + mmss(m.lastNIBP.t) + ", " + nibpAgeText(SIM, m.lastNIBP));
   }
   var es = etco2State(SIM);
-  var airway = w.adv ? (w.adv === "ett" ? (w.oesoph ? "Tracheal tube (just placed)" : (pulse ? "Tracheal tube in place" : "Tracheal tube: continuous compressions, about 10 breaths/min")) : (pulse ? "SGA in place" : "SGA: continuous compressions, about 10 breaths/min")) : (w.bvm ? "Bag-mask, 30:2" : "No airway adjunct yet");
+  var airway = w.adv ? (w.adv === "ett" ? (w.oesoph ? "Tracheal tube (just placed)" : ((pulse || !SIM.cpr) ? "Tracheal tube in place" : "Tracheal tube: continuous compressions, about 10 breaths/min")) : ((pulse || !SIM.cpr) ? "SGA in place" : "SGA: continuous compressions, about 10 breaths/min")) : (w.bvm ? "Bag-mask, 30:2" : "No airway adjunct yet");
   var etVal, etUnit = "", etAria;
   if (!es.on) {
     etVal = "---"; etUnit = "Off"; etAria = "ETCO2 not shown, no capnography";
@@ -5082,7 +5089,7 @@ function renderMonitor() {
     monCaptionPush(cap, "ETCO2 flat trace, no exhaled CO2. A flat trace means a misplaced tube until proven otherwise");
   } else {
     etVal = es.val.toFixed(1); etUnit = "kPa";
-    var etFlag = es.kind === "rosc" ? "Sharp rise" : es.kind === "cpr" ? "Low during CPR" : "Falling, compressions paused";
+    var etFlag = es.kind === "rosc" ? "Sharp rise" : es.kind === "cpr" ? "Low during CPR" : es.kind === "rising" ? "Rising, compressions paused" : "Falling, compressions paused";
     etAria = "ETCO2 " + etVal + " kPa, " + etFlag + ". Airway: " + airway;
     monCaptionPush(cap, "ETCO2 " + etFlag.toLowerCase());
     if (es.kind === "rosc" && !pulse) monCaptionPush(cap, "Do not stop compressions for an ETCO2 rise alone");
