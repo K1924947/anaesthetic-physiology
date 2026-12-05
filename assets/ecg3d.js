@@ -3107,6 +3107,39 @@ function updateLabels() {
     };
     let spot = null;
     for (const d of [0, 8, 16, 24, 32, 44, 56, -8, -16, -24, -32]) { spot = tryT(t0 + d); if (spot) break; }
+    // If the ray is blocked by reserved chrome (the compass caption sits on aVL in a narrow Front view),
+    // step sideways off the ray rather than drawing the pill on top of the caption.
+    if (!spot) {
+      const inView = (x, y) => x - hw >= 2 && x + hw <= w - 2 && y - hh >= 2 && y + hh <= h - 2;
+      const accept = (x, y) => {
+        if (!inView(x, y)) return false;
+        const box = [x - hw, y - hh, x + hw, y + hh];
+        if (hit(box)) return false;
+        spot = [x, y, box];
+        return true;
+      };
+      const px = -vy, py = vx;
+      outer: for (const s of [12, 24, 36, 48, 60, 72, 84, 96, 108, 120]) {
+        for (const sign of [-1, 1]) {
+          for (const d of [0, 8, 16, 24, 32, -8, -16]) {
+            const t = t0 + d;
+            if (t < 0 || t > tLimit + 0.5) continue;
+            if (accept(ox + vx * t + px * s * sign, oy + vy * t + py * s * sign)) break outer;
+          }
+        }
+      }
+      if (!spot) {
+        const giz = $('orientGizmo');
+        if (giz) {
+          const gb = giz.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+          const gx0 = gb.left - sr.left, gy0 = gb.top - sr.top, gx1 = gb.right - sr.left, gy1 = gb.bottom - sr.top;
+          const cx = (gx0 + gx1) / 2, cy = (gy0 + gy1) / 2;
+          for (const [x, y] of [[cx, gy1 + hh + 8], [gx0 - hw - 8, cy], [gx0 - hw - 8, gy1 + hh + 8], [gx0 - hw - 8, gy0 + hh], [cx, gy0 - hh - 8]]) {
+            if (accept(x, y)) break;
+          }
+        }
+      }
+    }
     if (!spot) {
       const t = Math.max(4, Math.min(t0, tLimit));
       const x = ox + vx * t, y = oy + vy * t;
