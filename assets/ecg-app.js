@@ -5087,7 +5087,7 @@ function renderMonitor() {
     monCaptionPush(cap, "ETCO2 " + etFlag.toLowerCase());
     if (es.kind === "rosc" && !pulse) monCaptionPush(cap, "Do not stop compressions for an ETCO2 rise alone");
     if (es.kind === "cpr") monCaptionPush(cap, "A low ETCO2 alone is not a reason to stop resuscitation");
-    if (!pulse && w.adv && !w.oesoph && !w.leak) monCaptionPush(cap, "Continuous compressions, about 10 breaths/min");
+    if (!pulse && w.adv && !w.oesoph && !w.leak && es.kind === "cpr") monCaptionPush(cap, "Continuous compressions, about 10 breaths/min");
   }
   monCaptionPush(cap, "Illustrative values, for senior colleague review");
   $("scnVitals").innerHTML =
@@ -7718,6 +7718,7 @@ function classifyReqSteps(st) {
   ((st.scn && st.scn.req) || []).forEach(function (r) {
     if (st.did && st.did[r[0]]) return;
     seen[r[0]] = 1;
+    if ((st.log || []).some(function (l) { return l.act === r[0] && l.o && (l.o.v === "ok" || l.o.v === "late"); })) return;
     if (stepWasAvailable(st, r[0])) missed.push(r);
     else notReached.push(r);
   });

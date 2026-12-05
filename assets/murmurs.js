@@ -854,6 +854,10 @@
   function describe(md, masked) {
     var m = md.m, man = MANS.filter(function (x) { return x.id === S.man; })[0].label;
     var s = (masked ? "Mystery murmur" : m.name) + ", " + man.toLowerCase() + ". ";
+    if (testAudioMode() && !S.test.answered) {
+      var qm = testClipMap();
+      return s + "Pressure traces hidden until you answer. Sound strip: " + (qm && !qm.s2Present ? "S1 only. S2 is not heard on this recording." : "S1 and S2 only, timed to the recording. The murmur is not shown.");
+    }
     if (!masked) s += "Pressure traces: " + m.traces.map(function (p) { return STY[p[0]].label; }).join(", ") + ". ";
     if (m.pair && !masked) s += "Shaded gradient: " + m.pairText + ". ";
     var ev = md.ev || {}, evBits = ["s1", "avo", "s2", "mvo"].filter(function (k) { return ev[k]; }).map(function (k) {
@@ -861,7 +865,7 @@
     });
     if (evBits.length) s += "Valve events: " + evBits.join(", ") + ". ";
     var s2bit = md.s2Absent ? "no audible S2 on this recording" : (m.split === "single" || md.split < 0.03 ? "S2" : "split S2 (A2 then P2)");
-    s += "Phonocardiogram, with solid black heart sounds and a hatched murmur if present: S1, " + (m.pair ? (masked ? "a murmur, " : shapeWord(m).toLowerCase() + " murmur, ") : "") + s2bit + (m.os ? ", opening snap after S2" : "") + (m.click ? ", ejection click after S1" : "") + ".";
+    s += "Phonocardiogram, with solid black heart sounds and a hatched murmur if present: S1, " + (m.pair ? (masked ? "a murmur, " : shapeWord(m).toLowerCase().replace(/ murmur$/, "") + " murmur, ") : "") + s2bit + (m.os ? ", opening snap after S2" : "") + (m.click ? ", ejection click after S1" : "") + ".";
     return s;
   }
 

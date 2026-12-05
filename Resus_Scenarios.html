@@ -1501,8 +1501,6 @@ body.scn-popup-open { overflow: hidden; }
     <nav class="crumb" aria-label="Breadcrumb">
       <a href="./">Home</a>
       <span class="crumb-sep" aria-hidden="true">/</span>
-      <a href="cardiac">Cardiac</a>
-      <span class="crumb-sep" aria-hidden="true">/</span>
       <span aria-current="page">Resus Scenarios</span>
     </nav>
 
@@ -1582,7 +1580,7 @@ body.scn-popup-open { overflow: hidden; }
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 l2 4 5 .5-3.5 3 1 5L12 13.5 7.5 15.5l1-5L5 7.5 10 7z"/></svg></span><span class="scn-guide-n" aria-hidden="true">9</span><span>An unsynchronised shock in a patient with a pulse ends the case immediately, whether Show solution is on or off, with the words Patient harmed: scenario ended and a short reason. It would fail the ALS assessment. Giving adenosine or verapamil in pre-excited atrial fibrillation also ends the case immediately, because AV nodal blockade can accelerate conduction down the accessory pathway, risking ventricular fibrillation. Other dangerous errors (for example CPR in a patient with a pulse, or shocking asystole) end the case immediately when Show solution is off; with Show solution on, those are marked Not quite and the case continues. The debrief explains why.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 6 h16 v12 H4 z M8 6 V4 h8 v2"/></svg></span><span class="scn-guide-n" aria-hidden="true">10</span><span>Restart starts the same case again.</span></li>
               <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2 16 h5 l2-6 3 9 2-5 h8"/></svg></span><span class="scn-guide-n" aria-hidden="true">11</span><span>Airway and breathing actions are done by a team member alongside CPR and do not advance the clock. Work stepwise: open the airway, add an airway adjunct if needed, bag-mask ventilation at 30:2, then a supraglottic airway or tracheal tube placed by a skilled person. Once an advanced airway is in, compressions are continuous with about 10 breaths a minute, and waveform ETCO2 appears on the monitor. Its values are illustrative. If signs of life appear during CPR you will be told to stop and check rhythm and pulse; otherwise a return of circulation is confirmed at the rhythm and pulse check at the end of the 2-minute cycle.</span></li>
-              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6 h18 M3 12 h18 M3 18 h18"/></svg></span><span class="scn-guide-n" aria-hidden="true">12</span><span>The patient monitor is a dark screen, and nothing is shown until you attach it. Apply defibrillator pads or a 3-lead ECG to see the ECG; pads are also needed before a shock or pacing. The SpO2 probe, NIBP cuff and waveform capnography each bring up their own reading and trace. Unattached boxes read ---, with a label such as No pads or Probe off. Colours are labelled and are not used alone: white or light grey for the ECG, blue for SpO2, orange for ETCO2, magenta for NIBP, and grey for respiratory rate. Numbers on the monitor are illustrative and pending senior colleague review. Energy selection, a choice of drug dose, and an IV or IO access step are intentionally simplified in this simulation.</span></li>
+              <li><span class="scn-guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6 h18 M3 12 h18 M3 18 h18"/></svg></span><span class="scn-guide-n" aria-hidden="true">12</span><span>The default monitor is Classic paper: a light ECG-paper look with a pink grid, a black trace and beige vitals tiles with dark text. Bedside black is an option, with a black screen, a grey bezel and a white or light grey ECG. Nothing is shown until you attach it. Apply defibrillator pads or a 3-lead ECG to see the ECG; pads are also needed before a shock or pacing. The SpO2 probe, NIBP cuff and waveform capnography each bring up their own reading and trace. Unattached boxes read ---, with a label such as No pads or Probe off. Colours are labelled and are not used alone: black for the ECG on Classic paper, or white or light grey on Bedside black, blue for SpO2, orange for ETCO2, magenta for NIBP, and grey for respiratory rate. Numbers on the monitor are illustrative and pending senior colleague review. Energy selection, a choice of drug dose, and an IV or IO access step are intentionally simplified in this simulation.</span></li>
             </ol>
           </details>
           <script>
@@ -1634,7 +1632,7 @@ body.scn-popup-open { overflow: hidden; }
               </div>
               <p class="defib-mon-caption" id="scnMonCaption"></p>
             </div>
-            <p class="strip-meta" id="scnMonMeta">ECG lead II on the monitor, sweeping in real time, 1 s per large block of 5, once pads or a 3-lead ECG are attached. The rhythm is not named until you assess it. Colours are labelled: white or light grey ECG, blue SpO2, orange ETCO2, magenta NIBP, grey respiratory rate.</p>
+            <p class="strip-meta" id="scnMonMeta">ECG lead II on the monitor, sweeping in real time, 1 s per large block of 5, once pads or a 3-lead ECG are attached. The rhythm is not named until you assess it. Colours are labelled: black ECG on Classic paper, or white or light grey on Bedside black, blue SpO2, orange ETCO2, magenta NIBP, grey respiratory rate.</p>
             <div class="scn-clinical" id="scnClinical" aria-label="Clinical findings"></div>
               <div class="scn-pending" id="scnPending" hidden>
                 <h2 class="scn-pending-title" id="scnPendingTitle">Pending results</h2>
@@ -1790,11 +1788,12 @@ body.scn-popup-open { overflow: hidden; }
       <span class="footer-break" aria-hidden="true"></span>
       <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
       <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
       <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
     </p>
     <p class="footer-disc">I really appreciate feedback: spotted an error in a case, a step that felt unfair, have an idea, or just want to say how useful you found it? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
   </footer>
 </div>
-<script src="assets/ecg-app.js?v=20261130tdp3" defer></script>
+<script src="assets/ecg-app.js?v=20261205-2" defer></script>
 </body>
 </html>
