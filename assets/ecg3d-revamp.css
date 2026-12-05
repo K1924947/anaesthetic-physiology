@@ -436,6 +436,17 @@ body.ecg3d-fs-fallback #tool .timeline-fs-nav .step-nav {
   color: #111;
   background: #fff;
 }
+@media (max-width: 639px) {
+  .page-ecg3d-revamp .stage-bar { position: relative; }
+  .page-ecg3d-revamp .show-wrap { position: static; }
+  .page-ecg3d-revamp .show-panel {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    box-sizing: border-box;
+  }
+}
 
 .page-ecg3d-revamp #tool:fullscreen .stage-overlay-line,
 .page-ecg3d-revamp #tool:-webkit-full-screen .stage-overlay-line,

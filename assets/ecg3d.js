@@ -637,8 +637,10 @@ function label(g, text, xmm, ymm, px, selected) {
   g.font = `${selected ? 800 : 700} ${Math.max(11, 3.6 * px)}px "Source Sans 3", Arial, sans-serif`;
   const w = g.measureText(text).width;
   const fs = Math.max(11, 3.6 * px);
-  if (selected) { g.fillStyle = '#111'; g.fillRect(xmm * px - 3, ymm * px - fs, w + 6, fs + 3); g.fillStyle = '#fff'; }
-  else g.fillStyle = '#111';
+  // Paper (or selected) block behind the name so it sits clear of the trace ink.
+  g.fillStyle = selected ? '#111' : '#FFFDFC';
+  g.fillRect(xmm * px - 3, ymm * px - fs, w + 6, fs + 3);
+  g.fillStyle = selected ? '#fff' : '#111';
   g.fillText(text, xmm * px, ymm * px);
 }
 function sheetWavePad(rowH) {
@@ -719,17 +721,19 @@ function ecgSheetSize() {
     const availH = Math.max(160, window.innerHeight - top - pad);
     const frameW = Math.max(200, (frame.clientWidth || card.clientWidth * 0.74) - 2);
     const pxW = frameW / wmm;
-    // Tightest row spacing that still lets the sheet fill the wide frame under the remaining height.
-    // Squares stay 25 mm/s. Limb leads are 10 mm/mV; chest leads on this sheet are 5 mm/mV.
+    // Keep enough row height for the 10 mm calibration pulse and the lead names.
+    // Size the paper from the frame width (squares stay 25 mm/s). If the sheet is
+    // taller than the remaining viewport, the page can scroll; do not shrink the scale.
+    // Limb leads are 10 mm/mV; chest leads on this sheet are 5 mm/mV.
     let rh = 28;
-    while (rh > 12 && pxW * ecgHmm(rh, true) > availH + 0.5) rh -= 0.25;
+    while (rh > 22 && pxW * ecgHmm(rh, true) > availH + 0.5) rh -= 0.25;
     ECG.rowH = rh;
     ECG.base = Math.round(Math.max(7, Math.min(rh - 3.5, rh * 0.62)) * 10) / 10;
     const padC = sheetWavePad(rh);
     ECG.top = 2 + padC.overUp;
     ECG.botPad = padC.overDown;
     hmm = ecgHmm(rh, true);
-    px = Math.min(pxW, availH / hmm);
+    px = pxW;
   } else {
     ECG.rowH = 30; ECG.base = 17;
     const padN = sheetWavePad(30);
@@ -793,11 +797,6 @@ function drawECG() {
         const baseOff = cellBaseline(id, ECG.rowH);
         const base = top + baseOff;
         const cell = { x: x0 * px, y: top * px, w: ECG.colMs * MM_PER_MS * px, h: ECG.rowH * px };
-        if (SHEET_CHEST_MM < MM_PER_MV && c >= 2 && r === 0) {
-          // Half-height 1 mV pulse for the chest-lead columns only; gain is named in the caption, not on the trace.
-          const calBase = top + Math.max(7, Math.min(11, ECG.rowH - 1.2));
-          drawCal(g, x0 + 0.3, calBase, px, 5);
-        }
         if (sel) { g.strokeStyle = '#111'; g.lineWidth = 3; g.strokeRect(x0 * px + 1, (top + 0.5) * px, ECG.colMs * MM_PER_MS * px - 2, (ECG.rowH - 1) * px); }
         cells.push({ r, c, id, t0, x0, sel, mm, baseOff, base, top, cell });
         clips.push(clipReport(id, ECG.rowH, baseOff));
@@ -829,8 +828,9 @@ function drawECG() {
       g.strokeStyle = '#111'; g.lineWidth = 1.4; g.beginPath();
       g.moveTo(cell.x0 * px, (cell.base - 3) * px); g.lineTo(cell.x0 * px, (cell.base + 3) * px); g.stroke();
     }
-    if (cell.id === 'II-rhythm') label(g, 'II  (rhythm strip)', cell.x0 + 1.5, cell.top + 5, px, cell.sel);
-    else label(g, cell.id, cell.x0 + 1.5, cell.top + 5, px, cell.sel);
+    const labY = cell.top + Math.min(4, Math.max(3.2, (Math.max(11, 3.6 * px) + 1) / px));
+    if (cell.id === 'II-rhythm') label(g, 'II  (rhythm strip)', cell.x0 + 1.5, labY, px, cell.sel);
+    else label(g, cell.id, cell.x0 + 1.5, labY, px, cell.sel);
   }
   // Four in-step column cursors (each spans the three leads in that column) plus the rhythm-strip cursor on the 9.6 s clock.
   const sheetTopMm = ECG.top;
@@ -2598,7 +2598,7 @@ function updateGizmo() {
   const g = $('orientAxes'); if (!g || !camera) return;
   camera.updateMatrixWorld();
   const inv = new THREE.Matrix4().copy(camera.matrixWorld).invert();
-  const cx = 48, cy = 48, scale = 30;
+  const cx = 60, cy = 60, scale = 28;
   const axes = [
     { dir: new THREE.Vector3(0, 1, 0), pos: 'Head', neg: 'Feet', cls: 'axis-hf' },
     { dir: new THREE.Vector3(1, 0, 0), pos: 'L', neg: 'R', cls: 'axis-lr lab-lr' },
@@ -2622,8 +2622,14 @@ function updateGizmo() {
     const p2y = y2 - Math.sin(ang) * ah + Math.cos(ang) * aw;
     parts.push(`<line class="orient-axis ${a.cls}" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`);
     parts.push(`<polygon class="orient-head" points="${x2.toFixed(1)},${y2.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}"/>`);
-    const lx = cx + v.x * (scale + 11), ly = cy - v.y * (scale + 11);
-    const rx = cx - v.x * (scale + 11), ry = cy + v.y * (scale + 11);
+    // Labels sit in a ring outside the arrows. Front/Back are nudged off the shaft
+    // so the long words do not sit on R, L or the arrow heads in a front view.
+    const labR = 44;
+    const perp = a.cls.indexOf('fb') >= 0 ? 11 : 0;
+    const lx = cx + Math.cos(ang) * labR + Math.sin(ang) * perp;
+    const ly = cy + Math.sin(ang) * labR - Math.cos(ang) * perp;
+    const rx = cx - Math.cos(ang) * labR + Math.sin(ang) * perp;
+    const ry = cy - Math.sin(ang) * labR - Math.cos(ang) * perp;
     const labCls = 'orient-lab' + (a.cls.indexOf('lr') >= 0 ? ' lab-lr' : '');
     parts.push(`<text class="${labCls}" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${a.pos}</text>`);
     parts.push(`<text class="${labCls}" x="${rx.toFixed(1)}" y="${ry.toFixed(1)}">${a.neg}</text>`);
@@ -3270,6 +3276,9 @@ function updateBodyMarks() {
   if (!rEl || !lEl || !camera) return;
   const w = stage.clientWidth, h = stage.clientHeight;
   const v = new THREE.Vector3();
+  const giz = $('orientGizmo');
+  const gizRect = giz ? giz.getBoundingClientRect() : null;
+  const stageRect = stage.getBoundingClientRect();
   const place = (el, world) => {
     if (!world) { el.hidden = true; return; }
     v.copy(world).project(camera);
@@ -3279,6 +3288,19 @@ function updateBodyMarks() {
     y += (vy / len) * 8;
     x = Math.max(18, Math.min(w - 18, x));
     y = Math.max(16, Math.min(h - 16, y));
+    // Keep R and L off the corner compass, especially on a narrow screen.
+    if (gizRect && stageRect) {
+      const pad = 8, hw = 14, hh = 12;
+      const gx0 = gizRect.left - stageRect.left - pad;
+      const gy0 = gizRect.top - stageRect.top - pad;
+      const gx1 = gizRect.right - stageRect.left + pad;
+      const gy1 = gizRect.bottom - stageRect.top + pad;
+      if (x + hw > gx0 && x - hw < gx1 && y + hh > gy0 && y - hh < gy1) {
+        const leftX = gx0 - hw;
+        if (leftX >= 18) x = leftX;
+        else y = Math.min(h - 16, gy1 + hh);
+      }
+    }
     el.hidden = false;
     el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
     el.style.opacity = (v.z > 1) ? '0.7' : '1';

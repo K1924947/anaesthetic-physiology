@@ -114,6 +114,13 @@
 @media (max-width: 900px) {
   .ecgc-stage { grid-template-columns: 1fr; }
 }
+@media (max-width: 639px) {
+  .ecgc-narr-head { flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; }
+  .ecgc-narr-head .ecgc-narr-title { flex: 1 1 100%; }
+  .ecgc-tabs { flex: 1 1 100%; flex-wrap: wrap; overflow: visible; border-radius: 8px; }
+  .ecgc-tab { padding: 6px 8px; min-height: 32px; }
+  .ecgc-narr { height: auto; min-height: 182px; overflow: visible; scroll-margin-top: 68px; }
+}
 
 .ecgc-btn[aria-pressed="true"] { background: var(--text); color: var(--surface); }
 .ecgc-btn:disabled { opacity: .45; cursor: default; }
