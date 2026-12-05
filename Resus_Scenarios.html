@@ -1557,6 +1557,10 @@ body.scn-popup-open { overflow: hidden; }
 .scn-info-table tbody th { font-weight: 700; }
 .scn-info-table td.scn-info-range { color: var(--muted); }
 .scn-info-text { margin: 0; font-size: 14px; line-height: 1.45; }
+.scn-mon-about-btn { display: none; margin: 8px 0 0; min-height: 32px; padding: 2px 10px; border: 1.5px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-family: var(--font-sans); font-size: 13px; font-weight: 700; cursor: pointer; }
+.scn-mon-about-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.scn-mon-about-btn::before { content: "+"; margin-right: 6px; font-weight: 800; }
+.scn-mon-about-btn[aria-expanded="true"]::before { content: "\2212"; }
 .scn-log-sub { margin: -4px 0 6px; font-size: 13px; color: var(--muted); }
 .scn-debrief-review { margin: 14px 0 0; }
 .scn-debrief-review h3 { margin: 0 0 4px; font-size: 15px; }
@@ -1575,16 +1579,27 @@ body.scn-case-running .scn-about .scn-review-note { display: none; }
 @media (min-width: 1200px) {
   body.scn-case-running .page { max-width: min(1600px, calc(100vw - 40px)); }
   body.scn-case-running #scnStage { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.9fr); column-gap: 16px; align-items: start; }
-  body.scn-case-running #scnStage > .scn-card-main { grid-column: 1; position: sticky; top: var(--scn-mon-top, calc(var(--ds-topbar-h, 58px) + 8px)); margin: 0; display: flex; flex-direction: column; }
+  body.scn-case-running #scnStage > .scn-card-main { grid-column: 1; position: sticky; top: calc(var(--ds-topbar-h, 58px) + 8px); max-height: calc(100vh - var(--ds-topbar-h, 58px) - 16px); overflow-y: auto; overscroll-behavior: contain; margin: 0; display: flex; flex-direction: column; }
   body.scn-case-running .scn-card-main > .strip-head { order: 0; }
-  body.scn-case-running .scn-card-main > .stem { order: 1; }
-  body.scn-case-running .scn-card-main > .scn-clinical { order: 2; margin: 0 0 8px; }
-  body.scn-case-running .scn-card-main > #scnMonMeta { order: 3; margin: 0 0 6px; }
-  body.scn-case-running .scn-card-main > .scn-clock-row { order: 4; }
-  body.scn-case-running .scn-card-main > .defib-mon { order: 5; }
-  body.scn-case-running .scn-card-main > .scn-search { order: 6; }
-  body.scn-case-running .scn-card-main > .scn-now { order: 7; }
-  body.scn-case-running .scn-card-main > .scn-pending { order: 8; }
+  /* Monitor first, then the clock row, search and Currently; scene, findings and the caption below. */
+  body.scn-case-running .scn-card-main > * { flex-shrink: 0; }
+  body.scn-case-running .scn-card-main > .defib-mon { order: 1; margin-top: 4px; }
+  body.scn-case-running .scn-card-main > .scn-clock-row { order: 2; margin: 8px 0 0; gap: 6px 8px; flex-wrap: wrap; align-items: center; }
+  body.scn-case-running .scn-card-main > .scn-search { order: 3; }
+  body.scn-case-running .scn-card-main > .scn-now { order: 4; }
+  body.scn-case-running .scn-card-main > .scn-pending { order: 5; }
+  body.scn-case-running .scn-card-main > .stem { order: 6; margin-top: 10px; }
+  body.scn-case-running .scn-card-main > .scn-clinical { order: 7; margin: 8px 0 0; }
+  body.scn-case-running .scn-card-main > .scn-mon-about-btn { order: 8; display: inline-flex; align-self: flex-start; }
+  body.scn-case-running .scn-card-main > #scnMonMeta { order: 9; display: none; margin: 6px 0 0; }
+  body.scn-case-running .scn-card-main > #scnMonMeta.is-open { display: block; }
+  body.scn-case-running .scn-clock-row .scn-clock { margin: 0; padding: 4px 10px; font-size: 14px; }
+  body.scn-case-running .scn-clock-row .scn-shot-clock { min-height: 44px; padding: 2px 12px; font-size: 18px; }
+  body.scn-case-running .scn-clock-row .act-btn,
+  body.scn-case-running .scn-clock-row .scn-skip { min-height: 44px; padding: 4px 10px; font-size: 13.5px; }
+  body.scn-case-running .scn-card-main .strip-head { margin-bottom: 4px; }
+  body.scn-case-running .scn-card-main .strip-title { font-size: 19px; }
+  body.scn-case-running .scn-card-main .strip-tools > button { min-height: 44px; padding: 4px 10px; font-size: 13px; }
   body.scn-case-running #scnStage > .scn-panels { grid-column: 2; margin-top: 0; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); }
   body.scn-case-running .scn-panels > .scn-right { position: sticky; top: calc(var(--ds-topbar-h, 58px) + 8px); max-height: calc(100vh - var(--ds-topbar-h, 58px) - 16px); overflow-y: auto; overscroll-behavior: contain; align-content: start; }
   body.scn-case-running .scn-card-main .strip-head { flex-wrap: wrap; gap: 8px; }
@@ -1766,6 +1781,7 @@ body.scn-case-running .scn-about .scn-review-note { display: none; }
               <h3 class="scn-now-title" id="scnNowTitle">Currently</h3>
               <ul class="scn-now-list" id="scnNowList"></ul>
             </section>
+            <button type="button" class="scn-mon-about-btn" id="scnMonAboutBtn" aria-expanded="false" aria-controls="scnMonMeta">About the monitor</button>
             <p class="strip-meta" id="scnMonMeta">ECG lead II on the monitor, sweeping in real time, 1 s per large block of 5, once pads or a 3-lead ECG are attached. The rhythm is not named until you assess it. Colours are labelled: black ECG on Classic paper, or white or light grey on Bedside black, blue SpO2, orange ETCO2, magenta NIBP, grey respiratory rate.</p>
             <div class="scn-clinical" id="scnClinical" aria-label="Clinical findings"></div>
               <div class="scn-pending" id="scnPending" hidden>
@@ -1938,6 +1954,6 @@ body.scn-case-running .scn-about .scn-review-note { display: none; }
     <p class="footer-disc">I really appreciate feedback: spotted an error in a case, a step that felt unfair, have an idea, or just want to say how useful you found it? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
   </footer>
 </div>
-<script src="assets/ecg-app.js?v=20261205-3" defer></script>
+<script src="assets/ecg-app.js?v=20261205-4" defer></script>
 </body>
 </html>

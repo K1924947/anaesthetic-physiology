@@ -8880,8 +8880,8 @@ function syncScnStickyTop() {
   if (!wide || !document.body.classList.contains("scn-case-running")) { card.style.removeProperty("--scn-mon-top"); return; }
   var bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ds-topbar-h")) || 58;
   var topGap = bar + 8, h = card.getBoundingClientRect().height, vh = window.innerHeight;
-  var top = h + topGap + 8 <= vh ? topGap : Math.round(vh - h - 8);
-  card.style.setProperty("--scn-mon-top", top + "px");
+  /* 5 Dec: the monitor is first in the column, so the column sticks by its top and scrolls inside if taller. */
+  card.style.setProperty("--scn-mon-top", topGap + "px");
 }
 (function bindScnSticky() {
   var card = document.querySelector("#scnStage > .scn-card-main");
@@ -9170,6 +9170,14 @@ function rhythmAnnounce(o) {
 function renderFeedback(o, changed) {
   if (typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING) return;
   if (SIM) SIM.lastFb = { o: o, changed: changed };
+  if (o && o.askText && o.infoLabel && !o.harm) {
+    /* The result itself is listed in the Information panel; only the visible feedback is shortened. */
+    var askIc = "<span class='verdict-glyph' aria-hidden='true'>" + (VERD[o.v] ? VERD[o.v][0] : "") + "</span>";
+    var askHtml = "<p class='explain-kicker'>Feedback</p><p class='verdict-line'>" + askIc + esc(o.infoLabel) + " result received: see Information.</p>";
+    if (o.relevantAsk) askHtml += "<p class='scn-fb'>This result may help you identify a reversible cause. Name it using Identify reversible causes.</p>";
+    $("scnFeedback").innerHTML = askHtml;
+    return;
+  }
   var ic = o.v === "ok" ? ICON_OK : o.v === "late" ? ICON_LATE : o.v === "bad" ? ICON_NO : "<span class='verdict-glyph' aria-hidden='true'>" + (VERD[o.v] ? VERD[o.v][0] : "") + "</span>";
   var verdict = o.verdictText ? (ic + esc(o.verdictText)) : (ic + VERD[o.v][1] + ": " + esc(o.label));
   var html = "<p class='explain-kicker'>Feedback</p><p class='verdict-line'>" + verdict + "</p>";
@@ -9744,6 +9752,12 @@ if (typeof syncSourceBox === "function") syncSourceBox();
 
 if ($("scnReg")) $("scnReg").addEventListener("click", callReg);
 if (typeof bindScnSearch === "function") bindScnSearch();
+if ($("scnMonAboutBtn")) $("scnMonAboutBtn").addEventListener("click", function () {
+  var meta = $("scnMonMeta"), btn = $("scnMonAboutBtn");
+  var open = btn.getAttribute("aria-expanded") !== "true";
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (meta) meta.classList.toggle("is-open", open);
+});
 (function initScnGuide() {
   var KEY = "anaesthetic-physiology-scn-guide";
   var g = $("scnGuide");

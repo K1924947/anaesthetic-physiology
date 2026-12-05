@@ -161,7 +161,7 @@ const desk = await page.evaluate(() => {
   };
 });
 check("desktop keeps the five primary actions and shows the CPR cycle button beside the cycle timer when CPR is running, with no toast",
-  // 5 Dec 2026: All clear moved next to CPR; on wide screens the clock row sits under the scene in the
+  // 5 Dec 2026: All clear moved next to CPR; on wide screens the clock row sits under the monitor in the
   // monitor column, so the button only has to be on screen (800 px tall viewport), not in the top 400 px.
   JSON.stringify(desk.four) === JSON.stringify(["cpr", "clear", "charge", "shock", "assess"])
   && !desk.inPrimary
