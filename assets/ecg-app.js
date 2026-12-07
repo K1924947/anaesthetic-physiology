@@ -3353,7 +3353,8 @@ Object.assign(SRC, {
   afEnergy: "RCUK 2025 Adult ALS guideline (peri-arrest): for atrial fibrillation, an initial synchronised shock at maximum defibrillator output, rather than an escalating approach, is a reasonable strategy based on current data.",
   broadStable: "RCUK Adult tachyarrhythmia algorithm (updated March 2026): broad and regular: treat as VT; synchronised shock(s); if sedation or anaesthesia risk is too high consider drug treatments: procainamide 10 to 15 mg/kg over 20 min, or if procainamide is not available or contraindicated give amiodarone 300 mg IV over 10 to 60 min, then 900 mg IV over 24 h; if drugs are ineffective, synchronised shock(s) with expert advice.",
   bradyRisk: "RCUK 2025 Adult bradyarrhythmia algorithm: after a satisfactory response, or when there are no current life-threatening features, ask whether there is a risk of asystole (recent asystole; Mobitz II AV block; complete heart block with broad QRS; ventricular pause greater than 3 s). If yes: seek expert help; monitor, treat the underlying cause and consider transvenous pacing.",
-  amioInf: "RCUK Adult tachyarrhythmia algorithm (updated March 2026): for stable broad and regular tachycardia, treat as VT: synchronised shock(s). If sedation or anaesthesia risk is too high consider drug treatments: give procainamide 10 to 15 mg/kg over 20 min; if procainamide is not available or contraindicated give amiodarone 300 mg IV over 10 to 60 min, then 900 mg IV over 24 h."
+  amioInf: "RCUK Adult tachyarrhythmia algorithm (updated March 2026): for stable broad and regular tachycardia, treat as VT: synchronised shock(s). If sedation or anaesthesia risk is too high consider drug treatments: give procainamide 10 to 15 mg/kg over 20 min; if procainamide is not available or contraindicated give amiodarone 300 mg IV over 10 to 60 min, then 900 mg IV over 24 h.",
+  special: "RCUK 2025 Special circumstances guidelines"
 });
 Object.assign(PHYS, {
   asys: "Asystole means no organised ventricular depolarisation, so there is no mechanical output.",
@@ -4861,7 +4862,7 @@ function applyRoscMonitor(st) {
     || (st.rhythm && st.rhythm.opts && (st.rhythm.opts.rate || st.rhythm.opts.lo))
     || m.hrBase || 100;
   m.hrBase = rate;
-  if (!m.hr) m.hr = rate;
+  if (!m.hr || Math.abs(m.hr - rate) > 4) m.hr = rate;
   if (m.spo2Base == null) {
     m.spo2Base = 95;
     m.spo2 = 95;
@@ -4887,6 +4888,11 @@ function tickMonitor(st) {
     m.hrBase = st.sig.measure.rate;
   } else if (!st.pulse) {
     m.hrBase = 0;
+  }
+  /* If the ECG rate has jumped (a new rhythm), snap the HR tile at once.
+     The gentle drift tick only runs every few seconds, and it does not run once the case has ended. */
+  if (!m.arrest && m.hrBase && (m.hr == null || !m.hr || Math.abs(m.hr - m.hrBase) > 4)) {
+    m.hr = m.hrBase;
   }
   if (m.arrest) {
     m.hr = 0;
@@ -5451,10 +5457,12 @@ function queuePendingResult(p) {
   if (typeof logEvent === "function") {
     logEvent({ v: "info", keys: [], notAction: true, event: p.label + " requested." }, p.label + " requested.", p.kind === "nibp" ? "nibp" : "ask:" + p.id);
   }
-  renderPending();
-  if (typeof fillAskList === "function") fillAskList();
-  if (typeof decoratePendingActions === "function") decoratePendingActions();
-  if (p.kind === "nibp" && typeof renderMonitor === "function") renderMonitor();
+  if (!(typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING)) {
+    renderPending();
+    if (typeof fillAskList === "function") fillAskList();
+    if (typeof decoratePendingActions === "function") decoratePendingActions();
+    if (p.kind === "nibp" && typeof renderMonitor === "function") renderMonitor();
+  }
   p.timer = askSetTimeout(function () { deliverPending(p); }, p.delay);
 }
 function deliverPending(p) {
@@ -9607,7 +9615,8 @@ function showDebrief() {
   html += renderLogCompare(s, SIM.log, userExtra);
   ([].concat(s.extra || [])).forEach(function (xk) {
     if (!xk || !TXT[xk]) return;
-    html += "<div class='panel-block trap'><h3>Teaching point</h3><p>" + txtHTML(xk) + "</p><p class='scn-src'><strong>Source:</strong> " + esc(srcOf(xk)) + "</p></div>";
+    var src = srcOf(xk);
+    html += "<div class='panel-block trap'><h3>Teaching point</h3><p>" + txtHTML(xk) + "</p>" + (src ? "<p class='scn-src'><strong>Source:</strong> " + esc(src) + "</p>" : "") + "</div>";
   });
   if (SIM.challenge || challenge.justEnded) {
     html += "<p class='scn-challenge-result' id='scnChallengeResult'>" + esc(challengeLine()) + "</p>";
@@ -9638,6 +9647,8 @@ function showDebrief() {
   if (reviewNote) html += "<aside class='scn-review-note scn-debrief-review' aria-labelledby='scnDebriefReviewTitle'><h3 id='scnDebriefReviewTitle'>Under review</h3><p>" + reviewNote.innerHTML + "</p><p>Learn from the source: the official RCUK guidelines and algorithm posters are linked in Learn from the source at the top of this page.</p></aside>";
   $("scnDebrief").innerHTML = html;
   $("scnDebrief").classList.remove("hidden"); $("scnPanels").classList.add("hidden");
+  /* Model-answer replay briefly uses a separate SIM; if a live render leaked, refresh the completed monitor. */
+  if (typeof renderVitals === "function") renderVitals();
   if (typeof syncSourceBox === "function") syncSourceBox();
   var wasRandom = SIM.random;
   bindDebriefNav(s, wasRandom);

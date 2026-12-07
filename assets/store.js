@@ -72,7 +72,7 @@
   function clearAll() {
     keys().forEach(function (k) { ADAPTER.remove(k); emit(k, undefined); });
     /* Older keys from before the store, and the colour-blind setting */
-    ["physiolab-recent", "physiolab-saved", "anaesthetic-physiology-colour-blind", "anaesthetic-physiology-scn-guide"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    ["physiolab-recent", "physiolab-saved", "anaesthetic-physiology-colour-blind", "anaesthetic-physiology-scn-guide", "anaesthetic-physiology-scn-hints", "physioResusChallengeBest", "physiolab-install-tip-hidden", "physiolab-murmurs-volume"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
   }
 
   /* Another tab changed something */
