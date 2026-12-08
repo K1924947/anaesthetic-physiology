@@ -2625,7 +2625,11 @@ function updateGizmo() {
     // Labels sit in a ring outside the arrows. Front/Back are nudged off the shaft
     // so the long words do not sit on R, L or the arrow heads in a front view.
     const labR = 44;
-    const perp = a.cls.indexOf('fb') >= 0 ? 11 : 0;
+    // Chest leads from above: the head-feet axis points almost straight at the camera, so its
+    // two labels land on the same ring positions as Back (top) and Front (bottom). Move Head and Feet
+    // to the other side of that shaft, opposite the Front/Back nudge, so all four words stay readable.
+    const projLen = Math.hypot(v.x, v.y);
+    const perp = a.cls.indexOf('fb') >= 0 ? 11 : (a.cls.indexOf('hf') >= 0 && projLen < 0.35 ? 16 : 0);
     const lx = cx + Math.cos(ang) * labR + Math.sin(ang) * perp;
     const ly = cy + Math.sin(ang) * labR - Math.cos(ang) * perp;
     const rx = cx - Math.cos(ang) * labR + Math.sin(ang) * perp;

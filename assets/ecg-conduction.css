@@ -120,6 +120,8 @@
   .ecgc-tabs { flex: 1 1 100%; flex-wrap: wrap; overflow: visible; border-radius: 8px; }
   .ecgc-tab { padding: 6px 8px; min-height: 32px; }
   .ecgc-narr { height: auto; min-height: 182px; overflow: visible; scroll-margin-top: 68px; }
+  /* Phone: one column per step note, so the text is not squeezed into narrow columns with split words. */
+  html.app-frame body .ecgc-narr-grid, .ecgc-narr-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .ecgc-btn[aria-pressed="true"] { background: var(--text); color: var(--surface); }

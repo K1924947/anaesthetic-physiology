@@ -213,7 +213,8 @@ GEN.sinus = function (s, R, o) {
   s.meta = { pr: pr, qrs: 0.08 };
 };
 GEN.sinus_brady = function (s, R, o) {
-  var rate = R.u(o.lo || 36, o.hi || 52), pr = R.u(0.14, 0.19);
+  /* A caller that sets o.rate (Resus case 17: 36 /min, then 58 /min after atropine) gets that rate; otherwise a random rate in the range. */
+  var rate = o.rate || R.u(o.lo || 36, o.hi || 52), pr = R.u(0.14, 0.19);
   if (o.decel) {
     /* abrupt reflex slowing: rate falls during the strip */
     var t = R.u(0.1, 0.4), r0 = o.r0 || 100, r1 = rate, f = null;
