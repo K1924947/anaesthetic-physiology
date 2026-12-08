@@ -8773,6 +8773,19 @@ function scnSearchResultKeys(ev) {
   else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") { ev.preventDefault(); if (i > 0) list[i - 1].focus(); else if ($("scnSearch")) $("scnSearch").focus(); }
   else if (ev.key === "Escape") { ev.preventDefault(); if ($("scnSearch")) $("scnSearch").focus(); }
 }
+function showScnSearchBlocked(entry) {
+  var host = $("scnSearchResults"), status = $("scnSearchStatus");
+  var msg = "Nothing was run. " + entry.label + ".";
+  if (status) status.textContent = msg;
+  if (!host) return;
+  var oldNote = host.querySelector(".scn-search-blocked");
+  if (oldNote) oldNote.remove();
+  var p = document.createElement("p");
+  p.className = "scn-search-note scn-search-blocked";
+  p.textContent = msg;
+  host.appendChild(p);
+  host.hidden = false;
+}
 function bindScnSearch() {
   var input = $("scnSearch");
   if (!input || input.dataset.bound) return;
@@ -8782,8 +8795,10 @@ function bindScnSearch() {
     if (ev.key === "Enter") {
       ev.preventDefault();
       if (!scnSearchHits.length) renderScnSearch();
-      var first = scnSearchHits.filter(function (x) { return x.kind !== "note" && !x.disabled; })[0];
-      if (first) runScnSearchHit(first.key);
+      var listed = scnSearchHits.filter(function (x) { return x.kind !== "note"; });
+      var first = listed[0];
+      if (first && !first.disabled) runScnSearchHit(first.key);
+      else if (first && first.disabled) showScnSearchBlocked(first);
     } else if (ev.key === "ArrowDown") {
       var b = document.querySelector("#scnSearchResults .scn-search-hit");
       if (b) { ev.preventDefault(); b.focus(); }
