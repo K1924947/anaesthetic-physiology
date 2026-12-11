@@ -5378,7 +5378,7 @@ function previewNIBP(st) {
 
 function requestNIBPCycle() {
   if (!SIM) return;
-  if (SIM.done) { if (typeof notifyCaseDone === "function") notifyCaseDone(); return; }
+  if (SIM.done && !nibpAfterDone()) { if (typeof notifyCaseDone === "function") notifyCaseDone(); return; }
   var reading = previewNIBP(SIM);
   queuePendingResult({
     id: "nibp",
@@ -5445,7 +5445,7 @@ function isAskPending(id) {
   return ASK_PENDING.some(function (p) { return p.id === id; });
 }
 function queuePendingResult(p) {
-  if (!SIM || SIM.done) return;
+  if (!SIM || (SIM.done && !(p.kind === "nibp" && nibpAfterDone()))) return;
   if (isAskPending(p.id)) return;
   if (SIM.pendingToken == null) SIM.pendingToken = ++askTokenSeq;
   p.token = SIM.pendingToken;
@@ -5468,7 +5468,7 @@ function queuePendingResult(p) {
 function deliverPending(p) {
   ASK_PENDING = ASK_PENDING.filter(function (x) { return x !== p; });
   var quiet = typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING;
-  if (!SIM || SIM.done || SIM.pendingToken !== p.token) {
+  if (!SIM || (SIM.done && !(p.kind === "nibp" && nibpAfterDone())) || SIM.pendingToken !== p.token) {
     renderPending();
     return;
   }
@@ -5481,6 +5481,7 @@ function deliverPending(p) {
       if (typeof renderFeedback === "function") renderFeedback(no, false);
       if (typeof renderMonitor === "function") renderMonitor();
       if ($("scnLive")) $("scnLive").textContent = p.text;
+      if ($("scnDebriefNibpOut") && typeof debriefNibpText === "function") $("scnDebriefNibpOut").textContent = debriefNibpText();
     }
   } else {
     var keys = "ask_" + p.id;
@@ -5543,7 +5544,7 @@ function decoratePendingActions() {
   if (!nibpBtn) return;
   var pending = typeof isAskPending === "function" && isAskPending("nibp") && !SIM.done;
   var base = (ACT.nibp && ACT.nibp.label) || "Cycle NIBP now";
-  nibpBtn.disabled = !!(pending || SIM.done);
+  nibpBtn.disabled = !!(pending || (SIM.done && !nibpAfterDone()));
   nibpBtn.textContent = pending ? base + " (pending)" : base;
 }
 function listAskPending() {
@@ -7756,9 +7757,21 @@ var CYCLE_CHECK = { s1_check: 1, s1_checkNoDrugs: 1, s1_checkOrganised: 1, s2_ch
 function dueItem(id, name, category, reg, src, guideline) {
   return { id: id, name: name, category: category, reg: reg, src: src, guideline: guideline || "" };
 }
+/* Peri-arrest cases 14 to 28: before the first rhythm check, skipping time makes "Check rhythm and pulse" the overdue step. */
+function rhythmCheckOverdue(st) {
+  if (!st.skipNoCheck || !st.scn.idleNudge || st.checked) return null;
+  return dueItem("assess", "Check rhythm and pulse", "", "Have you checked the rhythm and pulse?", "", "");
+}
 function outstandingSteps(st) {
   if (!st || !st.scn) return [];
-  if (typeof st.scn.due === "function") return st.scn.due(st) || [];
+  if (typeof st.scn.due === "function") {
+    var custom = st.scn.due(st) || [];
+    if (!custom.length) {
+      var assessDue = rhythmCheckOverdue(st);
+      if (assessDue) custom.push(assessDue);
+    }
+    return custom;
+  }
   var id = st.scn.id, out = [], hadChance = (st.actionN || 0) >= 1 || st.checked || st.shocks > 0 || st.cpr;
   if (id === "s1") {
     if (st.shocks === 0 && (st.cpr || (st.reviews || 0) > 0 || (st.actionN || 0) >= 2)) {
@@ -7824,6 +7837,10 @@ function outstandingSteps(st) {
         out.push(dueItem("causes", "Identify reversible causes (low potassium, QT-prolonging drugs)", "Think about reversible causes", "Have you thought about reversible causes?", "tdpCauses", "Tachyarrhythmia: identify and treat reversible causes"));
       }
     }
+  }
+  if (!out.length) {
+    var assessDue2 = rhythmCheckOverdue(st);
+    if (assessDue2) out.push(assessDue2);
   }
   return out;
 }
@@ -8459,7 +8476,7 @@ function submitShockChooser(e) {
 }
 
 function actionButtonState(a) {
-  var lab = a.label, disabled = !!(SIM && SIM.done);
+  var lab = a.label, disabled = !!(SIM && SIM.done && !(a.id === "nibp" && nibpAfterDone()));
   var pads = typeof hasPads === "function" ? hasPads(SIM) : !!(SIM && SIM.attached && SIM.attached.pads);
   if (a.id === "cpr") lab = (SIM && (SIM.cpr || SIM.cycleOpen)) ? "Continue CPR" : "Start CPR";
   else if (a.id === "assess") lab = "Rhythm check";
@@ -8614,7 +8631,12 @@ function assessFromButton() {
 }
 function doAction(a) {
   if (!SIM) return;
-  if (SIM.done) { notifyCaseDone(); return; }
+  if (SIM.done && !(a === "nibp" && nibpAfterDone())) { notifyCaseDone(); return; }
+  if (SIM.done && typeof attachOutcome === "function") {
+    var cuffAfter = attachOutcome("nibp", SIM);
+    if (cuffAfter) { doActionFinish("nibp", cuffAfter, 0); return; }
+  }
+  if (a === "skip" && SIM.scn && SIM.scn.idleNudge && !SIM.checked) SIM.skipNoCheck = true;
   snapshotDue();
   if (a && a.indexOf("cause:") === 0) { pickCause(a.slice(6)); return; }
   if (a && a.indexOf("ask:") === 0) { doAsk(a.slice(4)); return; }
@@ -8866,10 +8888,30 @@ function renderFeedback(o, changed) {
   if (!on && hasReviewKey(o)) html += "<p class='scn-fb'><span class='vtag tag-review'>For senior colleague review</span></p>";
   $("scnFeedback").innerHTML = html;
 }
+/* Completed peri-arrest case: take one final NIBP reading at the case's post-treatment pressure. */
+function recordFinalNIBP(st) {
+  if (!st || !st.scn || !st.scn.idleNudge || !st.mon || !st.pulse) return;
+  if (typeof hasNibpCuff === "function" && !hasNibpCuff(st)) return;
+  var bp = typeof parseBpString === "function" ? parseBpString(st.vit && st.vit.bp) : null;
+  if (!bp) return;
+  st.mon.lastNIBP = { t: st.clock || 0, sys: bp.sys, dia: bp.dia, unrecordable: false, final: true };
+  st.mon.sys = bp.sys;
+  st.mon.dia = bp.dia;
+}
+function debriefNibpText() {
+  var last = SIM && SIM.mon && SIM.mon.lastNIBP;
+  if (!last) return "";
+  if (last.unrecordable || !SIM.pulse) return "NIBP unrecordable";
+  return "NIBP " + last.sys + "/" + last.dia + " mmHg, last measured " + mmss(last.t);
+}
+function nibpAfterDone() {
+  return !!(SIM && SIM.done && SIM.completed && SIM.scn && SIM.scn.idleNudge && SIM.pulse);
+}
 function finishScenario(completed, reason) {
   if (!SIM || SIM.done) return;
   if (typeof clearScnOverlays === "function") clearScnOverlays();
   SIM.done = true; SIM.completed = completed; SIM.endReason = reason || (completed ? "complete" : "early");
+  if (completed) recordFinalNIBP(SIM);
   if (!MODEL_RUNNING) {
     clearInterval(simTimer);
     renderActions();
@@ -9235,6 +9277,10 @@ function showDebrief() {
   var airwayNote = (score.airwayGaps && score.airwayGaps.length) ? " Airway steps that were not done are listed as not reached and count as 0 in the decision score; they do not block ROSC." : "";
   html += "<p class='big-score'>" + pts + " of " + score.of + " decisions</p>";
   html += renderDebriefNav("top");
+  /* Completed peri-arrest case: the actions panel is hidden in the debrief, so offer Cycle NIBP here. */
+  if (nibpAfterDone() && hasNibpCuff(SIM)) {
+    html += "<div class='predict-actions scn-debrief-nibp'><button type='button' class='secondary' data-scn-nav='nibp'>" + esc((ACT.nibp && ACT.nibp.label) || "Cycle NIBP now") + "</button><span id='scnDebriefNibpOut' aria-live='polite'>" + esc(debriefNibpText()) + "</span></div>";
+  }
   html += "<p>" + ended + " at a simulated time of " + mmss(SIM.clock) + ". Correct and correct but late score 1, partly right 0.5, not quite 0; noted actions are not scored." + atroScoreNote + " Each time you call the reg, 0.5 is deducted from the decision score (minimum 0). Reg called: " + regN + "." + airwayNote + (missed.length ? " Missed steps are listed below." : "") + (notReached.length ? " Steps that were not yet due, including undone airway teaching steps, are listed as not reached." : "") + "</p>";
   html += posterLineFor(s);
   var userExtra = "";
@@ -9985,6 +10031,12 @@ function bindDebriefNav(s, wasRandom) {
   on("another", function () { randomScenario(); });
   on("challenge-next", function () { randomScenario(); });
   on("other", function () { showChooser(); });
+  on("nibp", function () {
+    if (!nibpAfterDone()) return;
+    requestNIBPCycle();
+    var out = $("scnDebriefNibpOut");
+    if (out && typeof isAskPending === "function" && isAskPending("nibp")) out.textContent = "Cycling\u2026";
+  });
 }
 function renderYourEventLog(userLog) {
   var html = "<section class='log-compare-card' aria-labelledby='scnYourLogTitle'>";
