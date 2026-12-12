@@ -932,7 +932,7 @@ function renderPanel() {
     return;
   }
   if (predictOn && !pendingId) {
-    panel.innerHTML = '<p class="explain-kicker">Test yourself!</p><h2 class="explain-title">Pick a scenario</h2><p>Choose a scenario above, then guess how the loop will change.</p>';
+    panel.innerHTML = '<p class="explain-kicker">Test yourself!</p><h2 class="explain-title">Pick a scenario</h2><p>Choose a scenario above (on a phone, open Controls first), then guess how the loop will change.</p>';
     return;
   }
   if (activeInfo && CLICK_INFO[activeInfo]) {
