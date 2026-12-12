@@ -720,7 +720,9 @@
       for (var q = 1; q < labs.length; q++) if (labs[q].y - labs[q - 1].y < fs + 2) labs[q].y = labs[q - 1].y + fs + 2;
       labs.forEach(function (lb) {
         var st = STY[lb.k];
-        el("text", { x: W - R + 6, y: Math.min(pTop + pH + 2, lb.y + 4), "font-size": fs, "font-weight": 700, fill: c[st.tok], "class": "mm-sans" }, svg, st.short || "Aorta");
+        var lt = el("text", { x: W - R + 6, y: Math.min(pTop + pH + 2, lb.y + 4), "font-size": fs, "font-weight": 700, fill: c[st.tok], "class": "mm-sans" }, svg, st.short || "Aorta");
+        /* keep long labels (e.g. Distal Ao) inside the drawing */
+        try { var lw0 = lt.getComputedTextLength(), room = R - 8; if (lw0 > room) lt.setAttribute("font-size", Math.max(9, Math.floor(fs * room / lw0 * 10) / 10)); } catch (e) {}
       });
       /* gradient label */
       if (m.pair && md.gmax > 0) {
