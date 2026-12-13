@@ -8911,7 +8911,12 @@ function finishScenario(completed, reason) {
   if (!SIM || SIM.done) return;
   if (typeof clearScnOverlays === "function") clearScnOverlays();
   SIM.done = true; SIM.completed = completed; SIM.endReason = reason || (completed ? "complete" : "early");
-  if (completed) recordFinalNIBP(SIM);
+  if (completed) {
+    /* Cancel any NIBP cycle still pending, so its pre-treatment reading cannot overwrite the final one. */
+    ASK_PENDING = ASK_PENDING.filter(function (p) { if (p.kind !== "nibp") return true; if (p.timer != null) askClearTimeout(p.timer); return false; });
+    if (!MODEL_RUNNING && typeof renderPending === "function") renderPending();
+    recordFinalNIBP(SIM);
+  }
   if (!MODEL_RUNNING) {
     clearInterval(simTimer);
     renderActions();
