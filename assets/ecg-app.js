@@ -1849,6 +1849,8 @@ document.addEventListener("keydown", function (e) {
 });
 
 /* ===== Revise this topic ===== */
+/* Viva answers about a different rhythm skip the mechanism line, so it is not read as explaining the answer (S-109/L-080). */
+var VIVA_NO_MECH = { sinus_tachy: true };
 var VIVA_Q = {
   sinus: "Is sinus arrhythmia a form of AF?",
   sinus_brady: "When does sinus bradycardia need treating?",
@@ -1892,7 +1894,7 @@ function buildRevise() {
     vh += "<h3 class='viva-group'>" + esc(sub[0]) + " (" + g.label + ")</h3>";
     sub[1].forEach(function (rk) {
       var r = RHYTHMS[rk]; n++;
-      vh += "<details class='hy-details'><summary><span class='viva-q'>" + n + ". " + esc(VIVA_Q[rk]) + "</span></summary><div class='details-body viva-a'><p>" + esc(clean(r.trap)) + (isFlag(r.trap) ? " " + FLAG : "") + "</p><p><strong>Mechanism (" + esc(r.name) + "):</strong> " + esc(r.mechanism) + "</p></div></details>";
+      vh += "<details class='hy-details'><summary><span class='viva-q'>" + n + ". " + esc(VIVA_Q[rk]) + "</span></summary><div class='details-body viva-a'><p>" + esc(clean(r.trap)) + (isFlag(r.trap) ? " " + FLAG : "") + "</p>" + (VIVA_NO_MECH[rk] ? "" : "<p><strong>Mechanism (" + esc(r.name) + "):</strong> " + esc(r.mechanism) + "</p>") + "</div></details>";
     });
   }); });
   $("vivaList").innerHTML = vh;
