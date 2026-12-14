@@ -646,6 +646,15 @@
     if (Viewer.scrubbing) return;
     var scrub = document.getElementById("mmSoundScrub");
     var time = document.getElementById("mmSoundTime");
+    /* Before Play, show the selected recording (0:00 and its own length),
+       not the last recording the viewer played. */
+    var selBtn = document.getElementById("mmSoundBtn");
+    var sel = selBtn && selBtn.getAttribute("data-clip");
+    if (sel && sel !== Viewer.id) {
+      if (scrub && !scrub.disabled) scrub.value = "0";
+      if (time) time.textContent = "0:00 / " + formatTime(clipDuration(sel));
+      return;
+    }
     var dur = clipDuration(Viewer.id);
     var t = viewerTime();
     if (scrub && !scrub.disabled && dur) {

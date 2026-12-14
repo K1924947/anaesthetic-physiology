@@ -639,3 +639,29 @@ body.ecg3d-fs-fallback #tool .lead-closeup-gain {
   line-height: 1.2;
   flex: 0 0 auto;
 }
+
+/* Phone tap targets and view caption (S-113, S-114): an invisible 44 px hit
+   area round each lead pill (the pill and its position are unchanged), 44 px
+   Show and Full screen buttons, and a view caption that wraps instead of
+   being cut off. */
+@media (max-width: 639px) {
+  .page-ecg3d-revamp button.lbl.lead::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    transform: translate(-50%, -50%);
+    background: transparent;
+  }
+  .page-ecg3d-revamp .stage-bar .show-btn,
+  .page-ecg3d-revamp .fs-btn,
+  .page-ecg3d-revamp .fs-exit-btn { min-height: 44px; }
+  .page-ecg3d-revamp .stage-overlay-line {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+  }
+}

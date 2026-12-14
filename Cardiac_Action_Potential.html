@@ -1488,8 +1488,8 @@ function predictPanel() {
   var id = A.pending, P = PREDICT[id], m = MODS[id];
   var h = '<p class="explain-kicker">Test yourself! · ' + (PRED_ORDER.indexOf(id) + 1) + " of " + PRED_ORDER.length + "</p>";
   h += '<h2 class="explain-title">' + esc(m.label) + (P.grade !== undefined ? " (moderate)" : "") + "</h2>";
-  if (A.autoCell) h += '<div class="switch-callout compact" role="note">' + ICON_INFO + '<div class="switch-body"><p class="switch-lead">Cell switched to ' + esc(cellName(A.autoCell).replace(/^v/, "V")) + '</p><p class="switch-reason">This question is about the ' + esc(cellName(A.autoCell)) + ".</p></div></div>";
-  h += '<p class="predict-status">' + (A.shown ? "Showing " + esc(m.label.toLowerCase()) + " against the dashed normal." : "The graph shows the normal " + esc(CELLS[P.cell].label.toLowerCase()) + ". Predict, then reveal.") + "</p>";
+  if (A.autoCell) h += '<div class="switch-callout compact" role="note">' + ICON_INFO + '<div class="switch-body"><p class="switch-lead">Cell switched to ' + esc(cellName(A.autoCell)) + '</p><p class="switch-reason">This question is about the ' + esc(cellName(A.autoCell)) + ".</p></div></div>";
+  h += '<p class="predict-status">' + (A.shown ? "Showing " + esc(m.label.toLowerCase()) + " against the dashed normal." : "The graph shows the normal " + esc(cellName(P.cell)) + ". Predict, then reveal.") + "</p>";
   P.qs.forEach(function (q, i) {
     h += '<div class="predict-q" data-q="' + i + '"><p>' + (i + 1) + ". " + esc(q.q) + '</p><div class="predict-opts">';
     A.perm[id][i].forEach(function (j) {
