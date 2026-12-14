@@ -118,7 +118,14 @@
   .ecgc-narr-head { flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; }
   .ecgc-narr-head .ecgc-narr-title { flex: 1 1 100%; }
   .ecgc-tabs { flex: 1 1 100%; flex-wrap: wrap; overflow: visible; border-radius: 8px; }
-  .ecgc-tab { padding: 6px 8px; min-height: 32px; }
+  /* Phone tap targets (S-112): tabs, lead pickers and the review/sources toggles at least 44 px tall, with small gaps. */
+  .ecgc-tabs { gap: 6px; border: 0; border-radius: 0; }
+  .ecgc-tab { padding: 6px 10px; min-height: 44px; border: 1px solid var(--text); border-radius: 8px; }
+  .ecgc-tab + .ecgc-tab { border-left: 1px solid var(--text); }
+  .ecgc-lead-head { height: auto; min-height: 44px; }
+  .ecgc-lead-head select, html.app-frame .ecgc-lead .ecgc-lead-head select { height: 44px; min-height: 44px; min-width: 52px; font-size: 14px; }
+  .ecgc-extras { flex-wrap: wrap; gap: 4px 18px; }
+  .ecgc-extras summary { padding: 12px 0; line-height: 20px; min-height: 44px; box-sizing: border-box; }
   .ecgc-narr { height: auto; min-height: 182px; overflow: visible; scroll-margin-top: 68px; }
   /* Phone: one column per step note, so the text is not squeezed into narrow columns with split words. */
   html.app-frame body .ecgc-narr-grid, .ecgc-narr-grid { grid-template-columns: minmax(0, 1fr); }

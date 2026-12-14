@@ -294,6 +294,11 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
 .defib-lane-tag { font-family: var(--font-sans); font-size: 5px; font-weight: 700; fill: currentColor; stroke: var(--mon-bg); stroke-width: 0.35px; paint-order: stroke; }
 .mon-svg-lane.lane-spo2 { color: var(--mon-spo2); }
 .mon-svg-lane.lane-etco2 { color: var(--mon-etco2); }
+/* Phone: keep in-monitor labels legible, about 10 px or more (S-022). Baselines are unchanged, so labels only grow upwards into the empty top margin. */
+@media (max-width: 639px) {
+  .defib-lane-tag { font-size: 8.5px; }
+  .defib-mon .mon-tag, .defib-mon .ann-text { font-size: 5.5px; }
+}
 /* Numbers sit under the traces so digits can stay large at every width. */
 #scnVitals.defib-mon-nums,
 .defib-mon-nums {

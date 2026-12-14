@@ -481,7 +481,7 @@
         var tt = (m.win[1] > T && t < m.win[0]) ? t + T : t;
         var w0 = toDisplay(m.win[0] % T, w), w1 = m.win[1];
         if (m.win[1] > T) w1 = T + toDisplay(m.win[1] - T, w);
-        else w1 = toDisplay(m.win[1], w);
+        else w1 = m.win[1] >= T ? T : toDisplay(m.win[1], w); /* a whole-beat window ends at T, not 0 */
         if (w1 > T && t < w0) tt = t + T;
         else tt = t;
         if (tt < w0 || tt > w1) continue;
@@ -609,7 +609,20 @@
     var pTop = 26, pH = narrow ? 170 : 210, evH = 48, phTop = pTop + pH + evH + 10, phH = narrow ? 96 : 110, axisH = 34;
     var c = tok();
     if (!md) md = model(S.id, S.man);
-    if (md.s2Absent) axisH = 58;
+    /* S2-absent note: on a phone, wrap it to the drawing width and start it
+       below the axis label so the two never overlap. */
+    var s2Lines = ["S2 may be soft, single or absent in severe AS, and is often still heard ", "in milder AS. This recording happens to have no audible S2."];
+    if (md.s2Absent && narrow) {
+      var s2Max = Math.max(20, Math.floor((W - L - 8) / (11 * 0.6))), s2Cur = "";
+      var s2Words = s2Lines.join("").replace(/\s+$/, "").split(" ");
+      s2Lines = [];
+      s2Words.forEach(function (wd) {
+        if (s2Cur && (s2Cur + " " + wd).length > s2Max) { s2Lines.push(s2Cur); s2Cur = wd; }
+        else s2Cur = s2Cur ? s2Cur + " " + wd : wd;
+      });
+      if (s2Cur) s2Lines.push(s2Cur);
+    }
+    if (md.s2Absent) axisH = narrow ? 50 + 14 * s2Lines.length : 58;
     var H = phTop + phH + axisH;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.setAttribute("width", W); svg.setAttribute("height", H);
@@ -794,9 +807,8 @@
     });
     el("text", { x: W - R, y: ay + 30, "text-anchor": "end", "font-size": fs - 1, fill: c.muted, "class": "mm-sans" }, svg, "Time (s), one beat");
     if (md.s2Absent) {
-      var note = el("text", { x: L, y: ay + 28, "text-anchor": "start", "font-size": fs - 1, "font-weight": 600, fill: c.text, "class": "mm-sans" }, svg);
-      el("tspan", { x: L, dy: "0" }, note, "S2 may be soft, single or absent in severe AS, and is often still heard ");
-      el("tspan", { x: L, dy: "14" }, note, "in milder AS. This recording happens to have no audible S2.");
+      var note = el("text", { x: L, y: ay + (narrow ? 48 : 28), "text-anchor": "start", "font-size": fs - 1, "font-weight": 600, fill: c.text, "class": "mm-sans" }, svg);
+      s2Lines.forEach(function (ln, li) { el("tspan", { x: L, dy: li ? "14" : "0" }, note, li < s2Lines.length - 1 ? ln.replace(/\s*$/, " ") : ln); });
     }
     }
 
