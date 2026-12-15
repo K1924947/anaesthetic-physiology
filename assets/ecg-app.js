@@ -9182,7 +9182,7 @@ function doActionFinish(a, o, timeCost, rawAct) {
     label = "Check rhythm and pulse: " + pulsePhrase;
     o.label = label;
   }
-  if ((a === "shock" || a === "sync") && o.keys && ["a_shockMid", "a_shockTwice", "a_resumeFirst", "p_shock", "s2_shock", "s4_sync", "s6_sync", "s1_roscShock", "a_sync", "p_sync", "h1_shock", "h2_shock", "h4_shockAsys", "h9_sync", "a_shockNoSeq", "a_shockUncharged"].indexOf(o.keys[o.keys.length - 1]) < 0) SIM.nShocks++;
+  if ((a === "shock" || a === "sync") && o.keys && ["a_shockMid", "a_shockTwice", "a_resumeFirst", "p_shock", "s2_shock", "s4_sync", "s6_sync", "s1_roscShock", "a_sync", "p_sync", "h1_shock", "h2_shock", "h4_shockAsys", "h9_sync", "a_shockNoSeq", "a_shockUncharged", "a_noPads"].indexOf(o.keys[o.keys.length - 1]) < 0) SIM.nShocks++;
   if (!o.dueAt) o.dueAt = copyDueItems(SIM.dueItemsBeforeAction || []);
   if (a !== "skip") applyReview(a, o);
   logEvent(o, label, logAct);
