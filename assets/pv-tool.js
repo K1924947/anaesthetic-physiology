@@ -124,7 +124,7 @@ const SCENARIOS = {
     label: "Systolic failure",
     loop: "The ventricle is dilated: both EDV and ESV are large. ESPVR is flatter. Stroke volume and ejection fraction are reduced, and filling pressure is high at a large end-diastolic volume.",
     why: "Impaired contractility reduces Ees, so the ventricle empties poorly (high ESV) and operates at a larger volume. Guyton notes that when the ventricle is abnormally dilated, muscle tension during contraction is proportional to pressure times chamber diameter, so more chemical energy is needed for a given work output. NICE NG106 uses the clinical label HFrEF for symptomatic heart failure with LVEF of 40% or less.",
-    haem: "SV is reduced. EF is clearly reduced (here about 33%). LVEDP is high at a large EDV.",
+    haem: "SV is reduced. EF is clearly reduced (here about 35%). LVEDP is high at a large EDV.",
     predict: [
       { q: "What happens to ESPVR and EF?", options: ["ESPVR flattens and EF is reduced", "ESPVR steepens and EF is preserved", "ESPVR is unchanged and EF rises"], answer: 0 },
       { q: "Chamber size and LVEDP?", options: ["The chamber is not dilated and LVEDP is low", "The chamber is dilated and LVEDP is high at a large EDV", "EDV falls and LVEDP is unchanged"], answer: 1 }

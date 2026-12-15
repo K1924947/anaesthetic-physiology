@@ -1181,19 +1181,27 @@
     ctx.fillStyle = "#4E5968";
     ctx.beginPath(); ctx.arc(X(t), Y(yp), 3.5, 0, Math.PI * 2); ctx.fill();
     // "P" and "T" above each wave, at its largest deflection in this lead (above the baseline when the wave is inverted).
+    // With 2 or 3 leads the panels are short, so the lead name goes small in the top right corner on its own paper box (S-124).
+    var multi = state.nLeads > 1, nameX = w;
+    if (multi) { ctx.font = "700 11px 'Source Sans 3', sans-serif"; nameX = w - ctx.measureText(L).width - 7; }
     ctx.font = "700 12px 'Source Sans 3', sans-serif"; ctx.textAlign = "center";
     [["P", segP], ["T", segT]].forEach(function (wv) {
       var pk = wv[1][1], big = 0, hi = 0;
       for (var u = wv[1][1]; u < wv[1][2]; u++) { if (Math.abs(data[u]) > Math.abs(big)) { big = data[u]; pk = u; } hi = Math.max(hi, data[u]); }
       if (Math.abs(big) < .015) return;
       var ly = Math.max(top + 10, Y(hi) - 6);
-      for (var bb = 0; G.X(bb * CYCLE) < w; bb++) { var lx = G.X(pk + bb * CYCLE); if (lx > w - 6) continue;
+      for (var bb = 0; G.X(bb * CYCLE) < w; bb++) { var lx = G.X(pk + bb * CYCLE); if (lx > w - 6 || (multi && lx + 5 > nameX - 2 && ly - 10 < 15)) continue;
         ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(lx - 5, ly - 10, 10, 12);
         ctx.fillStyle = "#222"; ctx.fillText(wv[0], lx, ly); }
     });
     ctx.textAlign = "start";
-    ctx.fillStyle = "#111"; ctx.font = "700 13px 'Source Sans 3', sans-serif";
-    ctx.fillText(L, w - 30, isFocus ? 44 : 14);
+    if (multi) {
+      ctx.fillStyle = "rgba(255,249,245,.92)"; ctx.fillRect(nameX - 3, 0, w - nameX + 3, 15);
+      ctx.fillStyle = "#111"; ctx.font = "700 11px 'Source Sans 3', sans-serif"; ctx.fillText(L, nameX, 11);
+    } else {
+      ctx.fillStyle = "#111"; ctx.font = "700 13px 'Source Sans 3', sans-serif";
+      ctx.fillText(L, w - 30, isFocus ? 44 : 14);
+    }
     return link;
   }
 
