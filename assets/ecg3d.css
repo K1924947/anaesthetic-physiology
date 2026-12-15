@@ -933,6 +933,10 @@ button.lbl.lead:focus-visible {
   box-sizing: border-box;
 }
 .show-items[hidden] { display: none !important; }
+@media (max-width: 639px) { /* 44 px touch targets for the group rows and Show items / Hide items on phones (S-127) */
+  .show-section > .show-switch, .show-section-head .show-switch, .show-group-head .show-switch, .show-expand { min-height: 44px; }
+  .show-expand { min-width: 88px; }
+}
 .show-item { width: 100%; }
 .show-note { margin: 6px 0 0; font-size: 12px; line-height: 1.35; color: var(--muted, #555); }
 .show-actions { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 0; }

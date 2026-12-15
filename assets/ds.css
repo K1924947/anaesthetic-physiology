@@ -367,6 +367,8 @@ html[data-scheme="dark"][data-ds="app"] textarea { background: var(--surface-2);
 @media (max-width: 720px) {
   .app-back + .app-brand--wide { display: none; }
   .app-brand + .app-title { margin-left: 2px; }
+  /* Long page titles wrap onto a second line on phones instead of being cut off (S-125, S-126) */
+  .app-title { white-space: normal; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .app-brand--icon .app-brand-name { display: none; }
 }
 :root { --pl-tab-h: var(--ds-tab-h); --pl-safe-b: var(--ds-safe-b); }

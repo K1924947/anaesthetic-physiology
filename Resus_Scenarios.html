@@ -33,12 +33,12 @@
 
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css?v=20261129a">
-<link rel="stylesheet" href="assets/layout.css?v=20261130b">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
 <link rel="stylesheet" href="assets/pv-core.css?v=20261118f">
 <link rel="stylesheet" href="assets/pv-tool.css?v=20261118f">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
-<link rel="stylesheet" href="assets/ds.css?v=20261130a">
+<link rel="stylesheet" href="assets/ds.css?v=20261215-1">
 <script src="assets/store.js?v=20261130a" defer></script>
 <script src="assets/resus-index.js?v=20261128a" defer></script>
 <script src="assets/app.js?v=20261130a" defer></script>
@@ -136,7 +136,8 @@ html[data-theme="colour-blind"] {
 .cal-handle:focus-visible .knob, .cal-handle.active .knob { stroke-width: 0.9; fill: var(--chip-bg); }
 .cal-text { font-family: var(--font-sans); font-size: 2.6px; font-weight: 700; fill: var(--text); paint-order: stroke; stroke: var(--ecg-paper); stroke-width: 1px; }
 .cal-readout { font-family: var(--font-sans); font-size: 14px; font-weight: 600; margin: 0; padding: 6px 8px 6px 10px; border-left: 3px solid var(--text); background: var(--surface-2); border-radius: 0 8px 8px 0; }
-svg.calipers-on { touch-action: none; cursor: crosshair; }
+svg.calipers-on { touch-action: pan-x pan-y; cursor: crosshair; } /* strip can still be swiped sideways on phones */
+svg.calipers-on .cal-handle { touch-action: none; }
 .ecg-readout { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .ecg-readout .stat-val { font-size: 16px; overflow-wrap: anywhere; }
 .ecg-readout .stat-label { font-size: 13px; }
@@ -1834,6 +1835,6 @@ body.scn-popup-open { overflow: hidden; }
     <p class="footer-disc">I really appreciate feedback: spotted an error in a case, a step that felt unfair, have an idea, or just want to say how useful you found it? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
   </footer>
 </div>
-<script src="assets/ecg-app.js?v=20261213-2" defer></script>
+<script src="assets/ecg-app.js?v=20261215-1" defer></script>
 </body>
 </html>

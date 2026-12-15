@@ -662,6 +662,7 @@ function Calipers(svg, readout, s) {
     el("path", { class: "knob", d: i === 0 ? "M-1.8 0 L1.8 0 L0 3 Z" : "M-1.6 0 H1.6 V3 H-1.6 Z" }, hg);
     el("rect", { x: -3, y: -1, width: 6, height: H, fill: "transparent" }, hg);
     this.h.push(hg);
+    hg.addEventListener("touchstart", function (e) { if (self.on) e.preventDefault(); }, { passive: false }); /* dragging a calliper does not scroll the strip */
     (function (idx) {
       hg.addEventListener("keydown", function (e) {
         var step = e.shiftKey ? 0.2 : 0.04, d = 0;
@@ -681,8 +682,10 @@ function Calipers(svg, readout, s) {
     var p = pt.matrixTransform(svg.getScreenCTM().inverse());
     return Math.max(0, Math.min(DUR, (p.x - PAD) / MMS));
   }
+  var tap = null; /* touch outside a handle: let the strip scroll sideways; a short tap still places the nearest calliper */
   svg.addEventListener("pointerdown", function (e) {
     if (!self.on) return;
+    if (e.pointerType === "touch" && !(e.target.closest && e.target.closest(".cal-handle"))) { tap = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
     var t = tAt(e);
     drag = Math.abs(t - self.t[0]) <= Math.abs(t - self.t[1]) ? 0 : 1;
     self.t[drag] = t; self.update(); self.h[drag].classList.add("active");
@@ -691,7 +694,14 @@ function Calipers(svg, readout, s) {
   });
   svg.addEventListener("pointermove", function (e) { if (drag < 0) return; self.t[drag] = tAt(e); self.update(); });
   function end() { if (drag >= 0) self.h[drag].classList.remove("active"); drag = -1; }
-  svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+  svg.addEventListener("pointerup", function (e) {
+    if (tap && tap.id === e.pointerId && Math.abs(e.clientX - tap.x) < 10 && Math.abs(e.clientY - tap.y) < 10 && self.on) {
+      var t = tAt(e), i = Math.abs(t - self.t[0]) <= Math.abs(t - self.t[1]) ? 0 : 1;
+      self.t[i] = t; self.update();
+    }
+    tap = null; end();
+  });
+  svg.addEventListener("pointercancel", function () { tap = null; end(); });
   this.update();
 }
 Calipers.prototype.update = function () {
@@ -1676,7 +1686,7 @@ function showStrip(c, seed, label, hideAnswers) {
 function syncCalReadout() {
   var ro = $("q-cal-readout");
   ro.hidden = !calOn;
-  if (calOn) ro.textContent = "Callipers on: drag on the strip, or Tab to calliper A or B and use the arrow keys (Shift for 0.20 s steps). " + (cal ? "Callipers: " + cal.text.textContent : "");
+  if (calOn) ro.textContent = "Callipers on: tap the strip or drag a calliper, or Tab to calliper A or B and use the arrow keys (Shift for 0.20 s steps). " + (cal ? "Callipers: " + cal.text.textContent : "");
 }
 function setStem(c) { $("q-stem").innerHTML = c.stem ? "<p class='stem'><strong>Clinical stem</strong>" + esc(c.stem) + "</p>" : ""; }
 
