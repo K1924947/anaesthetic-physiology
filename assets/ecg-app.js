@@ -9100,7 +9100,7 @@ function doAction(a) {
     }
   }
   if (!o.label) o.label = label;
-  if (resolved && resolved.event && o.event == null) o.event = resolved.event;
+  if (resolved && resolved.event && o.event == null) o.event = blockedByPads ? "Defibrillator pads are not applied. No shock was delivered." : resolved.event;
   if (!blockedByPads && !unchargedShock && (a === "shock" || a === "sync")) annotateShockChoice(o, a, shockPlan, resolved);
   doActionFinish(a, o, null, rawAct);
 }
