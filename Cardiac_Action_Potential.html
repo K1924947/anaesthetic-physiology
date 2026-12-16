@@ -87,6 +87,8 @@
 .seg button:disabled { opacity: 0.45; cursor: not-allowed; }
 .seg button:disabled[aria-pressed="true"] { background: var(--surface-2); color: var(--text); border-color: var(--border); }
 .seg button:disabled[aria-pressed="true"]::before { content: none; }
+/* Potassium severity: the chosen grade keeps its tick even while the buttons are disabled (S-137). */
+#gradeBtns button:disabled[aria-pressed="true"]::before { content: "\2713\00a0"; }
 .minor-label { font-family: var(--font-sans); font-size: 13px; font-weight: 600; color: var(--muted); margin: 8px 0 4px; }
 .grade-note { font-family: var(--font-sans); font-size: 13px; color: var(--muted); margin: 6px 0 0; }
 .live-readout { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -1249,11 +1251,13 @@ function renderStats(st, base, cell) {
   cell = cell || A.cell;
   var m = metrics(st, cell), b = metrics(base, cell), sa = cell === "sa";
   var pct = Math.round(m.slope0 / b.slope0 * 100);
+  /* No action potential drawn (AV block, P not conducted): the readout says so instead of an APD90 (S-134). Display only; same test as the graph label. */
+  var noAp = cell !== "sa" && cell !== "atr" && !phaseWindows(st, cell).p0;
   var items = [
     { label: sa ? "Max diastolic potential" : "Resting potential", val: mv(m.rest), d: signed(m.rest - b.rest, " mV") },
     { label: "Threshold", val: mv(m.thr), d: signed(m.thr - b.thr, " mV") },
     { label: "Phase 0 slope", val: pct + "%", d: pct === 100 ? "" : "of normal", changed: Math.abs(pct - 100) >= 2 },
-    { label: "APD90", val: Math.round(m.apd) + " ms", d: signed(m.apd - b.apd, " ms") },
+    noAp ? { label: "APD90", val: "Not conducted", d: "", changed: true } : { label: "APD90", val: Math.round(m.apd) + " ms", d: signed(m.apd - b.apd, " ms") },
     { label: "SA phase 4 slope", val: Math.round(m.slope4) + " mV/s", d: signed(m.slope4 - b.slope4, " mV/s") },
     { label: "SA rate", val: Math.round(m.rate) + " /min", d: signed(m.rate - b.rate) }
   ];

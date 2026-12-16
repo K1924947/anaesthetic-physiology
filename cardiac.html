@@ -54,6 +54,11 @@
   margin: 18px 0 8px;
 }
 .hub-contents .hub-group-title:first-child { margin-top: 0; }
+/* Phones: the numbered tool links are 44 px tap targets (S-135). */
+@media (max-width: 699px), (pointer: coarse) {
+  .hub-contents ol { gap: 20px; }
+  .hub-contents ol a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
+}
 .hub-group-icon {
   flex: none;
   display: inline-flex;
