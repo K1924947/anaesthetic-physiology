@@ -144,7 +144,7 @@
     (parent || svg).appendChild(n);
     return n;
   }
-  svg.setAttribute("viewBox", "0 4 540 404");
+  svg.setAttribute("viewBox", "0 4 552 404");
   var INK = "var(--ecgc-ink)", GREY = "var(--ecgc-grey)", SOFT = "var(--ecgc-grey-soft)";
   var BLUE = "var(--ecgc-blue)", ORANGE = "var(--ecgc-orange)", DARK = "#4E5968";
 
