@@ -213,18 +213,20 @@
         "</svg>";
     }
     if (kind === "esm-split-transient") {
-      return '<svg class="hs-diagram" viewBox="0 0 360 150" role="img" aria-label="Timing diagram: S1, a hatched systolic murmur, then a transient split S2.">' +
+      return '<svg class="hs-diagram" viewBox="0 0 360 190" role="img" aria-label="Timing diagram: S1, a hatched systolic murmur, then a transient split S2.">' +
         "<defs>" + hatch + "</defs>" +
         '<text x="8" y="18" font-size="13" font-weight="700" fill="currentColor">Ejection systolic murmur, transient split S2</text>' +
         '<rect x="16" y="36" width="328" height="70" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
         '<rect x="32" y="58" width="12" height="32" fill="currentColor"/>' +
         '<text x="38" y="122" font-size="12" text-anchor="middle" fill="currentColor">S1</text>' +
         '<polygon points="52,90 130,48 208,90" fill="url(#hsHatch-' + kind + ')" stroke="currentColor" stroke-width="1.4"/>' +
-        '<text x="130" y="106" font-size="11" text-anchor="middle" fill="currentColor">Murmur</text>' +
+        '<text x="130" y="101" font-size="11" text-anchor="middle" fill="currentColor">Murmur</text>' +
         '<rect x="230" y="58" width="10" height="32" fill="currentColor"/>' +
         '<rect x="244" y="66" width="10" height="24" fill="currentColor"/>' +
         '<text x="242" y="122" font-size="12" text-anchor="middle" fill="currentColor">Split S2</text>' +
-        '<text x="16" y="142" font-size="11" fill="currentColor">The murmur is the hatched triangle, labelled, not colour alone. The S2 split is transient.</text>' +
+        '<text x="16" y="144" font-size="14" fill="currentColor">The murmur is the hatched triangle,</text>' +
+        '<text x="16" y="162" font-size="14" fill="currentColor">labelled, not colour alone.</text>' +
+        '<text x="16" y="180" font-size="14" fill="currentColor">The S2 split is transient.</text>' +
         "</svg>";
     }
     return "";

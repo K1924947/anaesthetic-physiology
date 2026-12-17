@@ -290,6 +290,7 @@ button.lbl.lead:focus-visible {
 .model-notes li { margin-bottom: 6px; }
 .revise-sources { margin-top: 14px; padding: 14px 20px; }
 .revise-sources summary { cursor: pointer; font-family: var(--font-sans); font-weight: 700; }
+@media (max-width: 640px) { .revise-sources summary, .ecg12-about summary { min-height: 44px; display: flex; align-items: center; } }
 .source-list { font-size: 14.5px; padding-left: 20px; }
 .source-list li { margin-bottom: 4px; }
 
