@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-ds="app">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Inhalational Uptake and MAC · The Physio Lab</title>
+<meta name="description" content="Interactive FA/FI inhalational uptake simulator for N2O, desflurane, sevoflurane, isoflurane and halothane with ventilation, cardiac output, overpressure, second gas effect and MAC modifier calculator.">
+<link rel="canonical" href="https://thephysiolab.co.uk/Inhalational_MAC">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Inhalational Uptake and MAC · The Physio Lab">
+<meta property="og:description" content="Interactive FA/FI wash-in curves, blood:gas solubility, cardiac output effects, second gas effect and live MAC calculator.">
+<meta property="og:url" content="https://thephysiolab.co.uk/Inhalational_MAC">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Inhalational Uptake and MAC · The Physio Lab">
+<meta name="twitter:description" content="Interactive FA/FI wash-in curves, blood:gas solubility, cardiac output effects, second gas effect and live MAC calculator.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/site.css?v=20261202-1">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/pv-core.css?v=20261118">
+<link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
+<link rel="stylesheet" href="assets/physio-tool.css?v=20261218-3">
+<link rel="stylesheet" href="assets/ds.css?v=20261215-1">
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<script src="assets/store.js?v=20261129a" defer></script>
+<script src="assets/app.js?v=20261218-6" defer></script>
+<script src="assets/physio-tool.js?v=20261218-3" defer></script>
+<script src="assets/inhalational-mac-tool.js?v=20261218-6" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to tool</a>
+<div class="page">
+  <header class="site-header">
+    <div class="site-header-top">
+      <a class="site-mark" href="./">
+        <img class="site-logo" src="assets/logo.svg?v=20261118" width="20" height="20" alt="">
+        <span class="site-mark-name">The Physio Lab</span>
+      </a>
+      <div class="header-actions">
+        <a class="header-link" href="./#about">About</a>
+        <button type="button" id="colour-blind-toggle" class="cb-toggle" aria-pressed="false">
+          <span class="cb-switch" aria-hidden="true"></span>
+          <span class="cb-toggle-text">Colour-blind mode</span>
+        </button>
+      </div>
+    </div>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="./">Home</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a href="anaesthetics">Anaesthetics</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">Inhalational Uptake and MAC</span>
+    </nav>
+
+    <h1>Inhalational Uptake and MAC</h1>
+    <p class="subtitle">Compare FA/FI wash-in curves across five inhalational agents, explore how ventilation and cardiac output govern induction speed, and calculate effective MAC with clinical modifiers.</p>
+  </header>
+
+  <main class="pt-main">
+    <section id="tool" aria-label="Interactive inhalational uptake and MAC simulator">
+      <div class="test-banner" id="testBanner">
+        <span class="test-banner-icon" aria-hidden="true">?</span>
+        <div class="test-banner-copy">
+          <h2 class="test-banner-title" id="predict-label">Test yourself!</h2>
+          <p class="test-banner-tag">Answer 7 FRCA and medical finals questions on uptake, cardiac output and MAC.</p>
+        </div>
+        <p class="test-banner-score" id="testBannerScore" hidden></p>
+        <button type="button" class="test-banner-cta" id="predictToggle" role="switch" aria-checked="false" aria-pressed="false" aria-label="Start Test yourself">
+          <span class="test-cta-label">Start</span>
+        </button>
+      </div>
+
+      <div id="quizBox" class="pt-quiz" hidden></div>
+
+      <div class="pt-controls-card" style="margin-top:12px;">
+        <h2 class="pt-controls-title" id="macPresetHeading">Clinical scenarios</h2>
+        <div class="pt-preset-grid" id="macPresets" role="group" aria-labelledby="macPresetHeading"></div>
+      </div>
+
+      <div class="tool-hero" style="margin-top:12px;">
+        <div class="tool-stage">
+          <div class="graph-card">
+            <div class="pt-controls-head" style="margin-bottom:8px;">
+              <h2 class="pt-controls-title" style="margin:0;">Alveolar wash-in curve (FA / FI over 0 to 30 min)</h2>
+            </div>
+            <div class="pt-chip-row" id="macAgentChips" role="group" aria-label="Toggle inhalational agents on graph" style="margin-bottom:10px;"></div>
+            <div class="pt-svg-box">
+              <svg id="macSvg" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mac-title mac-desc"></svg>
+              <p id="mac-title" class="visually-hidden">FA to FI wash-in curve against time for inhalational anaesthetic agents</p>
+              <p id="mac-desc" class="visually-hidden">Interactive plot of alveolar to inspired fraction ratio from 0 to 1.0 over 30 minutes for nitrous oxide, desflurane, sevoflurane, isoflurane and halothane.</p>
+            </div>
+            <div class="pt-legend" id="macLegend" aria-label="Agent legend"></div>
+            <div class="pt-readout" id="macReadout" aria-label="Wash-in metrics"></div>
+          </div>
+
+          <div class="pt-controls-card">
+            <h2 class="pt-controls-title">Ventilation, cardiac output and inspired gas</h2>
+            <div class="pt-slider-grid pt-slider-grid--3" id="macSliders"></div>
+            <div class="pt-chip-row" style="margin-top:10px;">
+              <button type="button" class="pt-btn pt-btn--secondary" id="secondGasToggle" aria-pressed="false">Second Gas Effect (with 70% N2O): Off</button>
+            </div>
+          </div>
+
+          <div class="pt-controls-card">
+            <h2 class="pt-controls-title" id="macCalcHeading">MAC calculator and clinical modifiers</h2>
+            <div class="pt-preset-grid" id="macCalcAgent" role="group" aria-label="Select agent for MAC calculation" style="margin-bottom:10px;"></div>
+            <div class="pt-controls-title" style="margin-top:6px;">Patient age</div>
+            <div class="pt-preset-grid" id="macAgeGroup" role="group" aria-label="Select patient age" style="margin-bottom:10px;"></div>
+            <div class="pt-controls-title" style="margin-top:6px;">Clinical modifiers (toggle any combination)</div>
+            <div class="pt-chip-row" id="macModChips" role="group" aria-label="Toggle MAC modifiers" style="margin-bottom:12px;"></div>
+            <div class="pt-readout" id="macCalcReadout" aria-label="Effective MAC calculation"></div>
+          </div>
+        </div>
+
+        <aside class="tool-side">
+          <div class="card explain-panel pt-explain" id="macExplain" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="revise-section" aria-labelledby="revise-heading">
+      <h2 id="revise-heading" class="revise-title">Revise this topic</h2>
+      <div class="revise-tabs" role="tablist" aria-label="Revision sections">
+        <button type="button" role="tab" id="tab-uptake" aria-selected="true" aria-controls="panel-uptake" tabindex="0">Uptake &amp; Partition Coefficients</button>
+        <button type="button" role="tab" id="tab-mac" aria-selected="false" aria-controls="panel-mac" tabindex="-1">Meyer-Overton &amp; MAC</button>
+        <button type="button" role="tab" id="tab-secondgas" aria-selected="false" aria-controls="panel-secondgas" tabindex="-1">Second Gas &amp; Diffusion Hypoxia</button>
+      </div>
+      <div class="revise-panels">
+        <div id="panel-uptake" class="revise-panel" role="tabpanel" aria-labelledby="tab-uptake">
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Why FA/FI tracks induction speed</div>
+              <ul>
+                <li>Anaesthesia depends on brain partial pressure, which rapidly equilibrates with arterial blood and alveolar partial pressure (PA).</li>
+                <li>Because <strong>FA/FI</strong> reflects how fast alveolar concentration approaches inspired concentration, a steeper FA/FI curve means a faster induction.</li>
+                <li>Delivery into the alveoli depends on <strong>alveolar ventilation (VA)</strong> and <strong>inspired fraction (FI)</strong>; removal from the alveoli depends on <strong>pulmonary uptake</strong>.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Blood:gas partition coefficient (lambda b:g)</div>
+              <ul>
+                <li>Defined as the ratio of agent concentration in blood to gas at equilibrium (37 degC, 1 atm).</li>
+                <li><strong>Low blood:gas</strong> (desflurane 0.42, N2O 0.47, sevoflurane 0.65): little agent dissolves in blood, so PA rises rapidly and induction is fast.</li>
+                <li><strong>High blood:gas</strong> (isoflurane 1.4, halothane 2.4): blood acts as a large sink, pulling agent out of alveoli and slowing induction.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">The cardiac output paradox</div>
+              <ul>
+                <li>Pulmonary uptake equals <strong>(lambda b:g x CO x (PA minus Pv)) / PB</strong>.</li>
+                <li><strong>High cardiac output</strong> (e.g. sepsis, thyrotoxicosis) carries more blood past the alveoli, removes more agent from alveolar gas, lowers FA/FI and <strong>slows induction</strong>.</li>
+                <li><strong>Low cardiac output</strong> (e.g. shock) reduces alveolar removal, raises FA/FI and <strong>speeds induction</strong>, risking unintended overdose, most markedly for soluble agents.</li>
+              </ul>
+            </article>
+            <article class="card summary-card" style="min-width:0;">
+              <div class="card-title">Key agent values (reference table)</div>
+              <div class="nums-table-wrap" style="overflow-x:auto;max-width:100%;">
+                <table class="nums-table">
+                  <thead>
+                    <tr><th scope="col">Agent</th><th scope="col">Blood:gas</th><th scope="col">Oil:gas</th><th scope="col">MAC (40 yr)</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><th scope="row">Nitrous oxide</th><td>0.47</td><td>1.4</td><td>104%</td></tr>
+                    <tr><th scope="row">Desflurane</th><td>0.42</td><td>18.7</td><td>6.0%</td></tr>
+                    <tr><th scope="row">Sevoflurane</th><td>0.65</td><td>47</td><td>2.0%</td></tr>
+                    <tr><th scope="row">Isoflurane</th><td>1.4</td><td>98</td><td>1.15%</td></tr>
+                    <tr><th scope="row">Halothane</th><td>2.4</td><td>224</td><td>0.75%</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-mac" class="revise-panel" role="tabpanel" aria-labelledby="tab-mac" hidden>
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Definition of MAC</div>
+              <ul>
+                <li><strong>Minimum Alveolar Concentration (MAC)</strong> is the alveolar concentration of an inhalational agent at 1 atmosphere (101.3 kPa) that prevents purposeful movement in <strong>50% of patients</strong> in response to a standard surgical skin incision.</li>
+                <li>MAC is an ED50 measure of potency and is additive between agents (e.g. 0.5 MAC sevoflurane plus 0.5 MAC N2O equals 1.0 MAC).</li>
+                <li><strong>MAC-awake</strong> (~0.3 to 0.4 MAC): prevents response to verbal command. <strong>MAC-BAR</strong> (~1.5 to 1.7 MAC): blocks adrenergic response to incision.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Meyer-Overton correlation</div>
+              <ul>
+                <li>Potency (1 / MAC) correlates closely with lipid solubility, measured by the <strong>oil:gas partition coefficient</strong>: higher oil:gas means lower MAC (higher potency).</li>
+                <li>Modern understanding focuses on specific hydrophobic binding pockets on ion channels (principally <strong>GABA-A</strong> potentiation, glycine receptors, two-pore K+ channels and NMDA antagonism for N2O/xenon) rather than non-specific membrane fluidity alone.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Factors that DECREASE MAC</div>
+              <ul>
+                <li>Increasing age (peaks around 6 months, then falls ~6% per decade above 40 years, Mapleson).</li>
+                <li>Hypothermia (~5% fall per degC below 37 degC), pregnancy (~25 to 30% fall), acute alcohol intoxication.</li>
+                <li>Co-administered opioids, benzodiazepines, propofol, alpha-2 agonists (clonidine, dexmedetomidine), severe hypoxia, severe hypercapnia, severe hypotension and hyponatraemia.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Factors that INCREASE or do NOT change MAC</div>
+              <ul>
+                <li><strong>Increase MAC:</strong> infancy (peak ~6 months), hyperthermia, hypernatraemia, chronic alcohol use, acute sympathomimetics (amphetamines, cocaine, ephedrine).</li>
+                <li><strong>No meaningful change:</strong> sex, body weight/obesity, duration of anaesthesia, mild-to-moderate anaemia, thyroid status (euthyroid vs mild dysfunction).</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-secondgas" class="revise-panel" role="tabpanel" aria-labelledby="tab-secondgas" hidden>
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Concentration effect</div>
+              <ul>
+                <li>Occurs when an agent is delivered at a high inspired concentration (typically 50% to 70% N2O).</li>
+                <li>Rapid uptake of a large volume of N2O shrinks alveolar gas volume, concentrating the remaining N2O and drawing extra fresh gas down the trachea (augmenting alveolar ventilation).</li>
+                <li>Both mechanisms accelerate the rise of FA/FI for the high-concentration gas itself.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Second gas effect</div>
+              <ul>
+                <li>When a low-concentration volatile agent (e.g. 2% sevoflurane) is given alongside high-concentration N2O (e.g. 70%), rapid N2O uptake concentrates the co-administered volatile agent and pulls more fresh volatile gas into the alveoli.</li>
+                <li>This speeds the rise of FA/FI for the volatile agent during early induction.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Diffusion hypoxia (Fink effect)</div>
+              <ul>
+                <li>At the end of anaesthesia, stopping N2O reverses the gradient: large volumes of N2O rapidly diffuse from mixed venous blood back into the alveoli.</li>
+                <li>If the patient breathes room air immediately, alveolar N2O dilutes PAO2 (and PACO2, blunting respiratory drive), causing transient hypoxaemia.</li>
+                <li><strong>Prevention:</strong> administer 100% oxygen for 3 to 5 minutes after discontinuing N2O.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Overpressure technique</div>
+              <ul>
+                <li>Setting FI above the target maintenance MAC (e.g. 2.0x MAC during induction) drives a higher alveolar partial pressure earlier, shortening the time to reach 1.0 MAC in the brain.</li>
+                <li>Once anaesthetic depth is achieved, FI must be reduced to avoid haemodynamic depression.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="pt-sources" aria-label="Sources">
+      <h3>Sources</h3>
+      <ul>
+        <li>Peck TE, Harris B. <em>Pharmacology for Anaesthesia and Intensive Care</em>, 5th ed. (Inhalational anaesthetics, pharmacokinetics and MAC).</li>
+        <li>Cross ME, Plunkett EVE. <em>Physics, Pharmacology and Physiology for Anaesthetists</em>, 2nd ed. (Partition coefficients, wash-in curves and Meyer-Overton).</li>
+        <li>Gropper MA et al. <em>Miller's Anesthesia</em>, 9th ed. (Inhalational anaesthetic uptake and distribution).</li>
+        <li>Mapleson WW. Effect of age on MAC in humans: a meta-analysis. <em>British Journal of Anaesthesia</em> 1996; 76(2): 179 to 185.</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-copy">© 2026 Edward Kim. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>

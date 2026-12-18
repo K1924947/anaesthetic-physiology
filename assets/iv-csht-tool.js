@@ -1,0 +1,659 @@
+/* IV Kinetics and Context-Sensitive Half-Time simulator (App v2) */
+(function () {
+  "use strict";
+
+  /* Anchored to classic Hughes et al. (1992) & Peck & Harris CSHT curves:
+     points: [minutes_infusion, csht_minutes] */
+  var DRUGS = [
+    {
+      id: "remi", name: "Remifentanil", short: "Remi", defaultOn: true,
+      color: "#1d4ed8", darkColor: "#60a5fa", dash: "", shape: "circle",
+      tHalfBeta: "10 to 20 min", tPeak: "1.1 to 1.5 min", ke0: 0.59,
+      pts: [[0, 3.2], [15, 3.3], [60, 3.5], [120, 3.6], [240, 3.7], [360, 3.8], [480, 3.9]],
+      note: "Context-insensitive (~3 to 4 min) due to rapid hydrolysis by non-specific blood and tissue esterases."
+    },
+    {
+      id: "prop", name: "Propofol", short: "Propofol", defaultOn: true,
+      color: "#c2410c", darkColor: "#fb923c", dash: "8 4", shape: "square",
+      tHalfBeta: "4 to 7 h", tPeak: "1.6 min", ke0: 0.46,
+      pts: [[0, 6], [15, 9], [60, 15], [120, 20], [240, 28], [360, 34], [480, 40]],
+      note: "Remains short (~10 to 40 min over 8 h) despite a long terminal t1/2 because clearance is high and redistribution continues."
+    },
+    {
+      id: "sufe", name: "Sufentanil", short: "Sufent", defaultOn: false,
+      color: "#64748b", darkColor: "#94a3b8", dash: "12 4", shape: "ring",
+      tHalfBeta: "2.5 to 4 h", tPeak: "5.6 min", ke0: 0.11,
+      pts: [[0, 10], [15, 14], [60, 21], [120, 27], [240, 38], [360, 48], [480, 58]],
+      note: "Rises slowly to ~58 min at 8 h; much shorter CSHT than fentanyl for long infusions."
+    },
+    {
+      id: "alfe", name: "Alfentanil", short: "Alfent", defaultOn: true,
+      color: "#0f172a", darkColor: "#f1f5f9", dash: "3 3.5", shape: "triangle",
+      tHalfBeta: "1.5 to 2 h", tPeak: "1.4 min", ke0: 0.77,
+      pts: [[0, 8], [15, 18], [60, 45], [120, 53], [240, 57], [360, 58], [480, 59]],
+      note: "Small volume of distribution causes fast onset (high ke0) and an early plateau around 55 to 60 min."
+    },
+    {
+      id: "mida", name: "Midazolam", short: "Midaz", defaultOn: false,
+      color: "#64748b", darkColor: "#cbd5e1", dash: "5 3", shape: "square",
+      tHalfBeta: "2 to 4 h", tPeak: "2.8 min", ke0: 0.14,
+      pts: [[0, 14], [15, 22], [60, 38], [120, 50], [240, 62], [360, 68], [480, 74]],
+      note: "CSHT climbs to ~70 min over 8 h; active metabolite (1-hydroxymidazolam) can accumulate in renal impairment."
+    },
+    {
+      id: "thio", name: "Thiopental", short: "Thio", defaultOn: true,
+      color: "#a21caf", darkColor: "#e879f9", dash: "9 3 2.5 3", shape: "diamond",
+      tHalfBeta: "11 h", tPeak: "1.2 min", ke0: 0.58,
+      pts: [[0, 6], [15, 14], [60, 34], [120, 68], [240, 128], [360, 172], [480, 210]],
+      note: "Steep rise as fat saturates; high cumulative doses saturate hepatic enzymes (zero-order kinetics), making it unsuitable for TIVA."
+    },
+    {
+      id: "fent", name: "Fentanyl", short: "Fentanyl", defaultOn: true,
+      color: "#1d4ed8", darkColor: "#93c5fd", dash: "10 3 2 3 2 3", shape: "circle",
+      tHalfBeta: "3 to 4 h", tPeak: "3.6 min", ke0: 0.15,
+      pts: [[0, 10], [15, 18], [60, 26], [120, 58], [240, 155], [360, 225], [480, 275]],
+      note: "Steepest climb: after 2 to 3 h, V3 saturates and returns drug to V1, driving CSHT toward 250 to 275 min at 8 h."
+    }
+  ];
+
+  var COMP_DRUGS = [
+    { id: "prop", name: "Propofol",     ke0: 0.46, tPeak: 1.6, csht2h: 20, k10: 0.12, k12: 0.11, k13: 0.04, summary: "Fast ke0 (~1.6 min peak) and high metabolic clearance keep recovery crisp even after multi-hour TCI." },
+    { id: "remi", name: "Remifentanil", ke0: 0.59, tPeak: 1.3, csht2h: 3.6, k10: 0.38, k12: 0.16, k13: 0.02, summary: "Rapid esterase clearance (very high k10) dominates over redistribution, so Ce tracks Cp closely and drops within minutes." },
+    { id: "fent", name: "Fentanyl",     ke0: 0.15, tPeak: 3.6, csht2h: 58, k10: 0.04, k12: 0.14, k13: 0.07, summary: "Lower ke0 causes noticeable hysteresis (~3.6 min to peak effect), and a large lipophilic V3 releases drug back into V1 after long infusions." },
+    { id: "thio", name: "Thiopental",   ke0: 0.58, tPeak: 1.2, csht2h: 68, k10: 0.02, k12: 0.18, k13: 0.06, summary: "Single bolus wakes rapidly by V1 -> V2 redistribution, but low k10 and enzyme saturation cause prolonged offset after infusions." }
+  ];
+
+  var QUIZ = [
+    {
+      prompt: "What does the 'context' in Context-Sensitive Half-Time (CSHT) refer to?",
+      options: [
+        "The patient's age and renal function",
+        "The duration of a continuous infusion maintaining a steady plasma concentration",
+        "Whether volatile agents are co-administered",
+        "The dose of the initial induction bolus"
+      ],
+      answer: 1,
+      explain: "Context-sensitive half-time is the time for plasma concentration to fall by 50% after stopping a steady infusion, where the context is the duration of that infusion."
+    },
+    {
+      prompt: "Why does remifentanil have a flat CSHT of approximately 3 to 4 minutes even after an 8-hour infusion?",
+      options: [
+        "It is excreted unchanged in urine within 3 minutes",
+        "It is rapidly hydrolysed by non-specific blood and tissue esterases",
+        "It does not cross the blood-brain barrier",
+        "It is metabolised exclusively by plasma cholinesterase"
+      ],
+      answer: 1,
+      explain: "Remifentanil contains an ester bond hydrolysed by abundant non-specific blood and tissue esterases, making its clearance very high and independent of infusion duration (and unaffected by suxamethonium apnoea)."
+    },
+    {
+      prompt: "After a 6-hour infusion, which opioid has the LONGEST context-sensitive half-time?",
+      options: [
+        "Remifentanil",
+        "Sufentanil",
+        "Alfentanil",
+        "Fentanyl"
+      ],
+      answer: 3,
+      explain: "Fentanyl's CSHT rises steeply after 2 hours as its large lipophilic peripheral compartment (V3) saturates and returns drug into V1, exceeding 200 minutes by 6 hours."
+    },
+    {
+      prompt: "A patient wakes up 8 minutes after a single induction bolus of thiopental, despite thiopental's terminal elimination half-life of ~11 hours. Why?",
+      options: [
+        "Hepatic metabolism destroys 90% of the bolus within 5 minutes",
+        "Redistribution from the central compartment (V1) into vessel-rich tissues (V2) rapidly lowers plasma and brain concentration",
+        "Thiopental is cleared by pulmonary exhalation",
+        "Thiopental is inactivated by red cell esterases"
+      ],
+      answer: 1,
+      explain: "After a single bolus, clinical recovery is driven by rapid redistribution out of V1 (and brain) into V2 and V3, long before metabolic elimination removes the drug from the body."
+    },
+    {
+      prompt: "What does a HIGHER effect-site equilibration rate constant (ke0) indicate?",
+      options: [
+        "Slower equilibration between plasma and brain, with a longer time to peak effect",
+        "Faster equilibration between plasma (Cp) and effect site (Ce), with less hysteresis",
+        "Greater lipid storage in adipose tissue (V3)",
+        "Higher risk of zero-order hepatic saturation"
+      ],
+      answer: 1,
+      explain: "ke0 is the first-order rate constant for transfer between plasma and the effect site. A higher ke0 (shorter t1/2 ke0) means Ce catches up to Cp faster, shortening time to peak effect."
+    },
+    {
+      prompt: "Which statement correctly compares the Marsh and Schnider TCI models for propofol?",
+      options: [
+        "Marsh scales V1 by age and lean body mass; Schnider uses only total body weight",
+        "Marsh uses total body weight with a larger V1; Schnider incorporates age, height, weight and sex with a smaller fixed V1",
+        "Both models use identical V1 volumes and only differ in ke0",
+        "Schnider is used for remifentanil while Marsh is used for propofol"
+      ],
+      answer: 1,
+      explain: "Marsh uses total body weight (age is not in its equations) and has a larger V1 (~16 L for 70 kg). Schnider incorporates age, height, weight and sex (LBM) with a smaller fixed V1 (~4.27 L), making it well suited to effect-site targeting."
+    },
+    {
+      prompt: "Why is thiopental avoided for prolonged maintenance infusions?",
+      options: [
+        "Its ester bond degrades in saline bags",
+        "Prolonged infusions saturate hepatic enzymes, shifting elimination to zero-order kinetics with markedly prolonged recovery",
+        "It has a flat CSHT of 3 minutes that causes intraoperative awareness",
+        "It causes malignant hyperthermia"
+      ],
+      answer: 1,
+      explain: "At high cumulative doses, thiopental saturates hepatic metabolising enzymes and transitions from first-order to zero-order kinetics, causing slow, unpredictable emergence."
+    }
+  ];
+
+  var state = {
+    activeDrugs: {},
+    duration: 120,
+    compMode: "tci", /* "bolus" or "tci" */
+    compDrug: "prop"
+  };
+  DRUGS.forEach(function (d) { state.activeDrugs[d.id] = d.defaultOn; });
+
+  function isDark() {
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t === "dark") return true;
+    if (t === "light") return false;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+
+  function drugCol(d) { return isDark() ? d.darkColor : d.color; }
+
+  function cshtAt(drug, mins) {
+    var pts = drug.pts;
+    if (mins <= pts[0][0]) return pts[0][1];
+    for (var i = 1; i < pts.length; i++) {
+      if (mins <= pts[i][0]) {
+        var x0 = pts[i - 1][0], y0 = pts[i - 1][1];
+        var x1 = pts[i][0], y1 = pts[i][1];
+        return y0 + ((mins - x0) / (x1 - x0)) * (y1 - y0);
+      }
+    }
+    return pts[pts.length - 1][1];
+  }
+
+  function drawMarker(ns, shape, cx, cy, col) {
+    var el;
+    if (shape === "circle") {
+      el = document.createElementNS(ns, "circle");
+      el.setAttribute("cx", cx); el.setAttribute("cy", cy); el.setAttribute("r", "4");
+      el.setAttribute("fill", col);
+    } else if (shape === "square") {
+      el = document.createElementNS(ns, "rect");
+      el.setAttribute("x", cx - 3.5); el.setAttribute("y", cy - 3.5);
+      el.setAttribute("width", "7"); el.setAttribute("height", "7");
+      el.setAttribute("fill", col);
+    } else if (shape === "diamond") {
+      el = document.createElementNS(ns, "polygon");
+      el.setAttribute("points", cx + "," + (cy - 4.5) + " " + (cx + 4.5) + "," + cy + " " + cx + "," + (cy + 4.5) + " " + (cx - 4.5) + "," + cy);
+      el.setAttribute("fill", col);
+    } else if (shape === "triangle") {
+      el = document.createElementNS(ns, "polygon");
+      el.setAttribute("points", cx + "," + (cy - 4.5) + " " + (cx + 4.5) + "," + (cy + 3.5) + " " + (cx - 4.5) + "," + (cy + 3.5));
+      el.setAttribute("fill", col);
+    } else {
+      el = document.createElementNS(ns, "circle");
+      el.setAttribute("cx", cx); el.setAttribute("cy", cy); el.setAttribute("r", "4");
+      el.setAttribute("fill", isDark() ? "#111827" : "#ffffff");
+      el.setAttribute("stroke", col); el.setAttribute("stroke-width", "2.2");
+    }
+    return el;
+  }
+
+  function renderCshtSvg() {
+    var svg = document.getElementById("cshtSvg");
+    if (!svg) return;
+    var ns = "http://www.w3.org/2000/svg";
+    svg.innerHTML = "";
+
+    var W = 680, H = 340;
+    var padL = 56, padR = 112, padT = 24, padB = 46;
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+    var dark = isDark();
+    var gridCol = dark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)";
+    var axisCol = dark ? "#94a3b8" : "#475569";
+    var textCol = dark ? "#e2e8f0" : "#1e293b";
+
+    function xOf(m) { return padL + (m / 480) * plotW; }
+    function yOf(v) { return padT + (1 - Math.min(300, v) / 300) * plotH; }
+
+    [0, 50, 100, 150, 200, 250, 300].forEach(function (v) {
+      var y = yOf(v);
+      var line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", padL); line.setAttribute("x2", padL + plotW);
+      line.setAttribute("y1", y); line.setAttribute("y2", y);
+      line.setAttribute("stroke", v === 0 ? axisCol : gridCol);
+      line.setAttribute("stroke-width", v === 0 ? "1.5" : "1");
+      svg.appendChild(line);
+
+      var lbl = document.createElementNS(ns, "text");
+      lbl.setAttribute("x", padL - 8); lbl.setAttribute("y", y + 4);
+      lbl.setAttribute("text-anchor", "end"); lbl.setAttribute("font-size", "11");
+      lbl.setAttribute("fill", axisCol);
+      lbl.textContent = v + "";
+      svg.appendChild(lbl);
+    });
+
+    [0, 60, 120, 180, 240, 300, 360, 420, 480].forEach(function (m) {
+      var x = xOf(m);
+      var line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", x); line.setAttribute("x2", x);
+      line.setAttribute("y1", padT); line.setAttribute("y2", padT + plotH);
+      line.setAttribute("stroke", m === 0 ? axisCol : gridCol);
+      line.setAttribute("stroke-width", m === 0 ? "1.5" : "1");
+      svg.appendChild(line);
+
+      var lbl = document.createElementNS(ns, "text");
+      lbl.setAttribute("x", x); lbl.setAttribute("y", padT + plotH + 18);
+      lbl.setAttribute("text-anchor", "middle"); lbl.setAttribute("font-size", "11");
+      lbl.setAttribute("fill", axisCol);
+      lbl.textContent = (m / 60) + " h";
+      svg.appendChild(lbl);
+    });
+
+    var xTitle = document.createElementNS(ns, "text");
+    xTitle.setAttribute("x", padL + plotW / 2); xTitle.setAttribute("y", H - 8);
+    xTitle.setAttribute("text-anchor", "middle"); xTitle.setAttribute("font-size", "12");
+    xTitle.setAttribute("font-weight", "600"); xTitle.setAttribute("fill", textCol);
+    xTitle.textContent = "Infusion duration (hours)";
+    svg.appendChild(xTitle);
+
+    var yTitle = document.createElementNS(ns, "text");
+    yTitle.setAttribute("x", 16); yTitle.setAttribute("y", padT + plotH / 2);
+    yTitle.setAttribute("text-anchor", "middle"); yTitle.setAttribute("font-size", "12");
+    yTitle.setAttribute("font-weight", "600"); yTitle.setAttribute("fill", textCol);
+    yTitle.setAttribute("transform", "rotate(-90 16 " + (padT + plotH / 2) + ")");
+    yTitle.textContent = "CSHT (minutes)";
+    svg.appendChild(yTitle);
+
+    /* Scrubber vertical line */
+    var sx = xOf(state.duration);
+    var scrubLine = document.createElementNS(ns, "line");
+    scrubLine.setAttribute("x1", sx); scrubLine.setAttribute("x2", sx);
+    scrubLine.setAttribute("y1", padT); scrubLine.setAttribute("y2", padT + plotH);
+    scrubLine.setAttribute("stroke", dark ? "#fb923c" : "#c2410c");
+    scrubLine.setAttribute("stroke-width", "1.6");
+    scrubLine.setAttribute("stroke-dasharray", "4 3");
+    svg.appendChild(scrubLine);
+
+    var scrubTag = document.createElementNS(ns, "text");
+    scrubTag.setAttribute("x", Math.min(padL + plotW - 40, Math.max(padL + 36, sx)));
+    scrubTag.setAttribute("y", padT - 7);
+    scrubTag.setAttribute("text-anchor", "middle");
+    scrubTag.setAttribute("font-size", "11"); scrubTag.setAttribute("font-weight", "700");
+    scrubTag.setAttribute("fill", dark ? "#fb923c" : "#c2410c");
+    scrubTag.textContent = state.duration + " min (" + (state.duration / 60).toFixed(1) + " h)";
+    svg.appendChild(scrubTag);
+
+    var endLabels = [];
+    DRUGS.forEach(function (d) {
+      if (!state.activeDrugs[d.id]) return;
+      var col = drugCol(d);
+      var pts = [];
+      for (var m = 0; m <= 480; m += 15) {
+        pts.push(xOf(m).toFixed(1) + "," + yOf(cshtAt(d, m)).toFixed(1));
+      }
+      var poly = document.createElementNS(ns, "polyline");
+      poly.setAttribute("fill", "none");
+      poly.setAttribute("stroke", col);
+      poly.setAttribute("stroke-width", "2.6");
+      poly.setAttribute("stroke-linecap", "round");
+      poly.setAttribute("stroke-linejoin", "round");
+      if (d.dash) poly.setAttribute("stroke-dasharray", d.dash);
+      poly.setAttribute("points", pts.join(" "));
+      svg.appendChild(poly);
+
+      var valNow = cshtAt(d, state.duration);
+      svg.appendChild(drawMarker(ns, d.shape, sx, yOf(valNow), col));
+
+      var valEnd = cshtAt(d, 480);
+      endLabels.push({
+        drug: d, col: col, yRaw: yOf(valEnd), y: yOf(valEnd), valNow: valNow
+      });
+    });
+
+    /* De-overlap right-edge labels */
+    endLabels.sort(function (a, b) { return a.yRaw - b.yRaw; });
+    for (var i = 1; i < endLabels.length; i++) {
+      if (endLabels[i].y - endLabels[i - 1].y < 16) {
+        endLabels[i].y = endLabels[i - 1].y + 16;
+      }
+    }
+    var maxY = padT + plotH - 4;
+    for (var j = endLabels.length - 1; j >= 0; j--) {
+      if (endLabels[j].y > maxY) {
+        endLabels[j].y = maxY;
+        maxY -= 16;
+      }
+    }
+
+    endLabels.forEach(function (it) {
+      var tEl = document.createElementNS(ns, "text");
+      tEl.setAttribute("x", padL + plotW + 8);
+      tEl.setAttribute("y", it.y + 4);
+      tEl.setAttribute("font-size", "11");
+      tEl.setAttribute("font-weight", "700");
+      tEl.setAttribute("fill", it.col);
+      tEl.textContent = it.drug.short + " (" + Math.round(it.valNow) + "m)";
+      svg.appendChild(tEl);
+    });
+  }
+
+  function renderCshtReadout() {
+    var ro = document.getElementById("cshtReadout");
+    if (!ro) return;
+    var active = DRUGS.filter(function (d) { return state.activeDrugs[d.id]; });
+    active.sort(function (a, b) { return cshtAt(a, state.duration) - cshtAt(b, state.duration); });
+    ro.innerHTML = active.map(function (d) {
+      var v = cshtAt(d, state.duration);
+      return '<div class="pt-stat">' +
+        '<span class="pt-stat-label">' + d.name + '</span>' +
+        '<span class="pt-stat-val">' + (v < 10 ? v.toFixed(1) : Math.round(v)) + ' min</span>' +
+        '<span class="pt-stat-sub">t1/2 beta: ' + d.tHalfBeta + '</span>' +
+        '</div>';
+    }).join("");
+  }
+
+  function renderCompartment() {
+    var drug = COMP_DRUGS.filter(function (d) { return d.id === state.compDrug; })[0] || COMP_DRUGS[0];
+    var dark = isDark();
+    var ns = "http://www.w3.org/2000/svg";
+    var blue = dark ? "#60a5fa" : "#1d4ed8";
+    var orange = dark ? "#fb923c" : "#c2410c";
+    var mag = dark ? "#e879f9" : "#a21caf";
+    var slate = dark ? "#e2e8f0" : "#0f172a";
+    var muted = dark ? "#94a3b8" : "#475569";
+    var boxFill = dark ? "#1e293b" : "#f8fafc";
+
+    /* Left SVG: 3-compartment diagram */
+    var dSvg = document.getElementById("compDiagramSvg");
+    if (dSvg) {
+      dSvg.innerHTML = "";
+      function box(x, y, w, h, title, sub, strokeCol) {
+        var r = document.createElementNS(ns, "rect");
+        r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", w); r.setAttribute("height", h);
+        r.setAttribute("rx", "8"); r.setAttribute("fill", boxFill);
+        r.setAttribute("stroke", strokeCol); r.setAttribute("stroke-width", "2");
+        dSvg.appendChild(r);
+        var t1 = document.createElementNS(ns, "text");
+        t1.setAttribute("x", x + w / 2); t1.setAttribute("y", y + 22);
+        t1.setAttribute("text-anchor", "middle"); t1.setAttribute("font-size", "12");
+        t1.setAttribute("font-weight", "700"); t1.setAttribute("fill", strokeCol);
+        t1.textContent = title;
+        dSvg.appendChild(t1);
+        var t2 = document.createElementNS(ns, "text");
+        t2.setAttribute("x", x + w / 2); t2.setAttribute("y", y + 38);
+        t2.setAttribute("text-anchor", "middle"); t2.setAttribute("font-size", "10");
+        t2.setAttribute("fill", muted);
+        t2.textContent = sub;
+        dSvg.appendChild(t2);
+      }
+      function arrow(x1, y1, x2, y2, col, label, lx, ly, dashed) {
+        var l = document.createElementNS(ns, "line");
+        l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+        l.setAttribute("stroke", col); l.setAttribute("stroke-width", "2");
+        if (dashed) l.setAttribute("stroke-dasharray", "4 3");
+        dSvg.appendChild(l);
+        var t = document.createElementNS(ns, "text");
+        t.setAttribute("x", lx); t.setAttribute("y", ly);
+        t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", "10");
+        t.setAttribute("font-weight", "600"); t.setAttribute("fill", col);
+        t.textContent = label;
+        dSvg.appendChild(t);
+      }
+
+      /* Boxes */
+      box(12, 92, 92, 54, "V2 (Fast)", "Vessel-rich", slate);
+      box(134, 92, 92, 54, "V1 (Central)", "Plasma (Cp)", blue);
+      box(256, 92, 92, 54, "V3 (Slow)", "Fat / muscle", mag);
+      box(134, 14, 92, 48, "Ce (Brain)", "Effect site", orange);
+
+      /* Connectors */
+      arrow(104, 112, 134, 112, slate, "k21", 119, 106, false);
+      arrow(104, 128, 134, 128, slate, "k12", 119, 142, true);
+      arrow(226, 112, 256, 112, mag, "k13", 241, 106, false);
+      arrow(226, 128, 256, 128, mag, "k31", 241, 142, true);
+      arrow(180, 92, 180, 62, orange, "ke0 " + drug.ke0, 212, 81, false);
+      arrow(180, 146, 180, 198, blue, "k10 elimination", 180, 216, false);
+
+      var cap = document.createElementNS(ns, "text");
+      cap.setAttribute("x", 180); cap.setAttribute("y", 238);
+      cap.setAttribute("text-anchor", "middle"); cap.setAttribute("font-size", "11");
+      cap.setAttribute("font-weight", "600"); cap.setAttribute("fill", slate);
+      cap.textContent = state.compMode === "bolus"
+        ? drug.name + ": single bolus (redistribution terminates effect)"
+        : drug.name + ": TCI infusion then stop (V3 return governs offset)";
+      dSvg.appendChild(cap);
+    }
+
+    /* Right SVG: Cp vs Ce curve */
+    var cSvg = document.getElementById("compCurveSvg");
+    if (cSvg) {
+      cSvg.innerHTML = "";
+      var W = 360, H = 250;
+      var pL = 44, pR = 16, pT = 24, pB = 38;
+      var pw = W - pL - pR, ph = H - pT - pB;
+      var gridCol = dark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)";
+      var tMax = state.compMode === "bolus" ? 15 : 40;
+
+      function xOf(t) { return pL + (t / tMax) * pw; }
+      function yOf(v) { return pT + (1 - Math.max(0, Math.min(1.15, v)) / 1.15) * ph; }
+
+      [0, 0.5, 1.0].forEach(function (v) {
+        var y = yOf(v);
+        var l = document.createElementNS(ns, "line");
+        l.setAttribute("x1", pL); l.setAttribute("x2", pL + pw);
+        l.setAttribute("y1", y); l.setAttribute("y2", y);
+        l.setAttribute("stroke", v === 0 ? muted : gridCol);
+        l.setAttribute("stroke-dasharray", v === 0.5 ? "3 3" : "");
+        cSvg.appendChild(l);
+        var t = document.createElementNS(ns, "text");
+        t.setAttribute("x", pL - 6); t.setAttribute("y", y + 4);
+        t.setAttribute("text-anchor", "end"); t.setAttribute("font-size", "10");
+        t.setAttribute("fill", muted);
+        t.textContent = Math.round(v * 100) + "%";
+        cSvg.appendChild(t);
+      });
+
+      /* Compute Cp and Ce trajectories */
+      var cpPts = [], cePts = [];
+      var dt = 0.2;
+      var cp = state.compMode === "bolus" ? 1.05 : 0;
+      var ce = 0;
+      var stopTime = 15;
+      var halfTime = Math.max(3.5, Math.min(24, drug.csht2h * 0.35));
+
+      for (var t = 0; t <= tMax; t += dt) {
+        if (state.compMode === "bolus") {
+          cp = 1.05 * (0.65 * Math.exp(-(drug.k10 + drug.k12) * t) + 0.35 * Math.exp(-(drug.k10 * 0.45) * t));
+        } else {
+          if (t <= stopTime) {
+            cp = 1.0 * (1 - Math.exp(-0.9 * t));
+          } else {
+            var td = t - stopTime;
+            cp = 1.0 * Math.pow(0.5, td / halfTime);
+          }
+        }
+        ce += drug.ke0 * (cp - ce) * dt;
+        cpPts.push(xOf(t).toFixed(1) + "," + yOf(cp).toFixed(1));
+        cePts.push(xOf(t).toFixed(1) + "," + yOf(ce).toFixed(1));
+      }
+
+      if (state.compMode === "tci") {
+        var sx = xOf(stopTime);
+        var sl = document.createElementNS(ns, "line");
+        sl.setAttribute("x1", sx); sl.setAttribute("x2", sx);
+        sl.setAttribute("y1", pT); sl.setAttribute("y2", pT + ph);
+        sl.setAttribute("stroke", muted); sl.setAttribute("stroke-dasharray", "3 3");
+        cSvg.appendChild(sl);
+        var st = document.createElementNS(ns, "text");
+        st.setAttribute("x", sx + 4); st.setAttribute("y", pT + ph - 6);
+        st.setAttribute("font-size", "10"); st.setAttribute("fill", muted);
+        st.textContent = "Infusion stopped";
+        cSvg.appendChild(st);
+      }
+
+      var pCp = document.createElementNS(ns, "polyline");
+      pCp.setAttribute("fill", "none"); pCp.setAttribute("stroke", blue);
+      pCp.setAttribute("stroke-width", "2.4"); pCp.setAttribute("points", cpPts.join(" "));
+      cSvg.appendChild(pCp);
+
+      var pCe = document.createElementNS(ns, "polyline");
+      pCe.setAttribute("fill", "none"); pCe.setAttribute("stroke", orange);
+      pCe.setAttribute("stroke-width", "2.4"); pCe.setAttribute("stroke-dasharray", "7 3.5");
+      pCe.setAttribute("points", cePts.join(" "));
+      cSvg.appendChild(pCe);
+
+      /* Legend inside top-right */
+      var leg1 = document.createElementNS(ns, "text");
+      leg1.setAttribute("x", pL + pw - 2); leg1.setAttribute("y", pT + 12);
+      leg1.setAttribute("text-anchor", "end"); leg1.setAttribute("font-size", "10.5");
+      leg1.setAttribute("font-weight", "700"); leg1.setAttribute("fill", blue);
+      leg1.textContent = "Solid: Plasma (Cp)";
+      cSvg.appendChild(leg1);
+
+      var leg2 = document.createElementNS(ns, "text");
+      leg2.setAttribute("x", pL + pw - 2); leg2.setAttribute("y", pT + 26);
+      leg2.setAttribute("text-anchor", "end"); leg2.setAttribute("font-size", "10.5");
+      leg2.setAttribute("font-weight", "700"); leg2.setAttribute("fill", orange);
+      leg2.textContent = "Dashed: Effect site (Ce)";
+      cSvg.appendChild(leg2);
+
+      var xAxisLbl = document.createElementNS(ns, "text");
+      xAxisLbl.setAttribute("x", pL + pw / 2); xAxisLbl.setAttribute("y", H - 8);
+      xAxisLbl.setAttribute("text-anchor", "middle"); xAxisLbl.setAttribute("font-size", "11");
+      xAxisLbl.setAttribute("font-weight", "600"); xAxisLbl.setAttribute("fill", slate);
+      xAxisLbl.textContent = state.compMode === "bolus" ? "Time after bolus (0 to 15 min)" : "Time during TCI and offset (schematic)";
+      cSvg.appendChild(xAxisLbl);
+    }
+
+    var cr = document.getElementById("compReadout");
+    if (cr) {
+      cr.innerHTML =
+        '<div class="pt-stat"><span class="pt-stat-label">Selected drug</span><span class="pt-stat-val">' + drug.name + '</span><span class="pt-stat-sub">ke0 ~' + drug.ke0 + ' min-1</span></div>' +
+        '<div class="pt-stat"><span class="pt-stat-label">Time to peak effect</span><span class="pt-stat-val">' + drug.tPeak + ' min</span><span class="pt-stat-sub">Cp to Ce hysteresis lag</span></div>' +
+        '<div class="pt-stat"><span class="pt-stat-label">CSHT at 2 hours</span><span class="pt-stat-val">' + drug.csht2h + ' min</span><span class="pt-stat-sub">50% fall after stop</span></div>';
+    }
+
+    var exp = document.getElementById("cshtExplain");
+    if (exp) {
+      var fentVal = Math.round(cshtAt(DRUGS[6], state.duration));
+      var propVal = Math.round(cshtAt(DRUGS[1], state.duration));
+      var remiVal = cshtAt(DRUGS[0], state.duration).toFixed(1);
+      exp.innerHTML =
+        '<div class="card-title">At ' + state.duration + ' min (' + (state.duration / 60).toFixed(1) + ' h) infusion</div>' +
+        '<p><strong>Remifentanil (' + remiVal + ' min):</strong> stays completely flat because non-specific blood and tissue esterases clear it almost immediately.</p>' +
+        '<p><strong>Propofol (' + propVal + ' min):</strong> rises gently, staying clinically predictable even after long cases because hepatic and extrahepatic clearance remain high.</p>' +
+        '<p><strong>Fentanyl (' + fentVal + ' min):</strong> ' +
+        (state.duration >= 180
+          ? 'by ' + (state.duration / 60).toFixed(1) + ' hours, V3 (fat) is heavily loaded and returns drug back into V1 when the infusion stops, causing a dramatic rise in CSHT.'
+          : 'still relatively modest for short infusions, because V3 has not yet saturated. Drag the scrubber past 3 hours to watch fentanyl climb steeply.') +
+        '</p>' +
+        '<div class="pt-callout"><strong>' + drug.name + ' (' + (state.compMode === "bolus" ? "Bolus" : "TCI then stop") + '):</strong> ' + drug.summary + '</div>' +
+        '<p class="ds-small" style="margin-top:8px;color:var(--muted);">CSHT curves reflect standard multicompartment teaching models (Hughes et al. 1992); real-world recovery also depends on target concentration, age, organ function and co-administered drugs.</p>';
+    }
+  }
+
+  function renderAll() {
+    renderCshtSvg();
+    renderCshtReadout();
+    renderCompartment();
+  }
+
+  function buildControls() {
+    var dWrap = document.getElementById("cshtDrugChips");
+    if (dWrap) {
+      dWrap.innerHTML = "";
+      DRUGS.forEach(function (d) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pt-chip" + (state.activeDrugs[d.id] ? " is-active" : "");
+        btn.setAttribute("aria-pressed", state.activeDrugs[d.id] ? "true" : "false");
+        btn.textContent = d.name;
+        btn.addEventListener("click", function () {
+          var count = DRUGS.filter(function (x) { return state.activeDrugs[x.id]; }).length;
+          if (state.activeDrugs[d.id] && count <= 1) return;
+          state.activeDrugs[d.id] = !state.activeDrugs[d.id];
+          btn.classList.toggle("is-active", state.activeDrugs[d.id]);
+          btn.setAttribute("aria-pressed", state.activeDrugs[d.id] ? "true" : "false");
+          renderAll();
+        });
+        dWrap.appendChild(btn);
+      });
+    }
+
+    var sl = document.getElementById("sl_duration");
+    var vl = document.getElementById("vl_duration");
+    if (sl) {
+      sl.addEventListener("input", function () {
+        state.duration = Number(sl.value);
+        if (vl) vl.textContent = state.duration + " min (" + (state.duration / 60).toFixed(1) + " h)";
+        renderAll();
+      });
+    }
+
+    var mWrap = document.getElementById("compModeBtns");
+    if (mWrap) {
+      var modes = [
+        { id: "bolus", label: "Single IV Bolus (redistribution)" },
+        { id: "tci",   label: "TCI Infusion then Stop (CSHT)" }
+      ];
+      modes.forEach(function (m) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pt-btn" + (state.compMode === m.id ? " is-active" : "");
+        btn.setAttribute("aria-pressed", state.compMode === m.id ? "true" : "false");
+        btn.textContent = m.label;
+        btn.addEventListener("click", function () {
+          state.compMode = m.id;
+          mWrap.querySelectorAll("button").forEach(function (b, i) {
+            var on = modes[i].id === state.compMode;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          renderCompartment();
+        });
+        mWrap.appendChild(btn);
+      });
+    }
+
+    var cdWrap = document.getElementById("compDrugBtns");
+    if (cdWrap) {
+      COMP_DRUGS.forEach(function (d) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pt-chip" + (state.compDrug === d.id ? " is-active" : "");
+        btn.setAttribute("aria-pressed", state.compDrug === d.id ? "true" : "false");
+        btn.textContent = d.name;
+        btn.addEventListener("click", function () {
+          state.compDrug = d.id;
+          cdWrap.querySelectorAll("button").forEach(function (b, i) {
+            var on = COMP_DRUGS[i].id === state.compDrug;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          renderCompartment();
+        });
+        cdWrap.appendChild(btn);
+      });
+    }
+  }
+
+  function init() {
+    buildControls();
+    renderAll();
+
+    if (window.PhysioTool) {
+      window.PhysioTool.initReviseTabs();
+      window.PhysioTool.initQuiz({ questions: QUIZ });
+    }
+
+    var obs = new MutationObserver(function () { renderAll(); });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
