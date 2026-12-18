@@ -41,6 +41,7 @@
     "PV_Loop": { title: "Pressure-Volume Loop", desc: "The cardiac cycle", icon: "loop", section: "learn", parent: "learn", tool: 1 },
     "Cardiac_Murmurs": { title: "Cardiac Murmurs", desc: "Sounds and haemodynamics", icon: "heart", section: "learn", parent: "learn", tool: 1 },
     "Resus_Scenarios": { title: "Resus Scenarios", short: "Resus", desc: "Arrest and peri-arrest cases", icon: "resus", section: "resus", top: 1, tool: 1 },
+    "A_to_E_Scenarios": { title: "A to E Scenarios", short: "A to E", desc: "Structured ABCDE acute ward-cover cases", icon: "target", section: "practise", parent: "practise", tool: 1 },
     "Arterial_Waveform": { title: "Arterial Pressure Waveform", desc: "Landmarks, SVR, PPV and damping", icon: "wave", section: "learn", parent: "cardiac", tool: 1 },
     "HF_Notes": { title: "Heart Failure", desc: "Frank-Starling, phenotypes and drugs", icon: "heart", section: "learn", parent: "cardiac", tool: 1 },
     "MI_Timeline": { title: "MI Timeline", desc: "Histology, biomarkers and complications", icon: "chart", section: "learn", parent: "cardiac", tool: 1 },

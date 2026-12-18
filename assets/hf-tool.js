@@ -36,7 +36,7 @@
     },
     {
       id: "hfmref",
-      label: "HFmrEF (LVEF 41–49%)",
+      label: "HFmrEF (LVEF 41 to 49%)",
       ef: "41 to 49%",
       defaultPreload: 16,
       svFn: function (p) { return 72 * (1 - Math.exp(-0.135 * p)); },
@@ -367,7 +367,7 @@
       "stroke-width": 2, "stroke-dasharray": "6 5"
     }));
     svg.appendChild(el("text", {
-      x: xOf(25.5), y: yOf(normal.svFn(25.5)) - 8, "text-anchor": "end",
+      x: xOf(16.8), y: yOf(normal.svFn(16.8)) - 10, "text-anchor": "end",
       fill: "var(--series-e)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600
     }, "Normal"));
 

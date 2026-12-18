@@ -128,6 +128,9 @@
   };
 
   function isDark() {
+    var s = document.documentElement.getAttribute("data-scheme");
+    if (s === "dark") return true;
+    if (s === "light") return false;
     var t = document.documentElement.getAttribute("data-theme");
     if (t === "dark") return true;
     if (t === "light") return false;
@@ -642,7 +645,7 @@
 
     /* Re-render SVG on theme or colour-blind mode changes */
     var obs = new MutationObserver(function () { renderSvg(); renderLegendAndReadout(); });
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-scheme", "data-theme", "class"] });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

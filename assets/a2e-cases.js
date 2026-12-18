@@ -438,7 +438,7 @@
         },
         {
           id: "nebs_salb_ipra", tab: "B", group: "treat", essential: true,
-          label: "Give O2-driven salbutamol 5 mg + ipratropium 500 mcg neb",
+          label: "Give O2-driven salbutamol 5 mg + ipratropium 500 micrograms neb",
           sub: "Back-to-back oxygen-driven nebulisers (BTS/SIGN)",
           keywords: ["salbutamol", "ipratropium", "nebuliser", "neb", "bronchodilator", "back to back"],
           run: function (st) {
@@ -448,7 +448,7 @@
             st.obs.spo2 = Math.max(st.obs.spo2, 95);
             st.obs.rr = Math.max(24, st.obs.rr - 4);
             st.measured.rr = true; st.measured.spo2 = true;
-            st.activeChips.nebs = "Salbutamol 5 mg + Ipratropium 500 mcg neb";
+            st.activeChips.nebs = "Salbutamol 5 mg + Ipratropium 500 micrograms neb";
             return {
               tone: "good", title: "O2-driven bronchodilators started",
               text: "Salbutamol 5 mg plus ipratropium bromide 500 micrograms driven by oxygen. Faint expiratory wheeze is now audible as air entry begins to improve (paradoxically a good sign compared with a silent chest)."
@@ -757,7 +757,7 @@
         },
         {
           id: "nebs_copd", tab: "B", group: "treat", essential: true,
-          label: "Give air-driven salbutamol 5 mg + ipratropium 500 mcg neb",
+          label: "Give air-driven salbutamol 5 mg + ipratropium 500 micrograms neb",
           sub: "Compressed-air nebuliser with nasal O2 (or O2-driven max 6 min)",
           keywords: ["salbutamol", "ipratropium", "nebuliser", "neb", "air-driven", "bronchodilator"],
           run: function (st) {
@@ -942,7 +942,7 @@
         ],
         checklist: [
           "Declare anaphylaxis with airway involvement (stridor + lip swelling) and shock",
-          "Confirm IV trigger stopped, time of IM adrenaline 500 mcg dose(s), positioning, O2 and IV fluid bolus",
+          "Confirm IV trigger stopped, time of IM adrenaline 500 micrograms dose(s), positioning, O2 and IV fluid bolus",
           "Request immediate Anaesthetics presence for potential rapid airway oedema"
         ],
         response: "Anaesthetics Registrar (arriving via 2222): Fantastic, IM adrenaline was given promptly and the infusion is off. Keep him on 15 L/min O2, repeat IM adrenaline 500 micrograms at 5 minutes if stridor or hypotension persists, finish the crystalloid bolus and I am assessing his airway now."
@@ -990,7 +990,7 @@
             st.obs.rr = Math.max(20, st.obs.rr - 5);
             st.obs.hr = Math.max(114, st.obs.hr - 14);
             st.measured.sbp = true; st.measured.hr = true; st.measured.spo2 = true; st.measured.rr = true;
-            st.activeChips.adren = "IM Adrenaline 500 mcg given";
+            st.activeChips.adren = "IM Adrenaline 500 micrograms given";
             return {
               tone: "good", title: "IM adrenaline 500 micrograms given (BP " + st.obs.sbp + "/" + st.obs.dbp + ")",
               text: "0.5 mL of 1:1000 adrenaline injected IM into anterolateral mid-thigh. Within minutes stridor eases, wheeze softens and BP rises to " + st.obs.sbp + "/" + st.obs.dbp + " mmHg (MAP " + ctx.calcMAP(st.obs.sbp, st.obs.dbp) + "). Note the exact time: repeat every 5 minutes if A, B or C problems persist."

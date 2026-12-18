@@ -557,7 +557,7 @@ html.app-frame .page-tool input[type="number"] {
 }
 html.app-frame input[type="range"] {
   accent-color: var(--primary);
-  min-height: 32px;
+  min-height: 44px;
 }
 
 /* Cards and panels on tool pages follow the surface tokens */
