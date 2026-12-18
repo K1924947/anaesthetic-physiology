@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-ds="tool">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>V/Q and Oxygen Delivery · The Physio Lab</title>
+<meta name="description" content="Interactive oxygen-haemoglobin dissociation curve, CaO2 and DO2 calculator, and V/Q spectrum visualiser from shunt to dead space.">
+<link rel="canonical" href="https://thephysiolab.co.uk/VQ_Oxygen_Delivery">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="V/Q and Oxygen Delivery · The Physio Lab">
+<meta property="og:description" content="Interactive oxygen-haemoglobin dissociation curve, CaO2 and DO2 calculator, and V/Q spectrum visualiser from shunt to dead space.">
+<meta property="og:url" content="https://thephysiolab.co.uk/VQ_Oxygen_Delivery">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="V/Q and Oxygen Delivery · The Physio Lab">
+<meta name="twitter:description" content="Interactive oxygen-haemoglobin dissociation curve, CaO2 and DO2 calculator, and V/Q spectrum visualiser from shunt to dead space.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/site.css?v=20261202-1">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/pv-core.css?v=20261118">
+<link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
+<link rel="stylesheet" href="assets/physio-tool.css?v=20261218-1">
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<link rel="stylesheet" href="assets/ds.css?v=20261215-1">
+<script src="assets/store.js?v=20261129a" defer></script>
+<script src="assets/app.js?v=20261129h" defer></script>
+<script src="assets/physio-tool.js?v=20261218-1" defer></script>
+<script src="assets/vq-o2-tool.js?v=20261218-1" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to the V/Q and oxygen delivery tool</a>
+<div class="page page-wide page-tool">
+  <header class="site-header tool-view-header">
+    <div class="site-header-top">
+      <a class="site-mark" href="./">
+        <img class="site-logo" src="assets/logo.svg?v=20261118" width="20" height="20" alt="">
+        <span class="site-mark-name">The Physio Lab</span>
+      </a>
+      <div class="header-actions">
+        <a class="header-link" href="./#about">About</a>
+        <button type="button" id="colour-blind-toggle" class="cb-toggle" aria-pressed="false">
+          <span class="cb-switch" aria-hidden="true"></span>
+          <span class="cb-toggle-text">Colour-blind mode</span>
+        </button>
+      </div>
+    </div>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="./">Home</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a href="respiratory">Respiratory</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">V/Q and Oxygen Delivery</span>
+    </nav>
+
+    <h1>V/Q and Oxygen Delivery</h1>
+    <p class="subtitle">Explore shifts of the oxyhaemoglobin dissociation curve, live CaO2 and DO2, and why shunt resists 100% oxygen.</p>
+  </header>
+
+  <main class="pt-main">
+    <section id="tool" aria-label="Interactive oxyhaemoglobin curve and V/Q explorer">
+      <div class="test-banner" id="testBanner">
+        <span class="test-banner-icon" aria-hidden="true">?</span>
+        <div class="test-banner-copy">
+          <h2 class="test-banner-title" id="predict-label">Test yourself!</h2>
+          <p class="test-banner-tag">Check dissociation shifts, oxygen content, anaemia, CO poisoning and shunt.</p>
+        </div>
+        <p class="test-banner-score" id="testBannerScore" hidden></p>
+        <button type="button" class="test-banner-cta" id="predictToggle" role="switch" aria-checked="false" aria-pressed="false" aria-label="Start Test yourself">
+          <span class="test-cta-label">Start</span>
+        </button>
+      </div>
+
+      <div id="quizBox" class="pt-quiz" hidden></div>
+
+      <div class="pt-controls-card" style="margin-top:12px;">
+        <h2 class="pt-controls-title" id="ohdcPresetHeading">Part A: Oxygen-haemoglobin dissociation presets</h2>
+        <div class="pt-preset-grid" id="ohdcPresets" role="group" aria-labelledby="ohdcPresetHeading"></div>
+      </div>
+
+      <div class="tool-hero" style="margin-top:12px;">
+        <div class="tool-stage">
+          <div class="graph-card">
+            <div class="pt-svg-box">
+              <svg id="ohdcSvg" viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ohdc-title ohdc-desc"></svg>
+              <p id="ohdc-title" class="visually-hidden">Oxygen-haemoglobin dissociation curve</p>
+              <p id="ohdc-desc" class="visually-hidden">Arterial oxygen saturation percentage plotted against partial pressure of oxygen in kPa, comparing the active shifted curve against a dashed normal adult HbA curve with P50 marked.</p>
+            </div>
+            <div class="pt-legend" aria-label="Curve key">
+              <span class="pt-legend-item"><span class="pt-swatch" style="border-top-color:var(--series-a);"></span>Active curve (solid)</span>
+              <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dashed" style="border-top-color:var(--series-e);"></span>Normal HbA reference (dashed)</span>
+              <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dotted" style="border-top-color:var(--series-c);"></span>P50 (50% saturation)</span>
+            </div>
+            <div class="pt-readout" id="ohdcReadout" aria-label="Live oxygen delivery values"></div>
+          </div>
+
+          <div class="pt-controls-card">
+            <h2 class="pt-controls-title">Adjust physiological factors</h2>
+            <div class="pt-slider-grid" id="ohdcSliders"></div>
+          </div>
+        </div>
+
+        <aside class="tool-side">
+          <div class="card explain-panel pt-explain" id="ohdcExplain" aria-live="polite"></div>
+        </aside>
+      </div>
+
+      <div class="pt-controls-card" style="margin-top:14px;">
+        <div class="pt-controls-head">
+          <h2 class="pt-controls-title" id="vqHeading">Part B: V/Q spectrum (shunt to dead space)</h2>
+          <button type="button" class="pt-btn pt-btn--secondary" id="vqO2Btn" aria-pressed="false">Give 100% O2 (FiO2 1.0)</button>
+        </div>
+        <div class="pt-preset-grid" id="vqModes" role="group" aria-labelledby="vqHeading"></div>
+        <div class="pt-svg-box">
+          <svg id="vqSvg" viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="vq-title vq-desc"></svg>
+          <p id="vq-title" class="visually-hidden">Ventilation-perfusion ratio spectrum diagram</p>
+          <p id="vq-desc" class="visually-hidden">Schematic alveolar-capillary unit across the V/Q spectrum from shunt (V/Q = 0) through normal (V/Q = 0.8) to dead space (V/Q = infinity), showing arterial oxygenation response to 100% oxygen.</p>
+        </div>
+        <div class="pt-callout" id="vqExplain" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="revise-section" aria-labelledby="revise-heading">
+      <h2 id="revise-heading" class="revise-title">Revise this topic</h2>
+      <div class="revise-tabs" role="tablist" aria-label="Revision sections">
+        <button type="button" role="tab" id="tab-summary" aria-selected="true" aria-controls="panel-summary" tabindex="0">One-screen summary</button>
+        <button type="button" role="tab" id="tab-viva" aria-selected="false" aria-controls="panel-viva" tabindex="-1">Viva questions</button>
+        <button type="button" role="tab" id="tab-numbers" aria-selected="false" aria-controls="panel-numbers" tabindex="-1">Key numbers</button>
+      </div>
+      <div class="revise-panels">
+        <div id="panel-summary" class="revise-panel" role="tabpanel" aria-labelledby="tab-summary">
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Sigmoid curve and Bohr effect</div>
+              <ul>
+                <li>Cooperative O2 binding to the 4 haem groups gives a <strong>sigmoid shape</strong>: a flat upper plateau protects loading in the lungs, while a steep mid-portion aids unloading in active tissues</li>
+                <li><strong>Right shift (higher P50, easier unloading):</strong> raised H+ (low pH), raised PaCO2, raised temperature, raised 2,3-BPG (e.g. exercise, acidosis, altitude)</li>
+                <li><strong>Left shift (lower P50, tighter binding):</strong> alkalosis, hypothermia, low 2,3-BPG (stored blood), <strong>HbF</strong> and <strong>CO poisoning</strong></li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">CaO2 and DO2 equations</div>
+              <ul>
+                <li><strong>CaO2 (mL O2/dL)</strong> = (1.34 &times; Hb [g/dL] &times; SaO2) + (0.0225 &times; PaO2 [kPa])</li>
+                <li><strong>DO2 (mL O2/min)</strong> = Cardiac Output (L/min) &times; CaO2 &times; 10 (normally ~1,000 mL/min)</li>
+                <li>Because dissolved O2 is tiny, <strong>Hb concentration, SaO2 and cardiac output</strong> dominate tissue oxygen delivery</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Anaemia vs CO poisoning</div>
+              <ul>
+                <li><strong>Anaemia:</strong> PaO2 and SaO2 are normal, P50 is unchanged (or slightly right-shifted via 2,3-BPG), but CaO2 and DO2 fall in proportion to Hb</li>
+                <li><strong>CO poisoning:</strong> CO binds Hb with &gt;200&times; the affinity of O2, reducing available binding sites AND shifting the remaining sites <strong>left</strong> (impairing unloading); PaO2 stays normal and standard pulse oximetry reads falsely reassuring</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">V/Q spectrum and 100% O2</div>
+              <ul>
+                <li><strong>Shunt (V/Q = 0):</strong> blood bypasses ventilated alveoli (e.g. consolidation, complete collapse, R-to-L intracardiac shunt); responds <strong>poorly to 100% O2</strong></li>
+                <li><strong>Low V/Q:</strong> poorly ventilated but perfused alveoli (e.g. asthma, COPD); responds <strong>well to supplemental O2</strong></li>
+                <li><strong>Dead space (V/Q = &infin;):</strong> ventilated but unperfused alveoli (e.g. massive PE)</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-viva" class="revise-panel" role="tabpanel" aria-labelledby="tab-viva" hidden>
+          <details class="hy-details">
+            <summary><span class="viva-q">1. Why does hypoxaemia from a true right-to-left shunt respond poorly to 100% oxygen?</span></summary>
+            <div class="details-body viva-a">Blood flowing through normally ventilated alveoli is already ~98 to 100% saturated on the flat upper plateau of the oxyhaemoglobin curve. Raising FiO2 to 1.0 adds only a small amount of dissolved O2 to that blood, which cannot make up for the large oxygen deficit of unoxygenated venous blood bypassing ventilated alveoli through the shunt.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">2. Why can a patient with severe anaemia (Hb 7 g/dL) have a normal PaO2 and normal SaO2 (98%) yet still have severe tissue hypoxia?</span></summary>
+            <div class="details-body viva-a">PaO2 reflects only dissolved oxygen and SaO2 reflects the percentage of available haem sites occupied. With Hb halved from 14 to 7 g/dL, total arterial oxygen content (CaO2 = 1.34 &times; Hb &times; SaO2 + dissolved) is roughly halved (~9.5 instead of ~19 mL O2/dL), halving oxygen delivery (DO2) unless cardiac output compensates.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">3. How does carbon monoxide poisoning cause a 'double hit' to tissue oxygen delivery?</span></summary>
+            <div class="details-body viva-a">First, CO binds haemoglobin with roughly 200 to 250 times the affinity of O2, directly reducing the number of haem sites carrying oxygen (slashing CaO2). Second, CO binding locks the remaining haem subunits into a high-affinity state, shifting the dissociation curve to the <strong>left</strong> and impairing oxygen unloading to peripheral tissues.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">4. How does the Bohr effect help exercising skeletal muscle?</span></summary>
+            <div class="details-body viva-a">Active muscle generates CO2, H+ (lactic acid) and heat, shifting the oxyhaemoglobin curve locally to the <strong>right</strong> (higher P50). This lowers haemoglobin's O2 affinity in the muscle capillary, releasing more oxygen at any given tissue PO2, while in the cooler, more alkaline pulmonary capillary the curve shifts back left to favour O2 loading.</div>
+          </details>
+        </div>
+
+        <div id="panel-numbers" class="revise-panel" role="tabpanel" aria-labelledby="tab-numbers" hidden>
+          <p class="hy-lead" style="margin-top:0;">Core adult respiratory gas transport teaching values (West's Respiratory Physiology; Power and Kam).</p>
+          <div class="nums-table-wrap">
+            <table class="nums-table">
+              <caption class="visually-hidden">V/Q and oxygen delivery key numbers</caption>
+              <thead>
+                <tr><th scope="col">Parameter</th><th scope="col">Typical adult teaching value</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Normal adult P50 (HbA)</th><td><div class="val">~3.5 to 3.6 kPa (~26 to 27 mmHg)</div><div class="src">West's Respiratory Physiology</div></td></tr>
+                <tr><th scope="row">Fetal haemoglobin (HbF) P50</th><td><div class="val">~2.5 kPa (~19 mmHg)</div><div class="src">Left-shifted due to reduced 2,3-BPG binding</div></td></tr>
+                <tr><th scope="row">Hufner's constant (O2 per g Hb)</th><td><div class="val">1.34 mL O2 / g Hb (in vivo teaching value)</div><div class="src">Power and Kam; West's</div></td></tr>
+                <tr><th scope="row">Normal CaO2</th><td><div class="val">~19 to 20 mL O2 / dL (at Hb 14 to 15 g/dL, SaO2 98%)</div><div class="src">CaO2 = 1.34 &times; Hb &times; SaO2 + 0.0225 &times; PaO2 (kPa)</div></td></tr>
+                <tr><th scope="row">Normal DO2 and VO2</th><td><div class="val">DO2 ~1,000 mL/min · resting VO2 ~250 mL/min (extraction ~25%)</div><div class="src">Guyton and Hall; Power and Kam</div></td></tr>
+                <tr><th scope="row">Normal whole-lung V/Q ratio</th><td><div class="val">~0.8 (alveolar ventilation ~4 L/min, cardiac output ~5 L/min)</div><div class="src">West's Respiratory Physiology</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="pt-sources" aria-label="Sources">
+      <h3>Sources</h3>
+      <ul>
+        <li>West JB, Luks AM. <em>West's Respiratory Physiology: The Essentials</em>, 11th ed. (Ventilation-perfusion relationships and gas transport).</li>
+        <li>Hall JE, Hall ME. <em>Guyton and Hall Textbook of Medical Physiology</em>, 14th ed. (Transport of oxygen in blood).</li>
+        <li>Power I, Kam P. <em>Principles of Physiology for the Anaesthetist</em>, 4th ed. (Oxygen cascade, CaO2 and DO2).</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-copy">© 2026 Edward Kim. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>
