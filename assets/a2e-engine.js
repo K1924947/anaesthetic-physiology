@@ -1,14 +1,16 @@
-/* The Physio Lab: A to E (ABCDE) Acute Assessment Scenarios Engine + Case Registry.
-   Data-driven architecture: add new cases to window.A2E_CASES.
-   Clinical frameworks: RCUK ABCDE approach, RCP NEWS2 (2017), NICE NG51 (2024 update), BTS Emergency Oxygen, BNF.
-   Under senior clinician review. Teaching simulation only, not clinical guidance. */
+/* The Physio Lab: A to E (ABCDE) Acute Assessment Scenarios Engine v2.
+   Loads cases from window.A2E_CASES (assets/a2e-cases.js).
+   Features: live animated ECG/SpO2 bedside monitor (sticky compact on mobile),
+   RCP NEWS2 (2017) Scale 1 & Scale 2 breakdown, Obs Trend SVG sparkline,
+   interactive SBAR escalation builder, fuzzy action search, timed investigations,
+   clinical deterioration & harm guardrails, case filters & localStorage progress. */
 (function () {
   "use strict";
 
-  var STORAGE_KEY = "physiolab:v1:a2e.completed";
+  var STORAGE_KEY = "physiolab:v2:a2e.completed";
 
   /* -------------------------------------------------------------------------
-     Programmatic RCP NEWS2 (2017) calculator
+     Programmatic RCP NEWS2 (2017) calculator (Scale 1 & Scale 2)
      ------------------------------------------------------------------------- */
   function scoreRR(rr) {
     if (rr <= 8) return 3;
@@ -35,9 +37,7 @@
     return 0;
   }
 
-  function scoreO2(onOxygen) {
-    return onOxygen ? 2 : 0;
-  }
+  function scoreO2(onOxygen) { return onOxygen ? 2 : 0; }
 
   function scoreSBP(sbp) {
     if (sbp <= 90) return 3;
@@ -56,9 +56,7 @@
     return 3;
   }
 
-  function scoreACVPU(acvpu) {
-    return acvpu === "A" ? 0 : 3;
-  }
+  function scoreACVPU(acvpu) { return acvpu === "A" ? 0 : 3; }
 
   function scoreTemp(temp) {
     if (temp <= 35.0) return 3;
@@ -82,9 +80,7 @@
     };
 
     var keys = ["rr", "spo2", "o2", "sbp", "hr", "acvpu", "temp"];
-    var counted = 0;
-    var total = 0;
-    var maxSingle = 0;
+    var counted = 0, total = 0, maxSingle = 0;
     for (var i = 0; i < keys.length; i++) {
       var v = pts[keys[i]];
       if (v !== null) {
@@ -96,20 +92,25 @@
 
     var complete = counted === keys.length;
     var band = "pending";
-    var bandLabel = "Incomplete (" + counted + "/7)";
+    var bandLabel = "Partial (" + counted + "/7)";
+    var response = "Record all 7 observations to calculate full RCP NEWS2 clinical risk tier.";
     if (complete) {
       if (total >= 7) {
         band = "high";
         bandLabel = "High risk";
+        response = "Emergency response: continuous monitoring; urgent assessment by a clinical team / critical care outreach with critical care competencies.";
       } else if (total >= 5) {
         band = "medium";
         bandLabel = "Medium risk";
+        response = "Urgent response: minimum hourly observations; urgent review by a clinician with competencies in assessing acutely ill patients.";
       } else if (maxSingle === 3) {
         band = "low-medium";
         bandLabel = "Low-medium risk";
+        response = "Urgent ward-based response: minimum hourly observations; urgent review by ward-based doctor to decide escalation.";
       } else {
         band = "low";
         bandLabel = "Low risk";
+        response = "Ward-based response: observations every 4 to 6 hours (or 12 hours if score 0); registered nurse to assess.";
       }
     }
 
@@ -120,13 +121,13 @@
       maxSingle: maxSingle,
       breakdown: pts,
       band: band,
-      bandLabel: bandLabel
+      bandLabel: bandLabel,
+      response: response,
+      scale: scale
     };
   }
 
-  function calcMAP(sbp, dbp) {
-    return Math.round((sbp + 2 * dbp) / 3);
-  }
+  function calcMAP(sbp, dbp) { return Math.round((sbp + 2 * dbp) / 3); }
 
   function fmtTime(sec) {
     var m = Math.floor(sec / 60);
@@ -135,7 +136,7 @@
   }
 
   function esc(str) {
-    return String(str)
+    return String(str == null ? "" : str)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
@@ -143,1368 +144,969 @@
   }
 
   /* -------------------------------------------------------------------------
-     Case Registry: Pilot Case 1 (Red-Flag Sepsis: Urosepsis)
-     ------------------------------------------------------------------------- */
-  var A2E_CASES = [
-    {
-      id: "urosepsis-pilot",
-      number: 1,
-      pilot: true,
-      title: "Red-Flag Sepsis (Urosepsis)",
-      setting: "Acute Medical Ward · FY2 on-call",
-      level: "FY1 / FY2 / Finals",
-      summary: "72-year-old man on an acute medical ward, 2 days into an admission with a UTI. The ward nurse calls you because he has become newly confused and is shaking with rigors.",
-      handover: "You are the FY2 on call. Nurse handover: Mr Arthur Bennett, 72, admitted 2 days ago with a urinary tract infection on oral trimethoprim. Over the last hour he has become newly confused, rigoring and looks unwell. He has an indwelling urinary catheter and no known drug allergies recorded on the front of the chart, though you have not checked his drug chart yet.",
-      initialObs: {
-        rr: 26,
-        spo2: 91,
-        spo2Scale: 1,
-        onOxygen: false,
-        o2Label: "Room air",
-        sbp: 84,
-        dbp: 52,
-        hr: 118,
-        crt: 4,
-        acvpu: "C",
-        gcs: "14 (E4 V4 M6)",
-        temp: 39.1,
-        urineMlHr: 15
-      },
-      tabs: [
-        { id: "A", letter: "A", name: "Airway" },
-        { id: "B", letter: "B", name: "Breathing" },
-        { id: "C", letter: "C", name: "Circulation" },
-        { id: "D", letter: "D", name: "Disability" },
-        { id: "E", letter: "E", name: "Exposure" },
-        { id: "ESC", letter: "Esc", name: "Escalate" }
-      ],
-      actions: [
-        /* --- A: AIRWAY --- */
-        {
-          id: "assess_airway",
-          tab: "A",
-          group: "assess",
-          label: "Assess airway patency",
-          sub: "Talk to patient, look/listen for obstruction",
-          keywords: ["a", "airway", "talk", "patent", "stridor", "obstruction", "speak"],
-          essential: true,
-          run: function (st) {
-            return {
-              tone: "info",
-              title: "Airway patent",
-              text: "Mr Bennett is speaking in short, muddled sentences ('Where am I? I'm freezing'). No stridor, no gurgling, no secretions or facial swelling. Airway is patent."
-            };
-          }
-        },
-        {
-          id: "full_obs",
-          tab: "A",
-          group: "assess",
-          label: "Attach monitor and measure full baseline obs",
-          sub: "RR, SpO2, BP, HR, Temp and ACVPU",
-          keywords: ["obs", "observations", "vitals", "news", "news2", "monitor", "baseline", "sats", "bp"],
-          essential: false,
-          run: function (st) {
-            st.measured.rr = true;
-            st.measured.spo2 = true;
-            st.measured.sbp = true;
-            st.measured.hr = true;
-            st.measured.acvpu = true;
-            st.measured.temp = true;
-            var n = computeNEWS2(st.obs, st.measured);
-            return {
-              tone: "crit",
-              title: "Baseline observations recorded (NEWS2 " + n.total + " · " + n.bandLabel + ")",
-              text: "Monitor attached. RR " + st.obs.rr + "/min, SpO2 " + st.obs.spo2 + "% (" + st.obs.o2Label + "), BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg (MAP " + calcMAP(st.obs.sbp, st.obs.dbp) + "), HR " + st.obs.hr + "/min, ACVPU " + st.obs.acvpu + ", Temp " + st.obs.temp.toFixed(1) + " °C."
-            };
-          }
-        },
-
-        /* --- B: BREATHING --- */
-        {
-          id: "assess_breathing",
-          tab: "B",
-          group: "assess",
-          label: "Assess breathing (RR, SpO2, chest exam)",
-          sub: "Count RR, check SpO2, trachea and auscultation",
-          keywords: ["b", "breathing", "rr", "resp", "spo2", "sats", "chest", "auscultate", "lungs", "trachea"],
-          essential: true,
-          run: function (st) {
-            st.measured.rr = true;
-            st.measured.spo2 = true;
-            return {
-              tone: st.obs.spo2 < 94 ? "crit" : "info",
-              title: "Breathing assessment",
-              text: "RR " + st.obs.rr + "/min, SpO2 " + st.obs.spo2 + "% on " + st.obs.o2Label + ". Trachea central, equal bilateral chest expansion, vesicular breath sounds throughout, no wheeze or basal crackles."
-            };
-          }
-        },
-        {
-          id: "o2_nrb",
-          tab: "B",
-          group: "treat",
-          label: "Start high-flow O2 (15 L/min non-rebreathe)",
-          sub: "Immediate oxygen for acute hypoxia (SpO2 91%)",
-          keywords: ["o2", "oxygen", "nrb", "non-rebreathe", "non rebreathe", "15", "mask", "high flow", "hypoxia"],
-          essential: true,
-          run: function (st) {
-            st.obs.onOxygen = true;
-            st.obs.o2Label = "15 L/min NRB";
-            st.obs.spo2 = 97;
-            if (st.obs.rr > 24) st.obs.rr = 24;
-            st.measured.spo2 = true;
-            st.measured.rr = true;
-            st.activeChips.o2 = "15 L/min non-rebreathe O2";
-            st.flags.o2Given = true;
-            return {
-              tone: "info",
-              title: "High-flow oxygen started",
-              text: "15 L/min oxygen applied via non-rebreathe mask. SpO2 rises to 97% and RR eases to " + st.obs.rr + "/min. Once stable, titrate to target SpO2 94 to 98% (no known hypercapnic respiratory failure)."
-            };
-          }
-        },
-        {
-          id: "o2_titrate",
-          tab: "B",
-          group: "treat",
-          label: "Titrate O2 to target SpO2 94 to 98%",
-          sub: "Step down from NRB once SpO2 > 94%",
-          keywords: ["titrate", "step down", "nasal", "cannulae", "94", "98", "target", "oxygen"],
-          essential: false,
-          requires: function (st) {
-            if (!st.flags.o2Given) return "Start oxygen first before titrating.";
-            return null;
-          },
-          run: function (st) {
-            st.obs.onOxygen = true;
-            st.obs.o2Label = "4 L/min simple mask";
-            st.obs.spo2 = 96;
-            st.activeChips.o2 = "4 L/min O2 (target 94-98%)";
-            st.flags.o2Titrated = true;
-            return {
-              tone: "info",
-              title: "Oxygen titrated to target",
-              text: "Stepped down to 4 L/min via simple face mask. SpO2 holds steadily at 96% within the BTS 94 to 98% target range."
-            };
-          }
-        },
-        {
-          id: "order_cxr",
-          tab: "B",
-          group: "investigate",
-          label: "Request portable chest X-ray (CXR)",
-          sub: "Timed result (~4 s) · screen for pulmonary source",
-          keywords: ["cxr", "chest x-ray", "xray", "x-ray", "imaging", "radiograph"],
-          essential: false,
-          delayMs: 4000,
-          result: {
-            id: "cxr",
-            title: "Portable Chest X-ray (AP erect)",
-            summary: "Clear lung fields bilaterally. No focal consolidation, effusion or pneumothorax. Normal cardiomediastinal contour. No obvious chest source of sepsis."
-          }
-        },
-        {
-          id: "order_abg",
-          tab: "B",
-          group: "investigate",
-          label: "Take arterial blood gas (ABG)",
-          sub: "Timed result (~3 s) · oxygenation, acid-base, lactate",
-          keywords: ["abg", "arterial", "blood gas", "pao2", "gas"],
-          essential: false,
-          delayMs: 3000,
-          result: {
-            id: "abg",
-            title: "Arterial Blood Gas (ABG)",
-            rows: [
-              { k: "pH", v: "7.32", ref: "7.35-7.45", flag: "LOW" },
-              { k: "PaO2", v: "10.8 kPa (on O2)", ref: "10.0-13.3 kPa", flag: "" },
-              { k: "PaCO2", v: "3.9 kPa", ref: "4.7-6.0 kPa", flag: "LOW" },
-              { k: "HCO3-", v: "16.0 mmol/L", ref: "22-26 mmol/L", flag: "LOW" },
-              { k: "Base excess", v: "-8.2 mmol/L", ref: "-2 to +2", flag: "LOW" },
-              { k: "Lactate", v: "4.2 mmol/L", ref: "< 2.0 mmol/L", flag: "HIGH" }
-            ],
-            note: "Partially compensated metabolic acidosis with raised lactate (4.2 mmol/L), consistent with tissue hypoperfusion in sepsis. Note: a VBG is usually faster and less painful if SpO2 is reliable."
-          }
-        },
-
-        /* --- C: CIRCULATION --- */
-        {
-          id: "assess_circulation",
-          tab: "C",
-          group: "assess",
-          label: "Assess circulation (HR, BP, CRT, JVP, peripheries)",
-          sub: "Check pulse, blood pressure, capillary refill and fluid status",
-          keywords: ["c", "circulation", "bp", "blood pressure", "hr", "pulse", "crt", "capillary", "jvp", "oedema", "mottled"],
-          essential: true,
-          run: function (st) {
-            st.measured.sbp = true;
-            st.measured.hr = true;
-            return {
-              tone: st.obs.sbp <= 90 ? "crit" : "info",
-              title: "Circulation assessment",
-              text: "HR " + st.obs.hr + "/min regular, BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg (MAP " + calcMAP(st.obs.sbp, st.obs.dbp) + " mmHg), CRT " + st.obs.crt + " s. Peripheries warm-flushed with mottled knees, JVP not raised, no peripheral oedema."
-            };
-          }
-        },
-        {
-          id: "iv_access",
-          tab: "C",
-          group: "treat",
-          label: "Insert 2x wide-bore IV cannulae",
-          sub: "16G/18G peripheral access for fluids and IV antibiotics",
-          keywords: ["iv", "cannula", "cannulae", "access", "line", "venflon", "wide bore", "drip"],
-          essential: true,
-          run: function (st) {
-            st.flags.ivAccess = true;
-            st.activeChips.iv = "2x wide-bore IV access";
-            return {
-              tone: "info",
-              title: "IV access secured",
-              text: "Two 18G peripheral cannulae sited cleanly in the antecubital fossae. Ready for bloods, IV crystalloid bolus and IV antibiotics."
-            };
-          }
-        },
-        {
-          id: "order_vbg",
-          tab: "C",
-          group: "investigate",
-          label: "Take venous blood gas (VBG) with lactate",
-          sub: "Timed result (~2.5 s) · lactate, pH, HCO3-, K+, Na+, glucose",
-          keywords: ["vbg", "venous", "lactate", "gas", "ph", "bicarb", "potassium"],
-          essential: true,
-          delayMs: 2500,
-          onStart: function (st) {
-            st.flags.lactateSent = true;
-          },
-          result: {
-            id: "vbg",
-            title: "Venous Blood Gas (VBG)",
-            rows: [
-              { k: "pH", v: "7.31", ref: "7.32-7.42 (venous)", flag: "LOW" },
-              { k: "pCO2", v: "4.1 kPa", ref: "5.1-6.4 kPa (venous)", flag: "LOW" },
-              { k: "HCO3-", v: "16.0 mmol/L", ref: "22-26 mmol/L", flag: "LOW" },
-              { k: "Lactate", v: "4.2 mmol/L", ref: "< 2.0 mmol/L", flag: "HIGH" },
-              { k: "K+", v: "4.4 mmol/L", ref: "3.5-5.3 mmol/L", flag: "" },
-              { k: "Na+", v: "134 mmol/L", ref: "133-146 mmol/L", flag: "" },
-              { k: "Glucose", v: "7.5 mmol/L", ref: "4.0-7.8 mmol/L", flag: "" }
-            ],
-            note: "Lactate 4.2 mmol/L (> 2 mmol/L confirms significant tissue hypoperfusion / red-flag sepsis). Repeat lactate after fluid resuscitation."
-          }
-        },
-        {
-          id: "blood_cultures",
-          tab: "C",
-          group: "investigate",
-          label: "Take peripheral blood cultures (2 sets) + routine bloods",
-          sub: "Timed result (~3.5 s) · Cultures, FBC, U&E, CRP, LFTs, clotting",
-          keywords: ["cultures", "blood cultures", "bc", "bloods", "fbc", "u&e", "ue", "crp", "lft", "clotting", "sepsis"],
-          essential: true,
-          delayMs: 3500,
-          onStart: function (st) {
-            st.flags.culturesTaken = true;
-            st.activeChips.cultures = "Blood cultures sent";
-            if (st.flags.abxGiven) {
-              st.flags.abxBeforeCultures = true;
-            }
-          },
-          result: {
-            id: "bloods",
-            title: "Urgent Ward Bloods & Blood Cultures",
-            rows: [
-              { k: "Blood cultures (2 sets)", v: "Incubating (sent to micro)", ref: "No growth", flag: "" },
-              { k: "WCC", v: "19.4 x10^9/L (Neut 17.2)", ref: "4.0-11.0", flag: "HIGH" },
-              { k: "Hb", v: "128 g/L", ref: "130-170 g/L", flag: "LOW" },
-              { k: "Platelets", v: "138 x10^9/L", ref: "150-400", flag: "LOW" },
-              { k: "Creatinine", v: "168 umol/L (baseline 92)", ref: "59-104", flag: "HIGH" },
-              { k: "Urea", v: "12.4 mmol/L", ref: "2.5-7.8", flag: "HIGH" },
-              { k: "CRP", v: "214 mg/L", ref: "< 5 mg/L", flag: "HIGH" },
-              { k: "Bilirubin / INR", v: "22 umol/L / INR 1.2", ref: "< 21 / 0.9-1.2", flag: "BORDERLINE" }
-            ],
-            note: "Marked neutrophilia, CRP 214, stage 1 AKI (creatinine 168 vs baseline 92) and mild thrombocytopenia."
-          }
-        },
-        {
-          id: "fluid_bolus_1",
-          tab: "C",
-          group: "treat",
-          label: "Give 500 mL balanced crystalloid bolus (< 15 min)",
-          sub: "Hartmann's or Plasma-Lyte stat for hypotension / raised lactate",
-          keywords: ["fluid", "fluids", "bolus", "500", "crystalloid", "hartmanns", "saline", "ivf", "resus"],
-          essential: true,
-          requires: function (st) {
-            if (!st.flags.ivAccess) return "No IV access yet: insert a wide-bore cannula in C first.";
-            return null;
-          },
-          run: function (st) {
-            st.flags.bolus1 = true;
-            st.obs.sbp = 98;
-            st.obs.dbp = 60;
-            st.obs.hr = 108;
-            st.obs.crt = 3;
-            st.measured.sbp = true;
-            st.measured.hr = true;
-            st.activeChips.fluids = "500 mL crystalloid bolus given";
-            return {
-              tone: "info",
-              title: "First 500 mL crystalloid bolus running",
-              text: "500 mL Hartmann's infused over 10 minutes. BP improves from 84/52 to 98/60 mmHg (MAP 73), HR falls to 108/min, CRT improves to 3 s. Reassess fluid response and chest before deciding on a second bolus."
-            };
-          }
-        },
-        {
-          id: "fluid_bolus_2",
-          tab: "C",
-          group: "treat",
-          label: "Give second 500 mL crystalloid bolus + check chest",
-          sub: "Further bolus after reassessment for ongoing hypoperfusion",
-          keywords: ["second", "bolus", "fluid", "fluids", "1000", "another", "crystalloid"],
-          essential: false,
-          requires: function (st) {
-            if (!st.flags.ivAccess) return "No IV access yet: insert a wide-bore cannula in C first.";
-            if (!st.flags.bolus1) return "Give and assess the first 500 mL crystalloid bolus before a second bolus.";
-            return null;
-          },
-          run: function (st) {
-            st.flags.bolus2 = true;
-            st.obs.sbp = 108;
-            st.obs.dbp = 66;
-            st.obs.hr = 98;
-            st.obs.crt = 2.5;
-            st.obs.urineMlHr = 30;
-            st.measured.sbp = true;
-            st.measured.hr = true;
-            st.activeChips.fluids = "1000 mL crystalloid given (2x 500 mL)";
-            return {
-              tone: "info",
-              title: "Second 500 mL crystalloid bolus completed",
-              text: "Chest remains clear with no crackles. BP rises to 108/66 mmHg (MAP 80), HR 98/min, CRT 2.5 s, urine output picking up to ~30 mL/h. Continue close monitoring; escalate to ITU if hypotension recurs."
-            };
-          }
-        },
-        {
-          id: "iv_antibiotics",
-          tab: "C",
-          group: "treat",
-          label: "Give IV broad-spectrum antibiotics (per local urosepsis policy)",
-          sub: "Within 1 hour for high-risk sepsis (NICE NG51); check allergies",
-          keywords: ["abx", "antibiotic", "antibiotics", "tazocin", "piperacillin", "co-amoxiclav", "gentamicin", "sepsis", "iv"],
-          essential: true,
-          requires: function (st) {
-            if (!st.flags.ivAccess) return "No IV access yet: insert a wide-bore cannula in C first.";
-            return null;
-          },
-          run: function (st) {
-            st.flags.abxGiven = true;
-            st.flags.abxTimeSec = st.elapsedSec;
-            if (!st.flags.culturesTaken) {
-              st.flags.abxBeforeCultures = true;
-            }
-            st.activeChips.abx = "IV broad-spectrum antibiotics given";
-            var notes = [];
-            if (!st.flags.culturesTaken) {
-              notes.push("Note: blood cultures had not been taken yet. NICE NG51 advises taking blood cultures before IV antibiotics where possible, provided this does not delay antibiotics beyond 1 hour.");
-            }
-            if (!st.flags.allergyChecked) {
-              notes.push("Reminder: check the drug chart and patient allergy status formally before administering beta-lactams.");
-            }
-            return {
-              tone: notes.length ? "warn" : "info",
-              title: "IV broad-spectrum antibiotics administered",
-              text: "First dose of IV broad-spectrum antibiotics given per local trust urosepsis guideline (e.g. piperacillin-tazobactam or local equivalent; for senior review against local policy and BNF, checking renal function for dose adjustment)." + (notes.length ? " " + notes.join(" ") : "")
-            };
-          }
-        },
-        {
-          id: "order_ecg",
-          tab: "C",
-          group: "investigate",
-          label: "Perform 12-lead ECG",
-          sub: "Timed result (~3 s) · check rhythm and ischaemia",
-          keywords: ["ecg", "12-lead", "12 lead", "rhythm", "sinus", "af", "stemi"],
-          essential: false,
-          delayMs: 3000,
-          result: {
-            id: "ecg",
-            title: "12-Lead ECG",
-            summary: "Sinus tachycardia at 114/min. Normal axis, narrow QRS (92 ms), no acute ST elevation or depression, QTc 428 ms. No arrhythmia."
-          }
-        },
-        {
-          id: "furosemide",
-          tab: "C",
-          group: "treat",
-          label: "Give IV furosemide 40 mg for low urine output",
-          sub: "Diuretic for oliguria (15 mL/h)",
-          keywords: ["furosemide", "diuretic", "frusemide", "urine"],
-          essential: false,
-          unsafe: true,
-          run: function (st) {
-            st.flags.gaveUnsafeDiuretic = true;
-            return {
-              tone: "crit",
-              title: "Safety pause: avoid diuretics in septic shock",
-              text: "Mr Bennett is hypotensive (septic shock) with a clear chest and no raised JVP. His oliguria (15 mL/h) is pre-renal from hypoperfusion, not fluid overload. Giving IV furosemide worsens hypotension and kidney injury. Resuscitate with IV crystalloids instead."
-            };
-          }
-        },
-        {
-          id: "oral_abx",
-          tab: "C",
-          group: "treat",
-          label: "Continue oral trimethoprim",
-          sub: "Keep current oral UTI antibiotics",
-          keywords: ["oral", "trimethoprim", "po", "tablets"],
-          essential: false,
-          unsafe: true,
-          run: function (st) {
-            st.flags.continuedOralAbx = true;
-            return {
-              tone: "crit",
-              title: "Insufficient for red-flag sepsis",
-              text: "He has deteriorated into high-risk urosepsis despite 2 days of oral trimethoprim. NICE NG51 requires urgent IV broad-spectrum antibiotics within 1 hour."
-            };
-          }
-        },
-
-        /* --- D: DISABILITY --- */
-        {
-          id: "assess_disability",
-          tab: "D",
-          group: "assess",
-          label: "Assess disability (ACVPU, GCS, pupils)",
-          sub: "Neurological screen for new confusion",
-          keywords: ["d", "disability", "acvpu", "avpu", "gcs", "pupils", "neuro", "confusion", "delirium"],
-          essential: true,
-          run: function (st) {
-            st.measured.acvpu = true;
-            return {
-              tone: "crit",
-              title: "Disability assessment",
-              text: "ACVPU = C (new confusion, scores +3 on NEWS2). GCS 14 (E4 V4 M6). Pupils 3 mm bilaterally, equal and reactive to light. Moving all four limbs equally, no focal neurology or neck stiffness."
-            };
-          }
-        },
-        {
-          id: "check_bm",
-          tab: "D",
-          group: "investigate",
-          label: "Check capillary blood glucose (BM)",
-          sub: "Timed result (~2 s) · rule out hypoglycaemia",
-          keywords: ["bm", "glucose", "sugar", "blood glucose", "hypo", "hypoglycaemia", "capillary"],
-          essential: true,
-          delayMs: 2000,
-          result: {
-            id: "bm",
-            title: "Capillary Blood Glucose (BM)",
-            rows: [
-              { k: "Capillary glucose", v: "7.4 mmol/L", ref: "4.0-7.8 mmol/L", flag: "" }
-            ],
-            note: "Normoglycaemic. Hypoglycaemia excluded as a cause of new confusion."
-          }
-        },
-        {
-          id: "check_drug_chart",
-          tab: "D",
-          group: "assess",
-          label: "Review drug chart, allergies and notes",
-          sub: "Confirm allergy status, baseline renal function, anticoagulants",
-          keywords: ["allergy", "allergies", "drug chart", "meds", "medications", "notes", "history", "nkda"],
-          essential: false,
-          run: function (st) {
-            st.flags.allergyChecked = true;
-            return {
-              tone: "info",
-              title: "Drug chart & notes reviewed",
-              text: "No known drug allergies (NKDA) confirmed. Regular meds: amlodipine 5 mg OD (hold while hypotensive), atorvastatin 20 mg ON. Baseline creatinine 92 umol/L, no COPD or chronic hypercapnia, Full Escalation status."
-            };
-          }
-        },
-
-        /* --- E: EXPOSURE --- */
-        {
-          id: "assess_exposure",
-          tab: "E",
-          group: "assess",
-          label: "Full exposure (Temp, abdomen, skin, catheter)",
-          sub: "Check temperature, rashes, suprapubic area and catheter output",
-          keywords: ["e", "exposure", "temp", "temperature", "fever", "abdo", "abdomen", "rash", "skin", "catheter", "urine"],
-          essential: true,
-          run: function (st) {
-            st.measured.temp = true;
-            st.flags.urineChecked = true;
-            st.activeChips.urine = "Hourly urine output monitored";
-            return {
-              tone: "crit",
-              title: "Exposure & source examination",
-              text: "Temperature " + st.obs.temp.toFixed(1) + " °C. Mild suprapubic tenderness, abdomen otherwise soft with no guarding. No non-blanching rash, cellulitis or bleeding. Indwelling urinary catheter in situ, draining only ~" + st.obs.urineMlHr + " mL/h of dark, cloudy, offensive-smelling urine. Hourly urine output chart started."
-            };
-          }
-        },
-        {
-          id: "urine_dip_csu",
-          tab: "E",
-          group: "investigate",
-          label: "Check catheter patency + send CSU urine culture",
-          sub: "Timed result (~3 s) · check for blockage and send microbiology",
-          keywords: ["urine", "dip", "dipstick", "msu", "csu", "catheter", "culture", "micro", "bladder"],
-          essential: true,
-          delayMs: 3000,
-          onStart: function (st) {
-            st.flags.urineChecked = true;
-            st.activeChips.urine = "Hourly urine output + CSU sent";
-          },
-          result: {
-            id: "urine",
-            title: "Catheter Check & Urine (CSU)",
-            rows: [
-              { k: "Catheter patency", v: "Patent (not kinked/blocked)", ref: "Patent", flag: "" },
-              { k: "Urine output", v: "~15 mL/h (oliguria)", ref: ">= 0.5 mL/kg/h", flag: "LOW" },
-              { k: "Dipstick / Appearance", v: "Cloudy, Nitrites +, Leucocytes +++", ref: "Clear, negative", flag: "ABNORMAL" },
-              { k: "CSU culture", v: "Sent to microbiology", ref: "Pending 24-48 h", flag: "" }
-            ],
-            note: "Likely catheter-associated urosepsis. Note: routine dipstick alone is unreliable with an indwelling catheter, so a CSU sample for culture is essential. Discuss catheter change with senior once IV antibiotics are started (per local policy)."
-          }
-        },
-        {
-          id: "give_paracetamol",
-          tab: "E",
-          group: "treat",
-          label: "Give paracetamol 1 g IV/PO for fever and rigors",
-          sub: "Symptomatic relief (does not replace sepsis treatment)",
-          keywords: ["paracetamol", "antipyretic", "fever", "rigor", "rigors"],
-          essential: false,
-          run: function (st) {
-            st.obs.temp = 38.3;
-            st.measured.temp = true;
-            return {
-              tone: "info",
-              title: "Paracetamol given",
-              text: "Paracetamol 1 g prescribed and given for comfort. Rigors ease and temperature trends down to 38.3 °C. Remember antipyretics are for symptom comfort and do not treat the underlying sepsis."
-            };
-          }
-        },
-
-        /* --- ESCALATE & REASSESS --- */
-        {
-          id: "call_senior",
-          tab: "ESC",
-          group: "treat",
-          label: "Escalate to Medical Registrar (ST3+) / Outreach (SBAR)",
-          sub: "Urgent senior clinical review for high-risk sepsis (NEWS2 >= 7)",
-          keywords: ["senior", "reg", "registrar", "escalate", "sbar", "outreach", "itu", "icu", "help", "call"],
-          essential: true,
-          run: function (st) {
-            st.flags.seniorCalled = true;
-            st.activeChips.senior = "Medical Registrar called (SBAR)";
-            var n = computeNEWS2(st.obs, st.measured);
-            return {
-              tone: "info",
-              title: "Medical Registrar contacted via SBAR",
-              text: "Registrar: 'Thanks for calling early. Red-flag urosepsis with NEWS2 " + (n.complete ? n.total : "high") + " and lactate 4.2. Make sure O2, blood cultures, IV broad-spectrum antibiotics within the hour and 500 mL crystalloid boluses are underway. I am on my way to review him; if BP drops below 90 systolic after 1 to 2 L of fluid we will call ITU for vasopressors.'"
-            };
-          }
-        },
-        {
-          id: "reassess_a2e",
-          tab: "ESC",
-          group: "assess",
-          label: "Reassess A to E and repeat full observations",
-          sub: "Check response to oxygen and IV fluid resuscitation",
-          keywords: ["reassess", "repeat", "obs", "review", "a to e", "abcde", "response"],
-          essential: true,
-          run: function (st) {
-            st.measured.rr = true;
-            st.measured.spo2 = true;
-            st.measured.sbp = true;
-            st.measured.hr = true;
-            st.measured.acvpu = true;
-            st.measured.temp = true;
-            if (st.flags.o2Given || st.flags.bolus1) {
-              st.flags.reassessedAfterTx = true;
-            }
-            var n = computeNEWS2(st.obs, st.measured);
-            return {
-              tone: n.band === "high" ? "warn" : "info",
-              title: "A to E reassessment complete (NEWS2 " + n.total + " · " + n.bandLabel + ")",
-              text: "Airway patent. SpO2 " + st.obs.spo2 + "% on " + st.obs.o2Label + ", RR " + st.obs.rr + "/min. BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg (MAP " + calcMAP(st.obs.sbp, st.obs.dbp) + "), HR " + st.obs.hr + "/min, CRT " + st.obs.crt + " s. ACVPU " + st.obs.acvpu + ", Temp " + st.obs.temp.toFixed(1) + " °C, urine output ~" + st.obs.urineMlHr + " mL/h."
-            };
-          }
-        }
-      ],
-      hintOrder: [
-        { check: function (st) { return !st.done.assess_airway; }, text: "Start systematically at A: assess airway patency before moving on." },
-        { check: function (st) { return !st.done.assess_breathing && !st.done.full_obs; }, text: "Move to B: assess breathing (RR, SpO2 and chest exam)." },
-        { check: function (st) { return !st.flags.o2Given; }, text: "He is hypoxic (SpO2 91% on room air). Start high-flow oxygen (15 L/min non-rebreathe) before moving on." },
-        { check: function (st) { return !st.done.assess_circulation && !st.done.full_obs; }, text: "Assess C: check HR, BP, capillary refill and fluid status." },
-        { check: function (st) { return !st.flags.ivAccess; }, text: "He is hypotensive (84/52 mmHg). Site wide-bore IV access now." },
-        { check: function (st) { return !st.flags.culturesTaken; }, text: "Take peripheral blood cultures (and routine bloods) before IV antibiotics if it will not delay treatment." },
-        { check: function (st) { return !st.flags.lactateSent; }, text: "Send a venous blood gas (VBG) to check lactate and acid-base status." },
-        { check: function (st) { return !st.flags.bolus1; }, text: "Give a 500 mL balanced crystalloid bolus over less than 15 minutes for septic shock." },
-        { check: function (st) { return !st.flags.abxGiven; }, text: "Give IV broad-spectrum antibiotics within 1 hour per local urosepsis policy (NICE NG51)." },
-        { check: function (st) { return !st.done.assess_disability || !st.done.check_bm; }, text: "Do not miss D: assess ACVPU/GCS and check a capillary blood glucose (BM) for new confusion." },
-        { check: function (st) { return !st.done.assess_exposure || !st.done.urine_dip_csu; }, text: "Check E: measure temperature, examine abdomen/skin, check catheter patency and monitor hourly urine output." },
-        { check: function (st) { return !st.flags.seniorCalled; }, text: "High-risk sepsis (NEWS2 >= 7) needs urgent senior review: escalate to the Medical Registrar using SBAR." },
-        { check: function (st) { return !st.flags.reassessedAfterTx; }, text: "Reassess A to E and repeat full observations to confirm response to oxygen and fluids, then finish for debrief." }
-      ],
-      sepsisChecklist: [
-        { label: "High-flow oxygen started for hypoxia (SpO2 91%)", pass: function (st) { return !!st.flags.o2Given; }, detail: "Target SpO2 94 to 98% once stable (BTS Emergency Oxygen)." },
-        { label: "Blood cultures taken (ideally before IV antibiotics)", pass: function (st) { return !!st.flags.culturesTaken; }, warn: function (st) { return !!st.flags.abxBeforeCultures; }, detail: "Take peripheral blood cultures before IV antibiotics where this does not delay antibiotics beyond 1 hour (NICE NG51)." },
-        { label: "IV broad-spectrum antibiotics given within 1 hour", pass: function (st) { return !!st.flags.abxGiven; }, detail: "High-risk sepsis (NEWS2 >= 7) requires IV broad-spectrum antibiotics within 1 hour per local trust policy." },
-        { label: "IV crystalloid bolus (500 mL) given for hypotension / raised lactate", pass: function (st) { return !!st.flags.bolus1; }, detail: "Give 500 mL balanced crystalloid over < 15 min, then reassess before further boluses." },
-        { label: "Lactate measured (VBG or ABG)", pass: function (st) { return !!st.flags.lactateSent || !!st.done.order_abg; }, detail: "Lactate 4.2 mmol/L confirms tissue hypoperfusion and guides resuscitation." },
-        { label: "Urine output monitored and catheter / source checked", pass: function (st) { return !!st.flags.urineChecked; }, detail: "Oliguria (~15 mL/h) with cloudy urine points to catheter-associated urosepsis; record hourly output and send CSU." },
-        { label: "Senior escalation (ST3+ / Medical Registrar / Outreach)", pass: function (st) { return !!st.flags.seniorCalled; }, detail: "NICE NG51 and RCP NEWS2 require urgent senior clinical review for NEWS2 >= 7." },
-        { label: "Reassessed A to E after interventions", pass: function (st) { return !!st.flags.reassessedAfterTx; }, detail: "Always repeat observations after oxygen and IV fluid boluses to confirm physiological response." }
-      ],
-      sources: [
-        { name: "Resuscitation Council UK: The ABCDE approach", url: "https://www.resus.org.uk/library/abcde-approach" },
-        { name: "Royal College of Physicians: National Early Warning Score (NEWS) 2 (2017)", url: "https://www.rcp.ac.uk/improving-care/resources/national-early-warning-score-news-2/" },
-        { name: "NICE NG51: Suspected sepsis: recognition, diagnosis and early management (updated January 2024)", url: "https://www.nice.org.uk/guidance/ng51" },
-        { name: "British Thoracic Society (BTS) Guideline for oxygen use in adults in healthcare and emergency settings", url: "https://www.brit-thoracic.org.uk/quality-improvement/guidelines/emergency-oxygen/" },
-        { name: "British National Formulary (BNF): Sepsis & urinary-tract infections (check local trust antimicrobial guidelines)", url: "https://bnf.nice.org.uk/" }
-      ]
-    }
-  ];
-
-  /* -------------------------------------------------------------------------
-     State & Persistence
+     Storage helpers
      ------------------------------------------------------------------------- */
   function loadCompleted() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch (e) { return {}; }
-  }
-  function saveCompleted(caseId, summary) {
-    try {
-      var all = loadCompleted();
-      all[caseId] = summary;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-    } catch (e) {}
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+    catch (e) { return {}; }
   }
 
+  function saveCompleted(caseId, summary) {
+    var all = loadCompleted();
+    var prev = all[caseId];
+    var best = prev && prev.pct > summary.pct ? prev.pct : summary.pct;
+    all[caseId] = { pct: best, lastPct: summary.pct, at: Date.now() };
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(all)); } catch (e) {}
+  }
+
+  /* -------------------------------------------------------------------------
+     Application state
+     ------------------------------------------------------------------------- */
   var rootEl = null;
   var toastEl = null;
   var liveEl = null;
   var toastTimer = null;
-  var runSeq = 0;
+  var rafId = null;
+  var animPhase = 0;
+  var lastFrameTs = 0;
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var appState = {
-    view: "chooser", /* "chooser" | "active" | "debrief" */
-    activeCase: null,
-    runId: 0,
+    view: "chooser",
+    filter: "All",
+    caseObj: null,
     activeTab: "A",
     searchQuery: "",
     elapsedSec: 0,
-    clockHandle: null,
-    timers: [],
+    clockTimer: null,
+    monitorExpanded: false,
+    showNewsDrawer: false,
+    showTrendPanel: false,
+    showTestsPanel: false,
+    sbarOpen: false,
+    sbarChecks: {},
+    sbarDelivered: false,
+    sbarResponse: "",
     obs: null,
     measured: null,
-    done: {},
-    pending: {},
-    results: [],
-    activeChips: {},
+    doneActions: {},
     flags: {},
+    activeChips: {},
+    pendingTests: [],
+    readyTests: [],
+    harms: [],
+    deteriorated: false,
+    snapshots: [],
     log: [],
-    lastFeedback: null
+    lastResult: null,
+    bannerNotice: null
   };
 
-  function clearRunTimers() {
-    if (appState.clockHandle) {
-      clearInterval(appState.clockHandle);
-      appState.clockHandle = null;
-    }
-    for (var i = 0; i < appState.timers.length; i++) {
-      clearTimeout(appState.timers[i]);
-    }
-    appState.timers = [];
-    if (toastTimer) {
-      clearTimeout(toastTimer);
-      toastTimer = null;
-    }
-    if (toastEl) toastEl.hidden = true;
+  function getCases() {
+    return Array.isArray(window.A2E_CASES) ? window.A2E_CASES : [];
+  }
+
+  function clearTimers() {
+    if (appState.clockTimer) { clearInterval(appState.clockTimer); appState.clockTimer = null; }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
   }
 
   function showToast(msg) {
-    if (liveEl) liveEl.textContent = msg;
     if (!toastEl) return;
     toastEl.textContent = msg;
     toastEl.hidden = false;
+    if (liveEl) liveEl.textContent = msg;
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () {
-      toastEl.hidden = true;
-    }, 3500);
+    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 3800);
   }
 
   function addLog(text, kind) {
-    appState.log.unshift({
-      t: fmtTime(appState.elapsedSec),
-      sec: appState.elapsedSec,
-      text: text,
-      kind: kind || "action"
-    });
+    appState.log.unshift({ t: fmtTime(appState.elapsedSec), text: text, kind: kind || "info" });
+    if (appState.log.length > 40) appState.log.pop();
   }
 
+  function recordSnapshot(label) {
+    var n = computeNEWS2(appState.obs, { rr: true, spo2: true, sbp: true, hr: true, acvpu: true, temp: true });
+    var snap = {
+      t: fmtTime(appState.elapsedSec),
+      sec: appState.elapsedSec,
+      label: label,
+      rr: appState.obs.rr,
+      spo2: appState.obs.spo2,
+      sbp: appState.obs.sbp,
+      dbp: appState.obs.dbp,
+      hr: appState.obs.hr,
+      acvpu: appState.obs.acvpu,
+      temp: appState.obs.temp,
+      news2: n.total,
+      band: n.band
+    };
+    var last = appState.snapshots[appState.snapshots.length - 1];
+    if (last && last.rr === snap.rr && last.spo2 === snap.spo2 && last.sbp === snap.sbp &&
+        last.hr === snap.hr && last.acvpu === snap.acvpu && last.news2 === snap.news2 && appState.snapshots.length > 1) {
+      return;
+    }
+    appState.snapshots.push(snap);
+  }
+
+  /* -------------------------------------------------------------------------
+     Context passed into case action callbacks
+     ------------------------------------------------------------------------- */
+  var actionCtx = {
+    computeNEWS2: computeNEWS2,
+    calcMAP: calcMAP,
+    measureAll: function (st) {
+      st.measured.rr = true; st.measured.spo2 = true; st.measured.sbp = true;
+      st.measured.hr = true; st.measured.acvpu = true; st.measured.temp = true;
+    },
+    scheduleTest: function (st, cfg) {
+      var exists = st.pendingTests.some(function (t) { return t.id === cfg.id; }) ||
+                   st.readyTests.some(function (t) { return t.id === cfg.id; });
+      if (exists) return;
+      st.pendingTests.push({
+        id: cfg.id,
+        name: cfg.name,
+        remainingSec: cfg.delaySec || 6,
+        clinLabel: cfg.clinLabel || "3 min",
+        summary: cfg.summary,
+        rows: cfg.rows || [],
+        onReady: cfg.onReady || null
+      });
+    },
+    triggerHarm: function (st, detail) {
+      st.harms.push({ t: fmtTime(st.elapsedSec), detail: detail });
+    }
+  };
+
+  /* -------------------------------------------------------------------------
+     Case lifecycle
+     ------------------------------------------------------------------------- */
   function startCase(caseId) {
+    var cases = getCases();
     var c = null;
-    for (var i = 0; i < A2E_CASES.length; i++) {
-      if (A2E_CASES[i].id === caseId) { c = A2E_CASES[i]; break; }
+    for (var i = 0; i < cases.length; i++) {
+      if (cases[i].id === caseId) { c = cases[i]; break; }
     }
     if (!c) return;
-    clearRunTimers();
-    runSeq++;
+
+    clearTimers();
     appState.view = "active";
-    appState.activeCase = c;
-    appState.runId = runSeq;
+    appState.caseObj = c;
     appState.activeTab = "A";
     appState.searchQuery = "";
     appState.elapsedSec = 0;
+    appState.monitorExpanded = window.innerWidth > 640;
+    appState.showNewsDrawer = false;
+    appState.showTrendPanel = false;
+    appState.showTestsPanel = false;
+    appState.sbarOpen = false;
+    appState.sbarChecks = {};
+    appState.sbarDelivered = false;
+    appState.sbarResponse = "";
     appState.obs = JSON.parse(JSON.stringify(c.initialObs));
-    appState.measured = { rr: false, spo2: false, sbp: false, hr: false, acvpu: false, temp: false };
-    appState.done = {};
-    appState.pending = {};
-    appState.results = [];
-    appState.activeChips = {};
+    appState.measured = { rr: true, spo2: true, sbp: true, hr: true, acvpu: true, temp: true };
+    appState.doneActions = {};
     appState.flags = {};
+    appState.activeChips = {};
+    appState.pendingTests = [];
+    appState.readyTests = [];
+    appState.harms = [];
+    appState.deteriorated = false;
+    appState.snapshots = [];
     appState.log = [];
-    appState.lastFeedback = {
-      tone: "info",
-      title: "Scenario started",
-      text: "Work systematically through A, B, C, D and E, or type an action into the search box. Measure observations to populate the live NEWS2 monitor."
-    };
-    addLog("Arrived at bedside for " + c.title + ".", "system");
+    appState.lastResult = null;
+    appState.bannerNotice = null;
 
-    appState.clockHandle = setInterval(function () {
-      appState.elapsedSec++;
-      var ck = document.getElementById("a2eClock");
-      if (ck) ck.textContent = fmtTime(appState.elapsedSec);
-    }, 1000);
+    recordSnapshot("Baseline");
+    addLog("Handover received: " + c.title, "info");
 
+    appState.clockTimer = setInterval(tickClock, 1000);
     render();
-    if (rootEl) rootEl.scrollIntoView({ behavior: "auto", block: "start" });
+    startWaveforms();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function tickClock() {
+    if (appState.view !== "active" || !appState.caseObj) return;
+    appState.elapsedSec++;
+
+    var clockEl = document.getElementById("a2eClock");
+    if (clockEl) clockEl.textContent = fmtTime(appState.elapsedSec);
+
+    var changed = false;
+    /* Tick pending investigations */
+    for (var i = appState.pendingTests.length - 1; i >= 0; i--) {
+      var t = appState.pendingTests[i];
+      t.remainingSec--;
+      if (t.remainingSec <= 0) {
+        appState.pendingTests.splice(i, 1);
+        completeTest(t);
+        changed = true;
+      }
+    }
+
+    /* Update pending countdown chips in place if nothing else changed */
+    if (!changed && appState.pendingTests.length > 0) {
+      appState.pendingTests.forEach(function (pt) {
+        var chip = document.querySelector('[data-pending-id="' + pt.id + '"]');
+        if (chip) chip.textContent = pt.name + " (" + pt.remainingSec + "s)";
+      });
+    }
+
+    /* Deterioration guardrail */
+    var det = appState.caseObj.deterioration;
+    if (det && !appState.deteriorated && appState.elapsedSec >= det.afterSec && det.check(appState)) {
+      appState.deteriorated = true;
+      var msg = det.apply(appState);
+      recordSnapshot("Deterioration");
+      addLog("Clinical deterioration: " + msg, "harm");
+      appState.bannerNotice = { tone: "harm", title: "Patient deteriorating!", text: msg };
+      showToast("Alert: patient deteriorating!");
+      changed = true;
+    }
+
+    if (changed) render();
+  }
+
+  function completeTest(t) {
+    if (typeof t.onReady === "function") t.onReady(appState);
+    t.arrivedAt = fmtTime(appState.elapsedSec);
+    appState.readyTests.unshift(t);
+    addLog("Result ready: " + t.name + " (" + t.summary + ")", "result");
+    appState.bannerNotice = { tone: "result", title: "Investigation ready: " + t.name, text: t.summary };
+    showToast("Result ready: " + t.name);
+  }
+
+  function fastForwardTests() {
+    if (!appState.pendingTests.length) return;
+    while (appState.pendingTests.length) {
+      completeTest(appState.pendingTests.shift());
+    }
+    appState.showTestsPanel = true;
+    render();
   }
 
   function runAction(actionId) {
-    var c = appState.activeCase;
-    if (!c || appState.view !== "active") return;
+    var c = appState.caseObj;
+    if (!c) return;
     var act = null;
     for (var i = 0; i < c.actions.length; i++) {
       if (c.actions[i].id === actionId) { act = c.actions[i]; break; }
     }
     if (!act) return;
 
-    if (appState.pending[act.id]) {
-      showToast(act.label + " is already pending.");
-      return;
-    }
-
-    if (act.requires) {
-      var reqMsg = act.requires(appState);
-      if (reqMsg) {
-        appState.lastFeedback = { tone: "warn", title: "Prerequisite needed", text: reqMsg };
-        addLog("Attempted: " + act.label + " (" + reqMsg + ")", "warn");
-        showToast(reqMsg);
-        render();
-        return;
-      }
-    }
-
-    if (act.delayMs && act.result) {
-      if (appState.done[act.id]) {
-        appState.lastFeedback = { tone: "info", title: act.result.title + " already available", text: "See the Information & Results panel for the report." };
-        render();
-        return;
-      }
-      if (act.onStart) act.onStart(appState);
-      appState.pending[act.id] = { label: act.result.title, startedAt: appState.elapsedSec };
-      addLog("Requested: " + act.label + " (pending).", "investigate");
-      appState.lastFeedback = {
-        tone: "info",
-        title: act.label + " requested",
-        text: "Result pending (" + (act.delayMs / 1000).toFixed(1).replace(/.0$/, "") + " s). You can continue assessing and treating while it processes."
-      };
-      var thisRun = appState.runId;
-      var handle = setTimeout(function () {
-        if (appState.runId !== thisRun) return;
-        delete appState.pending[act.id];
-        appState.done[act.id] = appState.elapsedSec;
-        appState.results.unshift({
-          id: act.result.id,
-          title: act.result.title,
-          time: fmtTime(appState.elapsedSec),
-          rows: act.result.rows || null,
-          summary: act.result.summary || null,
-          note: act.result.note || null
-        });
-        addLog("Result back: " + act.result.title + ".", "result");
-        showToast("Result ready: " + act.result.title);
-        if (appState.view === "active") render();
-      }, act.delayMs);
-      appState.timers.push(handle);
+    if (act.isSbar) {
+      appState.activeTab = "ESC";
+      appState.sbarOpen = true;
       render();
       return;
     }
 
-    if (act.run) {
-      var res = act.run(appState);
-      if (!act.unsafe) {
-        appState.done[act.id] = appState.elapsedSec;
-      } else {
-        appState.done[act.id] = appState.elapsedSec;
-      }
-      appState.lastFeedback = res;
-      addLog(act.label + ": " + res.title, act.unsafe ? "warn" : "action");
-      showToast(res.title);
-      render();
+    var beforeNews = computeNEWS2(appState.obs, appState.measured).total;
+    var res = act.run(appState, actionCtx);
+    appState.doneActions[act.id] = { t: fmtTime(appState.elapsedSec), harmful: !!act.harmful };
+    appState.lastResult = res;
+    appState.bannerNotice = null;
+
+    var afterNews = computeNEWS2(appState.obs, appState.measured).total;
+    if (afterNews !== beforeNews || act.harmful || act.group === "treat") {
+      recordSnapshot(act.label.slice(0, 34));
     }
+
+    addLog(res.title + ": " + res.text, res.tone || "info");
+    if (res.tone === "harm") showToast("Safety alert: " + res.title);
+    render();
   }
 
-  function giveHint() {
-    var c = appState.activeCase;
-    if (!c) return;
-    var hintText = "You have covered the key steps. Reassess A to E if needed, then select Finish & debrief to review your performance.";
-    for (var i = 0; i < c.hintOrder.length; i++) {
-      if (c.hintOrder[i].check(appState)) {
-        hintText = c.hintOrder[i].text;
-        break;
-      }
+  function deliverSbar() {
+    var c = appState.caseObj;
+    if (!c || !c.sbar) return;
+    var sbarAct = null;
+    for (var i = 0; i < c.actions.length; i++) {
+      if (c.actions[i].isSbar) { sbarAct = c.actions[i]; break; }
     }
-    appState.lastFeedback = { tone: "warn", title: "Senior hint", text: hintText };
-    addLog("Asked senior for a hint.", "hint");
-    showToast("Senior hint shown");
+    if (sbarAct) {
+      sbarAct.run(appState, actionCtx);
+      appState.doneActions[sbarAct.id] = { t: fmtTime(appState.elapsedSec), harmful: false };
+    }
+    appState.sbarDelivered = true;
+    appState.sbarResponse = c.sbar.response;
+    appState.lastResult = { tone: "good", title: "SBAR handover delivered to " + c.sbar.target, text: c.sbar.response };
+    addLog("SBAR delivered to " + c.sbar.target, "good");
+    showToast("SBAR handover delivered");
     render();
   }
 
   function finishCase() {
-    var c = appState.activeCase;
+    var c = appState.caseObj;
     if (!c) return;
-    clearRunTimers();
-    appState.view = "debrief";
-
-    var passed = 0;
-    for (var i = 0; i < c.sepsisChecklist.length; i++) {
-      if (c.sepsisChecklist[i].pass(appState)) passed++;
+    /* Auto-complete any pending tests so debrief is complete */
+    while (appState.pendingTests.length) {
+      completeTest(appState.pendingTests.shift());
     }
-    saveCompleted(c.id, {
-      passed: passed,
-      total: c.sepsisChecklist.length,
-      time: fmtTime(appState.elapsedSec),
-      at: new Date().toISOString()
-    });
+    clearTimers();
+    recordSnapshot("End of case");
+
+    var summary = scoreCase();
+    saveCompleted(c.id, summary);
+    appState.view = "debrief";
     render();
-    if (rootEl) rootEl.scrollIntoView({ behavior: "auto", block: "start" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function scoreCase() {
+    var c = appState.caseObj;
+    var essentials = c.actions.filter(function (a) { return a.essential; });
+    var doneEss = essentials.filter(function (a) { return !!appState.doneActions[a.id]; });
+    var rawPct = essentials.length ? Math.round((doneEss.length / essentials.length) * 100) : 100;
+    var penalty = appState.harms.length * 15;
+    var pct = Math.max(0, rawPct - penalty);
+
+    var domains = {};
+    c.tabs.forEach(function (t) { domains[t.id] = { id: t.id, letter: t.letter, name: t.name, total: 0, done: 0 }; });
+    essentials.forEach(function (a) {
+      if (domains[a.tab]) {
+        domains[a.tab].total++;
+        if (appState.doneActions[a.id]) domains[a.tab].done++;
+      }
+    });
+
+    return {
+      pct: pct,
+      doneEss: doneEss.length,
+      totalEss: essentials.length,
+      missed: essentials.filter(function (a) { return !appState.doneActions[a.id]; }),
+      harms: appState.harms.slice(),
+      domains: Object.keys(domains).map(function (k) { return domains[k]; }),
+      startNews: appState.snapshots.length ? appState.snapshots[0].news2 : 0,
+      endNews: appState.snapshots.length ? appState.snapshots[appState.snapshots.length - 1].news2 : 0
+    };
   }
 
   /* -------------------------------------------------------------------------
-     Renderers
+     Live SVG ECG + SpO2 Plethysmograph Waveform Renderer
+     ------------------------------------------------------------------------- */
+  function ecgSample(phase) {
+    /* Realistic Lead II P-QRS-T morphology over phase [0, 1) */
+    var p = phase % 1;
+    var y = 0;
+    /* P wave */
+    y += 0.14 * Math.exp(-Math.pow((p - 0.16) / 0.032, 2));
+    /* Q dip */
+    y -= 0.12 * Math.exp(-Math.pow((p - 0.275) / 0.011, 2));
+    /* R spike */
+    y += 0.95 * Math.exp(-Math.pow((p - 0.30) / 0.013, 2));
+    /* S dip */
+    y -= 0.24 * Math.exp(-Math.pow((p - 0.328) / 0.013, 2));
+    /* T wave */
+    y += 0.28 * Math.exp(-Math.pow((p - 0.54) / 0.055, 2));
+    return y;
+  }
+
+  function plethSample(phase) {
+    /* Arterial SpO2 pleth with systolic peak + dicrotic notch */
+    var p = (phase + 0.72) % 1;
+    var sys = 0.85 * Math.exp(-Math.pow((p - 0.26) / 0.095, 2));
+    var dic = 0.32 * Math.exp(-Math.pow((p - 0.48) / 0.10, 2));
+    return sys + dic - 0.15;
+  }
+
+  function drawWaveforms() {
+    var ecgPath = document.getElementById("a2eEcgPath");
+    var plethPath = document.getElementById("a2ePlethPath");
+    if (!ecgPath || !plethPath || !appState.obs) return;
+
+    var hr = Math.max(40, Math.min(180, appState.obs.hr || 80));
+    var spo2 = appState.obs.spo2 || 96;
+    var sbp = appState.obs.sbp || 110;
+    var w = 320;
+    var beatsShown = (hr / 60) * 2.6;
+    var plethScale = sbp < 90 || spo2 < 90 ? 0.65 : 1.0;
+
+    var ecgPts = [];
+    var plethPts = [];
+    var steps = 110;
+    for (var i = 0; i <= steps; i++) {
+      var x = (i / steps) * w;
+      var ph = (i / steps) * beatsShown + animPhase;
+      var ey = 26 - ecgSample(ph) * 18;
+      var py = 26 - plethSample(ph) * 16 * plethScale;
+      ecgPts.push((i === 0 ? "M" : "L") + x.toFixed(1) + " " + ey.toFixed(1));
+      plethPts.push((i === 0 ? "M" : "L") + x.toFixed(1) + " " + py.toFixed(1));
+    }
+    ecgPath.setAttribute("d", ecgPts.join(" "));
+    plethPath.setAttribute("d", plethPts.join(" "));
+  }
+
+  function startWaveforms() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    if (appState.view !== "active") return;
+    drawWaveforms();
+    if (reducedMotion) return;
+
+    lastFrameTs = performance.now();
+    function step(ts) {
+      if (appState.view !== "active") { rafId = null; return; }
+      var dt = Math.min(0.08, (ts - lastFrameTs) / 1000);
+      lastFrameTs = ts;
+      var hr = appState.obs ? Math.max(40, Math.min(180, appState.obs.hr || 80)) : 80;
+      animPhase = (animPhase + dt * (hr / 60) * 0.45) % 100;
+      drawWaveforms();
+      rafId = requestAnimationFrame(step);
+    }
+    rafId = requestAnimationFrame(step);
+  }
+
+  /* -------------------------------------------------------------------------
+     NEWS2 Sparkline SVG (for Obs Trend & Debrief)
+     ------------------------------------------------------------------------- */
+  function renderSparklineSvg(snapshots) {
+    if (!snapshots || snapshots.length < 1) return "";
+    var w = 360, h = 110, padL = 28, padR = 16, padT = 14, padB = 22;
+    var plotW = w - padL - padR;
+    var plotH = h - padT - padB;
+    var maxScore = 16;
+    snapshots.forEach(function (s) { if (s.news2 > maxScore) maxScore = s.news2 + 2; });
+
+    function yPos(score) { return padT + plotH - (score / maxScore) * plotH; }
+    function xPos(idx) {
+      if (snapshots.length === 1) return padL + plotW / 2;
+      return padL + (idx / (snapshots.length - 1)) * plotW;
+    }
+
+    var pts = snapshots.map(function (s, i) { return xPos(i).toFixed(1) + "," + yPos(s.news2).toFixed(1); });
+    var y7 = yPos(7).toFixed(1);
+    var y5 = yPos(5).toFixed(1);
+
+    var dots = snapshots.map(function (s, i) {
+      var cx = xPos(i).toFixed(1);
+      var cy = yPos(s.news2).toFixed(1);
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" class="a2e-spark-dot a2e-spark-dot--' + s.band + '"/>' +
+        '<text x="' + cx + '" y="' + (parseFloat(cy) - 7).toFixed(1) + '" text-anchor="middle" class="a2e-spark-val">' + s.news2 + '</text>' +
+        '<text x="' + cx + '" y="' + (h - 5) + '" text-anchor="middle" class="a2e-spark-time">' + esc(s.t) + '</text>';
+    }).join("");
+
+    return '<svg class="a2e-spark-svg" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="NEWS2 score trend over time">' +
+      '<line x1="' + padL + '" y1="' + y7 + '" x2="' + (w - padR) + '" y2="' + y7 + '" class="a2e-spark-thresh a2e-spark-thresh--high" stroke-dasharray="4 3"/>' +
+      '<text x="' + (padL - 4) + '" y="' + (parseFloat(y7) + 3) + '" text-anchor="end" class="a2e-spark-axis">7</text>' +
+      '<line x1="' + padL + '" y1="' + y5 + '" x2="' + (w - padR) + '" y2="' + y5 + '" class="a2e-spark-thresh a2e-spark-thresh--med" stroke-dasharray="2 3"/>' +
+      '<text x="' + (padL - 4) + '" y="' + (parseFloat(y5) + 3) + '" text-anchor="end" class="a2e-spark-axis">5</text>' +
+      '<polyline fill="none" class="a2e-spark-line" points="' + pts.join(" ") + '"/>' +
+      dots +
+      '</svg>';
+  }
+
+  /* -------------------------------------------------------------------------
+     Render: Case Picker
      ------------------------------------------------------------------------- */
   function renderChooser() {
+    var cases = getCases();
     var completed = loadCompleted();
-    var html = [];
-    html.push('<div class="a2e-chooser-grid">');
-    for (var i = 0; i < A2E_CASES.length; i++) {
-      var c = A2E_CASES[i];
-      var comp = completed[c.id];
-      html.push('<article class="a2e-case-card a2e-case-card--pilot">');
-      html.push('<div class="a2e-case-meta">');
-      html.push('<span class="a2e-badge a2e-badge--solid-blue">Pilot Case ' + c.number + '</span>');
-      html.push('<span class="a2e-badge">' + esc(c.setting) + '</span>');
-      html.push('<span class="a2e-badge a2e-badge--orange">Under senior review</span>');
-      if (comp) {
-        html.push('<span class="a2e-badge a2e-badge--blue">&#10003; Completed (' + comp.passed + '/' + comp.total + ')</span>');
-      }
-      html.push('</div>');
-      html.push('<h2 class="a2e-case-title">' + esc(c.title) + '</h2>');
-      html.push('<p class="a2e-case-desc">' + esc(c.summary) + '</p>');
-      html.push('<div class="a2e-case-actions">');
-      html.push('<button type="button" class="a2e-btn a2e-btn--primary" data-start-case="' + esc(c.id) + '">Start Pilot Case 1</button>');
-      html.push('</div>');
-      html.push('</article>');
-    }
+    var systems = ["All", "Sepsis", "Respiratory", "Allergy", "Metabolic", "Cardiac"];
 
-    html.push('<article class="a2e-case-card a2e-case-card--upcoming">');
-    html.push('<div class="a2e-case-meta"><span class="a2e-badge">Coming next after pilot review</span></div>');
-    html.push('<h2 class="a2e-case-title">More A to E cases in preparation</h2>');
-    html.push('<p class="a2e-case-desc">Once this pilot engine and sepsis case are reviewed, the next four acute assessment cases will be added using the same data-driven engine: Acute severe asthma, Anaphylaxis, Acute pulmonary oedema and Diabetic ketoacidosis (DKA).</p>');
-    html.push('</article>');
-    html.push('</div>');
+    var filtersHtml = systems.map(function (sys) {
+      var count = sys === "All" ? cases.length : cases.filter(function (c) { return c.system === sys; }).length;
+      var active = appState.filter === sys;
+      return '<button type="button" class="a2e-filter-pill' + (active ? " is-active" : "") + '" data-filter="' + esc(sys) + '" aria-pressed="' + (active ? "true" : "false") + '">' +
+        esc(sys) + ' <span class="a2e-pill-count">' + count + '</span></button>';
+    }).join("");
 
-    html.push('<details class="a2e-about">');
-    html.push('<summary><span>How A to E scenarios work</span><span class="a2e-about-kicker">Monitor, search, timed results and debrief</span></summary>');
-    html.push('<div class="a2e-about-body">');
-    html.push('<ul>');
-    html.push('<li><strong>Work systematically (A, B, C, D, E):</strong> treat life-threatening problems as you find them before moving to the next letter.</li>');
-    html.push('<li><strong>Live NEWS2 monitor:</strong> observations populate as you measure them and update dynamically when oxygen, fluids or drugs take effect.</li>');
-    html.push('<li><strong>Search or use tabs:</strong> type abbreviations like <code>o2</code>, <code>iv</code>, <code>vbg</code>, <code>abx</code>, <code>bm</code> or <code>senior</code> into the search box, or pick actions under the A to E tabs.</li>');
-    html.push('<li><strong>Timed investigations:</strong> blood gases, bloods, ECG and imaging take a few seconds to return without blocking your next action.</li>');
-    html.push('<li><strong>Structured debrief:</strong> review your A to E sequence, NICE NG51 / Sepsis Six checklist and timestamped log at the end.</li>');
-    html.push('</ul>');
-    html.push('</div>');
-    html.push('</details>');
+    var visible = appState.filter === "All" ? cases : cases.filter(function (c) { return c.system === appState.filter; });
 
-    return html.join("");
+    var cardsHtml = visible.map(function (c) {
+      var done = completed[c.id];
+      var news = computeNEWS2(c.initialObs);
+      var scaleTag = c.initialObs.spo2Scale === 2 ? '<span class="a2e-badge a2e-badge--scale2">NEWS2 Scale 2</span>' : "";
+      var statusBadge = done
+        ? '<span class="a2e-badge a2e-badge--done">Completed · Best ' + done.pct + '%</span>'
+        : '<span class="a2e-badge a2e-badge--new">Not started</span>';
+
+      return '<article class="a2e-case-card">' +
+        '<div class="a2e-case-top">' +
+          '<span class="a2e-case-num">Case ' + c.number + ' · ' + esc(c.system) + '</span>' +
+          '<div class="a2e-case-badges">' + scaleTag + statusBadge + '</div>' +
+        '</div>' +
+        '<h2 class="a2e-case-title">' + esc(c.title) + '</h2>' +
+        '<p class="a2e-case-meta">' + esc(c.setting) + ' · ' + esc(c.estTime) + ' · Start NEWS2 ' + news.total + ' (' + esc(news.bandLabel) + ')</p>' +
+        '<p class="a2e-case-summary">' + esc(c.summary) + '</p>' +
+        '<div class="a2e-case-foot">' +
+          '<span class="a2e-case-level">' + esc(c.level) + '</span>' +
+          '<button type="button" class="a2e-btn a2e-btn--primary" data-start-case="' + esc(c.id) + '">' + (done ? "Practise again" : "Start case") + '</button>' +
+        '</div>' +
+      '</article>';
+    }).join("");
+
+    var doneCount = Object.keys(completed).length;
+
+    return '<section class="a2e-chooser" aria-label="Choose an A to E scenario">' +
+      '<div class="a2e-chooser-head">' +
+        '<div>' +
+          '<p class="a2e-chooser-kicker">6 acute ward & ED scenarios · ' + doneCount + ' of ' + cases.length + ' completed</p>' +
+          '<p class="a2e-chooser-intro">Work systematically through Airway, Breathing, Circulation, Disability, Exposure and SBAR escalation. Monitor live ECG/SpO2 waveforms, RCP NEWS2 (Scale 1 & Scale 2), timed investigations and clinical safety guardrails.</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="a2e-filter-bar" role="group" aria-label="Filter cases by clinical system">' + filtersHtml + '</div>' +
+      '<div class="a2e-chooser-grid">' + cardsHtml + '</div>' +
+    '</section>';
   }
 
-  function vitalTile(key, label, valueHtml, subText, pts, measured) {
-    var cls = "a2e-vital";
-    var ptsHtml = "";
-    if (!measured) {
-      return '<div class="' + cls + '"><div class="a2e-vital-k"><span>' + label + '</span></div><div class="a2e-vital-unmeasured">Not measured</div></div>';
-    }
-    if (pts >= 3) {
-      cls += " a2e-vital--crit";
-      ptsHtml = '<span class="a2e-vital-pts" aria-label="NEWS2 ' + pts + ' points">!' + " +" + pts + '</span>';
-    } else if (pts >= 1) {
-      cls += " a2e-vital--warn";
-      ptsHtml = '<span class="a2e-vital-pts" aria-label="NEWS2 ' + pts + ' points">&#9650; +' + pts + '</span>';
-    } else {
-      ptsHtml = '<span class="a2e-vital-pts">+0</span>';
-    }
-    return '<div class="' + cls + '">' +
-      '<div class="a2e-vital-k"><span>' + label + '</span>' + ptsHtml + '</div>' +
-      '<div class="a2e-vital-v">' + valueHtml + '</div>' +
-      (subText ? '<div class="a2e-vital-sub">' + esc(subText) + '</div>' : '') +
-      '</div>';
-  }
-
+  /* -------------------------------------------------------------------------
+     Render: Sticky Bedside Monitor (Compact Mobile + Expandable Waveforms)
+     ------------------------------------------------------------------------- */
   function renderMonitor() {
-    var obs = appState.obs;
-    var m = appState.measured;
-    var n = computeNEWS2(obs, m);
-    var mapVal = calcMAP(obs.sbp, obs.dbp);
-    var spo2CombinedPts = m.spo2 ? (n.breakdown.spo2 + n.breakdown.o2) : 0;
+    var c = appState.caseObj;
+    var o = appState.obs;
+    var n = computeNEWS2(o, appState.measured);
+    var map = calcMAP(o.sbp, o.dbp);
+    var scaleText = o.spo2Scale === 2 ? "Scale 2 (88 to 92%)" : "Scale 1 (94 to 98%)";
 
-    var html = [];
-    html.push('<div class="a2e-monitor" aria-label="Bedside observations and NEWS2 monitor">');
-    html.push('<div class="a2e-mon-head">');
-    html.push('<span class="a2e-mon-label">Bedside Monitor · NEWS2</span>');
-    html.push('<span class="a2e-clock" id="a2eClock" aria-label="Scenario clock">' + fmtTime(appState.elapsedSec) + '</span>');
-    html.push('</div>');
+    var chips = Object.keys(appState.activeChips).map(function (k) {
+      return '<span class="a2e-active-chip">' + esc(appState.activeChips[k]) + '</span>';
+    }).join("");
 
-    html.push('<div class="a2e-news-row a2e-news-row--' + n.band + '">');
-    html.push('<span class="a2e-news-score">' + (n.complete ? ('NEWS2 ' + n.total) : ('NEWS2: ' + n.counted + '/7 obs')) + '</span>');
-    html.push('<span class="a2e-news-band a2e-news-band--' + n.band + '">' + esc(n.bandLabel) + '</span>');
-    html.push('</div>');
+    var pendingChips = appState.pendingTests.map(function (pt) {
+      return '<span class="a2e-pending-chip" data-pending-id="' + esc(pt.id) + '">' + esc(pt.name) + ' (' + pt.remainingSec + 's)</span>';
+    }).join("");
 
-    html.push('<div class="a2e-vitals">');
-    html.push(vitalTile("rr", "RR", obs.rr + " /min", "", n.breakdown.rr || 0, m.rr));
-    html.push(vitalTile("spo2", "SpO2", obs.spo2 + "%", obs.o2Label + (obs.onOxygen ? " (+2 O2)" : ""), spo2CombinedPts, m.spo2));
-    html.push(vitalTile("sbp", "BP", obs.sbp + "/" + obs.dbp, "MAP " + mapVal + " mmHg", n.breakdown.sbp || 0, m.sbp));
-    html.push(vitalTile("hr", "HR", obs.hr + " /min", "CRT " + obs.crt + " s", n.breakdown.hr || 0, m.hr));
-    html.push(vitalTile("temp", "Temp", obs.temp.toFixed(1) + " °C", "", n.breakdown.temp || 0, m.temp));
-    html.push(vitalTile("acvpu", "ACVPU", obs.acvpu, obs.acvpu === "C" ? "New confusion" : "Alert", n.breakdown.acvpu || 0, m.acvpu));
-    html.push('</div>');
-    html.push('</div>');
-
-    /* Currently active strip */
-    html.push('<div class="a2e-active-strip" aria-label="Currently active treatments and pending tests">');
-    html.push('<p class="a2e-strip-head">Currently active</p>');
-    var chipKeys = Object.keys(appState.activeChips);
-    var pendKeys = Object.keys(appState.pending);
-    if (!chipKeys.length && !pendKeys.length) {
-      html.push('<p class="a2e-empty-note">No active treatments or pending tests yet.</p>');
-    } else {
-      html.push('<div class="a2e-chips">');
-      for (var i = 0; i < chipKeys.length; i++) {
-        html.push('<span class="a2e-chip">&#10003; ' + esc(appState.activeChips[chipKeys[i]]) + '</span>');
-      }
-      for (var j = 0; j < pendKeys.length; j++) {
-        html.push('<span class="a2e-chip a2e-chip--pending">&#8987; Pending: ' + esc(appState.pending[pendKeys[j]].label) + '</span>');
-      }
-      html.push('</div>');
+    var newsDrawerHtml = "";
+    if (appState.showNewsDrawer) {
+      var rows = [
+        { k: "Resp rate", v: o.rr + " /min", p: n.breakdown.rr },
+        { k: "SpO2 (" + scaleText + ")", v: o.spo2 + "%", p: n.breakdown.spo2 },
+        { k: "Air or Oxygen", v: o.onOxygen ? o.o2Label : "Room air", p: n.breakdown.o2 },
+        { k: "Systolic BP", v: o.sbp + "/" + o.dbp + " mmHg", p: n.breakdown.sbp },
+        { k: "Heart rate", v: o.hr + " /min", p: n.breakdown.hr },
+        { k: "Consciousness (ACVPU)", v: o.acvpu, p: n.breakdown.acvpu },
+        { k: "Temperature", v: o.temp.toFixed(1) + " °C", p: n.breakdown.temp }
+      ];
+      newsDrawerHtml = '<div class="a2e-news-drawer" role="region" aria-label="RCP NEWS2 parameter breakdown">' +
+        '<div class="a2e-drawer-head">' +
+          '<strong>RCP NEWS2 (2017) Breakdown · ' + esc(scaleText) + '</strong>' +
+          '<button type="button" class="a2e-btn-mini" data-toggle-news="1">Close</button>' +
+        '</div>' +
+        '<table class="a2e-news-table"><thead><tr><th>Parameter</th><th>Current</th><th>Score</th></tr></thead><tbody>' +
+        rows.map(function (r) {
+          var cls = r.p >= 3 ? "is-high" : (r.p >= 1 ? "is-med" : "is-zero");
+          return '<tr><td>' + esc(r.k) + '</td><td>' + esc(r.v) + '</td><td><span class="a2e-pt-pill ' + cls + '">' + r.p + '</span></td></tr>';
+        }).join("") +
+        '</tbody></table>' +
+        '<p class="a2e-news-resp"><strong>' + esc(n.bandLabel) + ' (Total ' + n.total + '):</strong> ' + esc(n.response) + '</p>' +
+      '</div>';
     }
-    html.push('</div>');
 
-    return html.join("");
+    return '<section class="a2e-monitor' + (appState.monitorExpanded ? " is-expanded" : " is-compact") + (appState.showNewsDrawer ? " has-drawer" : "") + '" aria-label="Live bedside patient monitor">' +
+      /* Compact top strip (always visible, sticky on phone) */
+      '<div class="a2e-mon-top">' +
+        '<div class="a2e-mon-ident">' +
+          '<button type="button" class="a2e-btn-mini a2e-btn-back" data-go-chooser="1">All cases</button>' +
+          '<span class="a2e-mon-case">Case ' + c.number + ': ' + esc(c.title) + '</span>' +
+          '<span class="a2e-mon-clock" id="a2eClock">' + fmtTime(appState.elapsedSec) + '</span>' +
+        '</div>' +
+        '<div class="a2e-mon-controls">' +
+          '<button type="button" class="a2e-news-pill a2e-news-pill--' + n.band + '" data-toggle-news="1" aria-expanded="' + (appState.showNewsDrawer ? "true" : "false") + '">' +
+            'NEWS2 <strong>' + n.total + '</strong> · ' + esc(n.bandLabel) + (o.spo2Scale === 2 ? ' · Scale 2' : '') +
+          '</button>' +
+          '<button type="button" class="a2e-btn-mini a2e-mon-toggle" data-toggle-monitor="1" aria-expanded="' + (appState.monitorExpanded ? "true" : "false") + '">' +
+            (appState.monitorExpanded ? "Compact view" : "Expand monitor & waveforms") +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+
+      /* Compact 1-row quick vitals strip (shown on mobile when collapsed) */
+      '<div class="a2e-mon-strip" aria-label="Compact vital signs">' +
+        '<span class="a2e-strip-item' + (n.breakdown.rr >= 2 ? " is-alert" : "") + '"><b>RR</b> ' + o.rr + '</span>' +
+        '<span class="a2e-strip-item' + (n.breakdown.spo2 >= 2 ? " is-alert" : "") + '"><b>SpO2</b> ' + o.spo2 + '%</span>' +
+        '<span class="a2e-strip-item' + (n.breakdown.sbp >= 2 ? " is-alert" : "") + '"><b>BP</b> ' + o.sbp + '/' + o.dbp + '</span>' +
+        '<span class="a2e-strip-item' + (n.breakdown.hr >= 2 ? " is-alert" : "") + '"><b>HR</b> ' + o.hr + '</span>' +
+        '<span class="a2e-strip-item' + (n.breakdown.acvpu >= 3 ? " is-alert" : "") + '"><b>ACVPU</b> ' + esc(o.acvpu) + '</span>' +
+      '</div>' +
+
+      /* Expanded monitor body: live waveforms + full vital tiles + active chips */
+      '<div class="a2e-mon-body">' +
+        '<div class="a2e-waves">' +
+          '<div class="a2e-wave-box">' +
+            '<div class="a2e-wave-label"><span>Lead II ECG</span><strong>' + o.hr + ' /min</strong></div>' +
+            '<svg class="a2e-wave-svg" viewBox="0 0 320 42" preserveAspectRatio="none" aria-hidden="true">' +
+              '<line x1="0" y1="26" x2="320" y2="26" class="a2e-wave-grid" stroke-dasharray="3 4"/>' +
+              '<path id="a2eEcgPath" class="a2e-wave-ecg" d=""/>' +
+            '</svg>' +
+          '</div>' +
+          '<div class="a2e-wave-box">' +
+            '<div class="a2e-wave-label"><span>SpO2 Pleth · ' + esc(scaleText) + '</span><strong>' + o.spo2 + '%</strong></div>' +
+            '<svg class="a2e-wave-svg" viewBox="0 0 320 42" preserveAspectRatio="none" aria-hidden="true">' +
+              '<line x1="0" y1="26" x2="320" y2="26" class="a2e-wave-grid" stroke-dasharray="3 4"/>' +
+              '<path id="a2ePlethPath" class="a2e-wave-pleth" d=""/>' +
+            '</svg>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="a2e-vitals-grid">' +
+          vitalTile("RR", o.rr + " <small>/min</small>", "Resp rate", n.breakdown.rr) +
+          vitalTile("SpO2", o.spo2 + "<small>%</small>", o.o2Label, n.breakdown.spo2) +
+          vitalTile("BP", o.sbp + "/" + o.dbp, "MAP " + map + " mmHg", n.breakdown.sbp) +
+          vitalTile("HR", o.hr + " <small>/min</small>", "Sinus rhythm", n.breakdown.hr) +
+          vitalTile("Temp", o.temp.toFixed(1) + "<small> °C</small>", "Core", n.breakdown.temp) +
+          vitalTile("ACVPU", esc(o.acvpu), o.gcs || "Consciousness", n.breakdown.acvpu) +
+        '</div>' +
+
+        (chips || pendingChips ? '<div class="a2e-chips-row">' + chips + pendingChips +
+          (appState.pendingTests.length ? '<button type="button" class="a2e-btn-mini" data-fast-forward="1">Get pending results now</button>' : '') +
+        '</div>' : '') +
+      '</div>' +
+
+      newsDrawerHtml +
+    '</section>';
   }
 
-  function renderActionBtn(act, showTabBadge) {
-    var isDone = typeof appState.done[act.id] !== "undefined";
-    var isPend = !!appState.pending[act.id];
-    var cls = "a2e-act-btn" + (isDone ? " a2e-act-btn--done" : "") + (isPend ? " a2e-act-btn--pending" : "");
-    var statusHtml = "";
-    if (isPend) {
-      statusHtml = '<span class="a2e-act-status a2e-act-status--pending">&#8987; Pending</span>';
-    } else if (isDone) {
-      statusHtml = '<span class="a2e-act-status a2e-act-status--done">&#10003; Done</span>';
-    } else if (showTabBadge) {
-      statusHtml = '<span class="a2e-badge">' + esc(act.tab) + '</span>';
-    }
-    return '<button type="button" class="' + cls + '" data-action-id="' + esc(act.id) + '">' +
-      '<span class="a2e-act-btn-top"><span>' + esc(act.label) + '</span>' + statusHtml + '</span>' +
-      '<span class="a2e-act-btn-sub">' + esc(act.sub) + '</span>' +
-      '</button>';
+  function vitalTile(label, valHtml, sub, pts) {
+    var cls = pts >= 3 ? "is-high" : (pts >= 1 ? "is-med" : "is-ok");
+    return '<div class="a2e-vital ' + cls + '">' +
+      '<div class="a2e-vital-top"><span class="a2e-vital-lbl">' + esc(label) + '</span><span class="a2e-vital-pt">+' + pts + '</span></div>' +
+      '<div class="a2e-vital-val">' + valHtml + '</div>' +
+      '<div class="a2e-vital-sub">' + esc(sub) + '</div>' +
+    '</div>';
   }
 
+  /* -------------------------------------------------------------------------
+     Render: Interactive SBAR Builder
+     ------------------------------------------------------------------------- */
+  function renderSbarPanel() {
+    var c = appState.caseObj;
+    if (!c || !c.sbar) return "";
+    var sbar = c.sbar;
+    var o = appState.obs;
+    var n = computeNEWS2(o, appState.measured);
+
+    var gaps = sbar.gaps.filter(function (g) { return !appState.flags[g.flag]; });
+    var gapsHtml = gaps.length
+      ? '<div class="a2e-sbar-gaps"><strong>Unchecked / pending items registrar may ask for:</strong><ul>' +
+          gaps.map(function (g) { return '<li>' + esc(g.label) + '</li>'; }).join("") +
+        '</ul></div>'
+      : '<p class="a2e-sbar-ready">All key clinical checks and initial treatments completed before handover.</p>';
+
+    var checksHtml = sbar.checklist.map(function (item, idx) {
+      var checked = !!appState.sbarChecks[idx];
+      return '<label class="a2e-sbar-check">' +
+        '<input type="checkbox" data-sbar-check="' + idx + '"' + (checked ? " checked" : "") + '>' +
+        '<span>' + esc(item) + '</span>' +
+      '</label>';
+    }).join("");
+
+    return '<div class="a2e-sbar-card" role="region" aria-label="Interactive SBAR escalation builder">' +
+      '<div class="a2e-sbar-head">' +
+        '<h3>SBAR Handover: ' + esc(sbar.target) + '</h3>' +
+        '<button type="button" class="a2e-btn-mini" data-close-sbar="1">Hide SBAR</button>' +
+      '</div>' +
+      '<div class="a2e-sbar-grid">' +
+        '<div class="a2e-sbar-row"><span class="a2e-sbar-letter">S</span><div><strong>Situation:</strong> ' + esc(sbar.situation) + '</div></div>' +
+        '<div class="a2e-sbar-row"><span class="a2e-sbar-letter">B</span><div><strong>Background:</strong> ' + esc(sbar.background) + '</div></div>' +
+        '<div class="a2e-sbar-row"><span class="a2e-sbar-letter">A</span><div><strong>Assessment (live):</strong> NEWS2 ' + n.total + ' (' + esc(n.bandLabel) + (o.spo2Scale === 2 ? ', Scale 2' : '') + '). RR ' + o.rr + ', SpO2 ' + o.spo2 + '% (' + esc(o.o2Label) + '), BP ' + o.sbp + '/' + o.dbp + ' (MAP ' + calcMAP(o.sbp, o.dbp) + '), HR ' + o.hr + ', ACVPU ' + esc(o.acvpu) + ', Temp ' + o.temp.toFixed(1) + ' °C.</div></div>' +
+        '<div class="a2e-sbar-row"><span class="a2e-sbar-letter">R</span><div><strong>Recommendation:</strong> Tick your key handover points below and deliver handover.</div></div>' +
+      '</div>' +
+      gapsHtml +
+      '<div class="a2e-sbar-checks">' + checksHtml + '</div>' +
+      (appState.sbarDelivered
+        ? '<div class="a2e-sbar-reply"><strong>Senior advice received:</strong> ' + esc(appState.sbarResponse) + '</div>'
+        : '<button type="button" class="a2e-btn a2e-btn--primary" data-deliver-sbar="1">Deliver SBAR handover</button>') +
+    '</div>';
+  }
+
+  /* -------------------------------------------------------------------------
+     Render: Active Simulation Workspace
+     ------------------------------------------------------------------------- */
   function matchActions(query) {
-    var q = query.trim().toLowerCase();
-    if (!q) return [];
-    var tokens = q.split(/s+/);
-    var c = appState.activeCase;
-    var hits = [];
-    for (var i = 0; i < c.actions.length; i++) {
-      var a = c.actions[i];
-      var hay = (a.label + " " + a.sub + " " + a.tab + " " + (a.keywords || []).join(" ")).toLowerCase();
-      var ok = true;
-      for (var t = 0; t < tokens.length; t++) {
-        if (hay.indexOf(tokens[t]) === -1) { ok = false; break; }
-      }
-      if (ok) hits.push(a);
-    }
-    return hits;
+    var q = (query || "").trim().toLowerCase();
+    var c = appState.caseObj;
+    if (!q) return c.actions.filter(function (a) { return a.tab === appState.activeTab; });
+    var tokens = q.split(/\s+/);
+    return c.actions.filter(function (a) {
+      var hay = (a.label + " " + a.sub + " " + (a.keywords || []).join(" ") + " " + a.tab).toLowerCase();
+      return tokens.every(function (tok) { return hay.indexOf(tok) !== -1; });
+    });
   }
 
   function renderActive() {
-    var c = appState.activeCase;
-    var html = [];
+    var c = appState.caseObj;
+    var actions = matchActions(appState.searchQuery);
+    var isSearching = appState.searchQuery.trim().length > 0;
 
-    /* Topbar */
-    html.push('<div class="a2e-topbar">');
-    html.push('<div class="a2e-topbar-left">');
-    html.push('<span class="a2e-badge a2e-badge--blue">Case ' + c.number + '</span>');
-    html.push('<h2 class="a2e-topbar-title">' + esc(c.title) + '</h2>');
-    html.push('</div>');
-    html.push('<div class="a2e-topbar-controls">');
-    html.push('<button type="button" class="a2e-btn a2e-btn--sm a2e-btn--orange" data-cmd="hint">Call senior for hint</button>');
-    html.push('<button type="button" class="a2e-btn a2e-btn--sm" data-cmd="restart">Restart</button>');
-    html.push('<button type="button" class="a2e-btn a2e-btn--sm a2e-btn--primary" data-cmd="finish">Finish &amp; debrief</button>');
-    html.push('<button type="button" class="a2e-btn a2e-btn--sm" data-cmd="chooser">All cases</button>');
-    html.push('</div>');
-    html.push('</div>');
+    var tabsHtml = c.tabs.map(function (t) {
+      var essInTab = c.actions.filter(function (a) { return a.tab === t.id && a.essential; });
+      var doneInTab = essInTab.filter(function (a) { return !!appState.doneActions[a.id]; });
+      var active = !isSearching && appState.activeTab === t.id;
+      return '<button type="button" class="a2e-tab' + (active ? " is-active" : "") + '" data-tab="' + esc(t.id) + '" aria-pressed="' + (active ? "true" : "false") + '">' +
+        '<span class="a2e-tab-letter">' + esc(t.letter) + '</span>' +
+        '<span class="a2e-tab-name">' + esc(t.name) + '</span>' +
+        '<span class="a2e-tab-prog">' + doneInTab.length + '/' + essInTab.length + '</span>' +
+      '</button>';
+    }).join("");
 
-    /* 3-col stage */
-    html.push('<div class="a2e-stage">');
+    var actionsHtml = actions.length
+      ? actions.map(function (a) {
+          var done = appState.doneActions[a.id];
+          var grpLabel = a.group === "assess" ? "Assess" : (a.group === "investigate" ? "Test" : (a.group === "escalate" ? "Escalate" : "Treat"));
+          return '<button type="button" class="a2e-act-btn' + (done ? (done.harmful ? " is-harm" : " is-done") : "") + '" data-action="' + esc(a.id) + '">' +
+            '<span class="a2e-act-main">' +
+              '<span class="a2e-act-title">' + esc(a.label) + '</span>' +
+              '<span class="a2e-act-sub">' + esc(a.sub) + '</span>' +
+            '</span>' +
+            '<span class="a2e-act-meta">' +
+              (isSearching ? '<span class="a2e-act-tag">' + esc(a.tab) + '</span>' : '') +
+              '<span class="a2e-act-grp">' + (done ? (done.harmful ? "Harm · " + done.t : "Done · " + done.t) : grpLabel) + '</span>' +
+            '</span>' +
+          '</button>';
+        }).join("")
+      : '<p class="a2e-empty-note">No actions match "' + esc(appState.searchQuery) + '". Try searching for oxygen, fluid, ABG, adrenaline, furosemide or SBAR.</p>';
 
-    /* Col 1: Sticky monitor */
-    html.push('<aside class="a2e-monitor-col">' + renderMonitor() + '</aside>');
-
-    /* Col 2: Main assessment & action workspace */
-    html.push('<div class="a2e-main-col">');
-
-    /* Handover + latest feedback */
-    html.push('<section class="a2e-panel" aria-labelledby="a2eHandoverH">');
-    html.push('<h3 class="a2e-panel-h" id="a2eHandoverH">Handover <span class="a2e-badge">' + esc(c.setting) + '</span></h3>');
-    html.push('<p class="a2e-handover">' + esc(c.handover) + '</p>');
-    if (appState.lastFeedback) {
-      var fb = appState.lastFeedback;
-      var fbCls = "a2e-feedback-box" + (fb.tone === "warn" ? " a2e-feedback-box--warn" : fb.tone === "crit" ? " a2e-feedback-box--crit" : "");
-      html.push('<div class="' + fbCls + '" style="margin-top:10px" role="status">');
-      html.push('<p class="a2e-feedback-title">' + esc(fb.title) + '</p>');
-      html.push('<div>' + esc(fb.text) + '</div>');
-      html.push('</div>');
+    var resultHtml = "";
+    if (appState.bannerNotice) {
+      resultHtml += '<div class="a2e-feedback a2e-feedback--' + esc(appState.bannerNotice.tone) + '" role="alert">' +
+        '<strong>' + esc(appState.bannerNotice.title) + '</strong>' +
+        '<p>' + esc(appState.bannerNotice.text) + '</p>' +
+      '</div>';
     }
-    html.push('</section>');
+    if (appState.lastResult) {
+      resultHtml += '<div class="a2e-feedback a2e-feedback--' + esc(appState.lastResult.tone || "info") + '">' +
+        '<strong>' + esc(appState.lastResult.title) + '</strong>' +
+        '<p>' + esc(appState.lastResult.text) + '</p>' +
+      '</div>';
+    }
 
-    /* Action search + ABCDE tabs */
-    html.push('<section class="a2e-panel" aria-label="Clinical actions">');
-    html.push('<div class="a2e-search-wrap" style="margin-bottom:12px">');
-    html.push('<label class="a2e-search-label" for="a2eSearchInput">What would you do? (search actions or abbreviations, e.g. o2, iv, vbg, abx, bm, senior)</label>');
-    html.push('<input id="a2eSearchInput" class="a2e-search-input" type="search" autocomplete="off" placeholder="Type an action: o2, fluids, cultures, abx, ecg, senior..." value="' + esc(appState.searchQuery) + '">');
-    if (appState.searchQuery.trim()) {
-      var matches = matchActions(appState.searchQuery);
-      html.push('<div class="a2e-search-results">');
-      if (!matches.length) {
-        html.push('<p class="a2e-empty-note">No matching actions found. Try the A to E tabs below.</p>');
+    /* Collapsible Obs Trend Panel */
+    var trendHtml = "";
+    if (appState.showTrendPanel) {
+      trendHtml = '<div class="a2e-panel-box">' +
+        renderSparklineSvg(appState.snapshots) +
+        '<div class="a2e-table-scroll"><table class="a2e-trend-table">' +
+          '<thead><tr><th>Time</th><th>Event</th><th>RR</th><th>SpO2</th><th>BP</th><th>HR</th><th>NEWS2</th></tr></thead>' +
+          '<tbody>' + appState.snapshots.map(function (s) {
+            return '<tr><td>' + esc(s.t) + '</td><td>' + esc(s.label) + '</td><td>' + s.rr + '</td><td>' + s.spo2 + '%</td><td>' + s.sbp + '/' + s.dbp + '</td><td>' + s.hr + '</td><td><strong>' + s.news2 + '</strong></td></tr>';
+          }).join("") + '</tbody>' +
+        '</table></div>' +
+      '</div>';
+    }
+
+    /* Collapsible Investigations Drawer */
+    var testsHtml = "";
+    if (appState.showTestsPanel) {
+      if (!appState.readyTests.length && !appState.pendingTests.length) {
+        testsHtml = '<div class="a2e-panel-box"><p class="a2e-empty-note">No investigations ordered yet. Use the B or C tabs or search bar to request ABG, VBG, bloods, ECG or CXR.</p></div>';
       } else {
-        for (var m = 0; m < matches.length; m++) {
-          html.push(renderActionBtn(matches[m], true));
-        }
-      }
-      html.push('</div>');
-    }
-    html.push('</div>');
-
-    /* Tabs */
-    html.push('<div class="a2e-tabs" role="tablist" aria-label="ABCDE assessment tabs">');
-    for (var t = 0; t < c.tabs.length; t++) {
-      var tab = c.tabs[t];
-      var sel = appState.activeTab === tab.id ? "true" : "false";
-      var tabDoneCount = 0;
-      var tabTotal = 0;
-      for (var k = 0; k < c.actions.length; k++) {
-        if (c.actions[k].tab === tab.id && !c.actions[k].unsafe) {
-          tabTotal++;
-          if (typeof appState.done[c.actions[k].id] !== "undefined") tabDoneCount++;
-        }
-      }
-      html.push('<button type="button" role="tab" class="a2e-tab" aria-selected="' + sel + '" data-tab-id="' + tab.id + '">');
-      html.push('<span class="a2e-tab-letter">' + esc(tab.letter) + '</span>');
-      html.push('<span class="a2e-tab-sub">' + esc(tab.name) + '</span>');
-      html.push('<span class="a2e-tab-done">' + tabDoneCount + '/' + tabTotal + '</span>');
-      html.push('</button>');
-    }
-    html.push('</div>');
-
-    /* Tab panel actions separated by Assess / Investigate / Treat */
-    var groups = [
-      { id: "assess", label: "Assess" },
-      { id: "investigate", label: "Investigate (timed results)" },
-      { id: "treat", label: "Treat / Intervene" }
-    ];
-    for (var g = 0; g < groups.length; g++) {
-      var gActs = [];
-      for (var a = 0; a < c.actions.length; a++) {
-        if (c.actions[a].tab === appState.activeTab && c.actions[a].group === groups[g].id) {
-          gActs.push(c.actions[a]);
-        }
-      }
-      if (!gActs.length) continue;
-      html.push('<div class="a2e-act-group">');
-      html.push('<h4 class="a2e-act-group-h">' + esc(groups[g].label) + '</h4>');
-      html.push('<div class="a2e-act-grid">');
-      for (var x = 0; x < gActs.length; x++) {
-        html.push(renderActionBtn(gActs[x], false));
-      }
-      html.push('</div></div>');
-    }
-    html.push('</section>');
-    html.push('</div>');
-
-    /* Col 3: Information / Results & Log */
-    html.push('<aside class="a2e-info-col">');
-    html.push('<section class="a2e-panel" aria-labelledby="a2eResH">');
-    html.push('<h3 class="a2e-panel-h" id="a2eResH">Information &amp; Results <span class="a2e-badge">' + appState.results.length + '</span></h3>');
-    var pKeys = Object.keys(appState.pending);
-    for (var p = 0; p < pKeys.length; p++) {
-      html.push('<div class="a2e-result-card"><div class="a2e-result-head"><h4 class="a2e-result-title">&#8987; ' + esc(appState.pending[pKeys[p]].label) + '</h4><span class="a2e-badge a2e-badge--orange">Pending...</span></div><p class="a2e-empty-note">Processing sample / imaging...</p></div>');
-    }
-    if (!appState.results.length && !pKeys.length) {
-      html.push('<p class="a2e-empty-note">Ordered investigations (VBG, bloods, BM, urine, ECG, CXR) will appear here with UK reference ranges once ready.</p>');
-    } else {
-      for (var r = 0; r < appState.results.length; r++) {
-        var res = appState.results[r];
-        html.push('<div class="a2e-result-card">');
-        html.push('<div class="a2e-result-head"><h4 class="a2e-result-title">' + esc(res.title) + '</h4><span class="a2e-result-time">' + esc(res.time) + '</span></div>');
-        if (res.rows) {
-          html.push('<table class="a2e-result-table"><thead><tr><th>Test</th><th>Result</th><th>Ref</th></tr></thead><tbody>');
-          for (var rw = 0; rw < res.rows.length; rw++) {
-            var row = res.rows[rw];
-            var flagHtml = row.flag ? ' <span class="a2e-flag a2e-flag--' + row.flag.toLowerCase() + '">' + esc(row.flag) + '</span>' : '';
-            html.push('<tr><td>' + esc(row.k) + '</td><td><strong>' + esc(row.v) + '</strong>' + flagHtml + '</td><td>' + esc(row.ref) + '</td></tr>');
-          }
-          html.push('</tbody></table>');
-        }
-        if (res.summary) {
-          html.push('<p class="a2e-result-text">' + esc(res.summary) + '</p>');
-        }
-        if (res.note) {
-          html.push('<p class="a2e-result-text" style="margin-top:6px;color:var(--muted)">' + esc(res.note) + '</p>');
-        }
-        html.push('</div>');
+        testsHtml = '<div class="a2e-panel-box">' +
+          (appState.pendingTests.length
+            ? '<div class="a2e-pending-bar">Pending: ' + appState.pendingTests.map(function (p) { return esc(p.name) + " (" + p.remainingSec + "s)"; }).join(", ") +
+              ' <button type="button" class="a2e-btn-mini" data-fast-forward="1">Get now</button></div>'
+            : '') +
+          appState.readyTests.map(function (t) {
+            return '<div class="a2e-test-card">' +
+              '<div class="a2e-test-head"><strong>' + esc(t.name) + '</strong><span>Ready at ' + esc(t.arrivedAt) + '</span></div>' +
+              '<table class="a2e-test-table"><tbody>' + t.rows.map(function (r) {
+                var flg = r.flag && r.flag !== "NORMAL" ? '<span class="a2e-flag-tag a2e-flag-tag--' + esc(r.flag.toLowerCase()) + '">' + esc(r.flag) + '</span>' : "";
+                return '<tr><td>' + esc(r.k) + '</td><td><strong>' + esc(r.v) + '</strong> ' + flg + '</td></tr>';
+              }).join("") + '</tbody></table>' +
+            '</div>';
+          }).join("") +
+        '</div>';
       }
     }
-    html.push('</section>');
 
-    /* Action log */
-    html.push('<section class="a2e-panel" aria-labelledby="a2eLogH">');
-    html.push('<h3 class="a2e-panel-h" id="a2eLogH">Action log</h3>');
-    html.push('<ol class="a2e-log-list">');
-    for (var l = 0; l < appState.log.length; l++) {
-      var item = appState.log[l];
-      html.push('<li class="a2e-log-item"><span class="a2e-log-t">' + esc(item.t) + '</span><span>' + esc(item.text) + '</span></li>');
-    }
-    html.push('</ol>');
-    html.push('</section>');
+    return renderMonitor() +
+      '<div class="a2e-workspace">' +
+        '<details class="a2e-handover" open>' +
+          '<summary><span><strong>Handover:</strong> ' + esc(c.title) + '</span><span class="a2e-about-kicker">' + esc(c.setting) + '</span></summary>' +
+          '<p>' + esc(c.handover) + '</p>' +
+        '</details>' +
 
-    html.push('</aside>');
-    html.push('</div>');
+        '<div class="a2e-util-bar">' +
+          '<button type="button" class="a2e-util-btn' + (appState.showTrendPanel ? " is-active" : "") + '" data-toggle-trend="1" aria-expanded="' + (appState.showTrendPanel ? "true" : "false") + '">' +
+            'Obs trend (' + appState.snapshots.length + ')' +
+          '</button>' +
+          '<button type="button" class="a2e-util-btn' + (appState.showTestsPanel ? " is-active" : "") + '" data-toggle-tests="1" aria-expanded="' + (appState.showTestsPanel ? "true" : "false") + '">' +
+            'Investigations (' + appState.readyTests.length + (appState.pendingTests.length ? ' + ' + appState.pendingTests.length + ' pending' : '') + ')' +
+          '</button>' +
+          '<button type="button" class="a2e-btn a2e-btn--finish" data-finish-case="1">Finish &amp; Debrief</button>' +
+        '</div>' +
 
-    return html.join("");
+        trendHtml +
+        testsHtml +
+        resultHtml +
+
+        '<div class="a2e-search-wrap">' +
+          '<label class="visually-hidden" for="a2eSearch">Search clinical actions</label>' +
+          '<input id="a2eSearch" type="search" class="a2e-search-input" placeholder="What would you do? (e.g. oxygen, ABG, fluid, adrenaline, SBAR)" value="' + esc(appState.searchQuery) + '" autocomplete="off">' +
+          (appState.searchQuery ? '<button type="button" class="a2e-btn-mini" data-clear-search="1">Clear</button>' : '') +
+        '</div>' +
+
+        '<div class="a2e-tabs" role="tablist" aria-label="ABCDE assessment sections">' + tabsHtml + '</div>' +
+
+        (appState.activeTab === "ESC" && appState.sbarOpen ? renderSbarPanel() : "") +
+
+        '<div class="a2e-actions-list">' + actionsHtml + '</div>' +
+      '</div>';
   }
 
+  /* -------------------------------------------------------------------------
+     Render: Debrief View
+     ------------------------------------------------------------------------- */
   function renderDebrief() {
-    var c = appState.activeCase;
-    var initNews = computeNEWS2(c.initialObs);
-    var finalNews = computeNEWS2(appState.obs);
-    var passed = 0;
-    for (var i = 0; i < c.sepsisChecklist.length; i++) {
-      if (c.sepsisChecklist[i].pass(appState)) passed++;
+    var c = appState.caseObj;
+    var s = scoreCase();
+    var cases = getCases();
+    var nextCase = null;
+    for (var i = 0; i < cases.length; i++) {
+      if (cases[i].id === c.id && i + 1 < cases.length) { nextCase = cases[i + 1]; break; }
     }
 
-    var html = [];
-    html.push('<div class="a2e-debrief">');
+    var grade = s.pct >= 85 && !s.harms.length ? "Strong acute management"
+      : (s.pct >= 65 ? "Safe core structure, review missed steps" : "Needs targeted review of critical steps");
 
-    /* Hero */
-    html.push('<section class="a2e-debrief-hero">');
-    html.push('<div class="a2e-case-meta" style="margin-bottom:8px">');
-    html.push('<span class="a2e-badge a2e-badge--solid-blue">Debrief · Case ' + c.number + '</span>');
-    html.push('<span class="a2e-badge">Duration ' + fmtTime(appState.elapsedSec) + '</span>');
-    html.push('<span class="a2e-badge a2e-badge--magenta">Initial NEWS2 ' + initNews.total + ' (' + initNews.bandLabel + ')</span>');
-    html.push('<span class="a2e-badge a2e-badge--blue">End NEWS2 ' + finalNews.total + ' (' + finalNews.bandLabel + ')</span>');
-    html.push('</div>');
-    html.push('<h2 class="a2e-case-title">' + esc(c.title) + ': ' + passed + ' / ' + c.sepsisChecklist.length + ' core sepsis steps completed</h2>');
-    html.push('<p class="a2e-case-desc" style="margin-top:6px">Mr Bennett presented with catheter-associated urosepsis and septic shock (hypotension, lactate 4.2 mmol/L, new confusion, oliguria, stage 1 AKI). Systematic A to E stabilisation, Sepsis Six delivery within 1 hour and early senior escalation are the priorities.</p>');
-    html.push('<div class="a2e-case-actions" style="margin-top:12px">');
-    html.push('<button type="button" class="a2e-btn a2e-btn--primary" data-cmd="restart">Try case again</button>');
-    html.push('<button type="button" class="a2e-btn" data-cmd="chooser">Back to case list</button>');
-    html.push('</div>');
-    html.push('</section>');
+    var domainsHtml = s.domains.map(function (d) {
+      var ratio = d.total ? Math.round((d.done / d.total) * 100) : 100;
+      return '<div class="a2e-dom-row">' +
+        '<span class="a2e-dom-lbl"><strong>' + esc(d.letter) + '</strong> ' + esc(d.name) + '</span>' +
+        '<div class="a2e-dom-bar"><div class="a2e-dom-fill" style="width:' + ratio + '%"></div></div>' +
+        '<span class="a2e-dom-num">' + d.done + '/' + d.total + '</span>' +
+      '</div>';
+    }).join("");
 
-    html.push('<div class="a2e-debrief-grid">');
+    var safetyHtml = "";
+    if (s.harms.length) {
+      safetyHtml += '<div class="a2e-safety-box is-harm"><h3>Critical safety flags triggered (' + s.harms.length + ')</h3><ul>' +
+        s.harms.map(function (h) { return '<li><strong>' + esc(h.t) + ':</strong> ' + esc(h.detail) + '</li>'; }).join("") +
+      '</ul></div>';
+    } else {
+      safetyHtml += '<div class="a2e-safety-box is-safe"><h3>No harmful interventions triggered</h3><p>You avoided every high-risk distractor in this scenario.</p></div>';
+    }
 
-    /* Sepsis Six / NICE NG51 Checklist */
-    html.push('<section class="a2e-panel">');
-    html.push('<h3 class="a2e-panel-h">Sepsis Six / NICE NG51 Checklist</h3>');
-    html.push('<ul class="a2e-check-list">');
-    for (var s = 0; s < c.sepsisChecklist.length; s++) {
-      var chk = c.sepsisChecklist[s];
-      var ok = chk.pass(appState);
-      var warn = chk.warn && chk.warn(appState);
-      var cls = ok ? (warn ? "a2e-check-item a2e-check-item--warn" : "a2e-check-item a2e-check-item--pass") : "a2e-check-item a2e-check-item--miss";
-      var mark = ok ? (warn ? "&#9650;" : "&#10003;") : "&#10007;";
-      html.push('<li class="' + cls + '"><span class="a2e-check-mark" aria-hidden="true">' + mark + '</span><div><strong>' + esc(chk.label) + '</strong><div style="color:var(--muted);font-size:13px">' + esc(chk.detail) + (warn ? ' (Note: IV antibiotics were given before blood cultures were sent.)' : '') + '</div></div></li>');
+    if (s.missed.length) {
+      safetyHtml += '<div class="a2e-safety-box is-missed"><h3>Key essential steps missed (' + s.missed.length + ')</h3><ul>' +
+        s.missed.map(function (m) { return '<li><strong>[' + esc(m.tab) + ']</strong> ' + esc(m.label) + '</li>'; }).join("") +
+      '</ul></div>';
     }
-    html.push('</ul>');
-    html.push('</section>');
 
-    /* Structured A / B / C / D / E performance review */
-    html.push('<section class="a2e-panel">');
-    html.push('<h3 class="a2e-panel-h">A to E Systematic Review</h3>');
-    html.push('<ul class="a2e-check-list">');
-    var letters = ["A", "B", "C", "D", "E", "ESC"];
-    var letterNames = { A: "A · Airway", B: "B · Breathing", C: "C · Circulation", D: "D · Disability", E: "E · Exposure", ESC: "Escalate & Reassess" };
-    for (var li = 0; li < letters.length; li++) {
-      var lt = letters[li];
-      var ess = [];
-      var essDone = [];
-      var essMiss = [];
-      for (var ai = 0; ai < c.actions.length; ai++) {
-        var ac = c.actions[ai];
-        if (ac.tab === lt && ac.essential) {
-          ess.push(ac);
-          if (typeof appState.done[ac.id] !== "undefined") essDone.push(ac.label);
-          else essMiss.push(ac.label);
-        }
-      }
-      var allOk = essMiss.length === 0;
-      html.push('<li class="a2e-check-item ' + (allOk ? 'a2e-check-item--pass' : 'a2e-check-item--miss') + '">');
-      html.push('<span class="a2e-check-mark" aria-hidden="true">' + (allOk ? '&#10003;' : '&#10007;') + '</span>');
-      html.push('<div><strong>' + esc(letterNames[lt]) + ' (' + essDone.length + '/' + ess.length + ' key steps)</strong>');
-      if (essDone.length) html.push('<div style="font-size:13px">Done: ' + esc(essDone.join("; ")) + '</div>');
-      if (essMiss.length) html.push('<div style="font-size:13px;color:var(--ds-magenta)">Missed: ' + esc(essMiss.join("; ")) + '</div>');
-      html.push('</div></li>');
-    }
-    html.push('</ul>');
-    html.push('</section>');
+    return '<section class="a2e-debrief" aria-label="Case debrief">' +
+      '<div class="a2e-debrief-hero">' +
+        '<div class="a2e-debrief-score">' +
+          '<span class="a2e-score-big">' + s.pct + '%</span>' +
+          '<span class="a2e-score-lbl">' + esc(grade) + '</span>' +
+        '</div>' +
+        '<div class="a2e-debrief-stats">' +
+          '<div><span>Case</span><strong>Case ' + c.number + ': ' + esc(c.title) + '</strong></div>' +
+          '<div><span>Time</span><strong>' + fmtTime(appState.elapsedSec) + '</strong></div>' +
+          '<div><span>Essential actions</span><strong>' + s.doneEss + ' of ' + s.totalEss + '</strong></div>' +
+          '<div><span>NEWS2 trajectory</span><strong>' + s.startNews + ' -> ' + s.endNews + '</strong></div>' +
+        '</div>' +
+      '</div>' +
 
-    html.push('</div>');
+      '<div class="a2e-debrief-section">' +
+        '<h3>A to E Domain Breakdown</h3>' +
+        '<div class="a2e-dom-grid">' + domainsHtml + '</div>' +
+      '</div>' +
 
-    /* Safety & clinical learning points */
-    var points = [];
-    if (appState.flags.abxBeforeCultures) {
-      points.push({ cls: "warn", text: "Blood cultures vs antibiotics: you gave IV antibiotics before taking blood cultures. NICE NG51 advises taking peripheral blood cultures first where possible, provided this does not delay antibiotics beyond 1 hour." });
-    }
-    if (appState.flags.gaveUnsafeDiuretic) {
-      points.push({ cls: "miss", text: "Avoid diuretics in septic shock: oliguria with hypotension and a clear chest is pre-renal hypoperfusion, not fluid overload." });
-    }
-    if (appState.flags.continuedOralAbx) {
-      points.push({ cls: "miss", text: "Oral antibiotics are inadequate for high-risk sepsis: escalate promptly to IV broad-spectrum therapy." });
-    }
-    if (!appState.flags.allergyChecked) {
-      points.push({ cls: "warn", text: "Allergy check: remember to verify allergies and regular medications (e.g. holding amlodipine during hypotension) on the drug chart." });
-    }
-    if (appState.flags.o2Given && !appState.flags.o2Titrated) {
-      points.push({ cls: "warn", text: "Oxygen titration: starting 15 L/min non-rebreathe for acute hypoxia is right; once SpO2 rises above 94%, step down to target 94 to 98% (BTS Emergency Oxygen)." });
-    }
-    if (!points.length) {
-      points.push({ cls: "pass", text: "No safety guardrail flags triggered. Clean systematic management." });
-    }
-    html.push('<section class="a2e-panel">');
-    html.push('<h3 class="a2e-panel-h">Safety &amp; Clinical Learning Points</h3>');
-    html.push('<ul class="a2e-check-list">');
-    for (var pi = 0; pi < points.length; pi++) {
-      var pt = points[pi];
-      html.push('<li class="a2e-check-item a2e-check-item--' + pt.cls + '"><span class="a2e-check-mark" aria-hidden="true">' + (pt.cls === "pass" ? "&#10003;" : pt.cls === "warn" ? "&#9650;" : "!") + '</span><div>' + esc(pt.text) + '</div></li>');
-    }
-    html.push('</ul>');
-    html.push('</section>');
+      safetyHtml +
 
-    /* Full timestamped log */
-    html.push('<section class="a2e-panel">');
-    html.push('<h3 class="a2e-panel-h">Full Timestamped Action Log</h3>');
-    html.push('<ol class="a2e-log-list" style="max-height:none">');
-    var chrono = appState.log.slice().reverse();
-    for (var cl = 0; cl < chrono.length; cl++) {
-      html.push('<li class="a2e-log-item"><span class="a2e-log-t">' + esc(chrono[cl].t) + '</span><span>' + esc(chrono[cl].text) + '</span></li>');
-    }
-    html.push('</ol>');
-    html.push('</section>');
+      '<div class="a2e-debrief-section">' +
+        '<h3>NEWS2 Trajectory &amp; Key Timeline</h3>' +
+        renderSparklineSvg(appState.snapshots) +
+        '<ul class="a2e-timeline">' + appState.log.slice().reverse().slice(0, 14).map(function (item) {
+          return '<li class="a2e-tl-item is-' + esc(item.kind) + '"><span class="a2e-tl-t">' + esc(item.t) + '</span><span>' + esc(item.text) + '</span></li>';
+        }).join("") + '</ul>' +
+      '</div>' +
 
-    /* Sources */
-    html.push('<section class="a2e-panel">');
-    html.push('<h3 class="a2e-panel-h">Sources &amp; Senior Review Notice</h3>');
-    html.push('<p class="a2e-result-text">This pilot scenario is flagged for senior clinician review (including local antimicrobial policy and renal dose adjustment wording). Follow your trust sepsis protocol and current national guidelines.</p>');
-    html.push('<ul class="a2e-sources-list">');
-    for (var sr = 0; sr < c.sources.length; sr++) {
-      html.push('<li><a href="' + esc(c.sources[sr].url) + '" target="_blank" rel="noopener noreferrer">' + esc(c.sources[sr].name) + '</a></li>');
-    }
-    html.push('</ul>');
-    html.push('</section>');
+      '<div class="a2e-debrief-section">' +
+        '<h3>UK Guideline Takeaways</h3>' +
+        '<ul class="a2e-takeaways">' + c.debrief.takeaways.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' +
+        '<p class="a2e-refs"><strong>References:</strong> ' + esc(c.debrief.references.join(" · ")) + '</p>' +
+      '</div>' +
 
-    html.push('</div>');
-    return html.join("");
+      '<div class="a2e-debrief-actions">' +
+        '<button type="button" class="a2e-btn" data-start-case="' + esc(c.id) + '">Try this case again</button>' +
+        '<button type="button" class="a2e-btn" data-go-chooser="1">All 6 cases</button>' +
+        (nextCase ? '<button type="button" class="a2e-btn a2e-btn--primary" data-start-case="' + esc(nextCase.id) + '">Next case: ' + esc(nextCase.title) + '</button>' : '') +
+      '</div>' +
+    '</section>';
   }
 
+  /* -------------------------------------------------------------------------
+     Main Render & Event Binding
+     ------------------------------------------------------------------------- */
   function render() {
     if (!rootEl) return;
-    var activeId = document.activeElement && document.activeElement.id;
-    var selStart = null;
-    if (activeId === "a2eSearchInput") {
-      try { selStart = document.activeElement.selectionStart; } catch (e) {}
-    }
+    var activeSearch = document.activeElement && document.activeElement.id === "a2eSearch";
+    var selStart = activeSearch ? document.activeElement.selectionStart : null;
 
-    if (appState.view === "chooser") {
-      rootEl.innerHTML = renderChooser();
-    } else if (appState.view === "active") {
-      rootEl.innerHTML = renderActive();
-    } else {
-      rootEl.innerHTML = renderDebrief();
-    }
+    if (appState.view === "chooser") rootEl.innerHTML = renderChooser();
+    else if (appState.view === "active") rootEl.innerHTML = renderActive();
+    else rootEl.innerHTML = renderDebrief();
 
-    if (activeId === "a2eSearchInput") {
-      var inp = document.getElementById("a2eSearchInput");
-      if (inp) {
-        inp.focus();
-        if (selStart !== null) {
-          try { inp.setSelectionRange(selStart, selStart); } catch (e) {}
-        }
+    if (activeSearch) {
+      var input = document.getElementById("a2eSearch");
+      if (input) {
+        input.focus();
+        if (selStart !== null) input.setSelectionRange(selStart, selStart);
       }
     }
+
+    if (appState.view === "active") drawWaveforms();
   }
 
   function bindEvents() {
     rootEl.addEventListener("click", function (e) {
-      var startBtn = e.target.closest("[data-start-case]");
-      if (startBtn) {
-        startCase(startBtn.getAttribute("data-start-case"));
-        return;
-      }
-      var tabBtn = e.target.closest("[data-tab-id]");
-      if (tabBtn) {
-        appState.activeTab = tabBtn.getAttribute("data-tab-id");
+      var btn = e.target.closest("button");
+      if (!btn) return;
+
+      if (btn.dataset.filter) {
+        appState.filter = btn.dataset.filter;
         render();
-        return;
-      }
-      var actBtn = e.target.closest("[data-action-id]");
-      if (actBtn) {
-        runAction(actBtn.getAttribute("data-action-id"));
-        return;
-      }
-      var cmdBtn = e.target.closest("[data-cmd]");
-      if (cmdBtn) {
-        var cmd = cmdBtn.getAttribute("data-cmd");
-        if (cmd === "hint") giveHint();
-        else if (cmd === "restart" && appState.activeCase) startCase(appState.activeCase.id);
-        else if (cmd === "finish") finishCase();
-        else if (cmd === "chooser") {
-          clearRunTimers();
-          appState.view = "chooser";
-          render();
-        }
+      } else if (btn.dataset.startCase) {
+        startCase(btn.dataset.startCase);
+      } else if (btn.dataset.goChooser) {
+        clearTimers();
+        appState.view = "chooser";
+        render();
+      } else if (btn.dataset.tab) {
+        appState.activeTab = btn.dataset.tab;
+        appState.searchQuery = "";
+        render();
+      } else if (btn.dataset.action) {
+        runAction(btn.dataset.action);
+      } else if (btn.dataset.toggleMonitor) {
+        appState.monitorExpanded = !appState.monitorExpanded;
+        render();
+      } else if (btn.dataset.toggleNews) {
+        appState.showNewsDrawer = !appState.showNewsDrawer;
+        render();
+      } else if (btn.dataset.toggleTrend) {
+        appState.showTrendPanel = !appState.showTrendPanel;
+        render();
+      } else if (btn.dataset.toggleTests) {
+        appState.showTestsPanel = !appState.showTestsPanel;
+        render();
+      } else if (btn.dataset.fastForward) {
+        fastForwardTests();
+      } else if (btn.dataset.clearSearch) {
+        appState.searchQuery = "";
+        render();
+      } else if (btn.dataset.closeSbar) {
+        appState.sbarOpen = false;
+        render();
+      } else if (btn.dataset.deliverSbar) {
+        deliverSbar();
+      } else if (btn.dataset.finishCase) {
+        finishCase();
       }
     });
 
     rootEl.addEventListener("input", function (e) {
-      if (e.target && e.target.id === "a2eSearchInput") {
+      if (e.target && e.target.id === "a2eSearch") {
         appState.searchQuery = e.target.value;
         render();
+      }
+    });
+
+    rootEl.addEventListener("change", function (e) {
+      if (e.target && e.target.dataset && e.target.dataset.sbarCheck !== undefined) {
+        appState.sbarChecks[e.target.dataset.sbarCheck] = e.target.checked;
       }
     });
   }
@@ -1518,16 +1120,6 @@
     render();
   }
 
-  window.A2E_CASES = A2E_CASES;
-  window.A2EEngine = {
-    computeNEWS2: computeNEWS2,
-    startCase: startCase,
-    getState: function () { return appState; }
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
 })();
