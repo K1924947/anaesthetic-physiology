@@ -213,7 +213,8 @@ GEN.sinus = function (s, R, o) {
   s.meta = { pr: pr, qrs: 0.08 };
 };
 GEN.sinus_brady = function (s, R, o) {
-  var rate = R.u(o.lo || 36, o.hi || 52), pr = R.u(0.14, 0.19);
+  /* A caller that sets o.rate (Resus case 17: 36 /min, then 58 /min after atropine) gets that rate; otherwise a random rate in the range. */
+  var rate = o.rate || R.u(o.lo || 36, o.hi || 52), pr = R.u(0.14, 0.19);
   if (o.decel) {
     /* abrupt reflex slowing: rate falls during the strip */
     var t = R.u(0.1, 0.4), r0 = o.r0 || 100, r1 = rate, f = null;
@@ -661,6 +662,7 @@ function Calipers(svg, readout, s) {
     el("path", { class: "knob", d: i === 0 ? "M-1.8 0 L1.8 0 L0 3 Z" : "M-1.6 0 H1.6 V3 H-1.6 Z" }, hg);
     el("rect", { x: -3, y: -1, width: 6, height: H, fill: "transparent" }, hg);
     this.h.push(hg);
+    hg.addEventListener("touchstart", function (e) { if (self.on) e.preventDefault(); }, { passive: false }); /* dragging a calliper does not scroll the strip */
     (function (idx) {
       hg.addEventListener("keydown", function (e) {
         var step = e.shiftKey ? 0.2 : 0.04, d = 0;
@@ -680,8 +682,10 @@ function Calipers(svg, readout, s) {
     var p = pt.matrixTransform(svg.getScreenCTM().inverse());
     return Math.max(0, Math.min(DUR, (p.x - PAD) / MMS));
   }
+  var tap = null; /* touch outside a handle: let the strip scroll sideways; a short tap still places the nearest calliper */
   svg.addEventListener("pointerdown", function (e) {
     if (!self.on) return;
+    if (e.pointerType === "touch" && !(e.target.closest && e.target.closest(".cal-handle"))) { tap = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
     var t = tAt(e);
     drag = Math.abs(t - self.t[0]) <= Math.abs(t - self.t[1]) ? 0 : 1;
     self.t[drag] = t; self.update(); self.h[drag].classList.add("active");
@@ -690,7 +694,14 @@ function Calipers(svg, readout, s) {
   });
   svg.addEventListener("pointermove", function (e) { if (drag < 0) return; self.t[drag] = tAt(e); self.update(); });
   function end() { if (drag >= 0) self.h[drag].classList.remove("active"); drag = -1; }
-  svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+  svg.addEventListener("pointerup", function (e) {
+    if (tap && tap.id === e.pointerId && Math.abs(e.clientX - tap.x) < 10 && Math.abs(e.clientY - tap.y) < 10 && self.on) {
+      var t = tAt(e), i = Math.abs(t - self.t[0]) <= Math.abs(t - self.t[1]) ? 0 : 1;
+      self.t[i] = t; self.update();
+    }
+    tap = null; end();
+  });
+  svg.addEventListener("pointercancel", function () { tap = null; end(); });
   this.update();
 }
 Calipers.prototype.update = function () {
@@ -1675,7 +1686,7 @@ function showStrip(c, seed, label, hideAnswers) {
 function syncCalReadout() {
   var ro = $("q-cal-readout");
   ro.hidden = !calOn;
-  if (calOn) ro.textContent = "Callipers on: drag on the strip, or Tab to calliper A or B and use the arrow keys (Shift for 0.20 s steps). " + (cal ? "Callipers: " + cal.text.textContent : "");
+  if (calOn) ro.textContent = "Callipers on: tap the strip or drag a calliper, or Tab to calliper A or B and use the arrow keys (Shift for 0.20 s steps). " + (cal ? "Callipers: " + cal.text.textContent : "");
 }
 function setStem(c) { $("q-stem").innerHTML = c.stem ? "<p class='stem'><strong>Clinical stem</strong>" + esc(c.stem) + "</p>" : ""; }
 
@@ -1848,6 +1859,8 @@ document.addEventListener("keydown", function (e) {
 });
 
 /* ===== Revise this topic ===== */
+/* Viva answers about a different rhythm skip the mechanism line, so it is not read as explaining the answer (S-109/L-080). */
+var VIVA_NO_MECH = { sinus_tachy: true };
 var VIVA_Q = {
   sinus: "Is sinus arrhythmia a form of AF?",
   sinus_brady: "When does sinus bradycardia need treating?",
@@ -1891,7 +1904,7 @@ function buildRevise() {
     vh += "<h3 class='viva-group'>" + esc(sub[0]) + " (" + g.label + ")</h3>";
     sub[1].forEach(function (rk) {
       var r = RHYTHMS[rk]; n++;
-      vh += "<details class='hy-details'><summary><span class='viva-q'>" + n + ". " + esc(VIVA_Q[rk]) + "</span></summary><div class='details-body viva-a'><p>" + esc(clean(r.trap)) + (isFlag(r.trap) ? " " + FLAG : "") + "</p><p><strong>Mechanism (" + esc(r.name) + "):</strong> " + esc(r.mechanism) + "</p></div></details>";
+      vh += "<details class='hy-details'><summary><span class='viva-q'>" + n + ". " + esc(VIVA_Q[rk]) + "</span></summary><div class='details-body viva-a'><p>" + esc(clean(r.trap)) + (isFlag(r.trap) ? " " + FLAG : "") + "</p>" + (VIVA_NO_MECH[rk] ? "" : "<p><strong>Mechanism (" + esc(r.name) + "):</strong> " + esc(r.mechanism) + "</p>") + "</div></details>";
     });
   }); });
   $("vivaList").innerHTML = vh;
@@ -3353,7 +3366,8 @@ Object.assign(SRC, {
   afEnergy: "RCUK 2025 Adult ALS guideline (peri-arrest): for atrial fibrillation, an initial synchronised shock at maximum defibrillator output, rather than an escalating approach, is a reasonable strategy based on current data.",
   broadStable: "RCUK Adult tachyarrhythmia algorithm (updated March 2026): broad and regular: treat as VT; synchronised shock(s); if sedation or anaesthesia risk is too high consider drug treatments: procainamide 10 to 15 mg/kg over 20 min, or if procainamide is not available or contraindicated give amiodarone 300 mg IV over 10 to 60 min, then 900 mg IV over 24 h; if drugs are ineffective, synchronised shock(s) with expert advice.",
   bradyRisk: "RCUK 2025 Adult bradyarrhythmia algorithm: after a satisfactory response, or when there are no current life-threatening features, ask whether there is a risk of asystole (recent asystole; Mobitz II AV block; complete heart block with broad QRS; ventricular pause greater than 3 s). If yes: seek expert help; monitor, treat the underlying cause and consider transvenous pacing.",
-  amioInf: "RCUK Adult tachyarrhythmia algorithm (updated March 2026): for stable broad and regular tachycardia, treat as VT: synchronised shock(s). If sedation or anaesthesia risk is too high consider drug treatments: give procainamide 10 to 15 mg/kg over 20 min; if procainamide is not available or contraindicated give amiodarone 300 mg IV over 10 to 60 min, then 900 mg IV over 24 h."
+  amioInf: "RCUK Adult tachyarrhythmia algorithm (updated March 2026): for stable broad and regular tachycardia, treat as VT: synchronised shock(s). If sedation or anaesthesia risk is too high consider drug treatments: give procainamide 10 to 15 mg/kg over 20 min; if procainamide is not available or contraindicated give amiodarone 300 mg IV over 10 to 60 min, then 900 mg IV over 24 h.",
+  special: "RCUK 2025 Special circumstances guidelines"
 });
 Object.assign(PHYS, {
   asys: "Asystole means no organised ventricular depolarisation, so there is no mechanical output.",
@@ -4584,6 +4598,13 @@ function etco2State(st) {
   if (st.pulse || st.roscPending) return { on: true, val: Math.round((ETCO2_ROSC + jit) * 10) / 10, kind: "rosc" };
   if (st.cpr) return { on: true, val: Math.round((ETCO2_CPR + jit) * 10) / 10, kind: "cpr" };
   var off = st.handsOffFrom == null ? 0 : Math.max(0, (st.clock || 0) - st.handsOffFrom);
+  // h13 only: after the last cycle the organised rhythm is on the monitor before the pulse is known,
+  // so ETCO2 rises towards the post-ROSC value rather than falling. Other cases are unchanged.
+  if (st.scn && st.scn.id === "h13" && st.phase === "organised") {
+    var target = ETCO2_ROSC + jit, from = ETCO2_CPR + jit;
+    var rise = Math.min(target, from + 0.14 * off);
+    return { on: true, val: Math.round(rise * 10) / 10, kind: "rising" };
+  }
   var v = Math.max(ETCO2_FLOOR, ETCO2_CPR - 0.25 * off);
   return { on: true, val: Math.round(v * 10) / 10, kind: "paused" };
 }
@@ -4602,13 +4623,13 @@ function capnoSVG(es) {
 function etco2Cell(st) {
   var w = st.airway || {};
   var es = etco2State(st);
-  var airway = w.adv ? (w.adv === "ett" ? (w.oesoph ? "Tracheal tube (just placed)" : "Tracheal tube: continuous compressions, about 10 breaths/min") : (w.leak ? "SGA leak: ventilation at 30:2" : "SGA: continuous compressions, about 10 breaths/min")) : (w.bvm ? "Bag-mask, 30:2" : "No airway adjunct yet");
+  var airway = w.adv ? (w.adv === "ett" ? (w.oesoph ? "Tracheal tube (just placed)" : ((st.pulse || !st.cpr) ? "Tracheal tube in place" : "Tracheal tube: continuous compressions, about 10 breaths/min")) : (w.leak ? "SGA leak: ventilation at 30:2" : ((st.pulse || !st.cpr) ? "SGA in place" : "SGA: continuous compressions, about 10 breaths/min"))) : (w.bvm ? "Bag-mask, 30:2" : "No airway adjunct yet");
   var val, note;
   if (!es.on) { val = "No trace"; note = "Appears once an SGA or tracheal tube is in, with waveform capnography"; }
   else if (es.kind === "flat") { val = "Flat trace"; note = "No exhaled CO2 detected"; }
   else {
     val = es.val.toFixed(1) + " kPa";
-    note = es.kind === "rosc" ? "Sharp rise" : es.kind === "cpr" ? "Low during CPR" : "Falling: compressions paused";
+    note = es.kind === "rosc" ? "Sharp rise" : es.kind === "cpr" ? "Low during CPR" : es.kind === "rising" ? "Rising: compressions paused" : "Falling: compressions paused";
   }
   var aria = "ETCO2 " + val + ". " + note + ". Airway: " + airway + ". Illustrative values.";
   return "<div class='stat stat-etco2' aria-label='" + esc(aria) + "'><div class='stat-val'>" + esc(val) + "</div>" + (es.on ? capnoSVG(es) : "") + "<div class='stat-label'>Waveform ETCO2 <span class='stat-note'>" + esc(note) + "</span><span class='stat-note'>Airway: " + esc(airway) + "</span><span class='stat-note stat-note-review'>Illustrative values, for senior colleague review</span></div></div>";
@@ -4821,6 +4842,7 @@ function initScenarioExtras(st) {
   var m = x.mon || {};
   st.asked = {};
   st.found = {};
+  st.info = [];
   st.mon = {
     arrest: !!m.arrest || !st.pulse,
     hr: m.hr || 0,
@@ -4853,7 +4875,7 @@ function applyRoscMonitor(st) {
     || (st.rhythm && st.rhythm.opts && (st.rhythm.opts.rate || st.rhythm.opts.lo))
     || m.hrBase || 100;
   m.hrBase = rate;
-  if (!m.hr) m.hr = rate;
+  if (!m.hr || Math.abs(m.hr - rate) > 4) m.hr = rate;
   if (m.spo2Base == null) {
     m.spo2Base = 95;
     m.spo2 = 95;
@@ -4879,6 +4901,11 @@ function tickMonitor(st) {
     m.hrBase = st.sig.measure.rate;
   } else if (!st.pulse) {
     m.hrBase = 0;
+  }
+  /* If the ECG rate has jumped (a new rhythm), snap the HR tile at once.
+     The gentle drift tick only runs every few seconds, and it does not run once the case has ended. */
+  if (!m.arrest && m.hrBase && (m.hr == null || !m.hr || Math.abs(m.hr - m.hrBase) > 4)) {
+    m.hr = m.hrBase;
   }
   if (m.arrest) {
     m.hr = 0;
@@ -5071,7 +5098,7 @@ function renderMonitor() {
     monCaptionPush(cap, "NIBP last measured " + mmss(m.lastNIBP.t) + ", " + nibpAgeText(SIM, m.lastNIBP));
   }
   var es = etco2State(SIM);
-  var airway = w.adv ? (w.adv === "ett" ? (w.oesoph ? "Tracheal tube (just placed)" : (pulse ? "Tracheal tube in place" : "Tracheal tube: continuous compressions, about 10 breaths/min")) : (pulse ? "SGA in place" : "SGA: continuous compressions, about 10 breaths/min")) : (w.bvm ? "Bag-mask, 30:2" : "No airway adjunct yet");
+  var airway = w.adv ? (w.adv === "ett" ? (w.oesoph ? "Tracheal tube (just placed)" : ((pulse || !SIM.cpr) ? "Tracheal tube in place" : "Tracheal tube: continuous compressions, about 10 breaths/min")) : ((pulse || !SIM.cpr) ? "SGA in place" : "SGA: continuous compressions, about 10 breaths/min")) : (w.bvm ? "Bag-mask, 30:2" : "No airway adjunct yet");
   var etVal, etUnit = "", etAria;
   if (!es.on) {
     etVal = "---"; etUnit = "Off"; etAria = "ETCO2 not shown, no capnography";
@@ -5082,7 +5109,7 @@ function renderMonitor() {
     monCaptionPush(cap, "ETCO2 flat trace, no exhaled CO2. A flat trace means a misplaced tube until proven otherwise");
   } else {
     etVal = es.val.toFixed(1); etUnit = "kPa";
-    var etFlag = es.kind === "rosc" ? "Sharp rise" : es.kind === "cpr" ? "Low during CPR" : "Falling, compressions paused";
+    var etFlag = es.kind === "rosc" ? "Sharp rise" : es.kind === "cpr" ? "Low during CPR" : es.kind === "rising" ? "Rising, compressions paused" : "Falling, compressions paused";
     etAria = "ETCO2 " + etVal + " kPa, " + etFlag + ". Airway: " + airway;
     monCaptionPush(cap, "ETCO2 " + etFlag.toLowerCase());
     if (es.kind === "rosc" && !pulse) monCaptionPush(cap, "Do not stop compressions for an ETCO2 rise alone");
@@ -5364,7 +5391,7 @@ function previewNIBP(st) {
 
 function requestNIBPCycle() {
   if (!SIM) return;
-  if (SIM.done) { if (typeof notifyCaseDone === "function") notifyCaseDone(); return; }
+  if (SIM.done && !nibpAfterDone()) { if (typeof notifyCaseDone === "function") notifyCaseDone(); return; }
   var reading = previewNIBP(SIM);
   queuePendingResult({
     id: "nibp",
@@ -5431,7 +5458,7 @@ function isAskPending(id) {
   return ASK_PENDING.some(function (p) { return p.id === id; });
 }
 function queuePendingResult(p) {
-  if (!SIM || SIM.done) return;
+  if (!SIM || (SIM.done && !(p.kind === "nibp" && nibpAfterDone()))) return;
   if (isAskPending(p.id)) return;
   if (SIM.pendingToken == null) SIM.pendingToken = ++askTokenSeq;
   p.token = SIM.pendingToken;
@@ -5443,16 +5470,18 @@ function queuePendingResult(p) {
   if (typeof logEvent === "function") {
     logEvent({ v: "info", keys: [], notAction: true, event: p.label + " requested." }, p.label + " requested.", p.kind === "nibp" ? "nibp" : "ask:" + p.id);
   }
-  renderPending();
-  if (typeof fillAskList === "function") fillAskList();
-  if (typeof decoratePendingActions === "function") decoratePendingActions();
-  if (p.kind === "nibp" && typeof renderMonitor === "function") renderMonitor();
+  if (!(typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING)) {
+    renderPending();
+    if (typeof fillAskList === "function") fillAskList();
+    if (typeof decoratePendingActions === "function") decoratePendingActions();
+    if (p.kind === "nibp" && typeof renderMonitor === "function") renderMonitor();
+  }
   p.timer = askSetTimeout(function () { deliverPending(p); }, p.delay);
 }
 function deliverPending(p) {
   ASK_PENDING = ASK_PENDING.filter(function (x) { return x !== p; });
   var quiet = typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING;
-  if (!SIM || SIM.done || SIM.pendingToken !== p.token) {
+  if (!SIM || (SIM.done && !(p.kind === "nibp" && nibpAfterDone())) || SIM.pendingToken !== p.token) {
     renderPending();
     return;
   }
@@ -5465,6 +5494,7 @@ function deliverPending(p) {
       if (typeof renderFeedback === "function") renderFeedback(no, false);
       if (typeof renderMonitor === "function") renderMonitor();
       if ($("scnLive")) $("scnLive").textContent = p.text;
+      if ($("scnDebriefNibpOut") && typeof debriefNibpText === "function") $("scnDebriefNibpOut").textContent = debriefNibpText();
     }
   } else {
     var keys = "ask_" + p.id;
@@ -5484,7 +5514,11 @@ function deliverPending(p) {
     var o = O("info", keys, { event: askEvent, notAction: true });
     o.label = p.label;
     o.askText = p.text;
+    o.infoLabel = p.shortLabel || p.label;
     o.relevantAsk = !!p.relevant;
+    SIM.info = SIM.info || [];
+    SIM.info.push({ t: SIM.clock, id: p.id, label: p.shortLabel || p.label, text: p.text });
+    if (!quiet && typeof renderInfo === "function") renderInfo();
     if (typeof logEvent === "function") logEvent(o, p.label + ": " + askEvent, "ask:" + p.id);
     if (!quiet) {
       if (typeof renderFeedback === "function") renderFeedback(o, false);
@@ -5527,7 +5561,7 @@ function decoratePendingActions() {
   if (!nibpBtn) return;
   var pending = typeof isAskPending === "function" && isAskPending("nibp") && !SIM.done;
   var base = (ACT.nibp && ACT.nibp.label) || "Cycle NIBP now";
-  nibpBtn.disabled = !!(pending || SIM.done);
+  nibpBtn.disabled = !!(pending || (SIM.done && !nibpAfterDone()));
   nibpBtn.textContent = pending ? base + " (pending)" : base;
 }
 function listAskPending() {
@@ -5603,7 +5637,7 @@ function missedStepLine(d) {
 }
 /* ===== Scenarios: actions, scripted branches, monitor and debrief ===== */
 var ACT_GROUPS = ["Monitoring", "Airway and breathing", "Circulation and defib", "Drugs", "Checks"];
-var PRIMARY_ACTS = ["cpr", "charge", "shock", "assess"];
+var PRIMARY_ACTS = ["cpr", "clear", "charge", "shock", "assess"];
 var ACTIONS = [
   { id: "assess", label: "Check rhythm and pulse", g: "Checks" },
   { id: "expert", label: "Seek expert help", g: "Checks" },
@@ -6761,7 +6795,7 @@ HIDDEN_SCENARIOS.push(
       if (a === "ff") {
         if (!st.cpr) return O("info", "a_ffNoCPR");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
-        if (ready()) { st.phase = "organised"; return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "vf" } }); }
+        if (ready()) { st.phase = "organised"; return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "sinus", opts: { rate: 90 } } }); }
         return O("ok", "n_skip", { cprStop: true, cycleCheck: true, rhythm: { gen: "vf" }, phys: "vfPersists" });
       }
       if (a === "assess") {
@@ -7740,9 +7774,21 @@ var CYCLE_CHECK = { s1_check: 1, s1_checkNoDrugs: 1, s1_checkOrganised: 1, s2_ch
 function dueItem(id, name, category, reg, src, guideline) {
   return { id: id, name: name, category: category, reg: reg, src: src, guideline: guideline || "" };
 }
+/* Peri-arrest cases 14 to 28: before the first rhythm check, skipping time makes "Check rhythm and pulse" the overdue step. */
+function rhythmCheckOverdue(st) {
+  if (!st.skipNoCheck || !st.scn.idleNudge || st.checked) return null;
+  return dueItem("assess", "Check rhythm and pulse", "", "Have you checked the rhythm and pulse?", "", "");
+}
 function outstandingSteps(st) {
   if (!st || !st.scn) return [];
-  if (typeof st.scn.due === "function") return st.scn.due(st) || [];
+  if (typeof st.scn.due === "function") {
+    var custom = st.scn.due(st) || [];
+    if (!custom.length) {
+      var assessDue = rhythmCheckOverdue(st);
+      if (assessDue) custom.push(assessDue);
+    }
+    return custom;
+  }
   var id = st.scn.id, out = [], hadChance = (st.actionN || 0) >= 1 || st.checked || st.shocks > 0 || st.cpr;
   if (id === "s1") {
     if (st.shocks === 0 && (st.cpr || (st.reviews || 0) > 0 || (st.actionN || 0) >= 2)) {
@@ -7808,6 +7854,10 @@ function outstandingSteps(st) {
         out.push(dueItem("causes", "Identify reversible causes (low potassium, QT-prolonging drugs)", "Think about reversible causes", "Have you thought about reversible causes?", "tdpCauses", "Tachyarrhythmia: identify and treat reversible causes"));
       }
     }
+  }
+  if (!out.length) {
+    var assessDue2 = rhythmCheckOverdue(st);
+    if (assessDue2) out.push(assessDue2);
   }
   return out;
 }
@@ -8149,7 +8199,9 @@ function startScenario(id, random) {
   SIM.rhythm = s.start.rhythm;
   monitor.start();
   if (typeof syncSweepLanes === "function") syncSweepLanes(SIM);
+  if (typeof clearScnSearch === "function") clearScnSearch(false);
   renderActions();
+  if (typeof renderInfo === "function") renderInfo();
   logEvent(null, "Scenario started. " + s.scene.split(". ")[0] + ".");
   $("scnFeedback").innerHTML = "<p class='explain-kicker'>Feedback</p><p class='ep-wait'>Choose an action. Each choice is checked against the RCUK 2025 algorithms; the rhythm responds.</p>";
   renderVitals(); renderClock(); syncScnBanner();
@@ -8162,7 +8214,7 @@ function startScenario(id, random) {
 }
 function scrollToScenario() {
   var box = $("scnSourceBox");
-  var keepSource = document.body.classList.contains("scn-case-running") && box && box.tagName === "DETAILS" && !box.open;
+  var keepSource = document.body.classList.contains("scn-case-running") && box && box.tagName === "DETAILS" && !box.open && box.offsetParent !== null;
   var el = keepSource ? box : ($("scnTitle") || $("scnStage"));
   if (!el) return;
   el.scrollIntoView({ block: "start", behavior: prefersReduced() ? "auto" : "smooth" });
@@ -8211,6 +8263,7 @@ function toastHost() {
       if (act === "log") { ev.stopPropagation(); hideScnToast(); if (typeof openLiveLog === "function") openLiveLog(); return; }
       if (act === "abg") { ev.stopPropagation(); hideScnToast(); if (typeof openAbgSheet === "function") openAbgSheet(); return; }
       if (act === "debrief") { ev.stopPropagation(); hideScnToast(); if (SIM && !SIM.done) { if (typeof openLiveLog === "function") openLiveLog(); return; } if (typeof showDebrief === "function") showDebrief(); return; }
+      if (act === "dismiss") { ev.stopPropagation(); hideScnToast(); return; }
       hideScnToast();
     });
     el.addEventListener("keydown", function (ev) {
@@ -8218,6 +8271,46 @@ function toastHost() {
     });
   }
   return el;
+}
+var scnToastSpaceBound = false;
+function toastAnchorBottom() {
+  var dock = document.querySelector("body.scn-case-running .scn-actions-card.pl-dock");
+  var bar = document.querySelector(".app-tabbar");
+  var gap = 8;
+  var top = 0;
+  if (dock) {
+    var dr = dock.getBoundingClientRect();
+    if (dr.height > 0) top = dr.top;
+  }
+  if (!top && bar) {
+    var br = bar.getBoundingClientRect();
+    if (br.height > 0) top = br.top;
+  }
+  if (!top) return 0;
+  return Math.max(gap, Math.round(window.innerHeight - top) + gap);
+}
+function bindToastSpaceWatch() {
+  if (scnToastSpaceBound) return;
+  scnToastSpaceBound = true;
+  window.addEventListener("resize", syncToastSpace);
+  var dock = document.querySelector(".scn-actions-card");
+  if (dock && window.ResizeObserver) new ResizeObserver(function () { syncToastSpace(); }).observe(dock);
+}
+function syncToastSpace() {
+  bindToastSpaceWatch();
+  var el = $("scnToast");
+  var on = !!(el && !el.hidden);
+  document.body.classList.toggle("has-scn-toast", on);
+  if (on) {
+    var h = Math.ceil(el.getBoundingClientRect().height);
+    var bottom = toastAnchorBottom();
+    document.body.style.setProperty("--scn-toast-h", (h > 0 ? h : 72) + "px");
+    if (bottom) document.body.style.setProperty("--scn-toast-bottom", bottom + "px");
+    else document.body.style.removeProperty("--scn-toast-bottom");
+  } else {
+    document.body.style.removeProperty("--scn-toast-h");
+    document.body.style.removeProperty("--scn-toast-bottom");
+  }
 }
 function hideScnToast() {
   var el = $("scnToast");
@@ -8227,6 +8320,7 @@ function hideScnToast() {
   el.removeAttribute("data-persist");
   el.className = "scn-toast";
   el.innerHTML = "";
+  syncToastSpace();
 }
 function toastLook(v) {
   if (v === "ok") return { label: "Correct", icon: ICON_OK, cls: "scn-toast--ok" };
@@ -8238,31 +8332,29 @@ function toastLook(v) {
 function showScnToast(o, opts) {
   if (typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING) return;
   opts = opts || {};
+  if (SIM && SIM.done) return;
   if (window.innerWidth >= 900 && !opts.allowDesktop) return;
   if (!o) return;
-  var persist = !!(o.signsOfLife || o.end || opts.ended || opts.persist || (o.harm && o.endReason === "harm"));
+  var persist = !!(o.signsOfLife || opts.persist || (o.harm && o.endReason === "harm"));
   var el = toastHost();
   if (el.dataset.persist === "1" && !persist && !el.hidden) return;
   if (scnToastTimer) { clearTimeout(scnToastTimer); scnToastTimer = null; }
   var look = toastLook(o.v);
   var detail = o.signsOfLife || o.regLine || o.label || "";
-  if (opts.ended && !o.signsOfLife) {
-    if (o.harm && o.endReason === "harm") detail = "Patient harmed: scenario ended.";
-    else if (SIM && SIM.endReason === "complete") detail = "Scenario complete.";
-    else if (SIM && SIM.endReason) detail = "Scenario ended.";
-  }
   var html = "<span class='scn-toast__icon'>" + look.icon + "</span><span class='scn-toast__body'><strong class='scn-toast__verdict'>" + esc(look.label) + "</strong>";
   if (detail) html += "<span class='scn-toast__text'>" + esc(detail) + "</span>";
   html += "</span>";
   if (o.signsOfLife && SIM && !SIM.done) html += "<button type='button' class='scn-toast__act' data-toast-act='assess'>Rhythm check</button>";
-  else if (SIM && !SIM.done && !o.end && !opts.ended) html += "<button type='button' class='scn-toast__act' data-toast-act='log'>View event log</button>";
-  if ((o.end || opts.ended) && SIM && SIM.done && $("scnDebriefBtn")) html += "<button type='button' class='scn-toast__act' data-toast-act='debrief'>Open the debrief</button>";
+  else if (SIM && !SIM.done && !o.end) html += "<button type='button' class='scn-toast__act' data-toast-act='log'>View event log</button>";
+  html += "<button type='button' class='scn-toast__close' data-toast-act='dismiss' aria-label='Dismiss'>Close</button>";
   el.className = "scn-toast " + look.cls + (persist ? " scn-toast--persist" : "") + (opts.extraClass ? " " + opts.extraClass : "");
   el.innerHTML = html;
   el.hidden = false;
   if (persist) el.setAttribute("data-persist", "1");
   else el.removeAttribute("data-persist");
-  el.setAttribute("aria-label", look.label + (detail ? ": " + detail : "") + ". Tap to dismiss.");
+  el.setAttribute("aria-label", look.label + (detail ? ": " + detail : "") + ". Tap Close or the toast to dismiss.");
+  syncToastSpace();
+  requestAnimationFrame(function () { syncToastSpace(); });
   if (!persist) {
     scnToastTimer = setTimeout(function () { hideScnToast(); }, 3000);
   }
@@ -8358,6 +8450,7 @@ function showAbgToast(o, p) {
   }
   html += "</span>";
   if (SIM && !SIM.done) html += "<button type='button' class='scn-toast__act' data-toast-act='abg'>View full ABG</button>";
+  html += "<button type='button' class='scn-toast__close' data-toast-act='dismiss' aria-label='Dismiss'>Close</button>";
   el.className = "scn-toast scn-toast--info scn-toast--persist scn-toast--abg";
   el.innerHTML = html;
   el.hidden = false;
@@ -8365,7 +8458,9 @@ function showAbgToast(o, p) {
   var spoken = items.map(function (item) {
     return item.label + " " + item.value + (item.unit ? " " + item.unit : "") + (item.flag ? " " + item.flag.word : "");
   }).join(", ");
-  el.setAttribute("aria-label", "Blood gas result" + (spoken ? ": " + spoken : "") + ". View full ABG, or tap to dismiss.");
+  el.setAttribute("aria-label", "Blood gas result" + (spoken ? ": " + spoken : "") + ". View full ABG, or tap Close or the toast to dismiss.");
+  syncToastSpace();
+  requestAnimationFrame(function () { syncToastSpace(); });
 }
 
 function fillShockHint() {
@@ -8400,11 +8495,12 @@ function submitShockChooser(e) {
 }
 
 function actionButtonState(a) {
-  var lab = a.label, disabled = !!(SIM && SIM.done);
+  var lab = a.label, disabled = !!(SIM && SIM.done && !(a.id === "nibp" && nibpAfterDone()));
   var pads = typeof hasPads === "function" ? hasPads(SIM) : !!(SIM && SIM.attached && SIM.attached.pads);
   if (a.id === "cpr") lab = (SIM && (SIM.cpr || SIM.cycleOpen)) ? "Continue CPR" : "Start CPR";
   else if (a.id === "assess") lab = "Rhythm check";
   else if (a.id === "charge") lab = "Charge";
+  else if (a.id === "clear") lab = (SIM && SIM.cpr) ? "Stop CPR, all clear" : "All clear";
   else if (a.id === "shock") lab = "Shock";
   else if (a.id === "ff") {
     lab = ffButtonLabel();
@@ -8424,6 +8520,7 @@ function actionButtonState(a) {
 function actionButtonHtml(a, extraClass) {
   var st = actionButtonState(a);
   var aria = " aria-label='" + esc(st.lab) + "'";
+  if (a.id === "clear" && (st.lab === "All clear" || st.lab === "Stop CPR, all clear")) aria = " aria-label='Stop compressions, all clear'";
   if (a.id === "ff") aria = " aria-label='" + esc(st.lab) + "'";
   else if (a.id === "causes") aria = " aria-label='" + esc(st.lab) + "' aria-haspopup='dialog' aria-controls='scnCauseList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnCauseList") ? "true" : "false") + "'";
   else if (a.id === "ask") aria = " aria-label='" + esc(st.lab) + "' aria-haspopup='dialog' aria-controls='scnAskList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnAskList") ? "true" : "false") + "'";
@@ -8475,7 +8572,377 @@ function renderActions() {
   var rs = $("scnRestart");
   if (rs) rs.disabled = !SIM;
   if (typeof decoratePendingActions === "function") decoratePendingActions();
+  if (typeof renderNow === "function") renderNow();
+  if (typeof refreshScnSearch === "function") refreshScnSearch();
 }
+/* ===== Action search, Currently panel and Information panel (5 Dec 2026 tester feedback) =====
+   The search only finds existing buttons and calls the same handler as the real button, so
+   scoring, timing and clinical logic are unchanged. Aliases are built from the action labels. */
+var SCN_SEARCH_ALIASES = {
+  cpr: ["cpr", "start cpr", "continue cpr", "chest compressions", "compressions", "30:2", "bls"],
+  clear: ["stop compressions", "stop cpr", "pause cpr", "pause compressions", "hands off", "all clear", "clear"],
+  charge: ["charge", "charge defib", "defib", "defibrillator"],
+  shock: ["shock", "defib", "defibrillate", "defibrillation", "dc shock", "sync", "synchronised", "synchronized", "cardioversion", "cardiovert", "dccv", "dc cardioversion", "unsynchronised", "unsync"],
+  assess: ["rhythm check", "check rhythm", "pulse check", "check pulse", "rhythm and pulse", "assess", "rhythm", "pulse"],
+  ff: ["2 min", "2 minutes", "two minutes", "complete cycle", "cpr cycle", "cycle"],
+  expert: ["expert help", "senior help", "senior", "help", "call for help", "consultant", "anaesthetist", "cardiology", "registrar", "reg", "outreach", "icu", "crash team"],
+  causes: ["reversible causes", "causes", "4 hs", "4hs", "4 ts", "4ts", "hs and ts", "4h 4t", "4h4t"],
+  ask: ["ask for", "check", "tests", "investigations", "results", "bloods"],
+  observe: ["observe", "wait", "reassess", "reassess later", "watch"],
+  pads: ["pads", "defib pads", "defibrillator pads", "attach pads", "monitor", "attach monitor"],
+  leads: ["3 lead", "3-lead", "three lead", "ecg leads", "ecg monitoring", "leads", "monitor", "cardiac monitor"],
+  spo2Probe: ["spo2", "sats", "sats probe", "saturation", "pulse oximeter", "pulse ox", "oximeter", "probe", "monitor"],
+  nibpCuff: ["nibp cuff", "bp cuff", "blood pressure cuff", "cuff", "nibp", "monitor"],
+  nibp: ["nibp", "bp", "blood pressure", "cycle nibp", "cycle bp", "measure bp"],
+  oxygen: ["oxygen", "o2", "100% oxygen", "15 l", "15l", "non rebreathe", "non-rebreather", "nrb", "high flow oxygen"],
+  airwayCheck: ["airway", "check airway", "airway check"],
+  airwayOpen: ["open airway", "head tilt", "chin lift", "jaw thrust", "airway manoeuvres", "airway"],
+  adjunct: ["opa", "npa", "guedel", "oropharyngeal", "nasopharyngeal", "airway adjunct", "adjunct"],
+  bvm: ["bvm", "bmv", "bag mask", "bag valve mask", "bag-valve-mask", "ambu", "ventilate", "ventilation", "breaths", "rescue breaths", "oxygen"],
+  sga: ["sga", "lma", "igel", "i-gel", "supraglottic", "laryngeal mask"],
+  ett: ["ett", "intubate", "intubation", "tube", "et tube", "tracheal tube", "endotracheal tube", "rsi"],
+  sgaLeak: ["sga leak", "leak", "switch to 30:2"],
+  pace: ["pacing", "pace", "tcp", "transcutaneous pacing", "external pacing"],
+  vagal: ["vagal", "vagal manoeuvres", "valsalva", "modified valsalva", "carotid sinus massage"],
+  needleDecomp: ["needle decompression", "needle", "decompress", "decompression", "tension"],
+  thoracostomy: ["thoracostomy", "finger thoracostomy", "chest decompression", "decompress", "decompression", "tension"],
+  padsAP: ["ap pads", "antero-posterior", "anteroposterior", "pad position", "move pads", "change pads"],
+  pericardiocentesis: ["pericardiocentesis", "tamponade", "pericardial"],
+  resternotomy: ["resternotomy", "re-sternotomy", "reopen", "return to theatre", "theatre"],
+  drugs: ["drugs", "drugs and fluids", "medication", "medicines", "fluids", "give"],
+  reg: ["call the reg", "reg", "registrar", "hint"]
+};
+var SCN_SEARCH_ASK_ALIASES = {
+  bm: ["bm", "cbg", "glucose", "sugar", "blood sugar", "capillary glucose"],
+  gas: ["abg", "vbg", "gas", "blood gas", "arterial blood gas", "venous blood gas", "potassium", "k+", "lactate", "haemoglobin", "hb", "ph", "sodium", "calcium", "electrolytes"],
+  temp: ["temp", "temperature"],
+  ecg12: ["12 lead", "12-lead", "12 lead ecg", "ecg"],
+  examine: ["examine", "examination", "exam", "chest", "auscultate", "pupils", "pulses"],
+  history: ["history", "collateral", "drug chart", "notes", "medications"],
+  airway: ["airway check", "airway"]
+};
+var SCN_SEARCH_DRUG_ALIASES = {
+  adr: ["adrenaline", "adr", "adren", "epi", "epinephrine"],
+  amioBolus: ["amiodarone", "amio"],
+  lido: ["lidocaine", "lignocaine", "lido"],
+  aden: ["adenosine", "aden"],
+  amioSlow: ["amiodarone infusion", "amiodarone", "amio", "amio infusion"],
+  procain: ["procainamide"],
+  verap: ["verapamil"],
+  mg: ["magnesium", "mag", "mg"],
+  atro: ["atropine", "atro"],
+  adrInf: ["adrenaline infusion", "adrenaline", "adr", "epi", "epinephrine", "epi infusion"],
+  iso: ["isoprenaline", "iso", "isoproterenol"],
+  kcl: ["potassium", "potassium chloride", "kcl", "k+"],
+  calcium: ["calcium", "calcium chloride", "cacl", "ca"],
+  bicarb: ["bicarbonate", "bicarb", "sodium bicarbonate"],
+  insulin: ["insulin", "insulin and glucose", "insulin dextrose", "dextrose", "glucose"],
+  fluid: ["fluid", "fluids", "iv fluids", "crystalloid", "saline", "hartmanns", "hartmann", "bolus", "fluid bolus"],
+  blood: ["blood", "blood products", "transfusion", "massive haemorrhage", "major haemorrhage", "mhp", "o negative"],
+  fibrin: ["thrombolysis", "thrombolytic", "fibrinolytic", "lysis", "alteplase", "tenecteplase", "tpa"]
+};
+var SCN_SEARCH_ACCESS = ["iv", "io", "iv access", "io access", "access", "cannula", "cannulate", "venflon", "intraosseous", "intravenous", "line"];
+var SCN_SEARCH_MAX = 6;
+var scnSearchHits = [];
+function scnNorm(s) {
+  return String(s || "").toLowerCase().replace(/[\u2019']/g, "").replace(/2-minute/g, "2 min").replace(/[^a-z0-9+%:]+/g, " ").replace(/\s+/g, " ").trim();
+}
+function scnEditDist(a, b) {
+  /* Optimal string alignment distance: a typo, a missing or extra letter, or two swapped letters each count as 1. */
+  var m = a.length, n = b.length, i, j;
+  if (Math.abs(m - n) > 3) return 9;
+  var d = [];
+  for (i = 0; i <= m; i++) { d[i] = [i]; }
+  for (j = 0; j <= n; j++) d[0][j] = j;
+  for (i = 1; i <= m; i++) {
+    for (j = 1; j <= n; j++) {
+      var c = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[m][n];
+}
+function scnTypoLimit(len) { return len < 4 ? 0 : len <= 5 ? 1 : len <= 9 ? 2 : 3; }
+function scnWordMatch(q, w) {
+  if (!q || !w) return 0;
+  if (w === q) return 3;
+  if (w.indexOf(q) === 0) return 2;
+  var lim = scnTypoLimit(q.length);
+  if (!lim || w.length < 3) return 0;
+  var d = Math.min(scnEditDist(q, w), w.length > q.length ? scnEditDist(q, w.slice(0, q.length)) : 9);
+  return d <= lim ? 1 : 0;
+}
+function scnTermScore(q, term) {
+  if (!q || !term) return 0;
+  if (term === q) return 100;
+  if (term.indexOf(q) === 0) return 88;
+  var words = term.split(" ");
+  if (words.some(function (w) { return w.indexOf(q) === 0; })) return 76;
+  if (q.length >= 3 && term.indexOf(q) >= 0) return 66;
+  var qt = q.split(" ").filter(Boolean);
+  if (qt.length > 1) {
+    var all = qt.every(function (t) { return words.some(function (w) { return scnWordMatch(t, w) > 0; }); });
+    if (all) return 60;
+  }
+  var lim = scnTypoLimit(q.length);
+  if (lim) {
+    var d = scnEditDist(q, term);
+    if (d <= lim) return 58 - d * 3;
+    if (qt.length === 1 && words.some(function (w) { return scnWordMatch(q, w) === 1; })) return 50;
+  }
+  return 0;
+}
+function scnSearchEntries() {
+  var out = [];
+  if (!SIM) return out;
+  var skip = { sync: 1 };
+  ACTIONS.forEach(function (a) {
+    if (skip[a.id]) return;
+    var st = actionButtonState(a);
+    var sub = a.id === "shock" ? "Choose synchronised or unsynchronised next" : a.id === "drugs" ? "Opens Drugs and fluids" : a.id === "causes" || a.id === "ask" ? "Opens a list" : a.g;
+    out.push({ key: "act:" + a.id, kind: "act", id: a.id, label: st.lab, sub: sub, disabled: st.disabled, terms: [a.label, st.lab].concat(SCN_SEARCH_ALIASES[a.id] || []) });
+  });
+  var regBtn = $("scnReg");
+  out.push({ key: "reg", kind: "reg", id: "reg", label: "Call the reg", sub: "Registrar hint, costs 0.5 points", disabled: !!(SIM.done || (regBtn && regBtn.disabled)), terms: ["Call the reg"].concat(SCN_SEARCH_ALIASES.reg) });
+  ASK_ITEMS.forEach(function (c) {
+    var pending = typeof isAskPending === "function" && isAskPending(c.id);
+    var short = ({ bm: "Capillary glucose (BM)", gas: "Blood gas", temp: "Temperature", ecg12: "12-lead ECG description", examine: "Examine", history: "Collateral history or drug chart", airway: "Airway check" })[c.id] || c.label;
+    out.push({ key: "ask:" + c.id, kind: "ask", id: c.id, label: short + (pending ? " (pending)" : ""), sub: "Ask for / check", disabled: !!(SIM.done || pending), terms: [c.label, short].concat(SCN_SEARCH_ASK_ALIASES[c.id] || []) });
+  });
+  DRUG_ITEMS.forEach(function (it) {
+    out.push({ key: "drug:" + it.id, kind: "drug", id: it.id, label: it.name, sub: "Drugs and fluids: choose the dose", disabled: !!SIM.done, terms: [it.name].concat(SCN_SEARCH_DRUG_ALIASES[it.id] || []) });
+  });
+  (typeof causeSetFor === "function" ? causeSetFor(SIM) : []).forEach(function (c) {
+    out.push({ key: "cause:" + c.id, kind: "cause", id: c.id, label: c.label, sub: "Name as a reversible cause", disabled: !!SIM.done, terms: [c.label] });
+  });
+  out.push({ key: "access", kind: "note", id: "access", terms: SCN_SEARCH_ACCESS });
+  return out;
+}
+function scnSearchMatch(raw) {
+  var q = scnNorm(raw);
+  if (!q || (q.length < 2 && !/^[0-9]$/.test(q))) return [];
+  var scored = [];
+  scnSearchEntries().forEach(function (e, i) {
+    var best = 0;
+    e.terms.forEach(function (t) { var sc = scnTermScore(q, scnNorm(t)); if (sc > best) best = sc; });
+    if (best >= 50) scored.push({ e: e, s: best - (e.disabled ? 4 : 0), i: i });
+  });
+  scored.sort(function (a, b) { return b.s - a.s || a.i - b.i; });
+  return scored.slice(0, SCN_SEARCH_MAX).map(function (x) { return x.e; });
+}
+function renderScnSearch() {
+  var input = $("scnSearch"), host = $("scnSearchResults"), status = $("scnSearchStatus");
+  if (!input || !host) return;
+  var q = input.value;
+  scnSearchHits = scnSearchMatch(q);
+  if (!scnNorm(q)) {
+    host.hidden = true; host.innerHTML = "";
+    if (status) status.textContent = "";
+    return;
+  }
+  var buttons = scnSearchHits.filter(function (e) { return e.kind !== "note"; });
+  var note = scnSearchHits.some(function (e) { return e.kind === "note"; });
+  var html = buttons.map(function (e, n) {
+    return "<button type='button' class='act-btn scn-search-hit' data-k='" + esc(e.key) + "' aria-label='" + esc(e.label + ", " + e.sub) + "'" + (e.disabled ? " disabled" : "") + "><span class='scn-hit-main'>" + esc(e.label) + "</span><span class='scn-hit-sub' aria-hidden='true'>" + esc(e.sub) + "</span></button>";
+  }).join("");
+  if (note) html += "<p class='scn-search-note'>There is no separate IV or IO access step: access is simplified in this simulation. Choose a drug or fluid instead.</p>";
+  if (!html) html = "<p class='scn-search-none'>No matching action. Try another word, or use the buttons below.</p>";
+  host.innerHTML = html;
+  host.hidden = false;
+  host.querySelectorAll(".scn-search-hit").forEach(function (b) {
+    b.addEventListener("click", function () { runScnSearchHit(b.getAttribute("data-k")); });
+    b.addEventListener("keydown", scnSearchResultKeys);
+  });
+  if (status) status.textContent = buttons.length ? buttons.length + (buttons.length === 1 ? " matching action. " : " matching actions. ") + "Press Enter for the first, or the Down arrow to choose." : note ? "There is no separate IV or IO access step in this simulation." : "No matching action.";
+}
+function refreshScnSearch() {
+  var input = $("scnSearch");
+  if (!input) return;
+  input.disabled = !SIM || !!SIM.done;
+  if (input.disabled && input.value) { input.value = ""; }
+  if (scnNorm(input.value)) renderScnSearch();
+  else { var host = $("scnSearchResults"); if (host) { host.hidden = true; host.innerHTML = ""; } }
+}
+function clearScnSearch(keepFocus) {
+  var input = $("scnSearch"), host = $("scnSearchResults"), status = $("scnSearchStatus");
+  if (input) input.value = "";
+  if (host) { host.hidden = true; host.innerHTML = ""; }
+  if (status) status.textContent = "";
+  scnSearchHits = [];
+  if (keepFocus && input && !input.disabled) { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }
+}
+function runScnSearchHit(key) {
+  if (!SIM || !key) return;
+  var e = null;
+  scnSearchEntries().forEach(function (x) { if (x.key === key) e = x; });
+  if (!e || e.disabled || e.kind === "note") return;
+  var input = $("scnSearch");
+  var opensDialog = (e.kind === "act" && { shock: 1, causes: 1, ask: 1, drugs: 1 }[e.id]) || e.kind === "drug";
+  clearScnSearch(false);
+  if (e.kind === "act") {
+    if (e.id === "shock") openShockChooser(input || document.querySelector("[data-a='shock']"));
+    else if (e.id === "assess") assessFromButton();
+    else doAction(e.id);
+  } else if (e.kind === "reg") callReg();
+  else if (e.kind === "ask") doAsk(e.id);
+  else if (e.kind === "cause") pickCause(e.id);
+  else if (e.kind === "drug") {
+    fillDrugPanel();
+    openScnMenu("scnDrugList", input || document.querySelector("[data-a='drugs']"));
+    var btn = document.querySelector("#scnDrugBrowse .scn-drug-btn[data-drug='" + e.id + "']");
+    if (btn) { openDrugChooser(e.id, btn); try { btn.scrollIntoView({ block: "nearest" }); } catch (err) {} }
+  }
+  if (!opensDialog && input && !input.disabled && SIM && !SIM.done) { try { input.focus({ preventScroll: true }); } catch (err2) {} }
+}
+function scnSearchResultKeys(ev) {
+  var list = Array.prototype.slice.call(document.querySelectorAll("#scnSearchResults .scn-search-hit"));
+  var i = list.indexOf(ev.currentTarget);
+  if (ev.key === "ArrowDown" || ev.key === "ArrowRight") { ev.preventDefault(); if (list[i + 1]) list[i + 1].focus(); }
+  else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") { ev.preventDefault(); if (i > 0) list[i - 1].focus(); else if ($("scnSearch")) $("scnSearch").focus(); }
+  else if (ev.key === "Escape") { ev.preventDefault(); if ($("scnSearch")) $("scnSearch").focus(); }
+}
+function showScnSearchBlocked(entry) {
+  var host = $("scnSearchResults"), status = $("scnSearchStatus");
+  var msg = "Nothing was run. " + entry.label + ".";
+  if (status) status.textContent = msg;
+  if (!host) return;
+  var oldNote = host.querySelector(".scn-search-blocked");
+  if (oldNote) oldNote.remove();
+  var p = document.createElement("p");
+  p.className = "scn-search-note scn-search-blocked";
+  p.textContent = msg;
+  host.appendChild(p);
+  host.hidden = false;
+}
+function bindScnSearch() {
+  var input = $("scnSearch");
+  if (!input || input.dataset.bound) return;
+  input.dataset.bound = "1";
+  input.addEventListener("input", renderScnSearch);
+  input.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      if (!scnSearchHits.length) renderScnSearch();
+      var listed = scnSearchHits.filter(function (x) { return x.kind !== "note"; });
+      var first = listed[0];
+      if (first && !first.disabled) runScnSearchHit(first.key);
+      else if (first && first.disabled) showScnSearchBlocked(first);
+    } else if (ev.key === "ArrowDown") {
+      var b = document.querySelector("#scnSearchResults .scn-search-hit");
+      if (b) { ev.preventDefault(); b.focus(); }
+    } else if (ev.key === "Escape") {
+      if (input.value) { ev.preventDefault(); ev.stopPropagation(); clearScnSearch(true); }
+    }
+  });
+}
+
+/* Currently: a live list of what is ongoing, read from the existing state flags (and the event log for drugs given as infusions). */
+function scnLogged(id) {
+  return !!(SIM && SIM.log && SIM.log.some(function (l) { return l.act === id && l.o && !l.o.notAction && !l.o.isNudge; }));
+}
+function nowItems(st) {
+  var out = [];
+  if (!st) return out;
+  var w = st.airway || {};
+  var advOk = w.adv && !w.oesoph && !w.leak;
+  if (st.cpr) out.push({ text: "CPR in progress: " + (advOk ? "continuous compressions" : "30:2"), cls: "is-cpr" });
+  else if (st.cycleOpen && !st.pulse) out.push({ text: "Compressions paused", cls: "is-paused" });
+  if (st.charged) out.push({ text: "Defibrillator charged" });
+  if (w.adv === "ett") out.push({ text: "Tracheal tube inserted" });
+  else if (w.adv === "sga") out.push({ text: w.leak ? "Supraglottic airway inserted (leak: 30:2)" : "Supraglottic airway inserted" });
+  else if (w.bvm) out.push({ text: "Bag-mask ventilation with oxygen" });
+  else if (w.adjunct) out.push({ text: "Airway adjunct in place" });
+  else if (w.open) out.push({ text: "Airway opened" });
+  if (!w.bvm && !w.adv && scnLogged("oxygen")) out.push({ text: "Oxygen given" });
+  if (w.capno) out.push({ text: "Waveform capnography on" });
+  var at = st.attached || {};
+  if (at.pads) out.push({ text: "Defibrillator pads on" + (scnLogged("padsAP") || (st.did && st.did.padsAP) ? " (antero-posterior)" : "") });
+  if (at.leads) out.push({ text: "3-lead ECG on" });
+  if (at.spo2) out.push({ text: "SpO2 probe on" });
+  if (at.nibp) out.push({ text: "NIBP cuff on" });
+  if (st.paced) out.push({ text: "Transcutaneous pacing on" });
+  [["adrInf", "Adrenaline infusion started"], ["iso", "Isoprenaline infusion started"], ["amioInf", "Amiodarone infusion started"], ["amio1020", "Amiodarone slow IV load started"], ["procain", "Procainamide infusion started"]].forEach(function (p) {
+    if (scnLogged(p[0])) out.push({ text: p[1] });
+  });
+  if (st.expert || (st.did && st.did.expert)) out.push({ text: "Expert help sought" });
+  return out;
+}
+function renderNow() {
+  var list = $("scnNowList");
+  if (!list || !SIM) return;
+  var items = nowItems(SIM);
+  if (!items.length) { list.innerHTML = "<li class='is-empty'>Nothing in progress yet</li>"; return; }
+  list.innerHTML = items.map(function (it) { return "<li" + (it.cls ? " class='" + it.cls + "'" : "") + ">" + esc(it.text) + "</li>"; }).join("");
+}
+
+/* Information: requested results, one value per line, with a reference range column.
+   Ranges: North West London Pathology point-of-care testing page (blood gas analysers, arterial
+   reference ranges; Nova StatStrip capillary glucose, non-diabetic random sample), checked 5 Dec 2026.
+   No range is shown where that source gives none (temperature). Flagged for senior colleague review. */
+var INFO_REF = {
+  "pH": "7.350 to 7.450",
+  "PaCO2": "4.67 to 6.40 kPa",
+  "PaO2": "11.1 to 14.4 kPa",
+  "Lactate": "0.5 to 1.6 mmol/L",
+  "K+": "3.5 to 5.3 mmol/L",
+  "Na+": "133 to 146 mmol/L",
+  "Ionised Ca": "1.15 to 1.29 mmol/L",
+  "Hb": "135 to 170 g/L",
+  "Capillary glucose": "3.0 to 7.8 mmol/L (random, non-diabetic)"
+};
+function infoRows(rec) {
+  var text = rec.text || "";
+  if (rec.id === "gas") return parseAbgText(text).map(function (it) { return { name: it.label, val: it.value + (it.unit ? " " + it.unit : "") }; });
+  if (rec.id === "bm") {
+    var g = /glucose\s+(-?[\d.]+)\s*mmol\/L/i.exec(text);
+    return g ? [{ name: "Capillary glucose", val: g[1] + " mmol/L" }] : [];
+  }
+  if (rec.id === "temp") {
+    var t = /Temperature\s+(-?[\d.]+)\s*C\b/i.exec(text);
+    return t ? [{ name: "Temperature", val: t[1] + " \u00B0C" }] : [];
+  }
+  return [];
+}
+function renderInfo() {
+  var host = $("scnInfo");
+  if (!host) return;
+  var recs = (SIM && SIM.info) || [];
+  if (!recs.length) { host.innerHTML = "<p class='scn-info-empty'>No results yet. Results you ask for with Ask for / check appear here.</p>"; return; }
+  host.innerHTML = recs.slice().reverse().map(function (r, n) {
+    var rows = infoRows(r);
+    var head = "<h3><span class='log-t'>" + mmss(r.t) + "</span>" + esc(r.label) + "</h3>";
+    var body;
+    if (rows.length) {
+      body = "<table class='scn-info-table'><caption class='visually-hidden'>" + esc(r.label) + " at " + mmss(r.t) + "</caption><thead><tr><th scope='col'>Test</th><th scope='col'>Result</th><th scope='col'>Reference range</th></tr></thead><tbody>" +
+        rows.map(function (x) { var ref = INFO_REF[x.name]; return "<tr><th scope='row'>" + esc(x.name) + "</th><td>" + esc(x.val) + "</td><td class='scn-info-range'>" + (ref ? esc(ref) : "None shown") + "</td></tr>"; }).join("") +
+        "</tbody></table>";
+    } else {
+      body = "<p class='scn-info-text'>" + esc(r.text) + "</p>";
+    }
+    return "<div class='scn-info-block'>" + head + body + "</div>";
+  }).join("");
+}
+
+/* Wide screens: keep the monitor column in view. If it is taller than the screen it sticks by its lower edge. */
+function syncScnStickyTop() {
+  var card = document.querySelector("#scnStage > .scn-card-main");
+  if (!card) return;
+  var wide = false;
+  try { wide = window.matchMedia("(min-width: 1200px)").matches; } catch (e) {}
+  if (!wide || !document.body.classList.contains("scn-case-running")) { card.style.removeProperty("--scn-mon-top"); return; }
+  var bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ds-topbar-h")) || 58;
+  var topGap = bar + 8, h = card.getBoundingClientRect().height, vh = window.innerHeight;
+  /* 5 Dec: the monitor is first in the column, so the column sticks by its top and scrolls inside if taller. */
+  card.style.setProperty("--scn-mon-top", topGap + "px");
+}
+(function bindScnSticky() {
+  var card = document.querySelector("#scnStage > .scn-card-main");
+  if (!card) return;
+  window.addEventListener("resize", syncScnStickyTop);
+  if (window.ResizeObserver) new ResizeObserver(syncScnStickyTop).observe(card);
+  new MutationObserver(syncScnStickyTop).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+})();
 function renderVitals() {
   if (typeof renderMonitor === "function" && SIM && SIM.mon) { renderMonitor(); return; }
   var v = SIM.vit, rate = "";
@@ -8529,7 +8996,9 @@ function logEvent(o, text, act) {
   var host = $("scnLog");
   if (!host) return;
   var item = document.createElement("li");
-  if (o) item.innerHTML = "<span class='log-t'>" + mmss(li.t) + "</span><span class='log-mark' aria-hidden='true'>" + VERD[o.v][0] + "</span><span class='log-text'><strong>" + esc(text) + "</strong> <span class='log-verdict'>" + esc(logVerdictLabel(o)) + "</span></span>";
+  /* A delivered result is listed in the Information panel; the log records that it came back. */
+  var shown = (o && o.askText && o.infoLabel) ? o.infoLabel + " result received: see Information." : text;
+  if (o) item.innerHTML = "<span class='log-t'>" + mmss(li.t) + "</span><span class='log-mark' aria-hidden='true'>" + VERD[o.v][0] + "</span><span class='log-text'><strong>" + esc(shown) + "</strong> <span class='log-verdict'>" + esc(logVerdictLabel(o)) + "</span></span>";
   else item.innerHTML = "<span class='log-t'>" + mmss(li.t) + "</span><span class='log-mark' aria-hidden='true'>\u2022</span><span class='log-text'><em>" + esc(text) + "</em></span>";
   host.appendChild(item);
   host.parentNode.scrollTop = host.parentNode.scrollHeight;
@@ -8553,7 +9022,12 @@ function assessFromButton() {
 }
 function doAction(a) {
   if (!SIM) return;
-  if (SIM.done) { notifyCaseDone(); return; }
+  if (SIM.done && !(a === "nibp" && nibpAfterDone())) { notifyCaseDone(); return; }
+  if (SIM.done && typeof attachOutcome === "function") {
+    var cuffAfter = attachOutcome("nibp", SIM);
+    if (cuffAfter) { doActionFinish("nibp", cuffAfter, 0); return; }
+  }
+  if (a === "skip" && SIM.scn && SIM.scn.idleNudge && !SIM.checked) SIM.skipNoCheck = true;
   snapshotDue();
   if (a && a.indexOf("cause:") === 0) { pickCause(a.slice(6)); return; }
   if (a && a.indexOf("ask:") === 0) { doAsk(a.slice(4)); return; }
@@ -8615,7 +9089,7 @@ function doAction(a) {
     o.v = "bad";
     // An unsynchronised shock with a pulse would fail the ALS assessment, so the case always ends.
     var alwaysEnd = harm.id === "harm_shockPulse" || harm.id === "harm_shockDuringCpr" || harm.id === "harm_avnPreAF";
-    if (harm.id === "harm_shockDuringCpr") o.keys = [harm.id];
+    if (harm.id === "harm_shockDuringCpr" || harm.id === "harm_shockAsys") o.keys = [harm.id];
     if (alwaysEnd || !hintsOn()) {
       o.end = true;
       o.endReason = "harm";
@@ -8626,7 +9100,7 @@ function doAction(a) {
     }
   }
   if (!o.label) o.label = label;
-  if (resolved && resolved.event && o.event == null) o.event = resolved.event;
+  if (resolved && resolved.event && o.event == null) o.event = blockedByPads ? "Defibrillator pads are not applied. No shock was delivered." : resolved.event;
   if (!blockedByPads && !unchargedShock && (a === "shock" || a === "sync")) annotateShockChoice(o, a, shockPlan, resolved);
   doActionFinish(a, o, null, rawAct);
 }
@@ -8708,7 +9182,7 @@ function doActionFinish(a, o, timeCost, rawAct) {
     label = "Check rhythm and pulse: " + pulsePhrase;
     o.label = label;
   }
-  if ((a === "shock" || a === "sync") && o.keys && ["a_shockMid", "a_shockTwice", "a_resumeFirst", "p_shock", "s2_shock", "s4_sync", "s6_sync", "s1_roscShock", "a_sync", "p_sync", "h1_shock", "h2_shock", "h4_shockAsys", "h9_sync", "a_shockNoSeq", "a_shockUncharged"].indexOf(o.keys[o.keys.length - 1]) < 0) SIM.nShocks++;
+  if ((a === "shock" || a === "sync") && o.keys && ["a_shockMid", "a_shockTwice", "a_resumeFirst", "p_shock", "s2_shock", "s4_sync", "s6_sync", "s1_roscShock", "a_sync", "p_sync", "h1_shock", "h2_shock", "h4_shockAsys", "harm_shockAsys", "h9_sync", "a_shockNoSeq", "a_shockUncharged", "a_noPads"].indexOf(o.keys[o.keys.length - 1]) < 0) SIM.nShocks++;
   if (!o.dueAt) o.dueAt = copyDueItems(SIM.dueItemsBeforeAction || []);
   if (a !== "skip") applyReview(a, o);
   logEvent(o, label, logAct);
@@ -8754,6 +9228,14 @@ function rhythmAnnounce(o) {
 function renderFeedback(o, changed) {
   if (typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING) return;
   if (SIM) SIM.lastFb = { o: o, changed: changed };
+  if (o && o.askText && o.infoLabel && !o.harm) {
+    /* The result itself is listed in the Information panel; only the visible feedback is shortened. */
+    var askIc = "<span class='verdict-glyph' aria-hidden='true'>" + (VERD[o.v] ? VERD[o.v][0] : "") + "</span>";
+    var askHtml = "<p class='explain-kicker'>Feedback</p><p class='verdict-line'>" + askIc + esc(o.infoLabel) + " result received: see Information.</p>";
+    if (o.relevantAsk) askHtml += "<p class='scn-fb'>This result may help you identify a reversible cause. Name it using Identify reversible causes.</p>";
+    $("scnFeedback").innerHTML = askHtml;
+    return;
+  }
   var ic = o.v === "ok" ? ICON_OK : o.v === "late" ? ICON_LATE : o.v === "bad" ? ICON_NO : "<span class='verdict-glyph' aria-hidden='true'>" + (VERD[o.v] ? VERD[o.v][0] : "") + "</span>";
   var verdict = o.verdictText ? (ic + esc(o.verdictText)) : (ic + VERD[o.v][1] + ": " + esc(o.label));
   var html = "<p class='explain-kicker'>Feedback</p><p class='verdict-line'>" + verdict + "</p>";
@@ -8805,10 +9287,35 @@ function renderFeedback(o, changed) {
   if (!on && hasReviewKey(o)) html += "<p class='scn-fb'><span class='vtag tag-review'>For senior colleague review</span></p>";
   $("scnFeedback").innerHTML = html;
 }
+/* Completed peri-arrest case: take one final NIBP reading at the case's post-treatment pressure. */
+function recordFinalNIBP(st) {
+  if (!st || !st.scn || !st.scn.idleNudge || !st.mon || !st.pulse) return;
+  if (typeof hasNibpCuff === "function" && !hasNibpCuff(st)) return;
+  var bp = typeof parseBpString === "function" ? parseBpString(st.vit && st.vit.bp) : null;
+  if (!bp) return;
+  st.mon.lastNIBP = { t: st.clock || 0, sys: bp.sys, dia: bp.dia, unrecordable: false, final: true };
+  st.mon.sys = bp.sys;
+  st.mon.dia = bp.dia;
+}
+function debriefNibpText() {
+  var last = SIM && SIM.mon && SIM.mon.lastNIBP;
+  if (!last) return "";
+  if (last.unrecordable || !SIM.pulse) return "NIBP unrecordable";
+  return "NIBP " + last.sys + "/" + last.dia + " mmHg, last measured " + mmss(last.t);
+}
+function nibpAfterDone() {
+  return !!(SIM && SIM.done && SIM.completed && SIM.scn && SIM.scn.idleNudge && SIM.pulse);
+}
 function finishScenario(completed, reason) {
   if (!SIM || SIM.done) return;
   if (typeof clearScnOverlays === "function") clearScnOverlays();
   SIM.done = true; SIM.completed = completed; SIM.endReason = reason || (completed ? "complete" : "early");
+  if (completed) {
+    /* Cancel any NIBP cycle still pending, so its pre-treatment reading cannot overwrite the final one. */
+    ASK_PENDING = ASK_PENDING.filter(function (p) { if (p.kind !== "nibp") return true; if (p.timer != null) askClearTimeout(p.timer); return false; });
+    if (!MODEL_RUNNING && typeof renderPending === "function") renderPending();
+    recordFinalNIBP(SIM);
+  }
   if (!MODEL_RUNNING) {
     clearInterval(simTimer);
     renderActions();
@@ -8845,26 +9352,13 @@ function finishScenario(completed, reason) {
     }
   }
   if (MODEL_RUNNING) return;
-  if (SIM.endReason === "missed" || SIM.endReason === "missedShock" || SIM.endReason === "cap" || SIM.endReason === "harm" || SIM.endReason === "handsOff") {
-    showDebrief();
-  } else {
-    var b = $("scnFeedback"), btn = document.createElement("div"); btn.className = "predict-actions";
-    if (endLine && b && !sameLine(b.innerText || "", endLine)) {
-      var pEnd = document.createElement("p");
-      pEnd.className = "scn-fb";
-      pEnd.textContent = endLine;
-      b.appendChild(pEnd);
-    }
-    var nextHtml = challengeSuccess ? "<button type='button' id='scnChallengeNext'>Next challenge case</button>" : "";
-    btn.innerHTML = nextHtml + "<button type='button' id='scnDebriefBtn'" + (challengeSuccess ? " class='secondary'" : "") + ">Open the debrief</button>";
-    b.appendChild(btn);
-    if ($("scnChallengeNext")) $("scnChallengeNext").addEventListener("click", randomScenario);
-    $("scnDebriefBtn").addEventListener("click", showDebrief);
-  }
+  // The debrief is the destination once the case ends. Do not leave a
+  // floating "Open the debrief" toast or an extra click below the monitor.
+  showDebrief();
   syncScnBanner();
   if (typeof syncChallengeUi === "function") syncChallengeUi({ reveal: true });
   if (typeof syncSourceBox === "function") syncSourceBox();
-  if (typeof showScnToast === "function" && SIM && SIM.lastFb) showScnToast(SIM.lastFb.o, { ended: true });
+  if (typeof hideScnToast === "function") hideScnToast();
 }
 
 function syncSourceBox() {
@@ -9137,6 +9631,7 @@ function debriefEntryBody(l) {
   return parts.join("");
 }
 function showDebrief() {
+  if (typeof hideScnToast === "function") hideScnToast();
   if (typeof closeAllScnMenus === "function") closeAllScnMenus();
   else if (typeof closeScnMenu === "function") closeScnMenu("scnLogList");
   var s = SIM.scn, acts = SIM.log.filter(function (l) { return l.o; });
@@ -9184,21 +9679,28 @@ function showDebrief() {
   if (hasAtroCollapse) atroScoreNote += " A run of too-early repeat atropine doses counts as one decision; further too-early doses in the same run are logged as too soon but are not scored again.";
   if (hasOtherCollapse) atroScoreNote += " A repeated mistake counts as one decision: identical consecutive wrong clicks of the same action, or the same wrong action for the same reason later in the case, are logged but not scored again.";
   var airwayNote = (score.airwayGaps && score.airwayGaps.length) ? " Airway steps that were not done are listed as not reached and count as 0 in the decision score; they do not block ROSC." : "";
-  html += "<p class='big-score'>" + pts + " of " + score.of + " decisions</p><p>" + ended + " at a simulated time of " + mmss(SIM.clock) + ". Correct and correct but late score 1, partly right 0.5, not quite 0; noted actions are not scored." + atroScoreNote + " Each time you call the reg, 0.5 is deducted from the decision score (minimum 0). Reg called: " + regN + "." + airwayNote + (missed.length ? " Missed steps are listed below." : "") + (notReached.length ? " Steps that were not yet due, including undone airway teaching steps, are listed as not reached." : "") + "</p>";
+  html += "<p class='big-score'>" + pts + " of " + score.of + " decisions</p>";
+  html += renderDebriefNav("top");
+  /* Completed peri-arrest case: the actions panel is hidden in the debrief, so offer Cycle NIBP here. */
+  if (nibpAfterDone() && hasNibpCuff(SIM)) {
+    html += "<div class='predict-actions scn-debrief-nibp'><button type='button' class='secondary' data-scn-nav='nibp'>" + esc((ACT.nibp && ACT.nibp.label) || "Cycle NIBP now") + "</button><span id='scnDebriefNibpOut' aria-live='polite'>" + esc(debriefNibpText()) + "</span></div>";
+  }
+  html += "<p>" + ended + " at a simulated time of " + mmss(SIM.clock) + ". Correct and correct but late score 1, partly right 0.5, not quite 0; noted actions are not scored." + atroScoreNote + " Each time you call the reg, 0.5 is deducted from the decision score (minimum 0). Reg called: " + regN + "." + airwayNote + (missed.length ? " Missed steps are listed below." : "") + (notReached.length ? " Steps that were not yet due, including undone airway teaching steps, are listed as not reached." : "") + "</p>";
   html += posterLineFor(s);
-  html += renderLogCompare(s, SIM.log);
-  if (incorrect.length) html += "<h3 class='viva-group'>Incorrect actions</h3><ul class='debrief-list'>" + incorrect.map(function (it) { return "<li>" + esc(it.text) + "</li>"; }).join("") + "</ul>";
-  if (missed.length) html += "<h3 class='viva-group'>Missed steps</h3><ul class='debrief-list'>" + missed.map(function (r) { return debriefReqItem(s, r, "missed"); }).join("") + "</ul>";
-  if (notReached.length) html += "<h3 class='viva-group'>Not reached</h3><ul class='debrief-list'>" + notReached.map(function (r) { return debriefReqItem(s, r, "notReached"); }).join("") + "</ul>";
+  var userExtra = "";
+  if (incorrect.length) userExtra += "<h3 class='viva-group'>Incorrect actions</h3><ul class='debrief-list'>" + incorrect.map(function (it) { return "<li>" + esc(it.text) + "</li>"; }).join("") + "</ul>";
+  if (missed.length) userExtra += "<h3 class='viva-group'>Missed steps</h3><ul class='debrief-list'>" + missed.map(function (r) { return debriefReqItem(s, r, "missed"); }).join("") + "</ul>";
+  if (notReached.length) userExtra += "<h3 class='viva-group'>Not reached in your attempt</h3><ul class='debrief-list'>" + notReached.map(function (r) { return debriefReqItem(s, r, "notReached"); }).join("") + "</ul>";
+  html += renderLogCompare(s, SIM.log, userExtra);
   ([].concat(s.extra || [])).forEach(function (xk) {
     if (!xk || !TXT[xk]) return;
-    html += "<div class='panel-block trap'><h3>Teaching point</h3><p>" + txtHTML(xk) + "</p><p class='scn-src'><strong>Source:</strong> " + esc(srcOf(xk)) + "</p></div>";
+    var src = srcOf(xk);
+    html += "<div class='panel-block trap'><h3>Teaching point</h3><p>" + txtHTML(xk) + "</p>" + (src ? "<p class='scn-src'><strong>Source:</strong> " + esc(src) + "</p>" : "") + "</div>";
   });
   if (SIM.challenge || challenge.justEnded) {
     html += "<p class='scn-challenge-result' id='scnChallengeResult'>" + esc(challengeLine()) + "</p>";
   }
-  var nextCh = (challenge.on && isChallengeSuccess(SIM.completed, SIM.endReason)) ? "<button type='button' id='scnChallengeNext'>Next challenge case</button>" : "";
-  html += "<div class='predict-actions'>" + nextCh + (SIM.random && !challenge.on ? "<button type='button' id='scnAnother'>Another random scenario</button>" : "") + "<button type='button' id='scnRetry'" + (SIM.random || challenge.on || nextCh ? " class='secondary'" : "") + ">Try this scenario again</button><button type='button' class='secondary' id='scnOther'>Choose another scenario</button></div>";
+  html += renderDebriefNav("bottom");
   var decisionList = "<ol class='debrief-list' id='scnDecisionList'>" + acts.map(function (l, idx) {
     var k = l.o.keys || [];
     var body = debriefEntryBody(l);
@@ -9219,14 +9721,29 @@ function showDebrief() {
   }).join("") + "</ol>";
   html += debriefFold("scnYourDecisions", "Your decisions in detail", decisionList);
   html += debriefFold("scnIdealTitle", "Ideal pathway", renderIdealPath(s, SIM.log, { noTitle: true }));
+  /* The review note and the RCUK sources wait off the running case; they are surfaced here. */
+  var reviewNote = document.querySelector(".scn-about .scn-review-note");
+  if (reviewNote) html += "<aside class='scn-review-note scn-debrief-review' aria-labelledby='scnDebriefReviewTitle'><h3 id='scnDebriefReviewTitle'>Under review</h3><p>" + reviewNote.innerHTML + "</p><p>Learn from the source: the official RCUK guidelines and algorithm posters are linked in Learn from the source at the top of this page.</p></aside>";
   $("scnDebrief").innerHTML = html;
   $("scnDebrief").classList.remove("hidden"); $("scnPanels").classList.add("hidden");
+  /* Model-answer replay briefly uses a separate SIM; if a live render leaked, refresh the completed monitor. */
+  if (typeof renderVitals === "function") renderVitals();
   if (typeof syncSourceBox === "function") syncSourceBox();
   var wasRandom = SIM.random;
-  $("scnRetry").addEventListener("click", function () { startScenario(s.id, wasRandom); });
-  if ($("scnAnother")) $("scnAnother").addEventListener("click", randomScenario);
-  if ($("scnChallengeNext")) $("scnChallengeNext").addEventListener("click", randomScenario);
-  $("scnOther").addEventListener("click", showChooser);
+  bindDebriefNav(s, wasRandom);
+  requestAnimationFrame(function () {
+    var title = $("scnDebriefTitle") || $("scnDebrief");
+    if (title && title.scrollIntoView) {
+      try {
+        title.scrollIntoView({ block: "start", behavior: (typeof prefersReduced === "function" && prefersReduced()) ? "auto" : "smooth" });
+      } catch (err) {
+        title.scrollIntoView();
+      }
+    }
+    if (title && title.focus) {
+      try { title.focus(); } catch (err2) {}
+    }
+  });
   $("scnDebriefTitle").focus({ preventScroll: false });
 }
 function showChooser() {
@@ -9324,6 +9841,13 @@ try {
 if (typeof syncSourceBox === "function") syncSourceBox();
 
 if ($("scnReg")) $("scnReg").addEventListener("click", callReg);
+if (typeof bindScnSearch === "function") bindScnSearch();
+if ($("scnMonAboutBtn")) $("scnMonAboutBtn").addEventListener("click", function () {
+  var meta = $("scnMonMeta"), btn = $("scnMonAboutBtn");
+  var open = btn.getAttribute("aria-expanded") !== "true";
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (meta) meta.classList.toggle("is-open", open);
+});
 (function initScnGuide() {
   var KEY = "anaesthetic-physiology-scn-guide";
   var g = $("scnGuide");
@@ -9897,6 +10421,37 @@ function renderEventLogItems(log) {
     return "<li><span class='log-t'>" + mmss(li.t) + "</span><span class='log-mark' aria-hidden='true'>\u2022</span><span class='log-text'><em>" + esc(li.text) + "</em></span></li>";
   }).join("");
 }
+function renderDebriefNav(where) {
+  var nextCh = (challenge.on && isChallengeSuccess(SIM.completed, SIM.endReason));
+  var retrySecondary = !!(SIM.random || challenge.on || nextCh);
+  var id = function (name) { return where === "bottom" ? " id='" + name + "'" : ""; };
+  var html = "<div class='predict-actions debrief-nav debrief-nav--" + where + "'>";
+  if (nextCh) html += "<button type='button'" + id("scnChallengeNext") + " data-scn-nav='challenge-next'>Next challenge case</button>";
+  if (SIM.random && !challenge.on) html += "<button type='button'" + id("scnAnother") + " data-scn-nav='another'>Another random scenario</button>";
+  html += "<button type='button'" + id("scnRetry") + (retrySecondary ? " class='secondary'" : "") + " data-scn-nav='retry'>Try this scenario again</button>";
+  html += "<button type='button' class='secondary'" + id("scnOther") + " data-scn-nav='other'>Choose another scenario</button>";
+  html += "</div>";
+  return html;
+}
+function bindDebriefNav(s, wasRandom) {
+  var root = $("scnDebrief");
+  if (!root) return;
+  function on(nav, fn) {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-scn-nav='" + nav + "']"), function (b) {
+      b.addEventListener("click", fn);
+    });
+  }
+  on("retry", function () { startScenario(s.id, wasRandom); });
+  on("another", function () { randomScenario(); });
+  on("challenge-next", function () { randomScenario(); });
+  on("other", function () { showChooser(); });
+  on("nibp", function () {
+    if (!nibpAfterDone()) return;
+    requestNIBPCycle();
+    var out = $("scnDebriefNibpOut");
+    if (out && typeof isAskPending === "function" && isAskPending("nibp")) out.textContent = "Cycling\u2026";
+  });
+}
 function renderYourEventLog(userLog) {
   var html = "<section class='log-compare-card' aria-labelledby='scnYourLogTitle'>";
   html += "<h4 class='viva-group' id='scnYourLogTitle'>Your event log</h4>";
@@ -9913,8 +10468,8 @@ function renderModelEventLog(s) {
   html += "<div class='scn-log-scroll' tabindex='0' aria-label='Model answer event log, a guide, newest at the bottom'><ol class='scn-log' id='scnModelLog'>" + renderEventLogItems(model) + "</ol></div></section>";
   return html;
 }
-function renderLogCompare(s, userLog) {
-  return "<div class='log-compare' id='scnLogCompare'>" + renderYourEventLog(userLog) + renderModelEventLog(s) + "</div>";
+function renderLogCompare(s, userLog, userExtra) {
+  return "<div class='log-compare' id='scnLogCompare'><div class='log-compare-user'>" + renderYourEventLog(userLog) + (userExtra || "") + "</div>" + renderModelEventLog(s) + "</div>";
 }
 
 window.__scnIdeal = { paths: IDEAL_PATHS, mark: markIdealPath, render: renderIdealPath, modelActs: MODEL_ACTS, runModel: runModelLog };

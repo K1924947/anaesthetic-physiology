@@ -136,7 +136,8 @@ html[data-theme="colour-blind"] {
 .cal-handle:focus-visible .knob, .cal-handle.active .knob { stroke-width: 0.9; fill: var(--chip-bg); }
 .cal-text { font-family: var(--font-sans); font-size: 2.6px; font-weight: 700; fill: var(--text); paint-order: stroke; stroke: var(--ecg-paper); stroke-width: 1px; }
 .cal-readout { font-family: var(--font-sans); font-size: 14px; font-weight: 600; margin: 0; padding: 6px 8px 6px 10px; border-left: 3px solid var(--text); background: var(--surface-2); border-radius: 0 8px 8px 0; }
-svg.calipers-on { touch-action: none; cursor: crosshair; }
+svg.calipers-on { touch-action: pan-x pan-y; cursor: crosshair; } /* strip can still be swiped sideways on phones */
+svg.calipers-on .cal-handle { touch-action: none; }
 .ecg-readout { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .ecg-readout .stat-val { font-size: 16px; overflow-wrap: anywhere; }
 .ecg-readout .stat-label { font-size: 13px; }
@@ -294,6 +295,11 @@ svg.calipers-on { touch-action: none; cursor: crosshair; }
 .defib-lane-tag { font-family: var(--font-sans); font-size: 5px; font-weight: 700; fill: currentColor; stroke: var(--mon-bg); stroke-width: 0.35px; paint-order: stroke; }
 .mon-svg-lane.lane-spo2 { color: var(--mon-spo2); }
 .mon-svg-lane.lane-etco2 { color: var(--mon-etco2); }
+/* Phone: keep in-monitor labels legible, about 10 px or more (S-022). Baselines are unchanged, so labels only grow upwards into the empty top margin. */
+@media (max-width: 639px) {
+  .defib-lane-tag { font-size: 8.5px; }
+  .defib-mon .mon-tag, .defib-mon .ann-text { font-size: 5.5px; }
+}
 /* Numbers sit under the traces so digits can stay large at every width. */
 #scnVitals.defib-mon-nums,
 .defib-mon-nums {
@@ -421,7 +427,7 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
 .scn-right { display: grid; gap: 12px; min-width: 0; }
 .act-primary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   margin: 0 0 12px;
   padding: 0 0 10px;
@@ -506,6 +512,21 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
   white-space: nowrap;
 }
 .scn-toast__act:focus-visible { outline: 3px solid var(--focus, var(--text)); outline-offset: 2px; }
+.scn-toast__close {
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  border: 2px solid var(--text);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--text);
+  cursor: pointer;
+}
+.scn-toast__close:focus-visible { outline: 3px solid var(--focus, var(--text)); outline-offset: 2px; }
 .scn-toast--ok { border-style: solid; }
 .scn-toast--late { border-style: dotted; }
 .scn-toast--bad { border-style: dashed; }
@@ -515,7 +536,12 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
 @media (max-width: 899px) {
   .scn-toast {
     top: auto;
-    bottom: calc(var(--ds-tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 8px);
+    /* Sit just above the action dock (or the tab bar if the dock is not up).
+       --scn-toast-bottom is set from the measured dock and tab bar heights. */
+    bottom: var(--scn-toast-bottom, calc(var(--pl-tab-h, 60px) + var(--pl-safe-b, 0px) + var(--pl-dock-h, 170px) + 8px));
+  }
+  body.has-scn-toast.scn-case-running .page {
+    padding-bottom: calc(var(--pl-dock-h, 170px) + var(--pl-tab-h, 60px) + var(--pl-safe-b, 0px) + var(--scn-toast-h, 72px) + 32px);
   }
 }
 @media (min-width: 900px) {
@@ -1297,7 +1323,11 @@ body.scn-popup-open { overflow: hidden; }
   background: var(--surface); color: var(--text);
   font-size: 15px; font-weight: 700; cursor: pointer;
 }
-.scn-shock-opt input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--text); }
+/* One selection marker per mode (S-136): the native radio stays in the label for keyboard and screen readers but is hidden visually; the shape fills and shows a tick when chosen. */
+.scn-shock-opt { position: relative; }
+.scn-shock-opt input { position: absolute; left: 12px; top: 50%; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.scn-shock-opt input:checked + .scn-shock-shape { background: var(--text); border-width: 3px; }
+.scn-shock-opt input:checked + .scn-shock-shape::after { content: "\2713"; color: var(--bg); font-size: 17px; font-weight: 800; line-height: 1; }
 .scn-shock-opt:has(input:checked) { background: var(--surface-2, var(--bg)); box-shadow: inset 0 0 0 1px var(--text); }
 .scn-shock-shape {
   flex: none; display: flex; align-items: center; justify-content: center;
@@ -1378,6 +1408,19 @@ body.scn-popup-open { overflow: hidden; }
 .ideal-why { margin: 0; font-size: 15px; }
 
 .log-compare { display: grid; gap: 14px; margin: 14px 0 18px; }
+.log-compare-user { min-width: 0; }
+#scnDebrief .debrief-nav--top { margin: 10px 0 4px; }
+@media (max-width: 899px) {
+  #scnDebrief .debrief-nav--top {
+    position: sticky;
+    top: calc(var(--ds-topbar-h, 58px) + env(safe-area-inset-top, 0px));
+    z-index: 4;
+    background: var(--surface, #fff);
+    padding: 8px 0 10px;
+    margin: 0 0 8px;
+    border-bottom: 1px solid var(--border);
+  }
+}
 .log-compare-card { margin: 0; padding: 10px 12px 12px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface); min-width: 0; }
 .log-compare-model { border-color: var(--text); }
 .log-compare .viva-group { margin-top: 0; }
@@ -1431,9 +1474,9 @@ body.scn-popup-open { overflow: hidden; }
   body.scn-case-running .pl-dock .scn-actions-head { display: none; }
   body.scn-case-running .pl-dock #scnActions { display: flex; flex-direction: column; order: 1; min-height: 0; }
   body.scn-case-running .pl-dock .act-primary {
-    order: 2; position: static; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0;
+    order: 2; position: static; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0;
   }
-  body.scn-case-running .pl-dock .act-primary .act-btn { min-height: 52px; padding: 4px; font-size: 14px; line-height: 1.2; }
+  body.scn-case-running .pl-dock .act-primary .act-btn { min-height: 52px; padding: 4px 2px; font-size: 13px; line-height: 1.15; }
   body.scn-case-running .pl-dock .act-ff-primary { min-height: 52px; font-size: 16px; }
   body.scn-case-running .pl-dock .act-group { display: none; }
   body.scn-case-running .pl-dock .pl-act-tabs { display: grid; order: 3; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 6px 0 0; }
@@ -1470,6 +1513,8 @@ body.scn-popup-open { overflow: hidden; }
   body.scn-case-running .pl-sheet-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(17, 17, 17, 0.38); }
 
   /* Event log and debrief: wrap, never scroll sideways */
+  body.scn-case-debrief .scn-card-main { display: none; }
+  body.scn-case-debrief .page { padding-bottom: calc(var(--pl-tab-h, 60px) + var(--pl-safe-b, 0px) + 24px); }
   .scn-log-scroll { overflow-x: hidden; }
   .scn-log li > * { min-width: 0; overflow-wrap: anywhere; }
   #scnDebrief { overflow-wrap: anywhere; }
@@ -1478,6 +1523,108 @@ body.scn-popup-open { overflow: hidden; }
 @keyframes pl-sheet-up { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   body.scn-case-running .pl-dock.pl-sheet-open { animation: none; }
+}
+
+/* ===== 5 Dec 2026 tester feedback: action search, Currently, Information, wide layout ===== */
+.scn-search { position: relative; margin: 10px 0 0; }
+.scn-search-field { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 2px solid var(--text); border-radius: 12px; background: var(--surface); color: var(--text); cursor: text; }
+.scn-search-field:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.scn-search-field .scn-search-icon { flex: none; width: 20px; height: 20px; min-width: 20px; max-width: 20px; display: block; }
+.scn-search-input { flex: 1 1 auto; min-width: 0; min-height: 44px; border: 0; outline: 0; background: transparent; color: var(--text); font-family: var(--font-sans); font-size: 17px; }
+.scn-search-input::placeholder { color: var(--muted); opacity: 1; }
+.scn-search-field .scn-search-input:focus, .scn-search-field .scn-search-input:focus-visible { outline: none; box-shadow: none; }
+.scn-search-input::-webkit-search-cancel-button { cursor: pointer; }
+.scn-search-input:disabled { cursor: not-allowed; }
+.scn-search-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; }
+.scn-search-results[hidden] { display: none; }
+.scn-search-results .act-btn.scn-search-hit { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 52px; text-align: left; }
+.scn-search-hit .scn-hit-main { font-weight: 700; line-height: 1.2; }
+.scn-search-hit .scn-hit-sub { font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.2; }
+.scn-search-results .scn-search-note,
+.scn-search-results .scn-search-none { grid-column: 1 / -1; margin: 0; padding: 6px 10px; border: 1.5px dashed var(--border); border-radius: 8px; font-family: var(--font-sans); font-size: 14px; }
+.scn-now { margin: 10px 0 0; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface); }
+.scn-now-title { margin: 0 0 6px; font-family: var(--font-sans); font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.scn-now-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.scn-now-list li { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 9px; border: 1.5px solid var(--border); border-radius: 999px; background: var(--surface-2); font-family: var(--font-sans); font-size: 14px; font-weight: 600; line-height: 1.25; }
+.scn-now-list li::before { content: ""; flex: none; width: 8px; height: 8px; border: 2px solid currentColor; border-radius: 2px; }
+.scn-now-list li.is-cpr { border: 2px solid var(--text); font-weight: 800; }
+.scn-now-list li.is-cpr::before { border-radius: 50%; background: currentColor; }
+.scn-now-list li.is-paused { border-style: dashed; }
+.scn-now-list li.is-empty { border-style: dotted; font-weight: 400; color: var(--muted); }
+.scn-now-list li.is-empty::before { display: none; }
+.scn-info-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.scn-info-head .explain-title { margin: 0; }
+.scn-info-head .vtag { margin-left: 0; }
+.scn-info-lead { margin: 6px 0 8px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.scn-info-empty { margin: 0; font-size: 14px; color: var(--muted); }
+.scn-info-block { margin: 0 0 10px; }
+.scn-info-block:last-child { margin-bottom: 0; }
+.scn-info-block h3 { margin: 0 0 4px; font-family: var(--font-sans); font-size: 14px; font-weight: 800; }
+.scn-info-block h3 .log-t { margin-right: 6px; font-weight: 700; }
+.scn-info-table { width: 100%; border-collapse: collapse; font-family: var(--font-sans); font-size: 14px; font-variant-numeric: tabular-nums; }
+.scn-info-table th, .scn-info-table td { padding: 4px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.scn-info-table thead th { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.scn-info-table tbody th { font-weight: 700; }
+.scn-info-table td.scn-info-range { color: var(--muted); }
+.scn-info-text { margin: 0; font-size: 14px; line-height: 1.45; }
+.scn-mon-about-btn { display: none; margin: 8px 0 0; min-height: 32px; padding: 2px 10px; border: 1.5px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-family: var(--font-sans); font-size: 13px; font-weight: 700; cursor: pointer; }
+.scn-mon-about-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.scn-mon-about-btn::before { content: "+"; margin-right: 6px; font-weight: 800; }
+.scn-mon-about-btn[aria-expanded="true"]::before { content: "\2212"; }
+.scn-log-sub { margin: -4px 0 6px; font-size: 13px; color: var(--muted); }
+.scn-debrief-review { margin: 14px 0 0; }
+.scn-debrief-review h3 { margin: 0 0 4px; font-size: 15px; }
+/* In a running case the source box and the long review note wait on the chooser and in the debrief. */
+body.scn-case-running .scn-about .scn-source-box,
+body.scn-case-running .scn-about .scn-review-note { display: none; }
+@media (max-width: 899px) { .scn-info-card { order: 3; } }
+@media (max-width: 720px) {
+  body.scn-case-running .scn-card-main > .scn-search,
+  body.scn-case-running .scn-card-main > .scn-now { order: 2; }
+  .scn-search-results { grid-template-columns: minmax(0, 1fr); }
+  .scn-now { padding: 6px 8px; }
+  .scn-now-list li { font-size: 13px; min-height: 26px; }
+}
+/* Wide screens: monitor column, actions column, then feedback, information and log. The monitor stays in view. */
+@media (min-width: 1200px) {
+  body.scn-case-running .page { max-width: min(1600px, calc(100vw - 40px)); }
+  body.scn-case-running #scnStage { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.9fr); column-gap: 16px; align-items: start; }
+  body.scn-case-running #scnStage > .scn-card-main { grid-column: 1; position: sticky; top: calc(var(--ds-topbar-h, 58px) + 8px); max-height: calc(100vh - var(--ds-topbar-h, 58px) - 16px); overflow-y: auto; overscroll-behavior: contain; margin: 0; display: flex; flex-direction: column; }
+  body.scn-case-running .scn-card-main > .strip-head { order: 0; }
+  /* Monitor first, then the clock row, search and Currently; scene, findings and the caption below. */
+  body.scn-case-running .scn-card-main > * { flex-shrink: 0; }
+  body.scn-case-running .scn-card-main > .defib-mon { order: 1; margin-top: 4px; }
+  body.scn-case-running .scn-card-main > .scn-clock-row { order: 2; margin: 8px 0 0; gap: 6px 8px; flex-wrap: wrap; align-items: center; }
+  body.scn-case-running .scn-card-main > .scn-search { order: 3; }
+  body.scn-case-running .scn-card-main > .scn-now { order: 4; }
+  body.scn-case-running .scn-card-main > .scn-pending { order: 5; }
+  body.scn-case-running .scn-card-main > .stem { order: 6; margin-top: 10px; }
+  body.scn-case-running .scn-card-main > .scn-clinical { order: 7; margin: 8px 0 0; }
+  body.scn-case-running .scn-card-main > .scn-mon-about-btn { order: 8; display: inline-flex; align-self: flex-start; }
+  body.scn-case-running .scn-card-main > #scnMonMeta { order: 9; display: none; margin: 6px 0 0; }
+  body.scn-case-running .scn-card-main > #scnMonMeta.is-open { display: block; }
+  body.scn-case-running .scn-clock-row .scn-clock { margin: 0; padding: 4px 10px; font-size: 14px; }
+  body.scn-case-running .scn-clock-row .scn-shot-clock { min-height: 44px; padding: 2px 12px; font-size: 18px; }
+  body.scn-case-running .scn-clock-row .act-btn,
+  body.scn-case-running .scn-clock-row .scn-skip { min-height: 44px; padding: 4px 10px; font-size: 13.5px; }
+  body.scn-case-running .scn-card-main .strip-head { margin-bottom: 4px; }
+  body.scn-case-running .scn-card-main .strip-title { font-size: 19px; }
+  body.scn-case-running .scn-card-main .strip-tools > button { min-height: 44px; padding: 4px 10px; font-size: 13px; }
+  body.scn-case-running #scnStage > .scn-panels { grid-column: 2; margin-top: 0; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); }
+  body.scn-case-running .scn-panels > .scn-right { position: sticky; top: calc(var(--ds-topbar-h, 58px) + 8px); max-height: calc(100vh - var(--ds-topbar-h, 58px) - 16px); overflow-y: auto; overscroll-behavior: contain; align-content: start; }
+  body.scn-case-running .scn-card-main .strip-head { flex-wrap: wrap; gap: 8px; }
+  body.scn-case-running .scn-card-main .strip-title { flex: 1 1 100%; }
+  body.scn-case-running .scn-card-main .strip-tools { flex: 1 1 auto; flex-wrap: wrap; min-width: 0; }
+  body.scn-case-running .scn-card-main > .stem { font-size: 15px; line-height: 1.45; }
+  body.scn-case-running .scn-panels .act-primary { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+  body.scn-case-running .scn-panels .act-primary .act-btn { hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; text-align: center; }
+  body.scn-case-running #scnVitals.defib-mon-nums,
+  body.scn-case-running .scn-card-main .defib-mon-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body.scn-case-running .scn-card-main .defib-num { border-bottom: 1px solid var(--mon-rule); }
+  body.scn-case-running .scn-card-main .defib-num:nth-child(3n) { border-right: 0; }
+  body.scn-case-running .scn-card-main .defib-num:nth-last-child(-n+2) { border-bottom: 0; }
+  body.scn-case-running #scnVitals.defib-mon-nums .defib-num-val,
+  body.scn-case-running .scn-card-main .defib-num-val { font-size: clamp(24px, 2.3vw, 38px); }
 }
 </style>
 </head>
@@ -1632,6 +1779,21 @@ body.scn-popup-open { overflow: hidden; }
               </div>
               <p class="defib-mon-caption" id="scnMonCaption"></p>
             </div>
+            <div class="scn-search" id="scnSearchBox" role="search" aria-label="Find an action">
+              <label class="scn-search-field" for="scnSearch">
+                <svg class="scn-search-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 L21 21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+                <span class="visually-hidden">Find an action: what would you do?</span>
+                <input type="search" id="scnSearch" class="scn-search-input" placeholder="What would you do?" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="scnSearchHelp" aria-controls="scnSearchResults">
+              </label>
+              <p class="visually-hidden" id="scnSearchHelp">Type an action, drug or test, for example CPR, adrenaline or blood gas. Matching action buttons appear below. Press Enter to choose the first match, or the Down arrow key to move through the matches.</p>
+              <div class="scn-search-results" id="scnSearchResults" role="group" aria-label="Matching actions" hidden></div>
+              <p class="visually-hidden" id="scnSearchStatus" aria-live="polite"></p>
+            </div>
+            <section class="scn-now" id="scnNow" aria-labelledby="scnNowTitle">
+              <h3 class="scn-now-title" id="scnNowTitle">Currently</h3>
+              <ul class="scn-now-list" id="scnNowList"></ul>
+            </section>
+            <button type="button" class="scn-mon-about-btn" id="scnMonAboutBtn" aria-expanded="false" aria-controls="scnMonMeta">About the monitor</button>
             <p class="strip-meta" id="scnMonMeta">ECG lead II on the monitor, sweeping in real time, 1 s per large block of 5, once pads or a 3-lead ECG are attached. The rhythm is not named until you assess it. Colours are labelled: black ECG on Classic paper, or white or light grey on Bedside black, blue SpO2, orange ETCO2, magenta NIBP, grey respiratory rate.</p>
             <div class="scn-clinical" id="scnClinical" aria-label="Clinical findings"></div>
               <div class="scn-pending" id="scnPending" hidden>
@@ -1657,8 +1819,17 @@ body.scn-popup-open { overflow: hidden; }
             </div>
             <div class="scn-right">
               <div class="card explain-panel" id="scnFeedback"></div>
+              <div class="card explain-panel scn-info-card" id="scnInfoCard">
+                <div class="scn-info-head">
+                  <h2 class="explain-title" id="scnInfoTitle">Information</h2>
+                  <span class="vtag tag-review">For senior colleague review</span>
+                </div>
+                <p class="scn-info-lead">Results you ask for, one value per line. Adult reference ranges: <a href="https://www.nwlpathology.nhs.uk/point-of-care-testing/" target="_blank" rel="noopener noreferrer">North West London Pathology (opens in a new tab)</a>, arterial blood gas and capillary glucose. Follow your local ranges.</p>
+                <div class="scn-info-body" id="scnInfo"></div>
+              </div>
               <div class="card explain-panel scn-log-card">
                 <h2 class="explain-title">Event log</h2>
+                <p class="scn-log-sub">What was done. Results you ask for are in Information.</p>
                 <div class="scn-log-scroll" tabindex="0" aria-label="Event log, newest at the bottom"><ol class="scn-log" id="scnLog"></ol></div>
               </div>
             </div>
@@ -1794,6 +1965,6 @@ body.scn-popup-open { overflow: hidden; }
     <p class="footer-disc">I really appreciate feedback: spotted an error in a case, a step that felt unfair, have an idea, or just want to say how useful you found it? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
   </footer>
 </div>
-<script src="assets/ecg-app.js?v=20261205-2" defer></script>
+<script src="assets/ecg-app.js?v=20261218-1" defer></script>
 </body>
 </html>
