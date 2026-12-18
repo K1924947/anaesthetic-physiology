@@ -3,22 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="robots" content="noindex">
-<title>Myocardial Infarction Timeline · The Physio Lab</title>
-<meta name="description" content="This Cardiac tool is being rebuilt and is not available yet.">
+<title>MI Timeline · The Physio Lab</title>
+<meta name="description" content="Interactive myocardial infarction timeline: cellular healing, cardiac biomarkers, ECG evolution and mechanical complication windows.">
 <link rel="canonical" href="https://thephysiolab.co.uk/MI_Timeline">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="The Physio Lab">
 <meta property="og:locale" content="en_GB">
-<meta property="og:title" content="Myocardial Infarction Timeline · The Physio Lab">
-<meta property="og:description" content="This Cardiac tool is being rebuilt and is not available yet.">
+<meta property="og:title" content="MI Timeline · The Physio Lab">
+<meta property="og:description" content="Interactive myocardial infarction timeline: cellular healing, cardiac biomarkers, ECG evolution and mechanical complication windows.">
 <meta property="og:url" content="https://thephysiolab.co.uk/MI_Timeline">
 <meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Myocardial Infarction Timeline · The Physio Lab">
-<meta name="twitter:description" content="This Cardiac tool is being rebuilt and is not available yet.">
+<meta name="twitter:title" content="MI Timeline · The Physio Lab">
+<meta name="twitter:description" content="Interactive myocardial infarction timeline: cellular healing, cardiac biomarkers, ECG evolution and mechanical complication windows.">
 <meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
 
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
@@ -31,20 +30,25 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
-
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+
 <link rel="stylesheet" href="assets/site.css?v=20261202-1">
 <link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/pv-core.css?v=20261118">
+<link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
+<link rel="stylesheet" href="assets/physio-tool.css?v=20261218-1">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
 <link rel="stylesheet" href="assets/ds.css?v=20261215-1">
 <script src="assets/store.js?v=20261129a" defer></script>
 <script src="assets/app.js?v=20261129h" defer></script>
+<script src="assets/physio-tool.js?v=20261218-1" defer></script>
+<script src="assets/mi-timeline.js?v=20261218-1" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to content</a>
-<div class="page page-wide">
-  <header class="site-header">
+<a class="skip-link" href="#tool">Skip to the MI timeline</a>
+<div class="page page-wide page-tool">
+  <header class="site-header tool-view-header">
     <div class="site-header-top">
       <a class="site-mark" href="./">
         <img class="site-logo" src="assets/logo.svg?v=20261118" width="20" height="20" alt="">
@@ -63,26 +67,165 @@
       <span class="crumb-sep" aria-hidden="true">/</span>
       <a href="cardiac">Cardiac</a>
       <span class="crumb-sep" aria-hidden="true">/</span>
-      <span aria-current="page">Myocardial Infarction Timeline</span>
+      <span aria-current="page">MI Timeline</span>
     </nav>
 
-    <div class="brand" style="text-align:left;">
-      <p class="kicker" style="text-align:left;">Cardiac</p>
-      <h1 class="title" style="text-align:left;">Myocardial Infarction Timeline</h1>
-    </div>
+    <h1>Myocardial Infarction Timeline</h1>
+    <p class="subtitle">Step through histology, biomarkers, ECG changes and complication windows from onset to scar.</p>
   </header>
 
-  <main id="main">
-    <div class="uc-panel">
-      <span class="uc-badge"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 13.5h12M3.2 13.5l2.4-8h4.8l2.4 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M4.4 10.5h7.2M5.3 8h5.4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>Under construction</span>
-      <p>Under construction: this tool is being rebuilt and rechecked. Check back soon.</p>
-      <ul class="uc-links">
-        <li><a href="./">Home</a></li>
-        <li><a href="cardiac">Cardiac hub</a></li>
-        <li><a href="PV_Loop">Pressure–Volume Loop</a></li>
-        <li><a href="ECG_Rhythm_Quiz">ECG Rhythms</a></li>
+  <main class="pt-main">
+    <section id="tool" aria-label="Interactive MI timeline">
+      <div class="test-banner" id="testBanner">
+        <span class="test-banner-icon" aria-hidden="true">?</span>
+        <div class="test-banner-copy">
+          <h2 class="test-banner-title" id="predict-label">Test yourself!</h2>
+          <p class="test-banner-tag">Match timing to histology, biomarkers and complications.</p>
+        </div>
+        <p class="test-banner-score" id="testBannerScore" hidden></p>
+        <button type="button" class="test-banner-cta" id="predictToggle" role="switch" aria-checked="false" aria-pressed="false" aria-label="Start Test yourself">
+          <span class="test-cta-label">Start</span>
+        </button>
+      </div>
+
+      <div id="quizBox" class="pt-quiz" hidden></div>
+
+      <div class="pt-controls-card" style="margin-top:12px;">
+        <div class="pt-controls-head">
+          <h2 class="pt-controls-title" id="miStageHeading">Select stage after coronary occlusion</h2>
+          <div class="pt-chip-row" role="group" aria-label="Chart layer toggle">
+            <button type="button" class="pt-chip" id="miLayerCells" aria-pressed="true">Cellular healing</button>
+            <button type="button" class="pt-chip" id="miLayerBio" aria-pressed="true">Biomarkers</button>
+          </div>
+        </div>
+        <div class="pt-stage-bar" id="miStageBar" role="group" aria-labelledby="miStageHeading"></div>
+        <div class="pt-slider-row">
+          <div class="pt-slider-head">
+            <label class="pt-slider-label" for="miScrub">Scrub across stages</label>
+            <span class="pt-slider-val" id="miScrubLabel">&lt;4 hours</span>
+          </div>
+          <input type="range" id="miScrub" min="0" max="5" step="1" value="0" aria-label="Select MI timeline stage">
+        </div>
+      </div>
+
+      <div class="tool-hero" style="margin-top:12px;">
+        <div class="tool-stage">
+          <div class="graph-card">
+            <div class="pt-svg-box">
+              <svg id="miSvg" viewBox="0 0 640 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mi-title mi-desc"></svg>
+              <p id="mi-title" class="visually-hidden">Myocardial infarction healing and biomarker timeline</p>
+              <p id="mi-desc" class="visually-hidden">Schematic chart showing relative intensity of neutrophils, macrophages, fibroblasts, high-sensitivity troponin and CK-MB across six stages after myocardial infarction, with the 3 to 7 day mechanical rupture window hatched.</p>
+            </div>
+            <div class="pt-legend" aria-label="Curve key">
+              <span class="pt-legend-item"><span class="pt-swatch" style="border-top-color:var(--series-a);"></span>Neutrophils (solid, circle)</span>
+              <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dashed" style="border-top-color:var(--series-b);"></span>Macrophages (dashed, square)</span>
+              <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dotted" style="border-top-color:var(--series-d);"></span>Fibroblasts / collagen (dotted, triangle)</span>
+              <span class="pt-legend-item"><span class="pt-swatch" style="border-top-color:var(--series-c);"></span>hs-Troponin (solid, diamond)</span>
+              <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dashed" style="border-top-color:var(--series-e);"></span>CK-MB (dashed)</span>
+            </div>
+          </div>
+          <p class="disclaimer">Schematic teaching curves on a non-linear time axis. Timings represent typical transmural myocardial infarction without early reperfusion; timely primary PCI shrinks infarct size and alters healing kinetics.</p>
+        </div>
+
+        <aside class="tool-side">
+          <div class="card explain-panel pt-explain" id="miExplain" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="revise-section" aria-labelledby="revise-heading">
+      <h2 id="revise-heading" class="revise-title">Revise this topic</h2>
+      <div class="revise-tabs" role="tablist" aria-label="Revision sections">
+        <button type="button" role="tab" id="tab-summary" aria-selected="true" aria-controls="panel-summary" tabindex="0">One-screen summary</button>
+        <button type="button" role="tab" id="tab-viva" aria-selected="false" aria-controls="panel-viva" tabindex="-1">Viva questions</button>
+        <button type="button" role="tab" id="tab-numbers" aria-selected="false" aria-controls="panel-numbers" tabindex="-1">Key numbers</button>
+      </div>
+      <div class="revise-panels">
+        <div id="panel-summary" class="revise-panel" role="tabpanel" aria-labelledby="tab-summary">
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">First 24 hours</div>
+              <ul>
+                <li><strong>&lt;4 hours:</strong> no gross change; early wavy fibres and oedema on histology; highest risk of fatal ventricular arrhythmias (VF/VT)</li>
+                <li><strong>4 to 24 hours:</strong> dark mottling; coagulative necrosis begins; <strong>neutrophil infiltration starts</strong></li>
+                <li><strong>Biomarkers:</strong> hs-Troponin rises within 1 to 3 hours; CK-MB rises at 3 to 6 hours</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Days 1 to 3</div>
+              <ul>
+                <li><strong>Histology:</strong> extensive coagulative necrosis with <strong>peak neutrophil infiltration</strong></li>
+                <li><strong>Gross:</strong> yellow-tan softened centre with hyperaemic border</li>
+                <li><strong>Complication:</strong> early fibrinous pericarditis (1 to 3 days), ongoing pump failure or arrhythmia</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Days 3 to 7 (Peak rupture window)</div>
+              <ul>
+                <li><strong>Histology:</strong> <strong>macrophage phagocytosis</strong> clears necrotic myocytes, causing maximal wall softening</li>
+                <li><strong>Mechanical rupture window (3 to 7 days):</strong> LV free wall rupture (tamponade), ventricular septal defect (new pansystolic murmur), papillary muscle rupture (acute severe MR)</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Weeks 1 to &gt;2</div>
+              <ul>
+                <li><strong>1 to 2 weeks:</strong> red-grey depressed border; vascular granulation tissue with fibroblasts depositing type III collagen</li>
+                <li><strong>&gt;2 weeks (complete by ~2 months):</strong> grey-white dense fibrous scar (type I collagen)</li>
+                <li><strong>Late complications:</strong> true LV aneurysm (persistent ST elevation), mural thrombus, Dressler syndrome (autoimmune pericarditis, weeks after MI)</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-viva" class="revise-panel" role="tabpanel" aria-labelledby="tab-viva" hidden>
+          <details class="hy-details">
+            <summary><span class="viva-q">1. Why is the risk of mechanical myocardial rupture highest at 3 to 7 days rather than in the first 24 hours?</span></summary>
+            <div class="details-body viva-a">Between 3 and 7 days, macrophages phagocytose dead myocytes before fibroblasts have laid down strong collagen. The infarcted wall is at its softest and weakest, making free wall rupture, ventricular septal defect and papillary muscle rupture most likely in this window.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">2. How do early post-MI pericarditis and Dressler syndrome differ in timing and mechanism?</span></summary>
+            <div class="details-body viva-a"><strong>Early fibrinous pericarditis</strong> occurs at 1 to 3 days due to direct epicardial inflammation overlying a transmural infarct. <strong>Dressler syndrome</strong> occurs weeks later (typically 2 to 6 weeks) as an immune-mediated pericarditis triggered by exposed myocardial antigens.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">3. Why does CK-MB still appear in textbooks alongside high-sensitivity troponin?</span></summary>
+            <div class="details-body viva-a">High-sensitivity troponin is the gold-standard diagnostic biomarker (rises in 1 to 3 hours, remains elevated for 7 to 14 days). Because troponin stays raised for over a week, CK-MB (which returns to baseline by 48 to 72 hours) was historically used to detect early reinfarction, though serial hs-troponin trends now handle most clinical cases.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">4. What is the difference between a true LV aneurysm and a pseudoaneurysm?</span></summary>
+            <div class="details-body viva-a">A <strong>true aneurysm</strong> is a late complication (&gt;2 weeks) formed by outward bulging of a thinned fibrous scar lined by all layers of the scarred wall; it rarely ruptures but predisposes to mural thrombus, heart failure and ventricular arrhythmias. A <strong>pseudoaneurysm</strong> is a contained free wall rupture (typically 3 to 7 days) walled off only by pericardium and thrombus; it carries a high risk of fatal rupture and needs urgent surgical assessment.</div>
+          </details>
+        </div>
+
+        <div id="panel-numbers" class="revise-panel" role="tabpanel" aria-labelledby="tab-numbers" hidden>
+          <p class="hy-lead" style="margin-top:0;">Classic pathology and biomarker timelines for acute transmural MI (teaching reference).</p>
+          <div class="nums-table-wrap">
+            <table class="nums-table">
+              <caption class="visually-hidden">Myocardial infarction timeline key numbers</caption>
+              <thead>
+                <tr><th scope="col">Event or biomarker</th><th scope="col">Typical timing</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Irreversible myocyte injury</th><td><div class="val">After ~20 to 40 minutes of severe ischaemia</div><div class="src">Robbins and Cotran Pathologic Basis of Disease</div></td></tr>
+                <tr><th scope="row">hs-Troponin rise / peak / duration</th><td><div class="val">Rises 1 to 3 h · peaks 12 to 24 h · elevated 7 to 14 days</div><div class="src">ESC / Fourth Universal Definition of MI; NICE NG185</div></td></tr>
+                <tr><th scope="row">CK-MB rise / peak / return</th><td><div class="val">Rises 3 to 6 h · peaks 18 to 24 h · normal by 48 to 72 h</div><div class="src">Standard clinical biochemistry teaching</div></td></tr>
+                <tr><th scope="row">Neutrophil infiltration</th><td><div class="val">Begins 4 to 24 h · peaks at 1 to 3 days</div><div class="src">Robbins and Cotran</div></td></tr>
+                <tr><th scope="row">Mechanical rupture peak window</th><td><div class="val">3 to 7 days (maximal macrophage softening)</div><div class="src">Robbins and Cotran; Braunwald's Heart Disease</div></td></tr>
+                <tr><th scope="row">Dense collagen scar completion</th><td><div class="val">Begins &gt;2 weeks · mature fibrous scar by ~6 to 8 weeks</div><div class="src">Robbins and Cotran</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="pt-sources" aria-label="Sources">
+      <h3>Sources</h3>
+      <ul>
+        <li>Kumar V, Abbas AK, Aster JC. <em>Robbins and Cotran Pathologic Basis of Disease</em>, 10th ed. (Ischaemic heart disease and myocardial infarction evolution).</li>
+        <li>Thygesen K et al. Fourth Universal Definition of Myocardial Infarction (<em>Eur Heart J</em>, 2018).</li>
+        <li>NICE Guideline NG185: Acute coronary syndromes (biomarker and clinical context).</li>
       </ul>
-    </div>
+    </aside>
   </main>
 
   <footer>

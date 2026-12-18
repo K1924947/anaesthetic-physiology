@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-ds="tool">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Spirometry and Flow-Volume Loops · The Physio Lab</title>
+<meta name="description" content="Interactive spirometry and flow-volume loop explorer: obstructive, restrictive, bronchodilator reversibility and upper airway patterns.">
+<link rel="canonical" href="https://thephysiolab.co.uk/Spirometry">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Spirometry and Flow-Volume Loops · The Physio Lab">
+<meta property="og:description" content="Interactive spirometry and flow-volume loop explorer: obstructive, restrictive, bronchodilator reversibility and upper airway patterns.">
+<meta property="og:url" content="https://thephysiolab.co.uk/Spirometry">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Spirometry and Flow-Volume Loops · The Physio Lab">
+<meta name="twitter:description" content="Interactive spirometry and flow-volume loop explorer: obstructive, restrictive, bronchodilator reversibility and upper airway patterns.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/site.css?v=20261202-1">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/pv-core.css?v=20261118">
+<link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
+<link rel="stylesheet" href="assets/physio-tool.css?v=20261218-1">
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<link rel="stylesheet" href="assets/ds.css?v=20261215-1">
+<script src="assets/store.js?v=20261129a" defer></script>
+<script src="assets/app.js?v=20261129h" defer></script>
+<script src="assets/physio-tool.js?v=20261218-1" defer></script>
+<script src="assets/spirometry-tool.js?v=20261218-1" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to the spirometry tool</a>
+<div class="page page-wide page-tool">
+  <header class="site-header tool-view-header">
+    <div class="site-header-top">
+      <a class="site-mark" href="./">
+        <img class="site-logo" src="assets/logo.svg?v=20261118" width="20" height="20" alt="">
+        <span class="site-mark-name">The Physio Lab</span>
+      </a>
+      <div class="header-actions">
+        <a class="header-link" href="./#about">About</a>
+        <button type="button" id="colour-blind-toggle" class="cb-toggle" aria-pressed="false">
+          <span class="cb-switch" aria-hidden="true"></span>
+          <span class="cb-toggle-text">Colour-blind mode</span>
+        </button>
+      </div>
+    </div>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="./">Home</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a href="respiratory">Respiratory</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">Spirometry and Flow-Volume Loops</span>
+    </nav>
+
+    <h1>Spirometry and Flow-Volume Loops</h1>
+    <p class="subtitle">Compare flow-volume loops and volume-time curves across obstructive, restrictive and upper airway patterns.</p>
+  </header>
+
+  <main class="pt-main">
+    <section id="tool" aria-label="Interactive spirometry and flow-volume loops">
+      <div class="test-banner" id="testBanner">
+        <span class="test-banner-icon" aria-hidden="true">?</span>
+        <div class="test-banner-copy">
+          <h2 class="test-banner-title" id="predict-label">Test yourself!</h2>
+          <p class="test-banner-tag">Match spirometry values and loop shapes to the underlying pattern.</p>
+        </div>
+        <p class="test-banner-score" id="testBannerScore" hidden></p>
+        <button type="button" class="test-banner-cta" id="predictToggle" role="switch" aria-checked="false" aria-pressed="false" aria-label="Start Test yourself">
+          <span class="test-cta-label">Start</span>
+        </button>
+      </div>
+
+      <div id="quizBox" class="pt-quiz" hidden></div>
+
+      <div class="pt-controls-card" style="margin-top:12px;">
+        <div class="pt-controls-head">
+          <h2 class="pt-controls-title" id="spPresetHeading">Spirometry pattern</h2>
+          <button type="button" class="pt-btn pt-btn--secondary" id="spBdBtn" aria-pressed="false">Give bronchodilator (salbutamol)</button>
+        </div>
+        <div class="pt-preset-grid" id="spPresets" role="group" aria-labelledby="spPresetHeading"></div>
+      </div>
+
+      <div class="tool-hero" style="margin-top:12px;">
+        <div class="tool-stage">
+          <div class="graph-card">
+            <div class="pt-dual-svg">
+              <div class="pt-svg-box">
+                <svg id="spFvSvg" viewBox="0 0 360 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fv-title fv-desc"></svg>
+                <p id="fv-title" class="visually-hidden">Flow-volume loop</p>
+                <p id="fv-desc" class="visually-hidden">Flow in litres per second plotted against lung volume in litres, with expiration above the axis, inspiration below, and a dashed normal reference loop.</p>
+              </div>
+              <div class="pt-svg-box">
+                <svg id="spVtSvg" viewBox="0 0 360 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="vt-title vt-desc"></svg>
+                <p id="vt-title" class="visually-hidden">Volume-time spirometry curve</p>
+                <p id="vt-desc" class="visually-hidden">Expired volume in litres against time in seconds showing FEV1 at 1 second and FVC plateau, compared with a dashed normal curve.</p>
+              </div>
+            </div>
+            <div class="pt-legend" aria-label="Loop key">
+              <span class="pt-legend-item"><span class="pt-swatch" style="border-top-color:var(--series-a);"></span>Selected pattern (solid)</span>
+              <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dashed" style="border-top-color:var(--series-e);"></span>Normal reference (dashed)</span>
+              <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dotted" style="border-top-color:var(--series-c);"></span>1-second FEV1 marker (dotted)</span>
+            </div>
+            <div class="pt-readout" id="spReadout" aria-label="Live spirometry values"></div>
+          </div>
+          <p class="disclaimer">Schematic adult teaching traces (typical reference FVC ~5.0 L, FEV1 ~4.0 L). In clinical practice, always compare values against GLI predicted ranges and lower limit of normal (LLN) for age, sex, height and ethnicity.</p>
+        </div>
+
+        <aside class="tool-side">
+          <div class="card explain-panel pt-explain" id="spExplain" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="revise-section" aria-labelledby="revise-heading">
+      <h2 id="revise-heading" class="revise-title">Revise this topic</h2>
+      <div class="revise-tabs" role="tablist" aria-label="Revision sections">
+        <button type="button" role="tab" id="tab-summary" aria-selected="true" aria-controls="panel-summary" tabindex="0">One-screen summary</button>
+        <button type="button" role="tab" id="tab-viva" aria-selected="false" aria-controls="panel-viva" tabindex="-1">Viva questions</button>
+        <button type="button" role="tab" id="tab-numbers" aria-selected="false" aria-controls="panel-numbers" tabindex="-1">Key numbers</button>
+      </div>
+      <div class="revise-panels">
+        <div id="panel-summary" class="revise-panel" role="tabpanel" aria-labelledby="tab-summary">
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Obstructive pattern</div>
+              <ul>
+                <li><strong>FEV1/FVC &lt; 0.70</strong> (or below LLN), with markedly reduced FEV1 and normal or mildly reduced FVC</li>
+                <li>Expiratory flow-volume limb shows classic <strong>concave "scooping"</strong> from small-airway collapse and effort-independent flow limitation</li>
+                <li><strong>Asthma:</strong> significant bronchodilator reversibility (&ge;12% and &ge;200 mL rise in FEV1); <strong>COPD:</strong> persistent airflow limitation post-bronchodilator</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Restrictive pattern</div>
+              <ul>
+                <li><strong>FEV1 and FVC both reduced</strong> in proportion, so <strong>FEV1/FVC &ge; 0.70</strong> (often high, ~0.85 to 0.90)</li>
+                <li>Flow-volume loop looks like a <strong>tall, narrow "witch's hat"</strong> shifted right (low TLC)</li>
+                <li>True restriction requires <strong>reduced TLC</strong> on body plethysmography or gas dilution; causes include pulmonary fibrosis (low TLCO) and chest wall or neuromuscular disease (normal KCO)</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Upper airway obstruction</div>
+              <ul>
+                <li><strong>Fixed</strong> (tracheal stenosis, large goitre): flattens <strong>both</strong> expiratory and inspiratory limbs ("box-shaped" loop)</li>
+                <li><strong>Variable extrathoracic</strong> (vocal cord palsy, tracheomalacia above thoracic inlet): flattens <strong>inspiratory</strong> limb</li>
+                <li><strong>Variable intrathoracic</strong> (distal tracheal tumour): flattens <strong>expiratory</strong> limb</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Why transmural pressure decides the limb</div>
+              <ul>
+                <li>During <strong>inspiration</strong>, negative intraluminal pressure sucks a floppy <strong>extrathoracic</strong> airway inward (limiting inspiration)</li>
+                <li>During <strong>forced expiration</strong>, positive pleural pressure compresses a floppy <strong>intrathoracic</strong> airway (limiting expiration)</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-viva" class="revise-panel" role="tabpanel" aria-labelledby="tab-viva" hidden>
+          <details class="hy-details">
+            <summary><span class="viva-q">1. Why does the descending expiratory limb of a normal flow-volume loop become effort-independent?</span></summary>
+            <div class="details-body viva-a">During forced expiration, positive pleural pressure compresses both the alveoli and the intrathoracic airways. At the <strong>equal pressure point</strong>, intraluminal airway pressure falls to equal pleural pressure, causing dynamic airway compression downstream. Pushing harder raises both driving pressure and compressing pleural pressure equally, so maximal flow is capped by lung elastic recoil and upstream resistance.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">2. Why does a variable extrathoracic obstruction flatten the inspiratory limb rather than expiration?</span></summary>
+            <div class="details-body viva-a">Outside the thorax, the surrounding tissue pressure is roughly atmospheric. During inspiration, airway intraluminal pressure becomes negative relative to atmosphere, drawing the collapsible extrathoracic segment inward and plateauing inspiratory flow. During expiration, positive intraluminal pressure pushes the airway open.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">3. Can spirometry alone definitively diagnose a restrictive lung defect?</span></summary>
+            <div class="details-body viva-a">Spirometry suggests restriction (reduced FVC with preserved or high FEV1/FVC), but confirming true restriction requires measuring <strong>total lung capacity (TLC &lt; LLN or &lt;80% predicted)</strong> via body plethysmography or helium dilution. Severe air trapping in COPD can lower FVC (pseudo-restriction) while TLC is actually high.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">4. How do you distinguish intrinsic pulmonary fibrosis from extrapulmonary restriction (e.g. kyphoscoliosis) using gas transfer?</span></summary>
+            <div class="details-body viva-a">In <strong>pulmonary fibrosis</strong>, thickening and destruction of the alveolar-capillary membrane reduce both TLCO and KCO (transfer coefficient). In <strong>chest wall or neuromuscular weakness</strong>, alveoli are structurally normal, so TLCO falls with lung volume while KCO (TLCO/VA) remains normal or slightly elevated.</div>
+          </details>
+        </div>
+
+        <div id="panel-numbers" class="revise-panel" role="tabpanel" aria-labelledby="tab-numbers" hidden>
+          <p class="hy-lead" style="margin-top:0;">Core adult spirometry thresholds (UK NICE / BTS / ERS-ATS teaching figures).</p>
+          <div class="nums-table-wrap">
+            <table class="nums-table">
+              <caption class="visually-hidden">Spirometry key numbers</caption>
+              <thead>
+                <tr><th scope="col">Parameter</th><th scope="col">Typical threshold</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Obstructive ratio</th><td><div class="val">Post-bronchodilator FEV1/FVC &lt; 0.70 (or &lt; LLN)</div><div class="src">NICE NG115 (COPD) / NICE NG245 (Asthma)</div></td></tr>
+                <tr><th scope="row">Positive bronchodilator reversibility (adults)</th><td><div class="val">FEV1 increase &ge; 12% AND &ge; 200 mL from baseline</div><div class="src">NICE / BTS / SIGN Asthma Guideline</div></td></tr>
+                <tr><th scope="row">Restrictive spirometry clue</th><td><div class="val">FEV1/FVC &ge; 0.70 with FVC &lt; 80% predicted (confirm with low TLC)</div><div class="src">ERS / ATS Pulmonary Function Standards</div></td></tr>
+                <tr><th scope="row">Normal adult FEV1 / FVC</th><td><div class="val">Typically 0.75 to 0.85 (falls gradually with age)</div><div class="src">West's Respiratory Physiology</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="pt-sources" aria-label="Sources">
+      <h3>Sources</h3>
+      <ul>
+        <li>West JB, Luks AM. <em>West's Respiratory Physiology: The Essentials</em>, 11th ed. (Mechanics of breathing and flow-volume curves).</li>
+        <li>NICE Guideline NG115 (Chronic obstructive pulmonary disease in over 16s) and NICE / BTS / SIGN Asthma Guideline (NG245).</li>
+        <li>Stanojevic S et al. ERS/ATS technical standard on interpretive strategies for routine lung function tests (<em>Eur Respir J</em>, 2022).</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-copy">© 2026 Edward Kim. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>

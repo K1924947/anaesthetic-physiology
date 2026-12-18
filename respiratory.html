@@ -4,20 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Respiratory · The Physio Lab</title>
-<meta name="description" content="Respiratory tools for The Physio Lab are being built and are not available yet.">
+<meta name="description" content="Interactive respiratory physiology tools: ABG and acid-base, spirometry and flow-volume loops, and V/Q and oxygen delivery.">
 <link rel="canonical" href="https://thephysiolab.co.uk/respiratory">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="The Physio Lab">
 <meta property="og:locale" content="en_GB">
 <meta property="og:title" content="Respiratory · The Physio Lab">
-<meta property="og:description" content="Respiratory tools for The Physio Lab are being built and are not available yet.">
+<meta property="og:description" content="Interactive respiratory physiology tools: ABG and acid-base, spirometry and flow-volume loops, and V/Q and oxygen delivery.">
 <meta property="og:url" content="https://thephysiolab.co.uk/respiratory">
 <meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Respiratory · The Physio Lab">
-<meta name="twitter:description" content="Respiratory tools for The Physio Lab are being built and are not available yet.">
+<meta name="twitter:description" content="Interactive respiratory physiology tools: ABG and acid-base, spirometry and flow-volume loops, and V/Q and oxygen delivery.">
 <meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
 
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
@@ -39,6 +39,31 @@
 <link rel="stylesheet" href="assets/ds.css?v=20261215-1">
 <script src="assets/store.js?v=20261129a" defer></script>
 <script src="assets/app.js?v=20261129h" defer></script>
+<style>
+.hub-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+.hub-contents ol li { margin-bottom: 4px; }
+@media (max-width: 720px) {
+  .hub-contents ol a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
+}
+.hub-group-icon {
+  flex: none;
+  display: inline-flex;
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--text);
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -63,14 +88,52 @@
       <span aria-current="page">Respiratory</span>
     </nav>
 
-    <div class="brand" style="text-align:left;">
+    <div class="brand" style="text-align:left;border-bottom-color:var(--primary);">
       <p class="kicker" style="text-align:left;">Topic</p>
       <h1 class="title" style="text-align:left;">Respiratory</h1>
     </div>
   </header>
 
   <main id="main">
-    <p class="hub-intro">Respiratory tools are being built and are not available yet.</p>
+    <p class="hub-intro">Three interactive respiratory tools are live: ABG and Acid-Base, Spirometry and Flow-Volume Loops, and V/Q and Oxygen Delivery. Each includes presets, interactive plots, Test yourself! cases and revision notes.</p>
+
+    <nav class="order-list hub-contents" aria-label="Tools on this page">
+      <h2 class="hub-group-title" id="contents-resp"><span class="hub-group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v8"/><path d="M12 10c-1 0-2 1-3 1-3 0-5 3-5 7 0 1.5 1 2 2.5 2 3 0 5.5-2 5.5-5"/><path d="M12 10c1 0 2 1 3 1 3 0 5 3 5 7 0 1.5-1 2-2.5 2-3 0-5.5-2-5.5-5"/></svg></span> Respiratory physiology</h2>
+      <ol>
+        <li><a href="ABG_Acid_Base">ABG and Acid-Base</a> <span>pH, PaCO2, HCO3-, anion gap and A-a gradient</span></li>
+        <li><a href="Spirometry">Spirometry and Flow-Volume Loops</a> <span>Obstructive, restrictive and upper airway patterns</span></li>
+        <li><a href="VQ_Oxygen_Delivery">V/Q and Oxygen Delivery</a> <span>Dissociation curve, CaO2, DO2 and shunt vs dead space</span></li>
+      </ol>
+    </nav>
+
+    <section class="hub-section" aria-labelledby="tools-resp">
+      <h2 class="section-title hub-group-title" id="tools-resp"><span class="hub-group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v8"/><path d="M12 10c-1 0-2 1-3 1-3 0-5 3-5 7 0 1.5 1 2 2.5 2 3 0 5.5-2 5.5-5"/><path d="M12 10c1 0 2 1 3 1 3 0 5 3 5 7 0 1.5-1 2-2.5 2-3 0-5.5-2-5.5-5"/></svg></span> Respiratory tools</h2>
+      <div class="jcard-grid">
+        <a class="jcard" href="ABG_Acid_Base">
+          <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 38V10"/><path d="M10 38h28"/><path d="M16 30c6-4 12-10 20-16"/><circle cx="26" cy="22" r="3" fill="currentColor"/></svg></span>
+          <h3 class="jcard-title">ABG and Acid-Base</h3>
+          <p class="jcard-desc">Live Henderson-Hasselbalch simulator in UK kPa units with anion gap, Winter's formula, A-a gradient and 8 clinical cases.</p>
+          <ul class="chips" aria-label="What you can do"><li class="chip">Interactive</li><li class="chip">Test yourself</li></ul>
+          <span class="jcard-open">Open tool <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
+        </a>
+
+        <a class="jcard" href="Spirometry">
+          <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 26h32"/><path d="M10 26c2-14 6-16 12-10l16 10c-6 10-22 10-28 0z"/></svg></span>
+          <h3 class="jcard-title">Spirometry and Flow-Volume Loops</h3>
+          <p class="jcard-desc">Side-by-side flow-volume loops and volume-time curves for obstructive, restrictive and upper airway patterns, with bronchodilator reversibility.</p>
+          <ul class="chips" aria-label="What you can do"><li class="chip">Interactive</li><li class="chip">Test yourself</li></ul>
+          <span class="jcard-open">Open tool <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
+        </a>
+
+        <a class="jcard" href="VQ_Oxygen_Delivery">
+          <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 38h32"/><path d="M8 38V10"/><path d="M10 36c6-1 8-14 14-20s10-4 16-4"/></svg></span>
+          <h3 class="jcard-title">V/Q and Oxygen Delivery</h3>
+          <p class="jcard-desc">Oxyhaemoglobin dissociation curve with live P50, CaO2 and DO2, plus a V/Q spectrum from shunt to dead space with a 100% O2 toggle.</p>
+          <ul class="chips" aria-label="What you can do"><li class="chip">Interactive</li><li class="chip">Test yourself</li></ul>
+          <span class="jcard-open">Open tool <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
+        </a>
+      </div>
+    </section>
   </main>
 
   <footer>
