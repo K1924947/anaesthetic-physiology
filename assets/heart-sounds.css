@@ -113,6 +113,7 @@
 .hs-credit h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
 .hs-credit p { margin: 0 0 0.6rem; }
 .hs-credit p:last-child { margin-bottom: 0; }
+.hs-credit a { overflow-wrap: anywhere; }
 
 /* Quiz */
 .hs-quiz {
