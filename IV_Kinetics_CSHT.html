@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-ds="app">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>IV Kinetics and Context-Sensitive Half-Time · The Physio Lab</title>
+<meta name="description" content="Interactive context-sensitive half-time (CSHT) curves over 0 to 8 hours for remifentanil, propofol, fentanyl, alfentanil, sufentanil, midazolam and thiopental, plus a 3-compartment model and Cp vs Ce ke0 hysteresis visualiser.">
+<link rel="canonical" href="https://thephysiolab.co.uk/IV_Kinetics_CSHT">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="IV Kinetics and Context-Sensitive Half-Time · The Physio Lab">
+<meta property="og:description" content="Explore CSHT curves over 8 hours, 3-compartment redistribution, ke0 effect-site hysteresis and Marsh vs Schnider TCI.">
+<meta property="og:url" content="https://thephysiolab.co.uk/IV_Kinetics_CSHT">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="IV Kinetics and Context-Sensitive Half-Time · The Physio Lab">
+<meta name="twitter:description" content="Explore CSHT curves over 8 hours, 3-compartment redistribution, ke0 effect-site hysteresis and Marsh vs Schnider TCI.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/site.css?v=20261202-1">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/pv-core.css?v=20261118">
+<link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
+<link rel="stylesheet" href="assets/physio-tool.css?v=20261218-3">
+<link rel="stylesheet" href="assets/ds.css?v=20261215-1">
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<script src="assets/store.js?v=20261129a" defer></script>
+<script src="assets/app.js?v=20261218-6" defer></script>
+<script src="assets/physio-tool.js?v=20261218-3" defer></script>
+<script src="assets/iv-csht-tool.js?v=20261218-6" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to tool</a>
+<div class="page">
+  <header class="site-header">
+    <div class="site-header-top">
+      <a class="site-mark" href="./">
+        <img class="site-logo" src="assets/logo.svg?v=20261118" width="20" height="20" alt="">
+        <span class="site-mark-name">The Physio Lab</span>
+      </a>
+      <div class="header-actions">
+        <a class="header-link" href="./#about">About</a>
+        <button type="button" id="colour-blind-toggle" class="cb-toggle" aria-pressed="false">
+          <span class="cb-switch" aria-hidden="true"></span>
+          <span class="cb-toggle-text">Colour-blind mode</span>
+        </button>
+      </div>
+    </div>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="./">Home</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a href="anaesthetics">Anaesthetics</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">IV Kinetics and CSHT</span>
+    </nav>
+
+    <h1>IV Kinetics and Context-Sensitive Half-Time</h1>
+    <p class="subtitle">Scrub infusion duration across 8 hours to compare context-sensitive half-times, and explore the 3-compartment model with plasma (Cp) vs effect-site (Ce) hysteresis.</p>
+  </header>
+
+  <main class="pt-main">
+    <section id="tool" aria-label="Interactive IV kinetics and CSHT simulator">
+      <div class="test-banner" id="testBanner">
+        <span class="test-banner-icon" aria-hidden="true">?</span>
+        <div class="test-banner-copy">
+          <h2 class="test-banner-title" id="predict-label">Test yourself!</h2>
+          <p class="test-banner-tag">Answer 7 FRCA and finals questions on CSHT, 3-compartment kinetics, ke0 and TCI.</p>
+        </div>
+        <p class="test-banner-score" id="testBannerScore" hidden></p>
+        <button type="button" class="test-banner-cta" id="predictToggle" role="switch" aria-checked="false" aria-pressed="false" aria-label="Start Test yourself">
+          <span class="test-cta-label">Start</span>
+        </button>
+      </div>
+
+      <div id="quizBox" class="pt-quiz" hidden></div>
+
+      <div class="tool-hero" style="margin-top:12px;">
+        <div class="tool-stage">
+          <div class="graph-card">
+            <div class="pt-controls-head" style="margin-bottom:8px;">
+              <h2 class="pt-controls-title" style="margin:0;">Context-Sensitive Half-Time (0 to 480 min / 8 hours)</h2>
+            </div>
+            <div class="pt-chip-row" id="cshtDrugChips" role="group" aria-label="Toggle IV anaesthetic drugs" style="margin-bottom:10px;"></div>
+            <div class="pt-svg-box">
+              <svg id="cshtSvg" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="csht-title csht-desc"></svg>
+              <p id="csht-title" class="visually-hidden">Context-sensitive half-time against infusion duration for IV anaesthetic drugs</p>
+              <p id="csht-desc" class="visually-hidden">Interactive plot showing minutes for plasma concentration to fall by 50% after stopping a steady infusion lasting up to 8 hours.</p>
+            </div>
+            <div class="pt-slider-row" style="margin-top:12px;">
+              <div class="pt-slider-head">
+                <label class="pt-slider-label" for="sl_duration">Infusion duration scrubber</label>
+                <span class="pt-slider-val" id="vl_duration">120 min (2.0 h)</span>
+              </div>
+              <input type="range" id="sl_duration" min="15" max="480" step="15" value="120">
+            </div>
+            <div class="pt-readout" id="cshtReadout" aria-label="CSHT values at selected infusion duration" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="graph-card">
+            <div class="pt-controls-head" style="margin-bottom:8px;">
+              <h2 class="pt-controls-title" style="margin:0;">3-Compartment Model and Plasma (Cp) vs Effect-Site (Ce) Hysteresis</h2>
+            </div>
+            <div class="pt-preset-grid" id="compModeBtns" role="group" aria-label="Select bolus or TCI infusion mode" style="margin-bottom:8px;"></div>
+            <div class="pt-chip-row" id="compDrugBtns" role="group" aria-label="Select drug for 3-compartment visualiser" style="margin-bottom:10px;"></div>
+            <div class="pt-dual-svg">
+              <div class="pt-svg-box">
+                <svg id="compDiagramSvg" viewBox="0 0 360 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3-compartment pharmacokinetic diagram with V1 central, V2 vessel-rich, V3 fat, Ce effect site via ke0, and k10 elimination"></svg>
+              </div>
+              <div class="pt-svg-box">
+                <svg id="compCurveSvg" viewBox="0 0 360 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plasma Cp versus effect-site Ce concentration curve showing ke0 hysteresis"></svg>
+              </div>
+            </div>
+            <div class="pt-readout pt-readout--3" id="compReadout" style="margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <aside class="tool-side">
+          <div class="card explain-panel pt-explain" id="cshtExplain" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="revise-section" aria-labelledby="revise-heading">
+      <h2 id="revise-heading" class="revise-title">Revise this topic</h2>
+      <div class="revise-tabs" role="tablist" aria-label="Revision sections">
+        <button type="button" role="tab" id="tab-3comp" aria-selected="true" aria-controls="panel-3comp" tabindex="0">3-Compartment Model</button>
+        <button type="button" role="tab" id="tab-csht" aria-selected="false" aria-controls="panel-csht" tabindex="-1">Why CSHT Beats t1/2 beta</button>
+        <button type="button" role="tab" id="tab-tci" aria-selected="false" aria-controls="panel-tci" tabindex="-1">TCI Marsh vs Schnider &amp; ke0</button>
+      </div>
+      <div class="revise-panels">
+        <div id="panel-3comp" class="revise-panel" role="tabpanel" aria-labelledby="tab-3comp">
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Three mathematical compartments</div>
+              <ul>
+                <li><strong>V1 (Central):</strong> blood and plasma; receives IV boluses and infusions directly, and is the compartment from which elimination (<strong>k10</strong>) occurs.</li>
+                <li><strong>V2 (Fast peripheral):</strong> vessel-rich tissues (muscle, viscera) that equilibrate rapidly with V1 via rate constants k12 and k21.</li>
+                <li><strong>V3 (Slow peripheral):</strong> vessel-poor tissues (mainly adipose tissue) with large capacity for lipophilic drugs, equilibrating slowly via k13 and k31.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Effect site (Ce) and ke0</div>
+              <ul>
+                <li>Drugs act in the CNS (effect site), not in plasma. The <strong>effect-site equilibration rate constant (ke0)</strong> describes how fast Ce equilibrates with Cp.</li>
+                <li>A higher ke0 (shorter t1/2 ke0) means faster onset and less lag (<strong>hysteresis</strong>) between peak plasma concentration and peak clinical effect.</li>
+                <li>Approximate time to peak effect after bolus: remifentanil ~1.1 to 1.5 min, alfentanil ~1.4 min, propofol ~1.6 min, fentanyl ~3.6 min.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Bolus offset vs infusion offset</div>
+              <ul>
+                <li>After a <strong>single induction bolus</strong> (e.g. propofol or thiopental), awakening occurs rapidly by <strong>redistribution</strong> from V1 into V2 and V3, long before the drug is metabolised.</li>
+                <li>During a <strong>prolonged infusion</strong>, V2 and V3 gradually fill up. Once V3 is saturated, drug can no longer redistribute out of V1 and instead returns from V3 back into V1 when the infusion stops.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Zero-order saturation (thiopental)</div>
+              <ul>
+                <li>Most IV anaesthetics follow first-order kinetics (rate of elimination proportional to concentration).</li>
+                <li>High cumulative doses or prolonged infusions of <strong>thiopental</strong> saturate hepatic enzymes, switching to <strong>zero-order kinetics</strong> (constant amount eliminated per unit time) and causing markedly prolonged recovery.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-csht" class="revise-panel" role="tabpanel" aria-labelledby="tab-csht" hidden>
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Definition of CSHT</div>
+              <ul>
+                <li><strong>Context-Sensitive Half-Time (CSHT)</strong> is the time required for the plasma (or central compartment) concentration of a drug to fall by <strong>50%</strong> after stopping an infusion designed to maintain a constant concentration.</li>
+                <li>The <strong>"context"</strong> is the <strong>duration of the infusion</strong>.</li>
+                <li>CSHT is a much better clinical guide to offset after TIVA than terminal elimination half-life (t1/2 beta).</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Why terminal t1/2 beta misleads</div>
+              <ul>
+                <li><strong>Propofol</strong> has a long terminal half-life (several hours) because of slow washout from fat, yet its CSHT stays under ~40 min even after an 8-hour infusion thanks to high metabolic clearance plus continued redistribution.</li>
+                <li><strong>Fentanyl</strong> has a shorter terminal t1/2 than sufentanil in some models, yet after 2 to 3 hours fentanyl's CSHT shoots past 100 to 250 min because its V3 saturates and clearance is lower relative to V3 return.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Remifentanil: context-insensitive</div>
+              <ul>
+                <li><strong>Remifentanil</strong> contains an ester linkage hydrolysed rapidly by <strong>non-specific blood and tissue esterases</strong> (not plasma cholinesterase, so suxamethonium apnoea does not prolong it).</li>
+                <li>Its CSHT stays flat at <strong>~3 to 4 minutes</strong> regardless of whether it ran for 15 minutes or 8 hours.</li>
+                <li>Clinical consequence: plan multimodal analgesia before stopping remifentanil to avoid acute rebound pain.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Note on 50% vs 80% decrement time</div>
+              <ul>
+                <li>Waking up may require a fall greater than 50% (e.g. an 80% decrement time), depending on how high the target concentration was above the awakening threshold.</li>
+                <li>Still, CSHT cleanly ranks drugs by how steeply recovery slows with longer infusions.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-tci" class="revise-panel" role="tabpanel" aria-labelledby="tab-tci" hidden>
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Target-Controlled Infusion (TCI)</div>
+              <ul>
+                <li>TCI pumps embed a 3-compartment pharmacokinetic model and continuously calculate the bolus and exponentially decaying infusion rate needed to hit and hold a target plasma (<strong>Cp</strong>) or effect-site (<strong>Ce</strong>) concentration (e.g. BET: Bolus, Elimination, Transfer).</li>
+                <li>In <strong>effect-site targeting</strong>, the pump deliberately overshoots Cp briefly so Ce reaches target faster without manual guesswork.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Propofol: Marsh vs Schnider models</div>
+              <ul>
+                <li><strong>Marsh model:</strong> uses <strong>total body weight</strong> (age is entered only to check adult range, not used in equations); large fixed V1 (~16 L for 70 kg); commonly used in plasma-targeting mode (modified Marsh uses faster ke0 ~1.21 min-1).</li>
+                <li><strong>Schnider model:</strong> uses <strong>age, height, weight and sex</strong> (calculates lean body mass); small fixed V1 (~4.27 L); well suited to <strong>effect-site targeting</strong>, giving smaller induction boluses in elderly or frail patients.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Remifentanil: Minto model</div>
+              <ul>
+                <li>Uses <strong>age, height, weight and sex</strong> (lean body mass) to scale compartment volumes and clearance.</li>
+                <li>Both V1 and clearance decrease with advancing age, reducing dose requirements in older adults.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Practical TIVA safety (AoA / SIVA)</div>
+              <ul>
+                <li>Use processed EEG (e.g. BIS or entropy) whenever TIVA is combined with neuromuscular blockade.</li>
+                <li>Keep the IV cannula visible, use anti-reflux valves on carrier lines, and check drug concentrations (1% vs 2% propofol) carefully.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="pt-sources" aria-label="Sources">
+      <h3>Sources</h3>
+      <ul>
+        <li>Hughes MA, Glass PS, Jacobs JR. Context-sensitive half-time in multicompartment pharmacokinetic models for intravenous anesthetic drugs. <em>Anesthesiology</em> 1992; 76(3): 334 to 341.</li>
+        <li>Peck TE, Harris B. <em>Pharmacology for Anaesthesia and Intensive Care</em>, 5th ed. (Pharmacokinetics, 3-compartment models and TIVA).</li>
+        <li>Cross ME, Plunkett EVE. <em>Physics, Pharmacology and Physiology for Anaesthetists</em>, 2nd ed. (CSHT, Marsh, Schnider and Minto models).</li>
+        <li>Nimmo AF et al. Guidelines for the safe practice of total intravenous anaesthesia (TIVA). <em>Anaesthesia</em> 2019; 74(2): 211 to 224 (Association of Anaesthetists / SIVA).</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-copy">© 2026 Edward Kim. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>

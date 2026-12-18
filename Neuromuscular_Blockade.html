@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-ds="app">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Neuromuscular Blockade and TOF Monitor · The Physio Lab</title>
+<meta name="description" content="Interactive quantitative Train-of-Four (TOF) and Post-Tetanic Count (PTC) nerve stimulator with nicotinic receptor occupancy margin of safety, suxamethonium Phase I/II, and sugammadex vs neostigmine reversal.">
+<link rel="canonical" href="https://thephysiolab.co.uk/Neuromuscular_Blockade">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Neuromuscular Blockade and TOF Monitor · The Physio Lab">
+<meta property="og:description" content="Quantitative TOF, PTC, DBS nerve stimulator, 75% to 95% receptor occupancy margin of safety, suxamethonium Phase I/II and reversal dosing.">
+<meta property="og:url" content="https://thephysiolab.co.uk/Neuromuscular_Blockade">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Neuromuscular Blockade and TOF Monitor · The Physio Lab">
+<meta name="twitter:description" content="Quantitative TOF, PTC, DBS nerve stimulator, 75% to 95% receptor occupancy margin of safety, suxamethonium Phase I/II and reversal dosing.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/site.css?v=20261202-1">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/pv-core.css?v=20261118">
+<link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
+<link rel="stylesheet" href="assets/physio-tool.css?v=20261218-3">
+<link rel="stylesheet" href="assets/ds.css?v=20261215-1">
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<script src="assets/store.js?v=20261129a" defer></script>
+<script src="assets/app.js?v=20261218-6" defer></script>
+<script src="assets/physio-tool.js?v=20261218-3" defer></script>
+<script src="assets/nmb-tool.js?v=20261218-6" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to tool</a>
+<div class="page">
+  <header class="site-header">
+    <div class="site-header-top">
+      <a class="site-mark" href="./">
+        <img class="site-logo" src="assets/logo.svg?v=20261118" width="20" height="20" alt="">
+        <span class="site-mark-name">The Physio Lab</span>
+      </a>
+      <div class="header-actions">
+        <a class="header-link" href="./#about">About</a>
+        <button type="button" id="colour-blind-toggle" class="cb-toggle" aria-pressed="false">
+          <span class="cb-switch" aria-hidden="true"></span>
+          <span class="cb-toggle-text">Colour-blind mode</span>
+        </button>
+      </div>
+    </div>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="./">Home</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a href="anaesthetics">Anaesthetics</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">Neuromuscular Blockade and TOF</span>
+    </nav>
+
+    <h1>Neuromuscular Blockade and TOF Monitor</h1>
+    <p class="subtitle">Simulate quantitative Train-of-Four, Post-Tetanic Count and Double-Burst Stimulation, explore the 75% to 95% receptor occupancy margin of safety, and test reversal with sugammadex or neostigmine.</p>
+  </header>
+
+  <main class="pt-main">
+    <section id="tool" aria-label="Interactive neuromuscular blockade and TOF monitor">
+      <div class="test-banner" id="testBanner">
+        <span class="test-banner-icon" aria-hidden="true">?</span>
+        <div class="test-banner-copy">
+          <h2 class="test-banner-title" id="predict-label">Test yourself!</h2>
+          <p class="test-banner-tag">Answer 7 FRCA and finals questions on NMJ physiology, TOF monitoring and reversal.</p>
+        </div>
+        <p class="test-banner-score" id="testBannerScore" hidden></p>
+        <button type="button" class="test-banner-cta" id="predictToggle" role="switch" aria-checked="false" aria-pressed="false" aria-label="Start Test yourself">
+          <span class="test-cta-label">Start</span>
+        </button>
+      </div>
+
+      <div id="quizBox" class="pt-quiz" hidden></div>
+
+      <div class="pt-controls-card" style="margin-top:12px;">
+        <h2 class="pt-controls-title" id="nmbDrugHeading">Neuromuscular blocking agent</h2>
+        <div class="pt-preset-grid" id="nmbDrugs" role="group" aria-labelledby="nmbDrugHeading"></div>
+      </div>
+
+      <div class="tool-hero" style="margin-top:12px;">
+        <div class="tool-stage">
+          <div class="graph-card">
+            <div class="pt-controls-head" style="margin-bottom:8px;">
+              <h2 class="pt-controls-title" style="margin:0;">Quantitative peripheral nerve stimulator (ulnar nerve / adductor pollicis)</h2>
+              <button type="button" class="pt-btn pt-btn--secondary" id="nmbStimBtn">Stimulate now</button>
+            </div>
+            <div class="pt-chip-row" id="nmbModeBtns" role="group" aria-label="Stimulation pattern" style="margin-bottom:10px;"></div>
+            <div class="pt-svg-box">
+              <svg id="nmbSvg" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="nmb-title nmb-desc"></svg>
+              <p id="nmb-title" class="visually-hidden">Quantitative peripheral nerve stimulator display and nicotinic acetylcholine receptor occupancy gauge</p>
+              <p id="nmb-desc" class="visually-hidden">Animated display of T1 to T4 twitch heights, TOF count, TOF ratio percentage, post-tetanic count, and the 75% to 95% receptor occupancy margin of safety.</p>
+            </div>
+            <div class="pt-readout" id="nmbReadout" aria-label="Quantitative TOF metrics"></div>
+          </div>
+
+          <div class="pt-controls-card">
+            <h2 class="pt-controls-title">Block depth and stage presets</h2>
+            <div class="pt-preset-grid" id="nmbStages" role="group" aria-label="Jump to block depth stage" style="margin-bottom:10px;"></div>
+            <div class="pt-slider-row">
+              <div class="pt-slider-head">
+                <label class="pt-slider-label" for="sl_occ">Nicotinic ACh receptor occupancy</label>
+                <span class="pt-slider-val" id="vl_occ">85%</span>
+              </div>
+              <input type="range" id="sl_occ" min="0" max="99" step="1" value="85">
+            </div>
+
+            <div class="pt-controls-title" style="margin-top:14px;">Pharmacological reversal</div>
+            <div class="pt-preset-grid" id="nmbReversalBtns" role="group" aria-label="Reversal agents">
+              <button type="button" class="pt-btn" id="btnSugammadex">Give Sugammadex</button>
+              <button type="button" class="pt-btn" id="btnNeostigmine">Give Neostigmine + Glycopyrrolate</button>
+              <button type="button" class="pt-btn pt-btn--secondary" id="btnRedose">Reset to Moderate Block (85%)</button>
+            </div>
+            <div id="nmbReversalLog" style="margin-top:10px;" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <aside class="tool-side">
+          <div class="card explain-panel pt-explain" id="nmbExplain" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="revise-section" aria-labelledby="revise-heading">
+      <h2 id="revise-heading" class="revise-title">Revise this topic</h2>
+      <div class="revise-tabs" role="tablist" aria-label="Revision sections">
+        <button type="button" role="tab" id="tab-nmj" aria-selected="true" aria-controls="panel-nmj" tabindex="0">NMJ Physiology &amp; Margin of Safety</button>
+        <button type="button" role="tab" id="tab-classes" aria-selected="false" aria-controls="panel-classes" tabindex="-1">Depolarising vs Non-Depolarising</button>
+        <button type="button" role="tab" id="tab-guidelines" aria-selected="false" aria-controls="panel-guidelines" tabindex="-1">Monitoring &amp; Reversal Guidelines</button>
+      </div>
+      <div class="revise-panels">
+        <div id="panel-nmj" class="revise-panel" role="tabpanel" aria-labelledby="tab-nmj">
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Neuromuscular junction transmission</div>
+              <ul>
+                <li>Motor nerve action potential opens presynaptic voltage-gated Ca2+ channels, releasing acetylcholine (ACh) vesicles into the synaptic cleft.</li>
+                <li>ACh binds both alpha subunits of postsynaptic <strong>nicotinic ACh receptors (nAChR)</strong>, opening Na+/K+ channels to generate an end-plate potential (EPP).</li>
+                <li>ACh is rapidly hydrolysed within milliseconds by <strong>acetylcholinesterase</strong> in the junctional folds.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">The 75% to 95% margin of safety ("iceberg")</div>
+              <ul>
+                <li>Normal skeletal muscle has a huge receptor reserve: <strong>up to ~70% to 75% of nAChRs can be blocked</strong> before single-twitch height (T1) begins to fall!</li>
+                <li><strong>~75% to 80% occupancy:</strong> T4 disappears (TOF count 3).</li>
+                <li><strong>~80% to 85% occupancy:</strong> T3 disappears (TOF count 2).</li>
+                <li><strong>~85% to 90% occupancy:</strong> T2 disappears (TOF count 1).</li>
+                <li><strong>~90% to 95%+ occupancy:</strong> T1 disappears (TOF count 0; use <strong>Post-Tetanic Count</strong> to gauge deep block).</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Why non-depolarising block shows fade</div>
+              <ul>
+                <li>Non-depolarising blockers also antagonise <strong>presynaptic nAChRs</strong> that normally mobilise fresh ACh vesicles from reserve stores during repetitive stimulation.</li>
+                <li>During a 2 Hz Train-of-Four or 50 Hz tetanus, each successive pulse releases less ACh, causing progressive <strong>fade</strong> (T4 &lt; T3 &lt; T2 &lt; T1).</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Post-tetanic facilitation (PTC)</div>
+              <ul>
+                <li>A 5-second 50 Hz tetanus triggers presynaptic Ca2+ accumulation and ACh mobilisation.</li>
+                <li>Subsequent 1 Hz single twitches (started 3 s later) temporarily overcome deep non-depolarising block, yielding a <strong>Post-Tetanic Count (PTC)</strong>.</li>
+                <li>PTC of 1 to 2 indicates deep block; TOF count 1 usually returns when PTC reaches ~8 to 10.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-classes" class="revise-panel" role="tabpanel" aria-labelledby="tab-classes" hidden>
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Depolarising: Suxamethonium (Phase I)</div>
+              <ul>
+                <li>Two ACh molecules joined end-to-end; acts as a persistent nAChR agonist causing initial <strong>fasciculations</strong> followed by sustained depolarisation (inactivating adjacent voltage-gated Na+ channels).</li>
+                <li><strong>TOF pattern:</strong> uniform depression of T1 to T4, <strong>NO fade</strong> (TOF ratio stays ~100%), and <strong>NO post-tetanic facilitation</strong>.</li>
+                <li>Metabolised by <strong>plasma cholinesterase</strong> (pseudocholinesterase); neostigmine inhibits this enzyme and <strong>prolongs</strong> Phase I block.</li>
+                <li><strong>Phase II block:</strong> after repeated boluses or infusion, receptors desensitise and the pattern resembles non-depolarising block (fade appears, TOF ratio &lt;100%).</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Aminosteroids (Rocuronium, Vecuronium)</div>
+              <ul>
+                <li>Competitive postsynaptic and presynaptic nAChR antagonists; show fade and post-tetanic facilitation.</li>
+                <li><strong>Rocuronium:</strong> rapid onset (60 s at 1.2 mg/kg for RSI; 0.6 mg/kg routine intubation); hepatobiliary excretion; minimal histamine release; directly encapsulated by <strong>sugammadex</strong>.</li>
+                <li><strong>Vecuronium:</strong> intermediate duration; hepatic/renal elimination; also reversible by sugammadex (lower affinity than rocuronium).</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Benzylisoquinoliniums (Atracurium, Cisatracurium, Mivacurium)</div>
+              <ul>
+                <li><strong>Atracurium:</strong> undergoes spontaneous pH- and temperature-dependent <strong>Hofmann degradation</strong> plus non-specific ester hydrolysis (organ-independent!). Can trigger histamine release; metabolite laudanosine.</li>
+                <li><strong>Cisatracurium:</strong> 1R-cis, 1'R-cis isomer of atracurium; mainly Hofmann degradation; minimal histamine release; ideal in renal or hepatic failure.</li>
+                <li><strong>Mivacurium:</strong> short-acting, metabolised by plasma cholinesterase.</li>
+                <li><strong>Not</strong> reversed by sugammadex (must use anticholinesterase or wait for spontaneous recovery).</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Key suxamethonium hazards</div>
+              <ul>
+                <li><strong>Hyperkalaemia:</strong> normal K+ rise ~0.5 mmol/L; life-threatening surge in burns (&gt;24 h), denervation, spinal cord injury, crush injury or prolonged ICU immobility (upregulated extrajunctional receptors).</li>
+                <li><strong>Malignant hyperthermia</strong> trigger, suxamethonium apnoea (plasma cholinesterase deficiency), bradycardia (especially children or repeat doses), raised IOP/ICP and anaphylaxis.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-guidelines" class="revise-panel" role="tabpanel" aria-labelledby="tab-guidelines" hidden>
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Association of Anaesthetists Monitoring (2021)</div>
+              <ul>
+                <li><strong>Quantitative neuromuscular monitoring</strong> (e.g. acceleromyography, electromyography) should be used whenever any neuromuscular blocking drug is administered, throughout all phases of anaesthesia.</li>
+                <li>A <strong>TOF ratio &ge; 0.90 (90%)</strong> at the adductor pollicis (ulnar nerve) is required before tracheal extubation to exclude residual neuromuscular blockade (RNMB).</li>
+                <li>Clinical tests alone (5-second head lift, grip strength, tidal volume) are unreliable and miss significant residual weakness.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Sugammadex dosing (rocuronium / vecuronium only)</div>
+              <ul>
+                <li><strong>2 mg/kg:</strong> routine reversal of moderate block (reappearance of T2, i.e. TOF count &ge; 2).</li>
+                <li><strong>4 mg/kg:</strong> reversal of deep block (TOF count 0, PTC 1 to 2).</li>
+                <li><strong>16 mg/kg:</strong> immediate rescue reversal ~3 minutes after a 1.2 mg/kg rocuronium RSI dose (rocuronium only).</li>
+                <li>Important counselling: sugammadex binds progesterone; patients using hormonal contraception need missed-pill / barrier advice for 7 days.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Neostigmine + Glycopyrrolate</div>
+              <ul>
+                <li>Inhibits acetylcholinesterase, raising synaptic ACh to outcompete non-depolarising blockers.</li>
+                <li><strong>Ceiling effect:</strong> wait until at least <strong>TOF count &ge; 2</strong> (ideally TOF count 3 to 4) before administering; giving it during deep block risks incomplete reversal and recurrence of weakness.</li>
+                <li>Typical adult dose: <strong>neostigmine 50 micrograms/kg</strong> (up to 5 mg; lower doses 20 to 30 micrograms/kg often used for shallow fade) paired with <strong>glycopyrrolate 10 micrograms/kg</strong> (or 200 micrograms per 1 mg neostigmine) to prevent muscarinic bradycardia, bronchospasm and salivation.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Double-Burst Stimulation (DBS 3,3)</div>
+              <ul>
+                <li>Two short 50 Hz bursts of 3 impulses separated by 750 ms, perceived by hand as two single twitches.</li>
+                <li>Makes tactile or visual detection of residual fade easier than TOF when only a qualitative stimulator is available, though it still misses subtle fade (TOF ratio 0.6 to 0.9) compared with quantitative monitoring.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="pt-sources" aria-label="Sources">
+      <h3>Sources</h3>
+      <ul>
+        <li>Klein AA et al. Recommendations for standards of monitoring during anaesthesia and recovery 2021. <em>Anaesthesia</em> 2021; 76(9): 1212 to 1223 (Association of Anaesthetists).</li>
+        <li>Peck TE, Harris B. <em>Pharmacology for Anaesthesia and Intensive Care</em>, 5th ed. (Neuromuscular blocking drugs and anticholinesterases).</li>
+        <li>Cross ME, Plunkett EVE. <em>Physics, Pharmacology and Physiology for Anaesthetists</em>, 2nd ed. (Neuromuscular junction and monitoring).</li>
+        <li>British National Formulary (BNF): Rocuronium, Suxamethonium, Atracurium, Cisatracurium, Sugammadex, Neostigmine and Glycopyrrolate.</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-copy">© 2026 Edward Kim. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>

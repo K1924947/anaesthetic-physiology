@@ -7,13 +7,13 @@
    - Only same-origin GET requests are handled. Everything else, including the
      waitlist POST to Supabase, goes straight to the network and is never cached.
    Bump CACHE_VERSION whenever you want old caches thrown away. */
-var CACHE_VERSION = "20261218-5";
+var CACHE_VERSION = "20261218-6";
 var CACHE = "physiolab-" + CACHE_VERSION;
 
 var PAGES = [
-  "./", "cardiac", "respiratory", "privacy", "ECG_Basics", "ECG_Conduction", "ECG_3D",
+  "./", "cardiac", "respiratory", "anaesthetics", "privacy", "ECG_Basics", "ECG_Conduction", "ECG_3D",
   "ECG_Rhythm_Quiz", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Heart_Sounds", "Resus_Scenarios", "A_to_E_Scenarios", "saved",
-  "learn", "practise", "progress", "profile", "Arterial_Waveform", "HF_Notes", "MI_Timeline", "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery", "404"
+  "learn", "practise", "progress", "profile", "Arterial_Waveform", "HF_Notes", "MI_Timeline", "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery", "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade", "404"
 ];
 var ASSETS = [
   "assets/site.css", "assets/layout.css", "assets/theme.js", "assets/pwa.js", "assets/waitlist.js",
@@ -30,6 +30,7 @@ var ASSETS = [
   "assets/physio-tool.css", "assets/physio-tool.js", "assets/arterial-waveform.js",
   "assets/mi-timeline.js", "assets/hf-tool.js", "assets/abg-tool.js",
   "assets/spirometry-tool.js", "assets/vq-o2-tool.js",
+  "assets/inhalational-mac-tool.js", "assets/iv-csht-tool.js", "assets/nmb-tool.js",
   "assets/vendor/three/three.module.min.js", "assets/vendor/three/LICENSE.txt"
 ];
 

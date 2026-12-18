@@ -30,6 +30,7 @@
     "saved": { title: "Saved tools", section: "learn", parent: "learn" },
     "cardiac": { title: "Cardiac", section: "learn", parent: "learn" },
     "respiratory": { title: "Respiratory", section: "learn", parent: "learn" },
+    "anaesthetics": { title: "Anaesthetics", section: "learn", parent: "learn" },
     "privacy": { title: "Privacy", section: "profile", parent: "profile" },
     "install": { title: "Use it like an app", section: "profile", parent: "" },
     "ECG_Basics": { title: "ECG Basics", desc: "Waves, intervals and rate", icon: "ecg", section: "learn", parent: "learn", tool: 1 },
@@ -45,7 +46,10 @@
     "MI_Timeline": { title: "MI Timeline", desc: "Histology, biomarkers and complications", icon: "chart", section: "learn", parent: "cardiac", tool: 1 },
     "ABG_Acid_Base": { title: "ABG and Acid-Base", desc: "pH, PaCO2, HCO3-, anion gap and A-a gradient", icon: "lungs", section: "learn", parent: "respiratory", tool: 1 },
     "Spirometry": { title: "Spirometry and Flow-Volume Loops", desc: "Obstructive, restrictive and upper airway patterns", icon: "lungs", section: "learn", parent: "respiratory", tool: 1 },
-    "VQ_Oxygen_Delivery": { title: "V/Q and Oxygen Delivery", desc: "Dissociation curve, CaO2, DO2 and shunt", icon: "lungs", section: "learn", parent: "respiratory", tool: 1 }
+    "VQ_Oxygen_Delivery": { title: "V/Q and Oxygen Delivery", desc: "Dissociation curve, CaO2, DO2 and shunt", icon: "lungs", section: "learn", parent: "respiratory", tool: 1 },
+    "Inhalational_MAC": { title: "Inhalational Uptake and MAC", desc: "FA/FI wash-in, solubility, cardiac output and MAC", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
+    "IV_Kinetics_CSHT": { title: "IV Kinetics and CSHT", desc: "Context-sensitive half-time, 3-compartment and ke0", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
+    "Neuromuscular_Blockade": { title: "Neuromuscular Blockade and TOF", desc: "TOF ratio, PTC, receptor occupancy and reversal", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 }
   };
   var TABS = [
     { id: "home", label: "Home", href: "./", icon: "home" },
@@ -70,6 +74,7 @@
     wave: '<path d="M3 16h3l2-10 2 3h4l3 7h4"/>',
     loop: '<path d="M6 18V8c0-2 1-3 3-3h7c1.5 0 2 1 2 2.5V18z"/>',
     lungs: '<path d="M12 4v8"/><path d="M12 10c-1 0-2 1-3 1-3 0-5 3-5 7 0 1.5 1 2 2.5 2 3 0 5.5-2 5.5-5"/><path d="M12 10c1 0 2 1 3 1 3 0 5 3 5 7 0 1.5-1 2-2.5 2-3 0-5.5-2-5.5-5"/>',
+    syringe: '<path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/><path d="m14 4 6 6"/>',
     saved: '<path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     star: '<path class="app-fill" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
