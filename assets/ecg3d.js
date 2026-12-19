@@ -3324,6 +3324,8 @@ function describeLead() {
   else if (L.type === 'limb') {
     const ang = Math.round(Math.acos(Math.max(-1, Math.min(1, dot(D, L.dir) / (mag || 1)))) / DEG);
     rel = ang < 60 ? "The heart's electrical vector points towards the + pole (" + ang + "\u00b0), so the trace goes up." : ang > 120 ? "The heart's electrical vector points away from the + pole (" + ang + "\u00b0), so the trace goes down." : "The heart's electrical vector is nearly at right angles to this lead (" + ang + "\u00b0), so the deflection is small.";
+  } else if (phaseAt(state.t).key === 'T') {
+    rel = v > 0 ? 'Recovery is moving away from this electrode, so the trace goes up.' : 'Recovery is moving towards this electrode, so the trace goes down.';
   } else rel = v > 0 ? 'Activity is heading towards this electrode, so the trace goes up.' : 'Activity is heading away from this electrode, so the trace goes down.';
   const where = L.type === 'limb' ? `a limb lead at ${L.angle}` : `a chest lead (${L.pos})`;
   if ($('leadExplain')) {
