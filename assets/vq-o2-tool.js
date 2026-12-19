@@ -201,8 +201,11 @@
     var cao2 = 1.34 * state.hb * (effSat / 100) + 0.0225 * state.pao2;
     var do2 = state.co * cao2 * 10;
 
-    var W = 640, H = 320;
-    var padL = 54, padR = 20, padT = 22, padB = 46;
+    var compact = window.innerWidth <= 540;
+    var W = compact ? 360 : 640, H = compact ? 260 : 320;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var padL = compact ? 48 : 54, padR = compact ? 14 : 20, padT = 22, padB = 46;
+    var fs = compact ? 14 : 12, fsSm = compact ? 13.5 : 11.5;
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
 
@@ -214,23 +217,23 @@
     [0, 25, 50, 75, 100].forEach(function (s) {
       var y = yOf(s);
       svg.appendChild(el("line", { x1: padL, y1: y, x2: W - padR, y2: y, stroke: "var(--grid)", "stroke-width": 1 }));
-      svg.appendChild(el("text", { x: padL - 8, y: y + 4, "text-anchor": "end", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12 }, s + "%"));
+      svg.appendChild(el("text", { x: padL - 7, y: y + 4.5, "text-anchor": "end", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs }, s + "%"));
     });
-    [0, 2, 4, 6, 8, 10, 12, 14, 16].forEach(function (p) {
+    (compact ? [0, 4, 8, 12, 16] : [0, 2, 4, 6, 8, 10, 12, 14, 16]).forEach(function (p) {
       var x = xOf(p);
       svg.appendChild(el("line", { x1: x, y1: padT, x2: x, y2: H - padB, stroke: "var(--grid)", "stroke-width": 1 }));
-      svg.appendChild(el("text", { x: x, y: H - padB + 18, "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12 }, String(p)));
+      svg.appendChild(el("text", { x: x, y: H - padB + 19, "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs }, String(p)));
     });
 
     svg.appendChild(el("line", { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: "var(--axis)", "stroke-width": 1.5 }));
     svg.appendChild(el("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "var(--axis)", "stroke-width": 1.5 }));
     svg.appendChild(el("text", {
       x: 16, y: padT + plotH / 2, transform: "rotate(-90 16 " + (padT + plotH / 2) + ")",
-      "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600
-    }, "O2Hb saturation (%)"));
+      "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 600
+    }, "O2Hb sat (%)"));
     svg.appendChild(el("text", {
-      x: padL + plotW / 2, y: H - 8, "text-anchor": "middle",
-      fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600
+      x: padL + plotW / 2, y: H - 6, "text-anchor": "middle",
+      fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 600
     }, "PO2 (kPa) · 1 kPa = 7.5 mmHg"));
 
     // Dashed normal HbA curve
@@ -256,7 +259,7 @@
     svg.appendChild(el("line", { x1: padL, y1: p50Y, x2: p50X, y2: p50Y, stroke: "var(--series-c)", "stroke-width": 1.6, "stroke-dasharray": "3 3" }));
     svg.appendChild(el("line", { x1: p50X, y1: p50Y, x2: p50X, y2: H - padB, stroke: "var(--series-c)", "stroke-width": 1.6, "stroke-dasharray": "3 3" }));
     svg.appendChild(el("circle", { cx: p50X, cy: p50Y, r: 5, fill: "var(--series-c)", stroke: "var(--surface)", "stroke-width": 2 }));
-    svg.appendChild(el("text", { x: p50X + 8, y: p50Y + 14, fill: "var(--series-c)", "font-family": "var(--font-sans)", "font-size": 11.5, "font-weight": 700 }, "P50 " + p50.toFixed(1) + " kPa"));
+    svg.appendChild(el("text", { x: p50X + 8, y: p50Y + 14, fill: "var(--series-c)", "font-family": "var(--font-sans)", "font-size": fsSm, "font-weight": 700 }, "P50 " + p50.toFixed(1) + " kPa"));
 
     // Arterial operating point
     var opX = xOf(state.pao2);

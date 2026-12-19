@@ -214,14 +214,28 @@
     return el;
   }
 
+  function macSwatchHtml(col, dash, shape) {
+    var mk = "";
+    if (shape === "circle") mk = '<circle cx="14" cy="7" r="3.5" fill="' + col + '"/>';
+    else if (shape === "square") mk = '<rect x="10.5" y="3.5" width="7" height="7" fill="' + col + '"/>';
+    else if (shape === "diamond") mk = '<polygon points="14,2.5 18.5,7 14,11.5 9.5,7" fill="' + col + '"/>';
+    else if (shape === "triangle") mk = '<polygon points="14,2.5 18.5,11 9.5,11" fill="' + col + '"/>';
+    else mk = '<circle cx="14" cy="7" r="3.5" fill="var(--chart-bg)" stroke="' + col + '" stroke-width="2"/>';
+    return '<svg width="28" height="14" viewBox="0 0 28 14" aria-hidden="true" style="width:28px;min-width:28px;height:14px;flex:none;vertical-align:middle;"><line x1="1" y1="7" x2="27" y2="7" stroke="' + col + '" stroke-width="2.4"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>' + mk + '</svg>';
+  }
+
   function renderSvg() {
     var svg = document.getElementById("macSvg");
     if (!svg) return;
     var ns = "http://www.w3.org/2000/svg";
     svg.innerHTML = "";
 
-    var W = 680, H = 340;
-    var padL = 56, padR = 96, padT = 24, padB = 46;
+    var compact = window.innerWidth <= 540;
+    var W = compact ? 340 : 680, H = compact ? 260 : 340;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var padL = compact ? 48 : 56, padR = compact ? 14 : 104, padT = compact ? 22 : 24, padB = compact ? 44 : 46;
+    var fsTick = compact ? "13.5" : "11";
+    var fsTitle = compact ? "13.5" : "12";
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
     var dark = isDark();
@@ -233,7 +247,7 @@
     function yOf(v) { return padT + (1 - v) * plotH; }
 
     /* Grid */
-    [0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach(function (v) {
+    (compact ? [0, 0.25, 0.5, 0.75, 1.0] : [0, 0.2, 0.4, 0.6, 0.8, 1.0]).forEach(function (v) {
       var y = yOf(v);
       var line = document.createElementNS(ns, "line");
       line.setAttribute("x1", padL); line.setAttribute("x2", padL + plotW);
@@ -243,14 +257,14 @@
       svg.appendChild(line);
 
       var lbl = document.createElementNS(ns, "text");
-      lbl.setAttribute("x", padL - 8); lbl.setAttribute("y", y + 4);
-      lbl.setAttribute("text-anchor", "end"); lbl.setAttribute("font-size", "11");
+      lbl.setAttribute("x", padL - 6); lbl.setAttribute("y", y + 4.5);
+      lbl.setAttribute("text-anchor", "end"); lbl.setAttribute("font-size", fsTick);
       lbl.setAttribute("fill", axisCol);
-      lbl.textContent = v.toFixed(1);
+      lbl.textContent = compact ? (v === 0 || v === 1 ? v.toFixed(1) : v.toFixed(2)) : v.toFixed(1);
       svg.appendChild(lbl);
     });
 
-    [0, 5, 10, 15, 20, 25, 30].forEach(function (t) {
+    (compact ? [0, 10, 20, 30] : [0, 5, 10, 15, 20, 25, 30]).forEach(function (t) {
       var x = xOf(t);
       var line = document.createElementNS(ns, "line");
       line.setAttribute("x1", x); line.setAttribute("x2", x);
@@ -260,8 +274,8 @@
       svg.appendChild(line);
 
       var lbl = document.createElementNS(ns, "text");
-      lbl.setAttribute("x", x); lbl.setAttribute("y", padT + plotH + 18);
-      lbl.setAttribute("text-anchor", "middle"); lbl.setAttribute("font-size", "11");
+      lbl.setAttribute("x", x); lbl.setAttribute("y", padT + plotH + (compact ? 19 : 18));
+      lbl.setAttribute("text-anchor", "middle"); lbl.setAttribute("font-size", fsTick);
       lbl.setAttribute("fill", axisCol);
       lbl.textContent = t + "";
       svg.appendChild(lbl);
@@ -269,18 +283,18 @@
 
     /* Axis titles */
     var xTitle = document.createElementNS(ns, "text");
-    xTitle.setAttribute("x", padL + plotW / 2); xTitle.setAttribute("y", H - 8);
-    xTitle.setAttribute("text-anchor", "middle"); xTitle.setAttribute("font-size", "12");
+    xTitle.setAttribute("x", padL + plotW / 2); xTitle.setAttribute("y", H - 6);
+    xTitle.setAttribute("text-anchor", "middle"); xTitle.setAttribute("font-size", fsTitle);
     xTitle.setAttribute("font-weight", "600"); xTitle.setAttribute("fill", textCol);
-    xTitle.textContent = "Time of administration (minutes)";
+    xTitle.textContent = compact ? "Time (min)" : "Time of administration (minutes)";
     svg.appendChild(xTitle);
 
     var yTitle = document.createElementNS(ns, "text");
-    yTitle.setAttribute("x", 16); yTitle.setAttribute("y", padT + plotH / 2);
-    yTitle.setAttribute("text-anchor", "middle"); yTitle.setAttribute("font-size", "12");
+    yTitle.setAttribute("x", compact ? 13 : 16); yTitle.setAttribute("y", padT + plotH / 2);
+    yTitle.setAttribute("text-anchor", "middle"); yTitle.setAttribute("font-size", fsTitle);
     yTitle.setAttribute("font-weight", "600"); yTitle.setAttribute("fill", textCol);
-    yTitle.setAttribute("transform", "rotate(-90 16 " + (padT + plotH / 2) + ")");
-    yTitle.textContent = "FA / FI ratio";
+    yTitle.setAttribute("transform", "rotate(-90 " + (compact ? 13 : 16) + " " + (padT + plotH / 2) + ")");
+    yTitle.textContent = compact ? "FA / FI" : "FA / FI ratio";
     svg.appendChild(yTitle);
 
     /* Overpressure 1.0 MAC threshold line when over > 1 */
@@ -297,7 +311,7 @@
 
       var mTxt = document.createElementNS(ns, "text");
       mTxt.setAttribute("x", padL + 6); mTxt.setAttribute("y", yMac - 5);
-      mTxt.setAttribute("font-size", "11"); mTxt.setAttribute("font-weight", "600");
+      mTxt.setAttribute("font-size", compact ? "13" : "11"); mTxt.setAttribute("font-weight", "600");
       mTxt.setAttribute("fill", dark ? "#fb923c" : "#c2410c");
       mTxt.textContent = "1.0 MAC reached (FA/FI = " + macLineRatio.toFixed(2) + " at " + state.over.toFixed(1) + "x FI)";
       svg.appendChild(mTxt);
@@ -322,8 +336,9 @@
       poly.setAttribute("points", pts.join(" "));
       svg.appendChild(poly);
 
-      /* Markers at t = 5, 15, 30 */
-      [5, 15, 30].forEach(function (tm) {
+      /* Staggered markers so converging curves remain distinct without colour */
+      var mkTimes = a.id === "n2o" ? [4, 13, 25] : a.id === "des" ? [7, 17, 29] : a.id === "sevo" ? [5, 15, 27] : [5, 15, 28];
+      mkTimes.forEach(function (tm) {
         svg.appendChild(drawMarker(ns, a.shape, xOf(tm), yOf(faFiAt(a, tm)), col));
       });
 
@@ -336,31 +351,34 @@
       });
     });
 
-    /* De-overlap end labels (minimum 16px vertical gap) */
-    endLabels.sort(function (a, b) { return a.yRaw - b.yRaw; });
-    for (var i = 1; i < endLabels.length; i++) {
-      if (endLabels[i].y - endLabels[i - 1].y < 16) {
-        endLabels[i].y = endLabels[i - 1].y + 16;
+    /* De-overlap end labels on desktop (minimum 20px gap); phones use HTML legend below */
+    if (!compact) {
+      var minGap = 20;
+      endLabels.sort(function (a, b) { return a.yRaw - b.yRaw; });
+      for (var i = 1; i < endLabels.length; i++) {
+        if (endLabels[i].y - endLabels[i - 1].y < minGap) {
+          endLabels[i].y = endLabels[i - 1].y + minGap;
+        }
       }
-    }
-    var maxY = padT + plotH - 4;
-    for (var j = endLabels.length - 1; j >= 0; j--) {
-      if (endLabels[j].y > maxY) {
-        endLabels[j].y = maxY;
-        maxY -= 16;
+      var maxY = padT + plotH - 4;
+      for (var j = endLabels.length - 1; j >= 0; j--) {
+        if (endLabels[j].y > maxY) {
+          endLabels[j].y = maxY;
+          maxY -= minGap;
+        }
       }
-    }
 
-    endLabels.forEach(function (item) {
-      var tEl = document.createElementNS(ns, "text");
-      tEl.setAttribute("x", padL + plotW + 8);
-      tEl.setAttribute("y", item.y + 4);
-      tEl.setAttribute("font-size", "11.5");
-      tEl.setAttribute("font-weight", "700");
-      tEl.setAttribute("fill", item.col);
-      tEl.textContent = item.agent.short + " (" + item.val.toFixed(2) + ")";
-      svg.appendChild(tEl);
-    });
+      endLabels.forEach(function (item) {
+        var tEl = document.createElementNS(ns, "text");
+        tEl.setAttribute("x", padL + plotW + 8);
+        tEl.setAttribute("y", item.y + 4);
+        tEl.setAttribute("font-size", "11.5");
+        tEl.setAttribute("font-weight", "700");
+        tEl.setAttribute("fill", item.col);
+        tEl.textContent = item.agent.short + " (" + item.val.toFixed(2) + ")";
+        svg.appendChild(tEl);
+      });
+    }
   }
 
   function renderLegendAndReadout() {
@@ -372,8 +390,7 @@
         var span = document.createElement("span");
         span.className = "pt-legend-item";
         var col = agentStroke(a);
-        var lineStyle = "display:inline-block;width:22px;height:0;border-top:3px " + (a.dash ? "dashed" : "solid") + " " + col + ";vertical-align:middle;";
-        span.innerHTML = '<span style="' + lineStyle + '" aria-hidden="true"></span><span>' + a.name + ' (b:g ' + a.bg + ')</span>';
+        span.innerHTML = macSwatchHtml(col, a.dash, a.shape) + '<span>' + a.name + ' (' + faFiAt(a, 30).toFixed(2) + ' at 30m · b:g ' + a.bg + ')</span>';
         leg.appendChild(span);
       });
     }

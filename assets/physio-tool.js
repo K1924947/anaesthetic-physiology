@@ -68,7 +68,12 @@
 
       var top = document.createElement("div");
       top.className = "pt-quiz-top";
-      top.innerHTML = "<span>Question " + (idx + 1) + " of " + opts.questions.length + "</span><span>Score: " + score + " / " + opts.questions.length + "</span>";
+      var qNumSpan = document.createElement("span");
+      qNumSpan.textContent = "Question " + (idx + 1) + " of " + opts.questions.length;
+      var cardScoreEl = document.createElement("span");
+      cardScoreEl.textContent = "Score: " + score + " / " + opts.questions.length;
+      top.appendChild(qNumSpan);
+      top.appendChild(cardScoreEl);
       box.appendChild(top);
 
       var qEl = document.createElement("p");
@@ -107,6 +112,7 @@
           answered = true;
           var isRight = oi === q.answer;
           if (isRight) score += 1;
+          cardScoreEl.textContent = "Score: " + score + " / " + opts.questions.length;
           updateBanner();
           var allBtns = optsWrap.querySelectorAll("button");
           allBtns.forEach(function (b, bi) {

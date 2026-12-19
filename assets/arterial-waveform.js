@@ -352,8 +352,11 @@
     svg.innerHTML = "";
     var preset = getPreset();
 
-    var W = 640, H = 320;
-    var padL = 52, padR = 18, padT = 22, padB = 40;
+    var compact = window.innerWidth <= 540;
+    var W = compact ? 360 : 640, H = compact ? 260 : 320;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var padL = compact ? 48 : 52, padR = compact ? 14 : 18, padT = 22, padB = compact ? 44 : 40;
+    var fs = compact ? 14 : 12;
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
     var minP = state.flushMode ? 40 : 40;
@@ -375,7 +378,7 @@
       svg.appendChild(el("line", { x1: padL, y1: y, x2: W - padR, y2: y, stroke: "var(--grid)", "stroke-width": 1 }));
       svg.appendChild(el("text", {
         x: padL - 8, y: y + 4, "text-anchor": "end",
-        fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12
+        fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs
       }, String(p)));
     });
 
@@ -386,7 +389,7 @@
       svg.appendChild(el("line", { x1: vx, y1: padT, x2: vx, y2: H - padB, stroke: "var(--grid)", "stroke-width": 1 }));
       svg.appendChild(el("text", {
         x: vx, y: H - padB + 18, "text-anchor": "middle",
-        fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12
+        fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs
       }, s + " s"));
     }
 
@@ -395,11 +398,11 @@
     svg.appendChild(el("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "var(--axis)", "stroke-width": 1.5 }));
     svg.appendChild(el("text", {
       x: 15, y: padT + plotH / 2, transform: "rotate(-90 15 " + (padT + plotH / 2) + ")",
-      "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600
+      "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 600
     }, "Pressure (mmHg)"));
     svg.appendChild(el("text", {
       x: padL + plotW / 2, y: H - 6, "text-anchor": "middle",
-      fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600
+      fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 600
     }, state.flushMode ? "Fast-flush (square-wave) damping test (seconds)" : "Time (seconds)"));
 
     if (state.flushMode) {
@@ -435,7 +438,7 @@
       // Annotations
       svg.appendChild(el("text", {
         x: xOf(1.07, maxT), y: yOf(225) - 6, "text-anchor": "middle",
-        fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 700
+        fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 700
       }, "Flush square wave"));
       var oscLabel = mode === "optimal" ? "Optimal: 1 to 2 oscillations"
         : (mode === "over" ? "Overdamped: 0 oscillations (sluggish)" : "Underdamped: >2 oscillations (ringing)");
@@ -470,7 +473,7 @@
     }));
     svg.appendChild(el("text", {
       x: W - padR - 4, y: mapY - 5, "text-anchor": "end",
-      fill: "var(--series-c)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 700
+      fill: "var(--series-c)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 700
     }, "MAP " + preset.map));
 
     // Active waveform trace

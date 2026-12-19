@@ -276,9 +276,8 @@
 .a2e-mon-case {
   font-size: 14px;
   font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.3;
+  overflow-wrap: break-word;
 }
 .a2e-mon-clock {
   font-variant-numeric: tabular-nums;

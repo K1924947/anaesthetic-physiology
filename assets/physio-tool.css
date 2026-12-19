@@ -263,10 +263,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 14px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   font-family: var(--font-sans);
   font-size: 13px;
   color: var(--text);
-  padding: 4px 2px 0;
+  padding: 6px 2px 0;
 }
 .pt-legend-item {
   display: inline-flex;

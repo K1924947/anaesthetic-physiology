@@ -185,8 +185,11 @@
     if (!svg) return;
     svg.innerHTML = "";
 
-    var W = 640, H = 320;
-    var padL = 56, padR = 24, padT = 26, padB = 46;
+    var compact = window.innerWidth <= 540;
+    var W = compact ? 360 : 640, H = compact ? 270 : 320;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var padL = compact ? 48 : 56, padR = compact ? 14 : 24, padT = 26, padB = 46;
+    var fs = compact ? 14 : 12, fsSm = compact ? 13.5 : 11;
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
 
@@ -198,15 +201,15 @@
     svg.appendChild(el("rect", { x: 0, y: 0, width: W, height: H, fill: "var(--chart-bg)" }));
 
     // Grid
-    [7.0, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7].forEach(function (ph) {
+    (compact ? [7.0, 7.2, 7.4, 7.6] : [7.0, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7]).forEach(function (ph) {
       var x = xOf(ph);
       svg.appendChild(el("line", { x1: x, y1: padT, x2: x, y2: H - padB, stroke: "var(--grid)", "stroke-width": 1 }));
-      svg.appendChild(el("text", { x: x, y: H - padB + 18, "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12 }, ph.toFixed(1)));
+      svg.appendChild(el("text", { x: x, y: H - padB + 19, "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs }, ph.toFixed(1)));
     });
     [10, 18, 24, 32, 40].forEach(function (h) {
       var y = yOf(h);
       svg.appendChild(el("line", { x1: padL, y1: y, x2: W - padR, y2: y, stroke: "var(--grid)", "stroke-width": 1 }));
-      svg.appendChild(el("text", { x: padL - 8, y: y + 4, "text-anchor": "end", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12 }, String(h)));
+      svg.appendChild(el("text", { x: padL - 7, y: y + 4.5, "text-anchor": "end", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs }, String(h)));
     });
 
     // Normal target box (pH 7.35-7.45, HCO3 22-26)
@@ -217,7 +220,7 @@
     }));
     svg.appendChild(el("text", {
       x: (nx1 + nx2) / 2, y: ny2 + 13, "text-anchor": "middle",
-      fill: "var(--primary)", "font-family": "var(--font-sans)", "font-size": 11, "font-weight": 700
+      fill: "var(--primary)", "font-family": "var(--font-sans)", "font-size": fsSm, "font-weight": 700
     }, "Normal"));
 
     // PaCO2 isobars (3.0, 5.3, 8.0 kPa)
@@ -239,7 +242,7 @@
         var last = pts[pts.length - 1].split(",");
         svg.appendChild(el("text", {
           x: Math.min(W - padR - 4, Number(last[0]) - 4), y: Math.max(padT + 14, Number(last[1]) - 4),
-          "text-anchor": "end", fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": 11
+          "text-anchor": "end", fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": fsSm
         }, iso.lbl));
       }
     });
@@ -249,12 +252,12 @@
     svg.appendChild(el("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "var(--axis)", "stroke-width": 1.5 }));
     svg.appendChild(el("text", {
       x: 16, y: padT + plotH / 2, transform: "rotate(-90 16 " + (padT + plotH / 2) + ")",
-      "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600
+      "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 600
     }, "HCO3- (mmol/L)"));
     svg.appendChild(el("text", {
-      x: padL + plotW / 2, y: H - 8, "text-anchor": "middle",
-      fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600
-    }, "Arterial pH (Davenport diagram)"));
+      x: padL + plotW / 2, y: H - 6, "text-anchor": "middle",
+      fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 600
+    }, compact ? "Arterial pH" : "Arterial pH (Davenport diagram)"));
 
     // Patient point (diamond)
     var px = xOf(res.ph), py = yOf(state.hco3);
@@ -262,7 +265,7 @@
     svg.appendChild(el("polygon", { points: dpts, fill: "var(--series-c)", stroke: "var(--surface)", "stroke-width": 2.2 }));
     svg.appendChild(el("text", {
       x: Math.min(W - padR - 48, Math.max(padL + 48, px)), y: Math.max(padT + 18, py - 14), "text-anchor": "middle",
-      fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 700
+      fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 700
     }, "pH " + res.ph.toFixed(2)));
   }
 

@@ -28,7 +28,7 @@
     },
     {
       id: "alfe", name: "Alfentanil", short: "Alfent", defaultOn: true,
-      color: "#0f172a", darkColor: "#f1f5f9", dash: "3 3.5", shape: "triangle",
+      color: "#0f172a", darkColor: "#f1f5f9", dash: "2.5 3.5", shape: "triangle",
       tHalfBeta: "1.5 to 2 h", tPeak: "1.4 min", ke0: 0.77,
       pts: [[0, 8], [15, 18], [60, 45], [120, 53], [240, 57], [360, 58], [480, 59]],
       note: "Small volume of distribution causes fast onset (high ke0) and an early plateau around 55 to 60 min."
@@ -42,14 +42,14 @@
     },
     {
       id: "thio", name: "Thiopental", short: "Thio", defaultOn: true,
-      color: "#a21caf", darkColor: "#e879f9", dash: "9 3 2.5 3", shape: "diamond",
+      color: "#a21caf", darkColor: "#e879f9", dash: "14 4", shape: "diamond",
       tHalfBeta: "11 h", tPeak: "1.2 min", ke0: 0.58,
       pts: [[0, 6], [15, 14], [60, 34], [120, 68], [240, 128], [360, 172], [480, 210]],
       note: "Steep rise as fat saturates; high cumulative doses saturate hepatic enzymes (zero-order kinetics), making it unsuitable for TIVA."
     },
     {
       id: "fent", name: "Fentanyl", short: "Fentanyl", defaultOn: true,
-      color: "#1d4ed8", darkColor: "#93c5fd", dash: "10 3 2 3 2 3", shape: "circle",
+      color: "#475569", darkColor: "#cbd5e1", dash: "10 3 2 3", shape: "ring",
       tHalfBeta: "3 to 4 h", tPeak: "3.6 min", ke0: 0.15,
       pts: [[0, 10], [15, 18], [60, 26], [120, 58], [240, 155], [360, 225], [480, 275]],
       note: "Steepest climb: after 2 to 3 h, V3 saturates and returns drug to V1, driving CSHT toward 250 to 275 min at 8 h."
@@ -204,14 +204,28 @@
     return el;
   }
 
+  function legendSwatchHtml(col, dash, shape) {
+    var mk = "";
+    if (shape === "circle") mk = '<circle cx="14" cy="7" r="3.5" fill="' + col + '"/>';
+    else if (shape === "square") mk = '<rect x="10.5" y="3.5" width="7" height="7" fill="' + col + '"/>';
+    else if (shape === "diamond") mk = '<polygon points="14,2.5 18.5,7 14,11.5 9.5,7" fill="' + col + '"/>';
+    else if (shape === "triangle") mk = '<polygon points="14,2.5 18.5,11 9.5,11" fill="' + col + '"/>';
+    else mk = '<circle cx="14" cy="7" r="3.5" fill="var(--chart-bg)" stroke="' + col + '" stroke-width="2"/>';
+    return '<svg width="28" height="14" viewBox="0 0 28 14" aria-hidden="true" style="width:28px;min-width:28px;height:14px;flex:none;vertical-align:middle;"><line x1="1" y1="7" x2="27" y2="7" stroke="' + col + '" stroke-width="2.4"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>' + mk + '</svg>';
+  }
+
   function renderCshtSvg() {
     var svg = document.getElementById("cshtSvg");
     if (!svg) return;
     var ns = "http://www.w3.org/2000/svg";
     svg.innerHTML = "";
 
-    var W = 680, H = 340;
-    var padL = 56, padR = 112, padT = 24, padB = 46;
+    var compact = window.innerWidth <= 540;
+    var W = compact ? 340 : 680, H = compact ? 260 : 340;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var padL = compact ? 44 : 56, padR = compact ? 14 : 116, padT = compact ? 26 : 24, padB = compact ? 44 : 46;
+    var fsTick = compact ? "13.5" : "11";
+    var fsTitle = compact ? "13.5" : "12";
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
     var dark = isDark();
@@ -222,7 +236,7 @@
     function xOf(m) { return padL + (m / 480) * plotW; }
     function yOf(v) { return padT + (1 - Math.min(300, v) / 300) * plotH; }
 
-    [0, 50, 100, 150, 200, 250, 300].forEach(function (v) {
+    (compact ? [0, 100, 200, 300] : [0, 50, 100, 150, 200, 250, 300]).forEach(function (v) {
       var y = yOf(v);
       var line = document.createElementNS(ns, "line");
       line.setAttribute("x1", padL); line.setAttribute("x2", padL + plotW);
@@ -232,14 +246,14 @@
       svg.appendChild(line);
 
       var lbl = document.createElementNS(ns, "text");
-      lbl.setAttribute("x", padL - 8); lbl.setAttribute("y", y + 4);
-      lbl.setAttribute("text-anchor", "end"); lbl.setAttribute("font-size", "11");
+      lbl.setAttribute("x", padL - 6); lbl.setAttribute("y", y + 4.5);
+      lbl.setAttribute("text-anchor", "end"); lbl.setAttribute("font-size", fsTick);
       lbl.setAttribute("fill", axisCol);
       lbl.textContent = v + "";
       svg.appendChild(lbl);
     });
 
-    [0, 60, 120, 180, 240, 300, 360, 420, 480].forEach(function (m) {
+    (compact ? [0, 120, 240, 360, 480] : [0, 60, 120, 180, 240, 300, 360, 420, 480]).forEach(function (m) {
       var x = xOf(m);
       var line = document.createElementNS(ns, "line");
       line.setAttribute("x1", x); line.setAttribute("x2", x);
@@ -249,26 +263,26 @@
       svg.appendChild(line);
 
       var lbl = document.createElementNS(ns, "text");
-      lbl.setAttribute("x", x); lbl.setAttribute("y", padT + plotH + 18);
-      lbl.setAttribute("text-anchor", "middle"); lbl.setAttribute("font-size", "11");
+      lbl.setAttribute("x", x); lbl.setAttribute("y", padT + plotH + (compact ? 19 : 18));
+      lbl.setAttribute("text-anchor", "middle"); lbl.setAttribute("font-size", fsTick);
       lbl.setAttribute("fill", axisCol);
       lbl.textContent = (m / 60) + " h";
       svg.appendChild(lbl);
     });
 
     var xTitle = document.createElementNS(ns, "text");
-    xTitle.setAttribute("x", padL + plotW / 2); xTitle.setAttribute("y", H - 8);
-    xTitle.setAttribute("text-anchor", "middle"); xTitle.setAttribute("font-size", "12");
+    xTitle.setAttribute("x", padL + plotW / 2); xTitle.setAttribute("y", H - 6);
+    xTitle.setAttribute("text-anchor", "middle"); xTitle.setAttribute("font-size", fsTitle);
     xTitle.setAttribute("font-weight", "600"); xTitle.setAttribute("fill", textCol);
     xTitle.textContent = "Infusion duration (hours)";
     svg.appendChild(xTitle);
 
     var yTitle = document.createElementNS(ns, "text");
-    yTitle.setAttribute("x", 16); yTitle.setAttribute("y", padT + plotH / 2);
-    yTitle.setAttribute("text-anchor", "middle"); yTitle.setAttribute("font-size", "12");
+    yTitle.setAttribute("x", compact ? 13 : 16); yTitle.setAttribute("y", padT + plotH / 2);
+    yTitle.setAttribute("text-anchor", "middle"); yTitle.setAttribute("font-size", fsTitle);
     yTitle.setAttribute("font-weight", "600"); yTitle.setAttribute("fill", textCol);
-    yTitle.setAttribute("transform", "rotate(-90 16 " + (padT + plotH / 2) + ")");
-    yTitle.textContent = "CSHT (minutes)";
+    yTitle.setAttribute("transform", "rotate(-90 " + (compact ? 13 : 16) + " " + (padT + plotH / 2) + ")");
+    yTitle.textContent = "CSHT (min)";
     svg.appendChild(yTitle);
 
     /* Scrubber vertical line */
@@ -282,10 +296,10 @@
     svg.appendChild(scrubLine);
 
     var scrubTag = document.createElementNS(ns, "text");
-    scrubTag.setAttribute("x", Math.min(padL + plotW - 40, Math.max(padL + 36, sx)));
+    scrubTag.setAttribute("x", Math.min(padL + plotW - (compact ? 58 : 40), Math.max(padL + (compact ? 58 : 36), sx)));
     scrubTag.setAttribute("y", padT - 7);
     scrubTag.setAttribute("text-anchor", "middle");
-    scrubTag.setAttribute("font-size", "11"); scrubTag.setAttribute("font-weight", "700");
+    scrubTag.setAttribute("font-size", fsTick); scrubTag.setAttribute("font-weight", "700");
     scrubTag.setAttribute("fill", dark ? "#fb923c" : "#c2410c");
     scrubTag.textContent = state.duration + " min (" + (state.duration / 60).toFixed(1) + " h)";
     svg.appendChild(scrubTag);
@@ -309,6 +323,9 @@
       svg.appendChild(poly);
 
       var valNow = cshtAt(d, state.duration);
+      [180, 360, 480].forEach(function (tm) {
+        svg.appendChild(drawMarker(ns, d.shape, xOf(tm), yOf(cshtAt(d, tm)), col));
+      });
       svg.appendChild(drawMarker(ns, d.shape, sx, yOf(valNow), col));
 
       var valEnd = cshtAt(d, 480);
@@ -317,31 +334,47 @@
       });
     });
 
-    /* De-overlap right-edge labels */
-    endLabels.sort(function (a, b) { return a.yRaw - b.yRaw; });
-    for (var i = 1; i < endLabels.length; i++) {
-      if (endLabels[i].y - endLabels[i - 1].y < 16) {
-        endLabels[i].y = endLabels[i - 1].y + 16;
+    /* De-overlap right-edge labels on desktop (phones use HTML legend below) */
+    if (!compact) {
+      var minGap = 19;
+      endLabels.sort(function (a, b) { return a.yRaw - b.yRaw; });
+      for (var i = 1; i < endLabels.length; i++) {
+        if (endLabels[i].y - endLabels[i - 1].y < minGap) {
+          endLabels[i].y = endLabels[i - 1].y + minGap;
+        }
       }
-    }
-    var maxY = padT + plotH - 4;
-    for (var j = endLabels.length - 1; j >= 0; j--) {
-      if (endLabels[j].y > maxY) {
-        endLabels[j].y = maxY;
-        maxY -= 16;
+      var maxY = padT + plotH - 4;
+      for (var j = endLabels.length - 1; j >= 0; j--) {
+        if (endLabels[j].y > maxY) {
+          endLabels[j].y = maxY;
+          maxY -= minGap;
+        }
       }
+
+      endLabels.forEach(function (it) {
+        var tEl = document.createElementNS(ns, "text");
+        tEl.setAttribute("x", padL + plotW + 8);
+        tEl.setAttribute("y", it.y + 4);
+        tEl.setAttribute("font-size", "11.5");
+        tEl.setAttribute("font-weight", "700");
+        tEl.setAttribute("fill", it.col);
+        tEl.textContent = it.drug.short + " (" + Math.round(it.valNow) + "m)";
+        svg.appendChild(tEl);
+      });
     }
 
-    endLabels.forEach(function (it) {
-      var tEl = document.createElementNS(ns, "text");
-      tEl.setAttribute("x", padL + plotW + 8);
-      tEl.setAttribute("y", it.y + 4);
-      tEl.setAttribute("font-size", "11");
-      tEl.setAttribute("font-weight", "700");
-      tEl.setAttribute("fill", it.col);
-      tEl.textContent = it.drug.short + " (" + Math.round(it.valNow) + "m)";
-      svg.appendChild(tEl);
-    });
+    var leg = document.getElementById("cshtLegend");
+    if (leg) {
+      leg.innerHTML = "";
+      DRUGS.forEach(function (d) {
+        if (!state.activeDrugs[d.id]) return;
+        var span = document.createElement("span");
+        span.className = "pt-legend-item";
+        var col = drugCol(d);
+        span.innerHTML = legendSwatchHtml(col, d.dash, d.shape) + '<span>' + d.name + ' (' + Math.round(cshtAt(d, state.duration)) + ' min)</span>';
+        leg.appendChild(span);
+      });
+    }
   }
 
   function renderCshtReadout() {

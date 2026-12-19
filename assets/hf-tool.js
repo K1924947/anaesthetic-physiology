@@ -302,8 +302,11 @@
 
     var pheno = getPheno();
     var normal = PHENOTYPES[0];
-    var W = 640, H = 330;
-    var padL = 56, padR = 20, padT = 26, padB = 46;
+    var compact = window.innerWidth <= 540;
+    var W = compact ? 360 : 640, H = compact ? 270 : 330;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var padL = compact ? 48 : 56, padR = compact ? 14 : 20, padT = 26, padB = 46;
+    var fs = compact ? 14 : 12, fsSm = compact ? 13.5 : 11.5;
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
 
@@ -330,19 +333,19 @@
     }));
     svg.appendChild(el("text", {
       x: congX + 6, y: padT + 15, fill: "var(--series-c)",
-      "font-family": "var(--font-sans)", "font-size": 11.5, "font-weight": 700
-    }, "Pulmonary congestion (>18 mmHg)"));
+      "font-family": "var(--font-sans)", "font-size": fsSm, "font-weight": 700
+    }, compact ? "Congestion (>18)" : "Pulmonary congestion (>18 mmHg)"));
 
     // Grid
     [0, 25, 50, 75, 100].forEach(function (sv) {
       var y = yOf(sv);
       svg.appendChild(el("line", { x1: padL, y1: y, x2: W - padR, y2: y, stroke: "var(--grid)", "stroke-width": 1 }));
-      svg.appendChild(el("text", { x: padL - 8, y: y + 4, "text-anchor": "end", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12 }, String(sv)));
+      svg.appendChild(el("text", { x: padL - 7, y: y + 4.5, "text-anchor": "end", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs }, String(sv)));
     });
-    [0, 5, 10, 15, 20, 25, 30].forEach(function (p) {
+    (compact ? [0, 10, 20, 30] : [0, 5, 10, 15, 20, 25, 30]).forEach(function (p) {
       var x = xOf(p);
       svg.appendChild(el("line", { x1: x, y1: padT, x2: x, y2: H - padB, stroke: "var(--grid)", "stroke-width": 1 }));
-      svg.appendChild(el("text", { x: x, y: H - padB + 18, "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12 }, String(p)));
+      svg.appendChild(el("text", { x: x, y: H - padB + 19, "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs }, String(p)));
     });
 
     // Axes
@@ -350,11 +353,11 @@
     svg.appendChild(el("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "var(--axis)", "stroke-width": 1.5 }));
     svg.appendChild(el("text", {
       x: 16, y: padT + plotH / 2, transform: "rotate(-90 16 " + (padT + plotH / 2) + ")",
-      "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600
+      "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 600
     }, "Stroke volume (mL)"));
     svg.appendChild(el("text", {
       x: padL + plotW / 2, y: H - 8, "text-anchor": "middle",
-      fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600
+      fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 600
     }, "LV end-diastolic pressure, LVEDP (mmHg)"));
 
     // Dashed normal reference curve
@@ -368,7 +371,7 @@
     }));
     svg.appendChild(el("text", {
       x: xOf(16.8), y: yOf(normal.svFn(16.8)) - 10, "text-anchor": "end",
-      fill: "var(--series-e)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600
+      fill: "var(--series-e)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 600
     }, "Normal"));
 
     // Active phenotype curve (with modifier boost if selected)
@@ -402,7 +405,7 @@
       svg.appendChild(el("polygon", { points: dpts, fill: "var(--series-b)", stroke: "var(--surface)", "stroke-width": 2 }));
       svg.appendChild(el("text", {
         x: Math.min(W - padR - 60, Math.max(padL + 60, modX)), y: Math.max(padT + 28, modY - 12), "text-anchor": "middle",
-        fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 700
+        fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 700
       }, state.activeModifier.label));
     } else {
       svg.appendChild(el("circle", { cx: baseX, cy: baseY, r: 7.5, fill: "var(--series-a)", stroke: "var(--surface)", "stroke-width": 2.5 }));

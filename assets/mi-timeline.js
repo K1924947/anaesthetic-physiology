@@ -207,8 +207,11 @@
     if (!svg) return;
     svg.innerHTML = "";
 
-    var W = 640, H = 340;
-    var padL = 48, padR = 20, padT = 34, padB = 54;
+    var compact = window.innerWidth <= 540;
+    var W = compact ? 360 : 640, H = compact ? 270 : 340;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var padL = compact ? 38 : 48, padR = compact ? 12 : 20, padT = 34, padB = 54;
+    var fs = compact ? 13.5 : 12, fsSm = compact ? 13 : 11.5;
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
 
@@ -233,8 +236,8 @@
     }));
     svg.appendChild(el("text", {
       x: rupX + colW / 2, y: padT - 8, "text-anchor": "middle",
-      fill: "var(--series-c)", "font-family": "var(--font-sans)", "font-size": 11.5, "font-weight": 700
-    }, "Rupture window (3 to 7 d)"));
+      fill: "var(--series-c)", "font-family": "var(--font-sans)", "font-size": fsSm, "font-weight": 700
+    }, compact ? "Rupture (3-7d)" : "Rupture window (3 to 7 d)"));
 
     // Selected stage column band
     var selX = padL + state.stage * colW;
@@ -263,7 +266,7 @@
       var lbl = el("text", {
         x: cx, y: H - padB + 20, "text-anchor": "middle",
         fill: isSel ? "var(--primary)" : "var(--axis)",
-        "font-family": "var(--font-sans)", "font-size": 12, "font-weight": isSel ? 700 : 600,
+        "font-family": "var(--font-sans)", "font-size": fsSm, "font-weight": isSel ? 700 : 600,
         class: "clickable"
       }, st.short);
       lbl.addEventListener("click", function () { selectStage(i); });
@@ -275,11 +278,11 @@
     svg.appendChild(el("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "var(--axis)", "stroke-width": 1.5 }));
     svg.appendChild(el("text", {
       x: 16, y: padT + plotH / 2, transform: "rotate(-90 16 " + (padT + plotH / 2) + ")",
-      "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600
+      "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 600
     }, "Relative intensity"));
     svg.appendChild(el("text", {
       x: padL + plotW / 2, y: H - 8, "text-anchor": "middle",
-      fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600
+      fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 600
     }, "Time since coronary occlusion (click any stage)"));
 
     var activeKeys = [];

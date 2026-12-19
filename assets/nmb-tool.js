@@ -251,32 +251,39 @@
     var orange = dark ? "#fb923c" : "#c2410c";
     var mag = dark ? "#e879f9" : "#a21caf";
 
+    var compact = window.innerWidth <= 540;
+    var W = compact ? 340 : 680, H = compact ? 430 : 340;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var fsSm = compact ? "13" : "10.5";
+    var fsMd = compact ? "13.5" : "11.5";
+    var fsLg = compact ? "14" : "12";
+
     /* Outer monitor bezel */
     var bezel = document.createElementNS(ns, "rect");
-    bezel.setAttribute("x", "6"); bezel.setAttribute("y", "6");
-    bezel.setAttribute("width", "668"); bezel.setAttribute("height", "328");
+    bezel.setAttribute("x", "4"); bezel.setAttribute("y", "4");
+    bezel.setAttribute("width", String(W - 8)); bezel.setAttribute("height", String(H - 8));
     bezel.setAttribute("rx", "12"); bezel.setAttribute("fill", bgScreen);
     bezel.setAttribute("stroke", borderCol); bezel.setAttribute("stroke-width", "1.5");
     svg.appendChild(bezel);
 
     /* Status banner inside monitor */
     var stBg = document.createElementNS(ns, "rect");
-    stBg.setAttribute("x", "20"); stBg.setAttribute("y", "18");
-    stBg.setAttribute("width", "640"); stBg.setAttribute("height", "30");
+    stBg.setAttribute("x", compact ? "12" : "20"); stBg.setAttribute("y", compact ? "12" : "18");
+    stBg.setAttribute("width", String(W - (compact ? 24 : 40))); stBg.setAttribute("height", compact ? "32" : "30");
     stBg.setAttribute("rx", "6");
     stBg.setAttribute("fill", dark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.05)");
     stBg.setAttribute("stroke", m.badgeCol); stBg.setAttribute("stroke-width", "1.4");
     svg.appendChild(stBg);
 
     var stTxt = document.createElementNS(ns, "text");
-    stTxt.setAttribute("x", "340"); stTxt.setAttribute("y", "38");
-    stTxt.setAttribute("text-anchor", "middle"); stTxt.setAttribute("font-size", "12");
+    stTxt.setAttribute("x", String(W / 2)); stTxt.setAttribute("y", compact ? "33" : "38");
+    stTxt.setAttribute("text-anchor", "middle"); stTxt.setAttribute("font-size", compact ? "13" : "12");
     stTxt.setAttribute("font-weight", "700"); stTxt.setAttribute("fill", m.badgeCol);
     stTxt.textContent = m.status;
     svg.appendChild(stTxt);
 
-    /* Left panel: Twitch bars (x 24..430, y 62..260) */
-    var pL = 56, pT = 72, pW = 360, pH = 168;
+    /* Twitch panel */
+    var pL = compact ? 48 : 56, pT = compact ? 58 : 72, pW = compact ? 276 : 360, pH = compact ? 132 : 168;
     var baseY = pT + pH;
 
     /* 100% and 90% reference lines */
@@ -291,17 +298,17 @@
       svg.appendChild(l);
 
       var lb = document.createElementNS(ns, "text");
-      lb.setAttribute("x", pL - 6); lb.setAttribute("y", y + 4);
-      lb.setAttribute("text-anchor", "end"); lb.setAttribute("font-size", "10");
+      lb.setAttribute("x", pL - 6); lb.setAttribute("y", y + 4.5);
+      lb.setAttribute("text-anchor", "end"); lb.setAttribute("font-size", fsSm);
       lb.setAttribute("fill", pct === 90 ? blue : muted);
       lb.textContent = pct + "%";
       svg.appendChild(lb);
     });
 
     if (state.mode === "tof") {
-      var barW = 54, gap = 28;
+      var barW = compact ? 44 : 54, gap = compact ? 22 : 28;
       for (var i = 0; i < 4; i++) {
-        var bx = pL + 22 + i * (barW + gap);
+        var bx = pL + (compact ? 16 : 22) + i * (barW + gap);
         var val = m.t[i];
         var bh = (val / 100) * pH;
         var col = (m.tofCount === 4 && m.tofRatio >= 90 && m.t[0] >= 90) ? blue : (val > 0 ? orange : muted);
@@ -338,9 +345,9 @@
       }
       var capTof = document.createElementNS(ns, "text");
       capTof.setAttribute("x", pL + pW / 2); capTof.setAttribute("y", baseY + 38);
-      capTof.setAttribute("text-anchor", "middle"); capTof.setAttribute("font-size", "11");
+      capTof.setAttribute("text-anchor", "middle"); capTof.setAttribute("font-size", fsSm);
       capTof.setAttribute("fill", muted);
-      capTof.textContent = "Train-of-Four: 4 supramaximal pulses at 2 Hz (every 0.5 s)";
+      capTof.textContent = compact ? "TOF: 4 pulses at 2 Hz (every 0.5 s)" : "Train-of-Four: 4 supramaximal pulses at 2 Hz (every 0.5 s)";
       svg.appendChild(capTof);
     } else if (state.mode === "ptc") {
       /* 50 Hz tetanic block on left, then post-tetanic 1 Hz twitches */
@@ -431,13 +438,13 @@
       svg.appendChild(capDbs);
     }
 
-    /* Right panel: Receptor Occupancy "Iceberg" Gauge (x 452..656, y 66..288) */
-    var gx = 468, gy = 72, gw = 44, gh = 186;
+    /* Receptor Occupancy "Iceberg" Gauge (right on desktop, stacked below on phone) */
+    var gx = compact ? 36 : 468, gy = compact ? 270 : 72, gw = compact ? 42 : 44, gh = compact ? 112 : 186;
     var gTitle = document.createElementNS(ns, "text");
-    gTitle.setAttribute("x", 554); gTitle.setAttribute("y", 66);
-    gTitle.setAttribute("text-anchor", "middle"); gTitle.setAttribute("font-size", "11.5");
+    gTitle.setAttribute("x", compact ? 170 : 554); gTitle.setAttribute("y", compact ? 258 : 66);
+    gTitle.setAttribute("text-anchor", "middle"); gTitle.setAttribute("font-size", fsMd);
     gTitle.setAttribute("font-weight", "700"); gTitle.setAttribute("fill", textCol);
-    gTitle.textContent = "nAChR Occupancy";
+    gTitle.textContent = "nAChR Occupancy (" + state.occ + "%)";
     svg.appendChild(gTitle);
 
     /* Background gauge */
@@ -482,8 +489,8 @@
       svg.appendChild(tick);
 
       var at = document.createElementNS(ns, "text");
-      at.setAttribute("x", gx + gw + 10); at.setAttribute("y", ay + 4);
-      at.setAttribute("font-size", "10.5"); at.setAttribute("font-weight", "600");
+      at.setAttribute("x", gx + gw + 10); at.setAttribute("y", ay + 4.5);
+      at.setAttribute("font-size", fsSm); at.setAttribute("font-weight", "600");
       at.setAttribute("fill", a.col);
       at.textContent = a.txt;
       svg.appendChild(at);
@@ -498,8 +505,8 @@
     svg.appendChild(occTxt);
 
     var iceNote = document.createElementNS(ns, "text");
-    iceNote.setAttribute("x", 554); iceNote.setAttribute("y", gy + gh + 40);
-    iceNote.setAttribute("text-anchor", "middle"); iceNote.setAttribute("font-size", "10");
+    iceNote.setAttribute("x", compact ? 170 : 554); iceNote.setAttribute("y", compact ? gy + gh + 36 : gy + gh + 40);
+    iceNote.setAttribute("text-anchor", "middle"); iceNote.setAttribute("font-size", fsSm);
     iceNote.setAttribute("fill", muted);
     iceNote.textContent = "Iceberg: 70%+ blocked before T1 falls";
     svg.appendChild(iceNote);
