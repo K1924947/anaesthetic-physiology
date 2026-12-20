@@ -87,6 +87,10 @@
   object-fit: contain;
   object-position: left center;
 }
+.hs-figure svg.hs-diagram {
+  max-width: 340px;
+  max-height: none;
+}
 .hs-caption { margin-top: 0.35rem; font-size: 0.82rem; }
 .hs-controls {
   display: flex;
@@ -204,8 +208,8 @@ body.hs-is-quizing:not(.hs-quiz-answered) .hs-card .hs-controls {
   box-shadow: none;
 }
 .hs-card--mini .hs-card-title { font-size: 0.98rem; margin: 0; }
-.hs-card--mini .hs-figure img,
-.hs-card--mini .hs-diagram { width: 100%; max-width: 100%; height: auto; max-height: 140px; object-fit: contain; }
+.hs-card--mini .hs-figure img { width: 100%; max-width: 100%; height: auto; max-height: 140px; object-fit: contain; }
+.hs-card--mini .hs-diagram { width: 100%; max-width: 340px; height: auto; max-height: none; object-fit: contain; }
 .hs-card--mini .hs-caption { font-size: 12px; }
 .mm-lib-more { margin-top: 8px; }
 .mm-lib-more > summary {
