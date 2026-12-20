@@ -580,12 +580,13 @@
     var gw = 8 * u + (BG.tEnd - BG.tStart) * 25 * u, gh = 20 * u;
     var y0 = gy + 14 * u;
     BG.y0 = y0;
+    var compact = window.innerWidth <= 540;
     var paperBottom = gy + gh;
-    var prY = paperBottom + 32;
-    var qtY = prY + 32;
-    var rrY = qtY + 36;
+    var prY = paperBottom + (compact ? 52 : 32);
+    var qtY = prY + (compact ? 52 : 32);
+    var rrY = qtY + (compact ? 56 : 36);
     var vbW = gx + gw + 16;
-    var vbH = rrY + 24;
+    var vbH = rrY + (compact ? 42 : 24);
     clearSvg(svg);
     svg.setAttribute("viewBox", "0 0 " + Math.ceil(vbW) + " " + Math.ceil(vbH));
     patterns(svg, "bt");
@@ -645,16 +646,16 @@
     lab.forEach(function (l) {
       el("text", {
         x: bx(l[1]),
-        y: y0 - l[2] * 10 * u + (l[2] < 0 ? 16 : -8),
+        y: y0 - l[2] * 10 * u + (l[2] < 0 ? (compact ? 28 : 16) : -8),
         "text-anchor": "middle",
         fill: t.text,
         "font-family": fam,
         class: "lab-wave"
       }, g, l[0]);
     });
-    el("text", { x: bx(0.33), y: y0 - 12, "text-anchor": "middle", fill: t.muted, "font-family": fam, class: "lab-small" }, g, "ST");
-    el("text", { x: bx(1.33), y: y0 - 12, "text-anchor": "middle", fill: t.muted, "font-family": fam, class: "lab-small" }, g, "ST");
-    el("text", { x: bx(0.25) + 28, y: y0 + 28, "text-anchor": "start", fill: t.muted, "font-family": fam, class: "lab-small" }, g, "J point");
+    el("text", { x: bx(0.33), y: y0 - (compact ? 14 : 12), "text-anchor": "middle", fill: t.muted, "font-family": fam, class: "lab-small" }, g, "ST");
+    el("text", { x: bx(1.33), y: y0 - (compact ? 14 : 12), "text-anchor": "middle", fill: t.muted, "font-family": fam, class: "lab-small" }, g, "ST");
+    el("text", { x: bx(0.25) + 28, y: y0 + (compact ? 40 : 28), "text-anchor": "start", fill: t.muted, "font-family": fam, class: "lab-small" }, g, "J point");
     el("circle", { cx: bx(0.25), cy: y0, r: 3.5, fill: t.text }, g);
     el("circle", { cx: bx(1.25), cy: y0, r: 3.5, fill: t.text }, g);
 
@@ -671,7 +672,7 @@
       }, g);
       var labelY, anchor, lx;
       if (labelSide === "below") {
-        labelY = y + 18; anchor = "middle"; lx = (x0 + x1) / 2;
+        labelY = y + (compact ? 32 : 18); anchor = "middle"; lx = (x0 + x1) / 2;
       } else {
         labelY = y - tick - 4; anchor = "middle"; lx = (x0 + x1) / 2;
       }

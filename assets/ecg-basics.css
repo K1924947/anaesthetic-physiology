@@ -513,6 +513,11 @@
   font-size: 14px;
   font-weight: 700;
 }
+@media (max-width: 540px) {
+  .beat-svg text.lab-wave { font-size: 32px; }
+  .beat-svg text.lab-small { font-size: 30px; }
+  .beat-svg text.lab-int { font-size: 30px; }
+}
 .beat-svg:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
