@@ -240,8 +240,10 @@
           "stroke-width": iso.kpa === 5.3 ? 2 : 1.4, "stroke-dasharray": iso.kpa === 5.3 ? "" : "6 4"
         }));
         var last = pts[pts.length - 1].split(",");
+        var ly = Math.max(padT + 14, Number(last[1]) - 4);
+        if (compact && iso.kpa === 5.3) ly = padT + 38;
         svg.appendChild(el("text", {
-          x: Math.min(W - padR - 4, Number(last[0]) - 4), y: Math.max(padT + 14, Number(last[1]) - 4),
+          x: Math.min(W - padR - 4, Number(last[0]) - 4), y: ly,
           "text-anchor": "end", fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": fsSm
         }, iso.lbl));
       }

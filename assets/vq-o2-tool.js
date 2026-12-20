@@ -204,8 +204,8 @@
     var compact = window.innerWidth <= 540;
     var W = compact ? 360 : 640, H = compact ? 260 : 320;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    var padL = compact ? 48 : 54, padR = compact ? 14 : 20, padT = 22, padB = 46;
-    var fs = compact ? 14 : 12, fsSm = compact ? 13.5 : 11.5;
+    var padL = compact ? 58 : 58, padR = compact ? 14 : 20, padT = 22, padB = 46;
+    var fs = compact ? 13 : 12, fsSm = compact ? 13 : 11.5;
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
 
@@ -228,7 +228,7 @@
     svg.appendChild(el("line", { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: "var(--axis)", "stroke-width": 1.5 }));
     svg.appendChild(el("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "var(--axis)", "stroke-width": 1.5 }));
     svg.appendChild(el("text", {
-      x: 16, y: padT + plotH / 2, transform: "rotate(-90 16 " + (padT + plotH / 2) + ")",
+      x: 12, y: padT + plotH / 2, transform: "rotate(-90 12 " + (padT + plotH / 2) + ")",
       "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 600
     }, "O2Hb sat (%)"));
     svg.appendChild(el("text", {
@@ -303,50 +303,90 @@
     var mode = VQ_MODES[0];
     for (var i = 0; i < VQ_MODES.length; i++) if (VQ_MODES[i].id === state.vqId) mode = VQ_MODES[i];
 
-    var W = 640, H = 220;
+    var compact = window.innerWidth <= 540;
+    var W = compact ? 360 : 640, H = compact ? 316 : 220;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.appendChild(el("rect", { x: 0, y: 0, width: W, height: H, fill: "var(--chart-bg)" }));
 
-    // Spectrum bar at top
-    svg.appendChild(el("line", { x1: 60, y1: 36, x2: 580, y2: 36, stroke: "var(--axis)", "stroke-width": 3 }));
-    var positions = [60, 190, 320, 450, 580];
-    VQ_MODES.forEach(function (m, idx) {
-      var x = positions[idx];
-      var sel = m.id === state.vqId;
-      svg.appendChild(el("circle", {
-        cx: x, cy: 36, r: sel ? 9 : 6,
-        fill: sel ? "var(--series-c)" : "var(--surface)",
-        stroke: sel ? "var(--surface)" : "var(--primary)", "stroke-width": 2.2
-      }));
-      svg.appendChild(el("text", {
-        x: x, y: 18, "text-anchor": "middle",
-        fill: sel ? "var(--text)" : "var(--muted)",
-        "font-family": "var(--font-sans)", "font-size": 11.5, "font-weight": sel ? 700 : 600
-      }, "V/Q = " + m.vq));
-    });
-
-    // Schematic alveolus + capillary box
-    // Airway / Alveolus
     var airBlocked = mode.id === "shunt";
     var bloodBlocked = mode.id === "deadspace";
-    svg.appendChild(el("rect", { x: 180, y: 66, width: 130, height: 74, rx: 32, fill: "var(--surface-2)", stroke: airBlocked ? "var(--series-c)" : "var(--series-a)", "stroke-width": 2.5, "stroke-dasharray": airBlocked ? "5 4" : "" }));
-    svg.appendChild(el("text", { x: 245, y: 98, "text-anchor": "middle", fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 13, "font-weight": 700 }, "Alveolus (V)"));
-    svg.appendChild(el("text", { x: 245, y: 118, "text-anchor": "middle", fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": 11.5 }, mode.alveoli));
 
-    // Capillary line underneath
-    svg.appendChild(el("line", { x1: 70, y1: 168, x2: 570, y2: 168, stroke: bloodBlocked ? "var(--series-e)" : "var(--series-b)", "stroke-width": 8, "stroke-dasharray": bloodBlocked ? "6 6" : "" }));
-    if (bloodBlocked) {
-      svg.appendChild(el("rect", { x: 228, y: 156, width: 34, height: 24, rx: 4, fill: "var(--series-c)" }));
-      svg.appendChild(el("text", { x: 245, y: 172, "text-anchor": "middle", fill: "#FFFFFF", "font-family": "var(--font-sans)", "font-size": 11, "font-weight": 700 }, "Clot"));
+    if (compact) {
+      // Compact stacked layout for phones (>=12.5 user units on 360 viewBox -> >=11 px rendered)
+      svg.appendChild(el("line", { x1: 36, y1: 40, x2: 324, y2: 40, stroke: "var(--axis)", "stroke-width": 3 }));
+      var cPos = [36, 108, 180, 252, 324];
+      VQ_MODES.forEach(function (m, idx) {
+        var x = cPos[idx];
+        var sel = m.id === state.vqId;
+        svg.appendChild(el("circle", {
+          cx: x, cy: 40, r: sel ? 9 : 6,
+          fill: sel ? "var(--series-c)" : "var(--surface)",
+          stroke: sel ? "var(--surface)" : "var(--primary)", "stroke-width": 2.2
+        }));
+        svg.appendChild(el("text", {
+          x: x, y: 20, "text-anchor": "middle",
+          fill: sel ? "var(--text)" : "var(--muted)",
+          "font-family": "var(--font-sans)", "font-size": 12.5, "font-weight": sel ? 700 : 600
+        }, "V/Q=" + m.vq));
+      });
+
+      svg.appendChild(el("rect", { x: 20, y: 64, width: 320, height: 64, rx: 24, fill: "var(--surface-2)", stroke: airBlocked ? "var(--series-c)" : "var(--series-a)", "stroke-width": 2.5, "stroke-dasharray": airBlocked ? "5 4" : "" }));
+      svg.appendChild(el("text", { x: 180, y: 90, "text-anchor": "middle", fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 14, "font-weight": 700 }, "Alveolus (V)"));
+      svg.appendChild(el("text", { x: 180, y: 112, "text-anchor": "middle", fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": 13 }, mode.alveoli));
+
+      svg.appendChild(el("line", { x1: 20, y1: 152, x2: 340, y2: 152, stroke: bloodBlocked ? "var(--series-e)" : "var(--series-b)", "stroke-width": 8, "stroke-dasharray": bloodBlocked ? "6 6" : "" }));
+      if (bloodBlocked) {
+        svg.appendChild(el("rect", { x: 158, y: 140, width: 44, height: 24, rx: 4, fill: "var(--series-c)" }));
+        svg.appendChild(el("text", { x: 180, y: 157, "text-anchor": "middle", fill: "#FFFFFF", "font-family": "var(--font-sans)", "font-size": 13, "font-weight": 700 }, "Clot"));
+      }
+      svg.appendChild(el("text", { x: 20, y: 178, fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": 13, "font-weight": 600 }, "Mixed venous (PvO2 ~5.3 kPa)"));
+      svg.appendChild(el("text", { x: 20, y: 198, fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 13, "font-weight": 700 },
+        (state.o2_100 ? "On 100% O2: PaO2 " + mode.pao2_100 : "On room air: PaO2 " + mode.pao2Room)));
+
+      svg.appendChild(el("rect", { x: 20, y: 214, width: 320, height: 86, rx: 12, fill: "var(--surface-2)", stroke: "var(--border)", "stroke-width": 1.5 }));
+      svg.appendChild(el("text", { x: 34, y: 240, fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 14, "font-weight": 700 }, mode.label));
+      svg.appendChild(el("text", { x: 34, y: 263, fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": 13 }, "FiO2: " + (state.o2_100 ? "1.00 (100% O2)" : "0.21 (room air)")));
+      svg.appendChild(el("text", { x: 34, y: 286, fill: "var(--series-c)", "font-family": "var(--font-sans)", "font-size": 13, "font-weight": 700 }, state.o2_100 ? mode.pao2_100 : "PaO2 " + mode.pao2Room));
+    } else {
+      // Spectrum bar at top
+      svg.appendChild(el("line", { x1: 60, y1: 36, x2: 580, y2: 36, stroke: "var(--axis)", "stroke-width": 3 }));
+      var positions = [60, 190, 320, 450, 580];
+      VQ_MODES.forEach(function (m, idx) {
+        var x = positions[idx];
+        var sel = m.id === state.vqId;
+        svg.appendChild(el("circle", {
+          cx: x, cy: 36, r: sel ? 9 : 6,
+          fill: sel ? "var(--series-c)" : "var(--surface)",
+          stroke: sel ? "var(--surface)" : "var(--primary)", "stroke-width": 2.2
+        }));
+        svg.appendChild(el("text", {
+          x: x, y: 18, "text-anchor": "middle",
+          fill: sel ? "var(--text)" : "var(--muted)",
+          "font-family": "var(--font-sans)", "font-size": 11.5, "font-weight": sel ? 700 : 600
+        }, "V/Q = " + m.vq));
+      });
+
+      // Schematic alveolus + capillary box
+      svg.appendChild(el("rect", { x: 180, y: 66, width: 130, height: 74, rx: 32, fill: "var(--surface-2)", stroke: airBlocked ? "var(--series-c)" : "var(--series-a)", "stroke-width": 2.5, "stroke-dasharray": airBlocked ? "5 4" : "" }));
+      svg.appendChild(el("text", { x: 245, y: 98, "text-anchor": "middle", fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 13, "font-weight": 700 }, "Alveolus (V)"));
+      svg.appendChild(el("text", { x: 245, y: 118, "text-anchor": "middle", fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": 11.5 }, mode.alveoli));
+
+      // Capillary line underneath
+      svg.appendChild(el("line", { x1: 70, y1: 168, x2: 570, y2: 168, stroke: bloodBlocked ? "var(--series-e)" : "var(--series-b)", "stroke-width": 8, "stroke-dasharray": bloodBlocked ? "6 6" : "" }));
+      if (bloodBlocked) {
+        svg.appendChild(el("rect", { x: 228, y: 156, width: 34, height: 24, rx: 4, fill: "var(--series-c)" }));
+        svg.appendChild(el("text", { x: 245, y: 172, "text-anchor": "middle", fill: "#FFFFFF", "font-family": "var(--font-sans)", "font-size": 11, "font-weight": 700 }, "Clot"));
+      }
+      svg.appendChild(el("text", { x: 75, y: 196, fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600 }, "Mixed venous (PvO2 ~5.3 kPa)"));
+      svg.appendChild(el("text", { x: 565, y: 196, "text-anchor": "end", fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 12.5, "font-weight": 700 },
+        (state.o2_100 ? "On 100% O2: PaO2 " + mode.pao2_100 : "On room air: PaO2 " + mode.pao2Room)));
+
+      // Right-hand status box
+      svg.appendChild(el("rect", { x: 350, y: 66, width: 220, height: 74, rx: 12, fill: "var(--surface-2)", stroke: "var(--border)", "stroke-width": 1.5 }));
+      svg.appendChild(el("text", { x: 364, y: 92, fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 13, "font-weight": 700 }, mode.label));
+      svg.appendChild(el("text", { x: 364, y: 112, fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": 12 }, "FiO2: " + (state.o2_100 ? "1.00 (100% O2)" : "0.21 (room air)")));
+      svg.appendChild(el("text", { x: 364, y: 130, fill: "var(--series-c)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 700 }, state.o2_100 ? mode.pao2_100 : "PaO2 " + mode.pao2Room));
     }
-    svg.appendChild(el("text", { x: 75, y: 196, fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 600 }, "Mixed venous (PvO2 ~5.3 kPa)"));
-    svg.appendChild(el("text", { x: 565, y: 196, "text-anchor": "end", fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 12.5, "font-weight": 700 },
-      (state.o2_100 ? "On 100% O2: PaO2 " + mode.pao2_100 : "On room air: PaO2 " + mode.pao2Room)));
-
-    // Right-hand status box
-    svg.appendChild(el("rect", { x: 350, y: 66, width: 220, height: 74, rx: 12, fill: "var(--surface-2)", stroke: "var(--border)", "stroke-width": 1.5 }));
-    svg.appendChild(el("text", { x: 364, y: 92, fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 13, "font-weight": 700 }, mode.label));
-    svg.appendChild(el("text", { x: 364, y: 112, fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": 12 }, "FiO2: " + (state.o2_100 ? "1.00 (100% O2)" : "0.21 (room air)")));
-    svg.appendChild(el("text", { x: 364, y: 130, fill: "var(--series-c)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 700 }, state.o2_100 ? mode.pao2_100 : "PaO2 " + mode.pao2Room));
 
     if (exp) {
       exp.innerHTML = "<strong>" + mode.label + " (" + (state.o2_100 ? "100% O2" : "room air") + "):</strong> " + (state.o2_100 ? mode.text100 : mode.textRoom);

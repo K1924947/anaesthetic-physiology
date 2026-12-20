@@ -729,11 +729,17 @@
         el("path", { d: d, fill: "none", stroke: c[st.tok], "stroke-width": st.w, "stroke-dasharray": st.dash || null, "stroke-linejoin": "round" }, svg);
       });
       /* right-end labels with simple de-overlap */
+      var minGap = Math.ceil(fs * 1.5);
       var labs = m.traces.map(function (pr) { return { k: pr[0], y: yP(md.tr[pr[0]][N - 1]) }; }).sort(function (a, b) { return a.y - b.y; });
-      for (var q = 1; q < labs.length; q++) if (labs[q].y - labs[q - 1].y < fs + 2) labs[q].y = labs[q - 1].y + fs + 2;
+      for (var q = 1; q < labs.length; q++) if (labs[q].y - labs[q - 1].y < minGap) labs[q].y = labs[q - 1].y + minGap;
+      var maxY = pTop + pH - 2;
+      if (labs.length && labs[labs.length - 1].y > maxY) {
+        labs[labs.length - 1].y = maxY;
+        for (var q = labs.length - 2; q >= 0; q--) if (labs[q + 1].y - labs[q].y < minGap) labs[q].y = labs[q + 1].y - minGap;
+      }
       labs.forEach(function (lb) {
         var st = STY[lb.k];
-        var lt = el("text", { x: W - R + 6, y: Math.min(pTop + pH + 2, lb.y + 4), "font-size": fs, "font-weight": 700, fill: c[st.tok], "class": "mm-sans" }, svg, st.short || "Aorta");
+        var lt = el("text", { x: W - R + 6, y: lb.y + 4, "font-size": fs, "font-weight": 700, fill: c[st.tok], "class": "mm-sans" }, svg, st.short || "Aorta");
         /* keep long labels (e.g. Distal Ao) inside the drawing */
         try { var lw0 = lt.getComputedTextLength(), room = R - 8; if (lw0 > room) lt.setAttribute("font-size", Math.max(9, Math.floor(fs * room / lw0 * 10) / 10)); } catch (e) {}
       });

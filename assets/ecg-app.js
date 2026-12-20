@@ -244,7 +244,7 @@ GEN.sinus_tachy = function (s, R, o) {
   markPR(s, f, pr);
   s.meta = { pr: pr, qrs: 0.08 };
 };
-GEN.pea = function (s, R, o) { GEN.sinus(s, R, { rate: R.u(o.lo || 70, o.hi || 110) }); s.ann = [{ t: 1.2, label: "Organised rhythm, but NO PULSE" }]; };
+GEN.pea = function (s, R, o) { GEN.sinus(s, R, { rate: R.u(o.lo || 70, o.hi || 95) }); s.ann = [{ t: 1.2, label: "Organised rhythm, but NO PULSE" }]; };
 GEN.af = function (s, R, o) {
   var mean = 60 / R.u(o.lo || 100, o.hi || 145);
   s.cont.push(afBaseline(R, 0.09));
@@ -816,7 +816,7 @@ var RHYTHMS = {
     mechanism: "Electrical activity without effective mechanical output, or output too low to palpate, usually from a reversible cause.",
     management: ["Cardiac arrest: CPR 30:2, adrenaline 1 mg IV as soon as possible, find and treat the 4 Hs and 4 Ts."],
     trap: "The monitor reading 'sinus rhythm' is not a pulse. Always look at the patient, the arterial line and the capnograph.",
-    distract: ["sinus", "asystole", "sinus_tachy", "vf"], optNames: { sinus: "Sinus rhythm (no action needed)" }
+    distract: ["sinus", "asystole", "sinus_tachy", "vf"], optNames: { sinus: "Sinus rhythm (no action needed)", sinus_tachy: "Sinus tachycardia (no action needed)" }
   },
   first_degree: {
     name: "First degree AV block", gen: "first_degree",
@@ -1581,7 +1581,7 @@ function measuredLine(s, r) {
   else if (m.rate && r.gen !== "vf" && r.gen !== "asystole") bits.push("ventricular rate about " + m.rate + " /min (" + m.n + " QRS in 10 s, x6 = " + (m.n * 6) + ")");
   else bits.push("no measurable ventricular rate");
   if (meta.atrial) bits.push("atrial rate about " + meta.atrial + " /min");
-  else if (meta.atrialText) bits.push("atrial activity: " + meta.atrialText.toLowerCase());
+  else if (meta.atrialText) bits.push("atrial activity: " + meta.atrialText.charAt(0).toLowerCase() + meta.atrialText.slice(1));
   if (meta.block) bits.push("conduction " + meta.block);
   if (meta.cycle) bits.push("conduction " + meta.cycle);
   if (meta.prText) bits.push("PR " + meta.prText);

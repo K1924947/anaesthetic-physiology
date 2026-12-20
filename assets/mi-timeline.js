@@ -210,8 +210,8 @@
     var compact = window.innerWidth <= 540;
     var W = compact ? 360 : 640, H = compact ? 270 : 340;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    var padL = compact ? 38 : 48, padR = compact ? 12 : 20, padT = 34, padB = 54;
-    var fs = compact ? 13.5 : 12, fsSm = compact ? 13 : 11.5;
+    var padL = compact ? 30 : 48, padR = compact ? 8 : 20, padT = 34, padB = 54;
+    var fs = compact ? 13.5 : 12, fsSm = compact ? 12.5 : 11.5;
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
 
@@ -263,12 +263,13 @@
         svg.appendChild(el("line", { x1: padL + i * colW, y1: padT, x2: padL + i * colW, y2: H - padB, stroke: "var(--grid)", "stroke-width": 1 }));
       }
       var isSel = i === state.stage;
+      var shortCompact = ["<4h", "4-24h", "1-3d", "3-7d", "1-2wk", ">2wk"];
       var lbl = el("text", {
         x: cx, y: H - padB + 20, "text-anchor": "middle",
         fill: isSel ? "var(--primary)" : "var(--axis)",
         "font-family": "var(--font-sans)", "font-size": fsSm, "font-weight": isSel ? 700 : 600,
         class: "clickable"
-      }, st.short);
+      }, compact ? shortCompact[i] : st.short);
       lbl.addEventListener("click", function () { selectStage(i); });
       svg.appendChild(lbl);
     });
