@@ -135,6 +135,9 @@
         } else {
           comp = "Appropriate respiratory compensation (Winter's formula expects ~" + winterKpa.toFixed(1) + " kPa / " + winterMmhg.toFixed(0) + " mmHg).";
         }
+      } else {
+        primary = "Acidaemia (borderline PaCO2 and HCO3-)";
+        comp = "pH is below 7.35 with PaCO2 and HCO3- at the edges of their normal ranges; consider a mild mixed acidosis.";
       }
     } else if (highPh) {
       if (lowCo2 && highHco3) {
@@ -149,6 +152,9 @@
         var expCo2Mmhg = 40 + 0.7 * (state.hco3 - 24);
         var expCo2Kpa = expCo2Mmhg / KPA_TO_MMHG;
         comp = "Expected compensatory PaCO2 is ~" + expCo2Kpa.toFixed(1) + " kPa (" + expCo2Mmhg.toFixed(0) + " mmHg).";
+      } else {
+        primary = "Alkalaemia (borderline PaCO2 and HCO3-)";
+        comp = "pH is above 7.45 with PaCO2 and HCO3- at the edges of their normal ranges; consider a mild mixed alkalosis.";
       }
     } else {
       // pH 7.35 - 7.45
@@ -265,10 +271,28 @@
     var px = xOf(res.ph), py = yOf(state.hco3);
     var dpts = px + "," + (py - 9) + " " + (px + 9) + "," + py + " " + px + "," + (py + 9) + " " + (px - 9) + "," + py;
     svg.appendChild(el("polygon", { points: dpts, fill: "var(--series-c)", stroke: "var(--surface)", "stroke-width": 2.2 }));
+    var phLbl = "pH " + res.ph.toFixed(2);
+    var lx = Math.min(W - padR - 48, Math.max(padL + 48, px)), ly = Math.max(padT + 18, py - 14);
+    if (compact) {
+      // Keep the patient pH label clear of the fixed "5.3 kPa (normal)" isobar label (compact: y = padT + 38, right-aligned)
+      // and of the "Normal" label under the normal box.
+      var isoY = padT + 38;
+      if (Math.abs(ly - isoY) < fs + 4 && lx + fs * 3.6 > W - padR - 4 - fs * 7.6) ly = isoY + fs + 8;
+      var ncx = (nx1 + nx2) / 2, nY = ny2 + 13;
+      if (Math.abs(ly - nY) < fs + 4 && Math.abs(lx - ncx) < fs * 5.2) {
+        ly = (py - 14 >= nY) ? nY + fs + 8 : nY - fs - 6;
+        if (ly < padT + fs) ly = nY + fs + 8;
+      }
+    }
+    var pillW = phLbl.length * fs * 0.58 + 10, pillH = fs + 6;
+    svg.appendChild(el("rect", {
+      x: lx - pillW / 2, y: ly - fs + 1, width: pillW, height: pillH, rx: 4,
+      fill: "var(--chart-bg)", stroke: "var(--border)", "stroke-width": 1
+    }));
     svg.appendChild(el("text", {
-      x: Math.min(W - padR - 48, Math.max(padL + 48, px)), y: Math.max(padT + 18, py - 14), "text-anchor": "middle",
+      x: lx, y: ly, "text-anchor": "middle",
       fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 700
-    }, "pH " + res.ph.toFixed(2)));
+    }, phLbl));
   }
 
   function renderAll() {

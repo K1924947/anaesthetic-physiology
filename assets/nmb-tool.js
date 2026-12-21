@@ -269,17 +269,33 @@
     /* Status banner inside monitor */
     var stBg = document.createElementNS(ns, "rect");
     stBg.setAttribute("x", compact ? "12" : "20"); stBg.setAttribute("y", compact ? "12" : "18");
-    stBg.setAttribute("width", String(W - (compact ? 24 : 40))); stBg.setAttribute("height", compact ? "32" : "30");
+    stBg.setAttribute("width", String(W - (compact ? 24 : 40))); var stLines = [m.status];
+    if (compact && m.status.length > 36) {
+      var cut = m.status.indexOf(" (");
+      if (cut < 0) cut = m.status.lastIndexOf(" ", 36);
+      if (cut > 0) stLines = [m.status.slice(0, cut), m.status.slice(cut + 1)];
+    }
+    stBg.setAttribute("height", stLines.length > 1 ? "44" : (compact ? "32" : "30"));
     stBg.setAttribute("rx", "6");
     stBg.setAttribute("fill", dark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.05)");
     stBg.setAttribute("stroke", m.badgeCol); stBg.setAttribute("stroke-width", "1.4");
     svg.appendChild(stBg);
 
     var stTxt = document.createElementNS(ns, "text");
-    stTxt.setAttribute("x", String(W / 2)); stTxt.setAttribute("y", compact ? "33" : "38");
+    stTxt.setAttribute("x", String(W / 2)); stTxt.setAttribute("y", stLines.length > 1 ? "30" : (compact ? "33" : "38"));
     stTxt.setAttribute("text-anchor", "middle"); stTxt.setAttribute("font-size", compact ? "13" : "12");
     stTxt.setAttribute("font-weight", "700"); stTxt.setAttribute("fill", m.badgeCol);
-    stTxt.textContent = m.status;
+    if (stLines.length > 1) {
+      stLines.forEach(function (ln, li) {
+        var ts = document.createElementNS(ns, "tspan");
+        ts.setAttribute("x", String(W / 2));
+        if (li > 0) ts.setAttribute("dy", "16");
+        ts.textContent = ln;
+        stTxt.appendChild(ts);
+      });
+    } else {
+      stTxt.textContent = m.status;
+    }
     svg.appendChild(stTxt);
 
     /* Twitch panel */
@@ -354,7 +370,7 @@
       var tetH = drug.type === "depol1" ? (m.t[0] / 100) * pH : Math.max(m.t[0] > 0 ? 35 : 0, (m.t[0] / 100) * pH);
       var tetEndH = drug.type === "depol1" ? tetH : tetH * 0.45;
       var tetPoly = document.createElementNS(ns, "polygon");
-      var tx1 = pL + 12, tx2 = pL + 106;
+      var tx1 = pL + (compact ? 6 : 12), tx2 = pL + (compact ? 84 : 106);
       tetPoly.setAttribute("points", tx1 + "," + baseY + " " + tx1 + "," + (baseY - tetH) + " " + tx2 + "," + (baseY - tetEndH) + " " + tx2 + "," + baseY);
       tetPoly.setAttribute("fill", drug.type === "depol1" ? orange : mag);
       tetPoly.setAttribute("fill-opacity", "0.35");
@@ -372,12 +388,12 @@
       /* Post-tetanic 1 Hz twitches (up to 10 shown) */
       var shown = Math.min(10, m.ptc);
       for (var k = 0; k < 10; k++) {
-        var px = pL + 130 + k * 22;
+        var px = pL + (compact ? 100 + k * 17 : 130 + k * 22);
         var has = k < shown;
         var ph = has ? Math.max(14, (1 - k / 12) * pH * (m.tofCount > 0 ? 0.85 : 0.48)) : 2;
         var pr = document.createElementNS(ns, "rect");
         pr.setAttribute("x", px); pr.setAttribute("y", baseY - ph);
-        pr.setAttribute("width", "12"); pr.setAttribute("height", ph);
+        pr.setAttribute("width", compact ? "10" : "12"); pr.setAttribute("height", ph);
         pr.setAttribute("rx", "2");
         pr.setAttribute("fill", has ? blue : "none");
         pr.setAttribute("stroke", has ? blue : borderCol);
@@ -385,7 +401,7 @@
       }
 
       var ptcLbl = document.createElementNS(ns, "text");
-      ptcLbl.setAttribute("x", pL + 236); ptcLbl.setAttribute("y", baseY + 18);
+      ptcLbl.setAttribute("x", compact ? pL + 181 : pL + 236); ptcLbl.setAttribute("y", baseY + 18);
       ptcLbl.setAttribute("text-anchor", "middle"); ptcLbl.setAttribute("font-size", "11");
       ptcLbl.setAttribute("font-weight", "700"); ptcLbl.setAttribute("fill", textCol);
       ptcLbl.textContent = drug.type === "depol1" ? "No facilitation (Phase I)" : "1 Hz twitches (PTC = " + m.ptc + ")";
@@ -402,29 +418,29 @@
       var b1 = m.t[0];
       var b2 = drug.type === "depol1" ? m.t[0] : m.t[3];
       var bursts = [
-        { label: "Burst 1 (3 x 50 Hz)", val: b1, x: pL + 56 },
-        { label: "Burst 2 (750 ms later)", val: b2, x: pL + 216 }
+        { label: "Burst 1 (3 x 50 Hz)", val: b1, x: pL + (compact ? 36 : 56) },
+        { label: "Burst 2 (750 ms later)", val: b2, x: pL + (compact ? 166 : 216) }
       ];
       bursts.forEach(function (b) {
         var bh = (b.val / 100) * pH;
         var col = b1 >= 90 && b2 >= 81 ? blue : orange;
         var r = document.createElementNS(ns, "rect");
         r.setAttribute("x", b.x); r.setAttribute("y", baseY - bh);
-        r.setAttribute("width", "78"); r.setAttribute("height", Math.max(2, bh));
+        r.setAttribute("width", compact ? "72" : "78"); r.setAttribute("height", Math.max(2, bh));
         r.setAttribute("rx", "5");
         r.setAttribute("fill", b.val > 0 ? col : "none");
         r.setAttribute("stroke", col); r.setAttribute("stroke-width", "2");
         svg.appendChild(r);
 
         var vt = document.createElementNS(ns, "text");
-        vt.setAttribute("x", b.x + 39); vt.setAttribute("y", Math.max(pT + 12, baseY - bh - 6));
+        vt.setAttribute("x", b.x + (compact ? 36 : 39)); vt.setAttribute("y", Math.max(pT + 12, baseY - bh - 6));
         vt.setAttribute("text-anchor", "middle"); vt.setAttribute("font-size", "12");
         vt.setAttribute("font-weight", "700"); vt.setAttribute("fill", textCol);
         vt.textContent = b.val + "%";
         svg.appendChild(vt);
 
         var bt = document.createElementNS(ns, "text");
-        bt.setAttribute("x", b.x + 39); bt.setAttribute("y", baseY + 18);
+        bt.setAttribute("x", b.x + (compact ? 36 : 39)); bt.setAttribute("y", baseY + 18);
         bt.setAttribute("text-anchor", "middle"); bt.setAttribute("font-size", "11");
         bt.setAttribute("font-weight", "700"); bt.setAttribute("fill", textCol);
         bt.textContent = b.label;
@@ -434,7 +450,17 @@
       capDbs.setAttribute("x", pL + pW / 2); capDbs.setAttribute("y", baseY + 38);
       capDbs.setAttribute("text-anchor", "middle"); capDbs.setAttribute("font-size", "11");
       capDbs.setAttribute("fill", muted);
-      capDbs.textContent = "DBS (3,3): tactile fade is easier to feel than TOF, but quantitative TOF >=90% remains gold standard";
+      if (compact) {
+        ["DBS (3,3): tactile fade is easier to feel than TOF,", "but quantitative TOF >=90% remains gold standard"].forEach(function (ln, li) {
+          var ts = document.createElementNS(ns, "tspan");
+          ts.setAttribute("x", String(pL + pW / 2));
+          ts.setAttribute("dy", li === 0 ? "0" : "14");
+          ts.textContent = ln;
+          capDbs.appendChild(ts);
+        });
+      } else {
+        capDbs.textContent = "DBS (3,3): tactile fade is easier to feel than TOF, but quantitative TOF >=90% remains gold standard";
+      }
       svg.appendChild(capDbs);
     }
 

@@ -35,7 +35,7 @@
     },
     {
       id: "mida", name: "Midazolam", short: "Midaz", defaultOn: false,
-      color: "#64748b", darkColor: "#cbd5e1", dash: "5 3", shape: "square",
+      color: "#0f766e", darkColor: "#2dd4bf", dash: "5 3", shape: "hsquare",
       tHalfBeta: "2 to 4 h", tPeak: "2.8 min", ke0: 0.14,
       pts: [[0, 14], [15, 22], [60, 38], [120, 50], [240, 62], [360, 68], [480, 74]],
       note: "CSHT climbs to ~70 min over 8 h; active metabolite (1-hydroxymidazolam) can accumulate in renal impairment."
@@ -49,7 +49,7 @@
     },
     {
       id: "fent", name: "Fentanyl", short: "Fentanyl", defaultOn: true,
-      color: "#475569", darkColor: "#cbd5e1", dash: "10 3 2 3", shape: "ring",
+      color: "#92400e", darkColor: "#d6a35c", dash: "10 3 2 3", shape: "htriangle",
       tHalfBeta: "3 to 4 h", tPeak: "3.6 min", ke0: 0.15,
       pts: [[0, 10], [15, 18], [60, 26], [120, 58], [240, 155], [360, 225], [480, 275]],
       note: "Steepest climb: after 2 to 3 h, V3 saturates and returns drug to V1, driving CSHT toward 250 to 275 min at 8 h."
@@ -195,6 +195,18 @@
       el = document.createElementNS(ns, "polygon");
       el.setAttribute("points", cx + "," + (cy - 4.5) + " " + (cx + 4.5) + "," + (cy + 3.5) + " " + (cx - 4.5) + "," + (cy + 3.5));
       el.setAttribute("fill", col);
+    } else if (shape === "hsquare") {
+      el = document.createElementNS(ns, "rect");
+      el.setAttribute("x", cx - 3.5); el.setAttribute("y", cy - 3.5);
+      el.setAttribute("width", "7"); el.setAttribute("height", "7");
+      el.setAttribute("fill", isDark() ? "#111827" : "#ffffff");
+      el.setAttribute("stroke", col); el.setAttribute("stroke-width", "2");
+    } else if (shape === "htriangle") {
+      el = document.createElementNS(ns, "polygon");
+      el.setAttribute("points", cx + "," + (cy - 4.5) + " " + (cx + 4.5) + "," + (cy + 3.5) + " " + (cx - 4.5) + "," + (cy + 3.5));
+      el.setAttribute("fill", isDark() ? "#111827" : "#ffffff");
+      el.setAttribute("stroke", col); el.setAttribute("stroke-width", "2");
+      el.setAttribute("stroke-linejoin", "round");
     } else {
       el = document.createElementNS(ns, "circle");
       el.setAttribute("cx", cx); el.setAttribute("cy", cy); el.setAttribute("r", "4");
@@ -210,6 +222,8 @@
     else if (shape === "square") mk = '<rect x="10.5" y="3.5" width="7" height="7" fill="' + col + '"/>';
     else if (shape === "diamond") mk = '<polygon points="14,2.5 18.5,7 14,11.5 9.5,7" fill="' + col + '"/>';
     else if (shape === "triangle") mk = '<polygon points="14,2.5 18.5,11 9.5,11" fill="' + col + '"/>';
+    else if (shape === "hsquare") mk = '<rect x="10.5" y="3.5" width="7" height="7" fill="var(--chart-bg)" stroke="' + col + '" stroke-width="2"/>';
+    else if (shape === "htriangle") mk = '<polygon points="14,2.5 18.5,11 9.5,11" fill="var(--chart-bg)" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"/>';
     else mk = '<circle cx="14" cy="7" r="3.5" fill="var(--chart-bg)" stroke="' + col + '" stroke-width="2"/>';
     return '<svg width="28" height="14" viewBox="0 0 28 14" aria-hidden="true" style="width:28px;min-width:28px;height:14px;flex:none;vertical-align:middle;"><line x1="1" y1="7" x2="27" y2="7" stroke="' + col + '" stroke-width="2.4"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>' + mk + '</svg>';
   }
@@ -407,6 +421,10 @@
     var dSvg = document.getElementById("compDiagramSvg");
     if (dSvg) {
       dSvg.innerHTML = "";
+      /* S-181: phone text ~12 px or larger once the 360-unit viewBox is scaled to a 360 px screen */
+      var dCompact = window.innerWidth <= 540;
+      dSvg.setAttribute("viewBox", dCompact ? "0 0 360 264" : "0 0 360 250");
+      var fsBox = dCompact ? "16.5" : "12", fsSub = dCompact ? "16" : "10", fsArrow = dCompact ? "16" : "10", fsCap = dCompact ? "16" : "11";
       function box(x, y, w, h, title, sub, strokeCol) {
         var r = document.createElementNS(ns, "rect");
         r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", w); r.setAttribute("height", h);
@@ -415,13 +433,13 @@
         dSvg.appendChild(r);
         var t1 = document.createElementNS(ns, "text");
         t1.setAttribute("x", x + w / 2); t1.setAttribute("y", y + 22);
-        t1.setAttribute("text-anchor", "middle"); t1.setAttribute("font-size", "12");
+        t1.setAttribute("text-anchor", "middle"); t1.setAttribute("font-size", fsBox);
         t1.setAttribute("font-weight", "700"); t1.setAttribute("fill", strokeCol);
         t1.textContent = title;
         dSvg.appendChild(t1);
         var t2 = document.createElementNS(ns, "text");
         t2.setAttribute("x", x + w / 2); t2.setAttribute("y", y + 38);
-        t2.setAttribute("text-anchor", "middle"); t2.setAttribute("font-size", "10");
+        t2.setAttribute("text-anchor", "middle"); t2.setAttribute("font-size", fsSub);
         t2.setAttribute("fill", muted);
         t2.textContent = sub;
         dSvg.appendChild(t2);
@@ -434,33 +452,50 @@
         dSvg.appendChild(l);
         var t = document.createElementNS(ns, "text");
         t.setAttribute("x", lx); t.setAttribute("y", ly);
-        t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", "10");
+        t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", fsArrow);
         t.setAttribute("font-weight", "600"); t.setAttribute("fill", col);
         t.textContent = label;
         dSvg.appendChild(t);
       }
 
-      /* Boxes */
-      box(12, 92, 92, 54, "V2 (Fast)", "Vessel-rich", slate);
-      box(134, 92, 92, 54, "V1 (Central)", "Plasma (Cp)", blue);
-      box(256, 92, 92, 54, "V3 (Slow)", "Fat / muscle", mag);
-      box(134, 14, 92, 48, "Ce (Brain)", "Effect site", orange);
+      /* Boxes (S-181: slightly narrower boxes on phones leave room for the larger k labels) */
+      var bx2 = dCompact ? 6 : 12, bw2 = dCompact ? 94 : 92;
+      var bx1 = dCompact ? 128 : 134, bw1 = dCompact ? 104 : 92;
+      var bx3 = dCompact ? 260 : 256, bw3 = dCompact ? 94 : 92;
+      var bcx = bx1 + bw1 / 2;
+      box(bx2, 92, bw2, 54, "V2 (Fast)", "Vessel-rich", slate);
+      box(bx1, 92, bw1, 54, "V1 (Central)", "Plasma (Cp)", blue);
+      box(bx3, 92, bw3, 54, "V3 (Slow)", "Fat / muscle", mag);
+      box(bx1, 14, bw1, 48, "Ce (Brain)", "Effect site", orange);
 
       /* Connectors */
-      arrow(104, 112, 134, 112, slate, "k21", 119, 106, false);
-      arrow(104, 128, 134, 128, slate, "k12", 119, 142, true);
-      arrow(226, 112, 256, 112, mag, "k13", 241, 106, false);
-      arrow(226, 128, 256, 128, mag, "k31", 241, 142, true);
-      arrow(180, 92, 180, 62, orange, "ke0 " + drug.ke0, 212, 81, false);
-      arrow(180, 146, 180, 198, blue, "k10 elimination", 180, 216, false);
+      var g1 = (bx2 + bw2 + bx1) / 2, g2 = (bx1 + bw1 + bx3) / 2;
+      arrow(bx2 + bw2, 112, bx1, 112, slate, "k21", g1, dCompact ? 88 : 106, false);
+      arrow(bx2 + bw2, 128, bx1, 128, slate, "k12", g1, dCompact ? 161 : 142, true);
+      arrow(bx1 + bw1, 112, bx3, 112, mag, "k13", g2, dCompact ? 88 : 106, false);
+      arrow(bx1 + bw1, 128, bx3, 128, mag, "k31", g2, dCompact ? 161 : 142, true);
+      arrow(bcx, 92, bcx, 62, orange, "ke0 " + drug.ke0, bcx + 32, dCompact ? 75 : 81, false);
+      arrow(bcx, 146, bcx, 198, blue, "k10 elimination", bcx, 216, false);
 
       var cap = document.createElementNS(ns, "text");
       cap.setAttribute("x", 180); cap.setAttribute("y", 238);
-      cap.setAttribute("text-anchor", "middle"); cap.setAttribute("font-size", "11");
+      cap.setAttribute("text-anchor", "middle"); cap.setAttribute("font-size", fsCap);
       cap.setAttribute("font-weight", "600"); cap.setAttribute("fill", slate);
-      cap.textContent = state.compMode === "bolus"
+      var capText = state.compMode === "bolus"
         ? drug.name + ": single bolus (redistribution terminates effect)"
         : drug.name + ": TCI infusion then stop (V3 return governs offset)";
+      if (dCompact) {
+        /* S-181: wrap the caption onto two lines so the larger phone text fits the 360-unit viewBox */
+        var ci = capText.indexOf(" (");
+        if (ci < 0) ci = capText.lastIndexOf(" ", 34);
+        [capText.slice(0, ci), capText.slice(ci + 1)].forEach(function (ln, li) {
+          var ts = document.createElementNS(ns, "tspan");
+          ts.setAttribute("x", "180"); ts.setAttribute("dy", li === 0 ? "0" : "18");
+          ts.textContent = ln; cap.appendChild(ts);
+        });
+      } else {
+        cap.textContent = capText;
+      }
       dSvg.appendChild(cap);
     }
 
@@ -469,7 +504,9 @@
     if (cSvg) {
       cSvg.innerHTML = "";
       var W = 360, H = 250;
-      var pL = 44, pR = 16, pT = 24, pB = 38;
+      var cCompact = window.innerWidth <= 540;
+      var pL = cCompact ? 52 : 44, pR = 16, pT = 24, pB = 38;
+      var fsAx = cCompact ? "16" : "10", fsLeg = cCompact ? "16" : "10.5", fsX = cCompact ? "16" : "11";
       var pw = W - pL - pR, ph = H - pT - pB;
       var gridCol = dark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)";
       var tMax = state.compMode === "bolus" ? 15 : 40;
@@ -487,7 +524,7 @@
         cSvg.appendChild(l);
         var t = document.createElementNS(ns, "text");
         t.setAttribute("x", pL - 6); t.setAttribute("y", y + 4);
-        t.setAttribute("text-anchor", "end"); t.setAttribute("font-size", "10");
+        t.setAttribute("text-anchor", "end"); t.setAttribute("font-size", fsAx);
         t.setAttribute("fill", muted);
         t.textContent = Math.round(v * 100) + "%";
         cSvg.appendChild(t);
@@ -526,7 +563,7 @@
         cSvg.appendChild(sl);
         var st = document.createElementNS(ns, "text");
         st.setAttribute("x", sx + 4); st.setAttribute("y", pT + ph - 6);
-        st.setAttribute("font-size", "10"); st.setAttribute("fill", muted);
+        st.setAttribute("font-size", fsAx); st.setAttribute("fill", muted);
         st.textContent = "Infusion stopped";
         cSvg.appendChild(st);
       }
@@ -545,21 +582,21 @@
       /* Legend inside top-right */
       var leg1 = document.createElementNS(ns, "text");
       leg1.setAttribute("x", pL + pw - 2); leg1.setAttribute("y", pT + 12);
-      leg1.setAttribute("text-anchor", "end"); leg1.setAttribute("font-size", "10.5");
+      leg1.setAttribute("text-anchor", "end"); leg1.setAttribute("font-size", fsLeg);
       leg1.setAttribute("font-weight", "700"); leg1.setAttribute("fill", blue);
       leg1.textContent = "Solid: Plasma (Cp)";
       cSvg.appendChild(leg1);
 
       var leg2 = document.createElementNS(ns, "text");
       leg2.setAttribute("x", pL + pw - 2); leg2.setAttribute("y", pT + 26);
-      leg2.setAttribute("text-anchor", "end"); leg2.setAttribute("font-size", "10.5");
+      leg2.setAttribute("text-anchor", "end"); leg2.setAttribute("font-size", fsLeg);
       leg2.setAttribute("font-weight", "700"); leg2.setAttribute("fill", orange);
       leg2.textContent = "Dashed: Effect site (Ce)";
       cSvg.appendChild(leg2);
 
       var xAxisLbl = document.createElementNS(ns, "text");
       xAxisLbl.setAttribute("x", pL + pw / 2); xAxisLbl.setAttribute("y", H - 8);
-      xAxisLbl.setAttribute("text-anchor", "middle"); xAxisLbl.setAttribute("font-size", "11");
+      xAxisLbl.setAttribute("text-anchor", "middle"); xAxisLbl.setAttribute("font-size", fsX);
       xAxisLbl.setAttribute("font-weight", "600"); xAxisLbl.setAttribute("fill", slate);
       xAxisLbl.textContent = state.compMode === "bolus" ? "Time after bolus (0 to 15 min)" : "Time during TCI and offset (schematic)";
       cSvg.appendChild(xAxisLbl);

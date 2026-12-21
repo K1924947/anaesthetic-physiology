@@ -285,7 +285,7 @@
         : (p50 < 3.35 ? "Left-shifted (higher affinity, tighter O2 binding)" : "Normal affinity (P50 ~3.55 kPa)");
       eBox.innerHTML =
         '<span class="pt-badge">' + (state.presetId ? pres.badge : shiftDir) + '</span>' +
-        '<h3>' + (state.presetId ? pres.label : 'Custom physiology') + '</h3>' +
+        '<h3>' + (state.presetId ? pres.label : customLabel()) + '</h3>' +
         '<p>' + (state.presetId ? pres.summary : shiftDir + '. CaO2 is ' + cao2.toFixed(1) + ' mL O2/dL and DO2 is ' + Math.round(do2) + ' mL O2/min.') + '</p>' +
         '<ul>' +
           '<li><strong>Bound O2:</strong> ' + (1.34 * state.hb * (effSat / 100)).toFixed(2) + ' mL/dL (Hb ' + state.hb.toFixed(1) + ' g/dL)</li>' +
@@ -412,6 +412,13 @@
     });
   }
 
+  function customLabel() {
+    var tags = [];
+    if (state.cohb > 0) tags.push(Math.round(state.cohb * 100) + "% COHb");
+    if (state.hbf) tags.push("HbF");
+    return "Custom physiology" + (tags.length ? " (" + tags.join(", ") + ")" : "");
+  }
+
   function selectPreset(id) {
     var p = PRESETS[0];
     for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) p = PRESETS[i];
@@ -460,8 +467,6 @@
         var inp = row.querySelector("input");
         inp.addEventListener("input", function () {
           state.presetId = "";
-          state.cohb = 0;
-          state.hbf = false;
           state[s.key] = Number(inp.value);
           document.querySelectorAll("#ohdcPresets button").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
           syncSliders();

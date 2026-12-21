@@ -38,6 +38,17 @@
 <link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
 <link rel="stylesheet" href="assets/physio-tool.css?v=20261218-3">
 <link rel="stylesheet" href="assets/ds.css?v=20261215-1">
+<style>
+/* S-179: keep all 4 columns of the key agent values table inside 360 px phones */
+@media (max-width: 480px) {
+  .nums-table { font-size: 13.5px; }
+  .nums-table th, .nums-table td { padding: 8px 4px; }
+  .nums-table td { white-space: nowrap; }
+  .nums-table thead th { white-space: normal; }
+  .nums-table thead th, .nums-table tbody th { font-size: 13px; }
+  .nums-table tbody th { width: auto; }
+}
+</style>
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
 <script src="assets/store.js?v=20261129a" defer></script>

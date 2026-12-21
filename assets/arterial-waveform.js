@@ -355,7 +355,7 @@
     var compact = window.innerWidth <= 540;
     var W = compact ? 360 : 640, H = compact ? 260 : 320;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    var padL = compact ? 48 : 52, padR = compact ? 14 : 18, padT = 22, padB = compact ? 44 : 40;
+    var padL = compact ? 48 : 52, padR = compact ? 14 : 18, padT = (compact && state.flushMode) ? 58 : 22, padB = compact ? 44 : 40;
     var fs = compact ? 14 : 12;
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
@@ -437,13 +437,13 @@
 
       // Annotations
       svg.appendChild(el("text", {
-        x: xOf(1.07, maxT), y: yOf(225) - 6, "text-anchor": "middle",
+        x: compact ? xOf(1.07, maxT) : xOf(1.07, maxT), y: compact ? 22 : yOf(225) - 6, "text-anchor": "middle",
         fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 700
       }, "Flush square wave"));
       var oscLabel = mode === "optimal" ? "Optimal: 1 to 2 oscillations"
         : (mode === "over" ? "Overdamped: 0 oscillations (sluggish)" : "Underdamped: >2 oscillations (ringing)");
       svg.appendChild(el("text", {
-        x: xOf(1.85, maxT), y: padT + 18, "text-anchor": "middle",
+        x: xOf(1.85, maxT), y: compact ? 42 : padT + 18, "text-anchor": "middle",
         fill: "var(--series-c)", "font-family": "var(--font-sans)", "font-size": 13, "font-weight": 700
       }, oscLabel));
       return;

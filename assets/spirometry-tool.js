@@ -41,7 +41,7 @@
         var peak = bd ? 7.8 : 5.6;
         var scoop = bd ? 1.55 : 2.55;
         if (u < 0.14) return peak * Math.sin((u / 0.14) * Math.PI * 0.5);
-        return peak * Math.pow(1 - (u - 0.14) / 0.86, scoop);
+        return peak * Math.pow(Math.max(0, 1 - (u - 0.14) / 0.86), scoop);
       },
       inspFlow: function (u, bd) { return -(bd ? 5.5 : 4.8) * Math.sin(u * Math.PI); }
     },
@@ -59,7 +59,7 @@
       expFlow: function (u, bd) {
         var peak = bd ? 4.1 : 3.9;
         if (u < 0.12) return peak * Math.sin((u / 0.12) * Math.PI * 0.5);
-        return peak * Math.pow(1 - (u - 0.12) / 0.88, 3.2);
+        return peak * Math.pow(Math.max(0, 1 - (u - 0.12) / 0.88), 3.2);
       },
       inspFlow: function (u) { return -4.4 * Math.sin(u * Math.PI); }
     },
@@ -76,7 +76,7 @@
       ],
       expFlow: function (u) {
         if (u < 0.18) return 7.2 * Math.sin((u / 0.18) * Math.PI * 0.5);
-        return 7.2 * Math.pow(1 - (u - 0.18) / 0.82, 0.9);
+        return 7.2 * Math.pow(Math.max(0, 1 - (u - 0.18) / 0.82), 0.9);
       },
       inspFlow: function (u) { return -4.5 * Math.sin(u * Math.PI); }
     },

@@ -31,6 +31,7 @@
       timing: "S1 then S2, with no added sound. S2 is the louder sound at this area.",
       image: "aortic-normal_s1_s2.png", imageTitle: "Normal S1 S2",
       label: "Supine Normal" ,
+      note: "The library file name says sitting; its diagram says supine.",
       lesions: ["normal"] },
     { id: "02", group: "normal", file: "02_apex_split_s1_supine_bell.mp3",
       title: "Split S1, apex",
@@ -249,11 +250,13 @@
     var label = clip.label
       ? '<p class="hs-label"><strong>Library label:</strong> ' + esc(clip.label) + "</p>"
       : "";
+    var note = clip.note ? '<p class="hs-meta hs-note">' + esc(clip.note) + "</p>" : "";
     return '<article class="hs-card" id="hs-card-' + clip.id + '" data-clip="' + clip.id + '">' +
       '<h3 class="hs-card-title">' + esc(clip.title) + "</h3>" +
       '<p class="hs-meta"><strong>Where:</strong> ' + esc(clip.where) + "</p>" +
       '<p class="hs-meta"><strong>Timing:</strong> ' + esc(clip.timing) + "</p>" +
       label +
+      note +
       figureFor(clip) +
       '<div class="hs-controls">' +
         '<button type="button" class="ds-btn ds-btn--primary hs-play" data-clip="' + clip.id + '" aria-pressed="false">Play</button>' +
@@ -806,11 +809,13 @@
     var label = clip.label
       ? '<p class="hs-label"><strong>Library label:</strong> ' + esc(clip.label) + "</p>"
       : "";
+    var note = clip.note ? '<p class="hs-meta hs-note">' + esc(clip.note) + "</p>" : "";
     return '<article class="hs-card hs-card--mini" id="hs-card-' + clip.id + '" data-clip="' + clip.id + '">' +
       '<h4 class="hs-card-title">' + esc(clip.title) + "</h4>" +
       '<p class="hs-meta"><strong>Where:</strong> ' + esc(clip.where) + "</p>" +
       '<p class="hs-meta"><strong>Timing:</strong> ' + esc(clip.timing) + "</p>" +
       label +
+      note +
       figureFor(clip) +
       '<div class="hs-controls">' +
         '<button type="button" class="ds-btn ds-btn--primary hs-play" data-clip="' + clip.id + '" aria-pressed="false">Play</button>' +

@@ -987,3 +987,10 @@
   font-size: 14px;
   color: var(--muted);
 }
+
+/* S-181: phone NEWS2 trajectory text ~12 px or larger (viewBox 360 wide) */
+@media (max-width: 540px) {
+  .a2e-spark-axis { font-size: 15px; }
+  .a2e-spark-val { font-size: 15px; }
+  .a2e-spark-time { font-size: 14.5px; }
+}

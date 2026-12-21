@@ -562,7 +562,9 @@
      ------------------------------------------------------------------------- */
   function renderSparklineSvg(snapshots) {
     if (!snapshots || snapshots.length < 1) return "";
-    var w = 360, h = 110, padL = 28, padR = 16, padT = 14, padB = 22;
+    /* S-181: taller chart on phones so the enlarged 7 and 5 threshold labels sit apart */
+    var phoneSpark = window.innerWidth <= 540;
+    var w = 360, h = phoneSpark ? 170 : 110, padL = phoneSpark ? 34 : 28, padR = 16, padT = phoneSpark ? 22 : 14, padB = phoneSpark ? 32 : 22;
     var plotW = w - padL - padR;
     var plotH = h - padT - padB;
     var maxScore = 16;
@@ -582,15 +584,15 @@
       var cx = xPos(i).toFixed(1);
       var cy = yPos(s.news2).toFixed(1);
       return '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" class="a2e-spark-dot a2e-spark-dot--' + s.band + '"/>' +
-        '<text x="' + cx + '" y="' + (parseFloat(cy) - 7).toFixed(1) + '" text-anchor="middle" class="a2e-spark-val">' + s.news2 + '</text>' +
-        '<text x="' + cx + '" y="' + (h - 5) + '" text-anchor="middle" class="a2e-spark-time">' + esc(s.t) + '</text>';
+        '<text x="' + cx + '" y="' + (parseFloat(cy) - (phoneSpark ? 9 : 7)).toFixed(1) + '" text-anchor="middle" class="a2e-spark-val">' + s.news2 + '</text>' +
+        '<text x="' + cx + '" y="' + (h - (phoneSpark ? 8 : 5)) + '" text-anchor="middle" class="a2e-spark-time">' + esc(s.t) + '</text>';
     }).join("");
 
     return '<svg class="a2e-spark-svg" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="NEWS2 score trend over time">' +
       '<line x1="' + padL + '" y1="' + y7 + '" x2="' + (w - padR) + '" y2="' + y7 + '" class="a2e-spark-thresh a2e-spark-thresh--high" stroke-dasharray="4 3"/>' +
-      '<text x="' + (padL - 4) + '" y="' + (parseFloat(y7) + 3) + '" text-anchor="end" class="a2e-spark-axis">7</text>' +
+      '<text x="' + (padL - 4) + '" y="' + (parseFloat(y7) + (phoneSpark ? -3 : 3)).toFixed(1) + '" text-anchor="end" class="a2e-spark-axis">7</text>' +
       '<line x1="' + padL + '" y1="' + y5 + '" x2="' + (w - padR) + '" y2="' + y5 + '" class="a2e-spark-thresh a2e-spark-thresh--med" stroke-dasharray="2 3"/>' +
-      '<text x="' + (padL - 4) + '" y="' + (parseFloat(y5) + 3) + '" text-anchor="end" class="a2e-spark-axis">5</text>' +
+      '<text x="' + (padL - 4) + '" y="' + (parseFloat(y5) + (phoneSpark ? 14 : 3)).toFixed(1) + '" text-anchor="end" class="a2e-spark-axis">5</text>' +
       '<polyline fill="none" class="a2e-spark-line" points="' + pts.join(" ") + '"/>' +
       dots +
       '</svg>';

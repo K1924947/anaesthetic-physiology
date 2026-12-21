@@ -124,6 +124,8 @@
   .ecgc-tab + .ecgc-tab { border-left: 1px solid var(--text); }
   .ecgc-lead-head { height: auto; min-height: 44px; }
   .ecgc-lead-head select, html.app-frame .ecgc-lead .ecgc-lead-head select { height: 44px; min-height: 44px; min-width: 52px; font-size: 14px; }
+  /* S-180 / L-126: suggested-leads note on its own full-width line under the Condition menu on phones. */
+  .ecgc-suggest { flex: 1 1 100%; max-width: none; }
   .ecgc-extras { flex-wrap: wrap; gap: 4px 18px; }
   .ecgc-extras summary { padding: 12px 0; line-height: 20px; min-height: 44px; box-sizing: border-box; }
   .ecgc-narr { height: auto; min-height: 182px; overflow: visible; scroll-margin-top: 68px; }
