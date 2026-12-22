@@ -295,6 +295,12 @@
   align-items: center;
   gap: 6px;
 }
+@media (max-width: 640px) {
+  .a2e-mon-ident,
+  .a2e-mon-controls {
+    flex: 1 1 100%;
+  }
+}
 
 .a2e-news-pill {
   display: inline-flex;

@@ -254,8 +254,8 @@
     var compact = window.innerWidth <= 540;
     var W = compact ? 340 : 680, H = compact ? 430 : 340;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    var fsSm = compact ? "13" : "10.5";
-    var fsMd = compact ? "13.5" : "11.5";
+    var fsSm = compact ? "14.5" : "10.5";
+    var fsMd = compact ? "15" : "11.5";
     var fsLg = compact ? "14" : "12";
 
     /* Outer monitor bezel */
@@ -346,7 +346,7 @@
         vLbl.setAttribute("x", bx + barW / 2);
         vLbl.setAttribute("y", Math.max(pT + 12, baseY - bh - 6));
         vLbl.setAttribute("text-anchor", "middle");
-        vLbl.setAttribute("font-size", "11"); vLbl.setAttribute("font-weight", "700");
+        vLbl.setAttribute("font-size", compact ? "14.5" : "11"); vLbl.setAttribute("font-weight", "700");
         vLbl.setAttribute("fill", textCol);
         vLbl.textContent = val + "%";
         svg.appendChild(vLbl);
@@ -354,7 +354,7 @@
         var xLbl = document.createElementNS(ns, "text");
         xLbl.setAttribute("x", bx + barW / 2); xLbl.setAttribute("y", baseY + 18);
         xLbl.setAttribute("text-anchor", "middle");
-        xLbl.setAttribute("font-size", "12"); xLbl.setAttribute("font-weight", "700");
+        xLbl.setAttribute("font-size", compact ? "15" : "12"); xLbl.setAttribute("font-weight", "700");
         xLbl.setAttribute("fill", textCol);
         xLbl.textContent = "T" + (i + 1);
         svg.appendChild(xLbl);
@@ -380,7 +380,7 @@
 
       var tetLbl = document.createElementNS(ns, "text");
       tetLbl.setAttribute("x", (tx1 + tx2) / 2); tetLbl.setAttribute("y", baseY + 18);
-      tetLbl.setAttribute("text-anchor", "middle"); tetLbl.setAttribute("font-size", "11");
+      tetLbl.setAttribute("text-anchor", "middle"); tetLbl.setAttribute("font-size", compact ? "14.5" : "11");
       tetLbl.setAttribute("font-weight", "700"); tetLbl.setAttribute("fill", textCol);
       tetLbl.textContent = "50 Hz (5 s)";
       svg.appendChild(tetLbl);
@@ -402,14 +402,14 @@
 
       var ptcLbl = document.createElementNS(ns, "text");
       ptcLbl.setAttribute("x", compact ? pL + 181 : pL + 236); ptcLbl.setAttribute("y", baseY + 18);
-      ptcLbl.setAttribute("text-anchor", "middle"); ptcLbl.setAttribute("font-size", "11");
+      ptcLbl.setAttribute("text-anchor", "middle"); ptcLbl.setAttribute("font-size", compact ? "14.5" : "11");
       ptcLbl.setAttribute("font-weight", "700"); ptcLbl.setAttribute("fill", textCol);
       ptcLbl.textContent = drug.type === "depol1" ? "No facilitation (Phase I)" : "1 Hz twitches (PTC = " + m.ptc + ")";
       svg.appendChild(ptcLbl);
 
       var capPtc = document.createElementNS(ns, "text");
       capPtc.setAttribute("x", pL + pW / 2); capPtc.setAttribute("y", baseY + 38);
-      capPtc.setAttribute("text-anchor", "middle"); capPtc.setAttribute("font-size", "11");
+      capPtc.setAttribute("text-anchor", "middle"); capPtc.setAttribute("font-size", compact ? "14.5" : "11");
       capPtc.setAttribute("fill", muted);
       capPtc.textContent = "50 Hz tetanus (5 s), 3 s pause, then 1 Hz post-tetanic count";
       svg.appendChild(capPtc);
@@ -434,21 +434,21 @@
 
         var vt = document.createElementNS(ns, "text");
         vt.setAttribute("x", b.x + (compact ? 36 : 39)); vt.setAttribute("y", Math.max(pT + 12, baseY - bh - 6));
-        vt.setAttribute("text-anchor", "middle"); vt.setAttribute("font-size", "12");
+        vt.setAttribute("text-anchor", "middle"); vt.setAttribute("font-size", compact ? "15" : "12");
         vt.setAttribute("font-weight", "700"); vt.setAttribute("fill", textCol);
         vt.textContent = b.val + "%";
         svg.appendChild(vt);
 
         var bt = document.createElementNS(ns, "text");
         bt.setAttribute("x", b.x + (compact ? 36 : 39)); bt.setAttribute("y", baseY + 18);
-        bt.setAttribute("text-anchor", "middle"); bt.setAttribute("font-size", "11");
+        bt.setAttribute("text-anchor", "middle"); bt.setAttribute("font-size", compact ? "14.5" : "11");
         bt.setAttribute("font-weight", "700"); bt.setAttribute("fill", textCol);
         bt.textContent = b.label;
         svg.appendChild(bt);
       });
       var capDbs = document.createElementNS(ns, "text");
       capDbs.setAttribute("x", pL + pW / 2); capDbs.setAttribute("y", baseY + 38);
-      capDbs.setAttribute("text-anchor", "middle"); capDbs.setAttribute("font-size", "11");
+      capDbs.setAttribute("text-anchor", "middle"); capDbs.setAttribute("font-size", compact ? "14.5" : "11");
       capDbs.setAttribute("fill", muted);
       if (compact) {
         ["DBS (3,3): tactile fade is easier to feel than TOF,", "but quantitative TOF >=90% remains gold standard"].forEach(function (ln, li) {

@@ -42,15 +42,15 @@
     "Cardiac_Murmurs": { title: "Cardiac Murmurs", desc: "Sounds and haemodynamics", icon: "heart", section: "learn", parent: "learn", tool: 1 },
     "Resus_Scenarios": { title: "Resus Scenarios", short: "Resus", desc: "Arrest and peri-arrest cases", icon: "resus", section: "resus", top: 1, tool: 1 },
     "A_to_E_Scenarios": { title: "A to E Scenarios", short: "A to E", desc: "Structured ABCDE acute ward-cover cases", icon: "target", section: "practise", parent: "practise", tool: 1 },
-    "Arterial_Waveform": { title: "Arterial Pressure Waveform", desc: "Landmarks, SVR, PPV and damping", icon: "wave", section: "learn", parent: "cardiac", tool: 1 },
+    "Arterial_Waveform": { title: "Arterial Pressure Waveform", short: "Arterial Waveform", desc: "Landmarks, SVR, PPV and damping", icon: "wave", section: "learn", parent: "cardiac", tool: 1 },
     "HF_Notes": { title: "Heart Failure", desc: "Frank-Starling, phenotypes and drugs", icon: "heart", section: "learn", parent: "cardiac", tool: 1 },
     "MI_Timeline": { title: "MI Timeline", desc: "Histology, biomarkers and complications", icon: "chart", section: "learn", parent: "cardiac", tool: 1 },
     "ABG_Acid_Base": { title: "ABG and Acid-Base", desc: "pH, PaCO2, HCO3-, anion gap and A-a gradient", icon: "lungs", section: "learn", parent: "respiratory", tool: 1 },
-    "Spirometry": { title: "Spirometry and Flow-Volume Loops", desc: "Obstructive, restrictive and upper airway patterns", icon: "lungs", section: "learn", parent: "respiratory", tool: 1 },
+    "Spirometry": { title: "Spirometry and Flow-Volume Loops", short: "Spirometry", desc: "Obstructive, restrictive and upper airway patterns", icon: "lungs", section: "learn", parent: "respiratory", tool: 1 },
     "VQ_Oxygen_Delivery": { title: "V/Q and Oxygen Delivery", desc: "Dissociation curve, CaO2, DO2 and shunt", icon: "lungs", section: "learn", parent: "respiratory", tool: 1 },
     "Inhalational_MAC": { title: "Inhalational Uptake and MAC", desc: "FA/FI wash-in, solubility, cardiac output and MAC", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
     "IV_Kinetics_CSHT": { title: "IV Kinetics and CSHT", desc: "Context-sensitive half-time, 3-compartment and ke0", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
-    "Neuromuscular_Blockade": { title: "Neuromuscular Blockade and TOF", desc: "TOF ratio, PTC, receptor occupancy and reversal", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 }
+    "Neuromuscular_Blockade": { title: "Neuromuscular Blockade and TOF", short: "NMB and TOF", desc: "TOF ratio, PTC, receptor occupancy and reversal", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 }
   };
   var TABS = [
     { id: "home", label: "Home", href: "./", icon: "home" },

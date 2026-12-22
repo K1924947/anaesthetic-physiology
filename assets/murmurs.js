@@ -606,7 +606,7 @@
     var W = Math.max(320, Math.min(760, Math.round(box.clientWidth || 700)));
     var narrow = W < 560;
     var L = narrow ? 40 : 50, R = narrow ? 50 : 66;
-    var pTop = 26, pH = narrow ? 170 : 210, evH = 48, phTop = pTop + pH + evH + 10, phH = narrow ? 96 : 110, axisH = 34;
+    var pTop = 26, pH = narrow ? 170 : 210, evH = 48, phTop = pTop + pH + evH + 10, phH = narrow ? 96 : 110, axisH = 42;
     var c = tok();
     if (!md) md = model(S.id, S.man);
     /* S2-absent note: on a phone, wrap it to the drawing width and start it
@@ -654,16 +654,18 @@
     }
 
     /* pressure axis */
-    var step = m.ymax <= 40 ? 10 : (m.ymax <= 140 ? 20 : 40);
-    for (var p = 0; p <= m.ymax; p += step) {
-      el("line", { x1: L, x2: W - R, y1: yP(p), y2: yP(p), stroke: c.grid, "stroke-width": 1 }, svg);
-      el("text", { x: L - 6, y: yP(p) + 4, "text-anchor": "end", "font-size": fs - 1, fill: c.muted, "class": "mm-sans" }, svg, String(p));
+    if (!masked) {
+      var step = m.ymax <= 40 ? 10 : (m.ymax <= 140 ? 20 : 40);
+      for (var p = 0; p <= m.ymax; p += step) {
+        el("line", { x1: L, x2: W - R, y1: yP(p), y2: yP(p), stroke: c.grid, "stroke-width": 1 }, svg);
+        el("text", { x: L - 6, y: yP(p) + 4, "text-anchor": "end", "font-size": fs - 1, fill: c.muted, "class": "mm-sans" }, svg, String(p));
+      }
+      el("text", { x: 4, y: pTop - 9, "font-size": fs - 1, fill: c.muted, "class": "mm-sans" }, svg, "mmHg");
     }
-    el("text", { x: 4, y: pTop - 9, "font-size": fs - 1, fill: c.muted, "class": "mm-sans" }, svg, "mmHg");
     el("line", { x1: L, x2: L, y1: pTop, y2: pTop + pH, stroke: c.muted, "stroke-width": 1 }, svg);
 
     /* valve events */
-    var evKeys = ["s1", "avo", "s2", "mvo"];
+    var evKeys = masked ? ["s1", "s2"] : ["s1", "avo", "s2", "mvo"];
     if (!quizStrip) evKeys.forEach(function (k) {
       if (!ev[k]) return;
       var t = ev[k][1], xx = x(t);
@@ -680,7 +682,7 @@
       if (!ev[k]) return;
       var isOpen = (k === "avo" || k === "mvo");
       var lab = isOpen ? ev[k][0] : k.toUpperCase();
-      if (k === "s2" && md.s2Absent) lab = ev[k][0];
+      if (k === "s2" && md.s2Absent && !masked) lab = ev[k][0];
       evLabs.push({ k: k, lab: lab, row: isOpen ? 1 : 0, x: x(ev[k][1]) });
     });
     evLabs.sort(function (a, b) { return a.row - b.row || a.x - b.x; });

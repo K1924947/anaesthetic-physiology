@@ -153,6 +153,7 @@ html { scroll-padding-top: 72px; }
   color: var(--primary);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent);
 }
+.scen-btn[aria-pressed="true"]::before { content: "\2713\00a0"; font-weight: 700; }
 
 .disclaimer {
   font-size: 13px;
