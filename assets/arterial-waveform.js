@@ -471,10 +471,6 @@
       x1: padL, y1: mapY, x2: W - padR, y2: mapY,
       stroke: "var(--series-c)", "stroke-width": 1.8, "stroke-dasharray": "3 4"
     }));
-    svg.appendChild(el("text", {
-      x: W - padR - 4, y: mapY - 5, "text-anchor": "end",
-      fill: "var(--series-c)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 700
-    }, "MAP " + preset.map));
 
     // Active waveform trace
     var mainPts = [];
@@ -530,6 +526,19 @@
         "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 700
       }, "PP = " + (preset.sbp - preset.dbp) + " mmHg"));
     }
+
+    // MAP label, drawn last on a solid pill so the pressure wave does not cross it (S-214)
+    var mapLbl = "MAP " + preset.map;
+    var mapFs = Number(fs), mapW = mapLbl.length * mapFs * 0.62 + 8, mapH = mapFs + 5;
+    var mapX = W - padR - 4;
+    svg.appendChild(el("rect", {
+      x: mapX - mapW + 3, y: mapY - 5 - mapFs, width: mapW, height: mapH, rx: 4,
+      fill: "var(--chart-bg)", stroke: "var(--border)", "stroke-width": 1
+    }));
+    svg.appendChild(el("text", {
+      x: mapX, y: mapY - 5, "text-anchor": "end",
+      fill: "var(--series-c)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 700
+    }, mapLbl));
   }
 
   function renderReadout() {

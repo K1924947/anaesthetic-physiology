@@ -2386,13 +2386,13 @@ var TXT = {
     nextStep: "When cardioverting a tachyarrhythmia, the shock must be synchronised to the R wave."
   },
   p_adr: {
-    full: "Adrenaline 1 mg IV bolus is the cardiac arrest dose. Outside arrest, the bradycardia algorithm lists adrenaline only as an infusion (2 to 10 mcg/min) after atropine fails.",
+    full: "Adrenaline 1 mg IV bolus is the cardiac arrest dose. Outside arrest, the bradycardia algorithm lists adrenaline only as an infusion (2 to 10 micrograms/min) after atropine fails.",
     guideline: "Bradyarrhythmia algorithm: interim measures",
     src: "brady",
     flag: 1,
     outcome: "",
     whyWrong: "Adrenaline 1 mg IV bolus is the cardiac arrest dose, not a peri-arrest bolus.",
-    nextStep: "Outside arrest, the bradycardia algorithm lists adrenaline only as an infusion (2 to 10 mcg/min) after atropine fails."
+    nextStep: "Outside arrest, the bradycardia algorithm lists adrenaline only as an infusion (2 to 10 micrograms/min) after atropine fails."
   },
   p_amio: {
     full: "Amiodarone is not the step for this rhythm and presentation.",
@@ -2956,13 +2956,13 @@ var TXT = {
     nextStep: ""
   },
   s3_adr: {
-    full: "A 1 mg bolus is the cardiac arrest dose. In bradycardia, adrenaline is an infusion of 2 to 10 mcg/min, an interim measure after atropine fails.",
+    full: "A 1 mg bolus is the cardiac arrest dose. In bradycardia, adrenaline is an infusion of 2 to 10 micrograms/min, an interim measure after atropine fails.",
     guideline: "Bradyarrhythmia: interim measures",
     src: "brady",
     flag: 1,
     outcome: "",
     whyWrong: "A 1 mg bolus is the cardiac arrest dose, not the peri-arrest dose for bradycardia.",
-    nextStep: "In bradycardia, adrenaline is an infusion of 2 to 10 mcg/min, an interim measure after atropine fails."
+    nextStep: "In bradycardia, adrenaline is an infusion of 2 to 10 micrograms/min, an interim measure after atropine fails."
   },
   s3_aden: {
     full: "Adenosine is contraindicated in second- or third-degree AV block (BNF).",

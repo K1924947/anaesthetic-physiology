@@ -162,7 +162,8 @@
       open = !open;
       updateBanner();
       if (open) {
-        renderQuestion();
+        // Reopening keeps the current question as it was, so an answered question cannot be scored twice (S-218).
+        if (!box.childNodes.length) renderQuestion();
         box.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     });

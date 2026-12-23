@@ -230,6 +230,7 @@
     }, "Normal"));
 
     // PaCO2 isobars (3.0, 5.3, 8.0 kPa)
+    var isoLabels = [];
     [
       { kpa: 3.0, lbl: "PaCO2 3.0 kPa" },
       { kpa: 5.3, lbl: "5.3 kPa (normal)" },
@@ -248,11 +249,20 @@
         var last = pts[pts.length - 1].split(",");
         var ly = Math.max(padT + 14, Number(last[1]) - 4);
         if (compact && iso.kpa === 5.3) ly = padT + 38;
-        svg.appendChild(el("text", {
-          x: Math.min(W - padR - 4, Number(last[0]) - 4), y: ly,
-          "text-anchor": "end", fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": fsSm
-        }, iso.lbl));
+        isoLabels.push({ x: Math.min(W - padR - 4, Number(last[0]) - 4), y: ly, lbl: iso.lbl });
       }
+    });
+    // Isobar labels drawn after all curves, each on a solid pill so no curve crosses the text (S-214)
+    isoLabels.forEach(function (L) {
+      var lw = L.lbl.length * fsSm * 0.56 + 8, lh = fsSm + 5;
+      svg.appendChild(el("rect", {
+        x: L.x - lw + 3, y: L.y - fsSm, width: lw, height: lh, rx: 4,
+        fill: "var(--chart-bg)", stroke: "var(--border)", "stroke-width": 1
+      }));
+      svg.appendChild(el("text", {
+        x: L.x, y: L.y,
+        "text-anchor": "end", fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": fsSm
+      }, L.lbl));
     });
 
     // Axes

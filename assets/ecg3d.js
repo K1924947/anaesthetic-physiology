@@ -657,7 +657,8 @@ function sheetWavePad(rowH) {
   overDown = Math.max(overDown, Math.max(0, -eII.lo) * 10 - (rowH - rhy));
   return { overUp: Math.max(0, overUp) + 0.6, overDown: Math.max(0, overDown) + 0.6 };
 }
-function ecgHmm(rowH, compact) { return ECG.top + 4 * rowH + (compact ? 5.5 : 7) + (ECG.botPad || 0); }
+// S-211: on narrow sheets the footer wraps onto two lines, so leave room for the second line.
+function ecgHmm(rowH, compact) { const fr = ecgCanvas && ecgCanvas.parentElement; const narrow = !compact && fr && fr.clientWidth > 0 && fr.clientWidth < 520; return ECG.top + 4 * rowH + (compact ? 5.5 : 7) + (narrow ? 14 : 0) + (ECG.botPad || 0); }
 let ECG_DRAW = null, LAST_CLIPS = [], LAST_CURSORS = [], LAST_SHEET_TEXTS = [];
 function leadExtrema(id) {
   const key = id === 'II-rhythm' ? 'II' : id;
@@ -876,7 +877,8 @@ function drawECG() {
   const footer = cssW < 520
     ? ('All 12 leads recorded from one clock.  25 mm/s    ' + (SHEET_CHEST_MM < MM_PER_MV ? 'Limb 10 mm/mV, chest 5 mm/mV' : '10 mm/mV'))
     : ('All 12 leads recorded from one clock.    25 mm/s    ' + (SHEET_CHEST_MM < MM_PER_MV ? 'Limb leads 10 mm/mV, chest leads 5 mm/mV    ' : 'All leads 10 mm/mV    ') + 'Rate 75/min');
-  g.fillText(footer, ECG.calW * px, yb);
+  const footLines = (cssW < 520 && footer.indexOf('    Limb') > 0) ? footer.split(/\s{3,}(?=Limb)/) : [footer];
+  footLines.forEach((ln, i) => g.fillText(ln.trim(), ECG.calW * px, yb + i * 11));
   LAST_SHEET_TEXTS = [{ text: footer, role: 'footer' }];
   syncSheetHits();
 }
@@ -3292,6 +3294,12 @@ function updateBodyMarks() {
     y += (vy / len) * 8;
     x = Math.max(18, Math.min(w - 18, x));
     y = Math.max(16, Math.min(h - 16, y));
+    // S-210: on phones keep R and L above the bottom overlay ("Looking from" caption, Info and Full screen).
+    const ovl = $('stageOverlay');
+    if (ovl && stageRect && window.innerWidth <= 540) {
+      const ovTop = ovl.getBoundingClientRect().top - stageRect.top;
+      if (ovTop > 40) y = Math.min(y, ovTop - 16);
+    }
     // Keep R and L off the corner compass, especially on a narrow screen.
     if (gizRect && stageRect) {
       const pad = 8, hw = 14, hh = 12;

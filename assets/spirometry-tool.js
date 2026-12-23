@@ -228,6 +228,7 @@
     var norm = PATTERNS[0];
 
     var W = 360, H = 300;
+    var fsAx = window.innerWidth <= 540 ? 14.5 : 11; /* S-212: scale numbers ~11 px on phones */
     var padL = 44, padR = 14, padT = 24, padB = 38;
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
@@ -243,18 +244,18 @@
     [-6, -3, 0, 3, 6, 9].forEach(function (fl) {
       var y = yOf(fl);
       svg.appendChild(el("line", { x1: padL, y1: y, x2: W - padR, y2: y, stroke: fl === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": fl === 0 ? 1.5 : 1 }));
-      svg.appendChild(el("text", { x: padL - 6, y: y + 4, "text-anchor": "end", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 11 }, String(fl)));
+      svg.appendChild(el("text", { x: padL - 6, y: y + 4, "text-anchor": "end", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fsAx }, String(fl)));
     });
     [8, 6, 4, 2, 0].forEach(function (v) {
       var x = xOf(v);
       svg.appendChild(el("line", { x1: x, y1: padT, x2: x, y2: H - padB, stroke: "var(--grid)", "stroke-width": 1 }));
-      svg.appendChild(el("text", { x: x, y: H - padB + 16, "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 11 }, v + " L"));
+      svg.appendChild(el("text", { x: x, y: H - padB + 16, "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fsAx }, v + " L"));
     });
 
-    svg.appendChild(el("text", { x: padL + 6, y: padT + 12, fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": 11, "font-weight": 600 }, "Expiration (+)"));
-    svg.appendChild(el("text", { x: padL + 6, y: H - padB - 6, fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": 11, "font-weight": 600 }, "Inspiration (-)"));
+    svg.appendChild(el("text", { x: padL + 6, y: padT + 12, fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": fsAx, "font-weight": 600 }, "Expiration (+)"));
+    svg.appendChild(el("text", { x: padL + 6, y: H - padB - 6, fill: "var(--muted)", "font-family": "var(--font-sans)", "font-size": fsAx, "font-weight": 600 }, "Inspiration (-)"));
     svg.appendChild(el("text", { x: padL + plotW / 2, y: 14, "text-anchor": "middle", fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 12.5, "font-weight": 700 }, "Flow-Volume Loop"));
-    svg.appendChild(el("text", { x: padL + plotW / 2, y: H - 6, "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 11, "font-weight": 600 }, "Lung volume (TLC left to RV right)"));
+    svg.appendChild(el("text", { x: padL + plotW / 2, y: H - 6, "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fsAx, "font-weight": 600 }, "Lung volume (TLC left to RV right)"));
 
     // Normal dashed reference
     svg.appendChild(el("polyline", {
@@ -277,6 +278,7 @@
     var norm = PATTERNS[0];
 
     var W = 360, H = 300;
+    var fsAx = window.innerWidth <= 540 ? 14.5 : 11; /* S-212: scale numbers ~11 px on phones */
     var padL = 44, padR = 14, padT = 24, padB = 38;
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
@@ -289,18 +291,18 @@
     [0, 1, 2, 3, 4, 5, 6].forEach(function (v) {
       var y = yOf(v);
       svg.appendChild(el("line", { x1: padL, y1: y, x2: W - padR, y2: y, stroke: "var(--grid)", "stroke-width": 1 }));
-      svg.appendChild(el("text", { x: padL - 6, y: y + 4, "text-anchor": "end", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 11 }, String(v)));
+      svg.appendChild(el("text", { x: padL - 6, y: y + 4, "text-anchor": "end", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fsAx }, String(v)));
     });
     [0, 1, 2, 3, 4, 5, 6].forEach(function (t) {
       var x = xOf(t);
       svg.appendChild(el("line", { x1: x, y1: padT, x2: x, y2: H - padB, stroke: t === 1 ? "var(--series-c)" : "var(--grid)", "stroke-width": t === 1 ? 1.6 : 1, "stroke-dasharray": t === 1 ? "3 3" : "" }));
-      svg.appendChild(el("text", { x: x, y: H - padB + 16, "text-anchor": "middle", fill: t === 1 ? "var(--series-c)" : "var(--axis)", "font-family": "var(--font-sans)", "font-size": 11, "font-weight": t === 1 ? 700 : 400 }, t + " s"));
+      svg.appendChild(el("text", { x: x, y: H - padB + 16, "text-anchor": "middle", fill: t === 1 ? "var(--series-c)" : "var(--axis)", "font-family": "var(--font-sans)", "font-size": fsAx, "font-weight": t === 1 ? 700 : 400 }, t + " s"));
     });
 
     svg.appendChild(el("line", { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: "var(--axis)", "stroke-width": 1.5 }));
     svg.appendChild(el("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "var(--axis)", "stroke-width": 1.5 }));
     svg.appendChild(el("text", { x: padL + plotW / 2, y: 14, "text-anchor": "middle", fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 12.5, "font-weight": 700 }, "Volume-Time Curve (FEV1 / FVC)"));
-    svg.appendChild(el("text", { x: padL + plotW / 2, y: H - 6, "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": 11, "font-weight": 600 }, "Time (seconds)"));
+    svg.appendChild(el("text", { x: padL + plotW / 2, y: H - 6, "text-anchor": "middle", fill: "var(--axis)", "font-family": "var(--font-sans)", "font-size": fsAx, "font-weight": 600 }, "Time (seconds)"));
 
     function vtPoints(fev1, fvc) {
       var k = -Math.log(Math.max(0.05, 1 - fev1 / fvc));

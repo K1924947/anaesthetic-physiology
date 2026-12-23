@@ -424,7 +424,7 @@
     var sv = Math.round(effectiveSv(pheno, p));
     var status = p >= 18 ? "Pulmonary congestion" : (p < 7 ? "Low preload" : "Euvolaemic range");
     box.innerHTML =
-      '<div class="pt-stat"><span class="pt-stat-label">Phenotype</span><span class="pt-stat-val">' + pheno.id.toUpperCase() + '</span><span class="pt-stat-sub">LVEF ' + pheno.ef + '</span></div>' +
+      '<div class="pt-stat"><span class="pt-stat-label">Phenotype</span><span class="pt-stat-val">' + pheno.label.split(" (")[0] + '</span><span class="pt-stat-sub">LVEF ' + pheno.ef + '</span></div>' +
       '<div class="pt-stat"><span class="pt-stat-label">LVEDP</span><span class="pt-stat-val">' + p + ' mmHg</span><span class="pt-stat-sub">' + (state.activeModifier ? 'with ' + state.activeModifier.label : 'baseline') + '</span></div>' +
       '<div class="pt-stat"><span class="pt-stat-label">Est. stroke volume</span><span class="pt-stat-val">' + sv + ' mL</span><span class="pt-stat-sub">schematic</span></div>' +
       '<div class="pt-stat"><span class="pt-stat-label">Congestion status</span><span class="pt-stat-val">' + (p >= 18 ? 'High risk' : 'Below threshold') + '</span><span class="pt-stat-sub">' + status + '</span></div>';

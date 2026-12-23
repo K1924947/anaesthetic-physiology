@@ -252,7 +252,7 @@
     var mag = dark ? "#e879f9" : "#a21caf";
 
     var compact = window.innerWidth <= 540;
-    var W = compact ? 340 : 680, H = compact ? 430 : 340;
+    var W = compact ? 340 : 680, H = compact ? 448 : 340; /* S-213: extra room for the two-line tetanus caption on phones */
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     var fsSm = compact ? "14.5" : "10.5";
     var fsMd = compact ? "15" : "11.5";
@@ -411,7 +411,16 @@
       capPtc.setAttribute("x", pL + pW / 2); capPtc.setAttribute("y", baseY + 38);
       capPtc.setAttribute("text-anchor", "middle"); capPtc.setAttribute("font-size", compact ? "14.5" : "11");
       capPtc.setAttribute("fill", muted);
-      capPtc.textContent = "50 Hz tetanus (5 s), 3 s pause, then 1 Hz post-tetanic count";
+      if (compact) {
+        /* S-213: wrap the caption onto two lines so it stays inside the drawing on phones */
+        [["50 Hz tetanus (5 s), 3 s pause,", 0], ["then 1 Hz post-tetanic count", 17]].forEach(function (ln) {
+          var ts = document.createElementNS(ns, "tspan");
+          ts.setAttribute("x", pL + pW / 2); ts.setAttribute("dy", ln[1] ? String(ln[1]) : "0");
+          ts.textContent = ln[0]; capPtc.appendChild(ts);
+        });
+      } else {
+        capPtc.textContent = "50 Hz tetanus (5 s), 3 s pause, then 1 Hz post-tetanic count";
+      }
       svg.appendChild(capPtc);
     } else {
       /* Double-Burst Stimulation (DBS 3,3) */
@@ -465,9 +474,9 @@
     }
 
     /* Receptor Occupancy "Iceberg" Gauge (right on desktop, stacked below on phone) */
-    var gx = compact ? 36 : 468, gy = compact ? 270 : 72, gw = compact ? 42 : 44, gh = compact ? 112 : 186;
+    var gx = compact ? 36 : 468, gy = compact ? 288 : 72, gw = compact ? 42 : 44, gh = compact ? 112 : 186;
     var gTitle = document.createElementNS(ns, "text");
-    gTitle.setAttribute("x", compact ? 170 : 554); gTitle.setAttribute("y", compact ? 258 : 66);
+    gTitle.setAttribute("x", compact ? 170 : 554); gTitle.setAttribute("y", compact ? 276 : 66);
     gTitle.setAttribute("text-anchor", "middle"); gTitle.setAttribute("font-size", fsMd);
     gTitle.setAttribute("font-weight", "700"); gTitle.setAttribute("fill", textCol);
     gTitle.textContent = "nAChR Occupancy (" + state.occ + "%)";
