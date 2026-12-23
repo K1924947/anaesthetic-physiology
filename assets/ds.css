@@ -162,6 +162,7 @@ html.app-frame .site-header { padding-top: var(--ds-s2); }
   font-family: var(--font-sans); font-size: var(--ds-fs-sm); font-weight: 700; line-height: 1.2; text-decoration: none; cursor: pointer;
 }
 .ds-btn:hover { border-color: var(--ds-text); color: var(--ds-text); }
+.ds-btn[hidden] { display: none !important; } /* S-209: keep hidden Clear buttons hidden on /progress and /saved */
 .ds-btn--primary { background: var(--ds-blue); border-color: var(--ds-blue); color: var(--ds-on-blue); }
 .ds-btn--primary:hover { color: var(--ds-on-blue); filter: brightness(1.08); }
 .ds-btn--quiet { border-color: transparent; background: transparent; }

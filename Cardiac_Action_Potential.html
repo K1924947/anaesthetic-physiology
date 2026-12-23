@@ -1016,7 +1016,8 @@ function ecgWindow(st, cell, ph) {
 function drawAll(svg, S) {
   readColours();
   var cw = svg.getBoundingClientRect().width;
-  FS = cw && cw < 560 ? 1.35 : 1;
+  FS = cw && cw < 560 ? 1.8 : 1; /* S-212: scale numbers ~11 px on phones */
+  svg.setAttribute("viewBox", FS > 1 ? "-8 0 656 604" : "0 0 640 604"); /* S-212: room for the larger axis titles on phones */
   svg.innerHTML = "";
   var defs = sv("defs", {}, svg);
   var pat = sv("pattern", { id: "ap-target-hatch", patternUnits: "userSpaceOnUse", width: 8, height: 8, patternTransform: "rotate(45)" }, defs);

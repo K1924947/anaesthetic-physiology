@@ -249,6 +249,8 @@ button.lbl.lead:focus-visible {
 .lead-btn[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111; }
 .ecg12-caption { margin: 0; font-family: var(--font-sans); font-size: 14px; color: var(--text); }
 .ecg12-hint { margin: 0; }
+.ecg12-hint-narrow { display: none; }
+@media (max-width: 959px) { .ecg12-hint-wide { display: none; } .ecg12-hint-narrow { display: inline; } }
 .ecg12-about { margin: 0; font-family: var(--font-sans); font-size: 13px; color: var(--muted); }
 .ecg12-about summary {
   display: inline-flex; align-items: center; cursor: pointer;

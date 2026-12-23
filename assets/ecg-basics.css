@@ -513,6 +513,14 @@
   font-size: 14px;
   font-weight: 700;
 }
+/* S-212: axis wheel and axis lead strips, larger text on phones (~11 to 12 px on screen). */
+@media (max-width: 540px) {
+  .axis-svg text.lab-axis-region,
+  .axis-svg text.lab-small { font-size: 19px; }
+  .axis-svg text.lab-axis-lead { font-size: 20px; }
+  .axis-leads-svg text.lab-int,
+  .axis-leads-svg text.lab-small { font-size: 19.5px; }
+}
 @media (max-width: 540px) {
   .beat-svg text.lab-wave { font-size: 32px; }
   .beat-svg text.lab-small { font-size: 30px; }
