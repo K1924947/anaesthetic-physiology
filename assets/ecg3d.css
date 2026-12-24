@@ -938,7 +938,7 @@ button.lbl.lead:focus-visible {
 }
 .show-items[hidden] { display: none !important; }
 @media (max-width: 639px) { /* 44 px touch targets for the group rows and Show items / Hide items on phones (S-127) */
-  .show-section > .show-switch, .show-section-head .show-switch, .show-group-head .show-switch, .show-expand { min-height: 44px; }
+  .show-section > .show-switch, .show-section-head .show-switch, .show-group-head .show-switch, .show-expand, .show-item { min-height: 44px; }
   .show-expand { min-width: 88px; }
 }
 .show-item { width: 100%; }

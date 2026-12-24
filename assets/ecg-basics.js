@@ -3278,10 +3278,11 @@
       }
     }
     if (caption) {
-      var outward = polar(deg + (capShift || 0), r + 14);
-      var fs = 13;
-      var tw = caption.length * fs * 0.62 + 10;
-      var th = 18;
+      var phone = typeof window !== "undefined" && window.innerWidth <= 639;
+      var outward = polar(deg + (capShift || 0), phone ? r - 64 : r + 14);
+      var fs = phone ? 19 : 13;
+      var tw = caption.length * fs * 0.62 + 12;
+      var th = phone ? 26 : 18;
       var lx = outward[0] - tw / 2;
       var ly = outward[1] - th / 2;
       if (lx < 8) lx = 8;
@@ -3294,8 +3295,8 @@
         "pointer-events": "none"
       }, g);
       el("text", {
-        x: lx + tw / 2, y: ly + th * 0.72, "text-anchor": "middle", fill: col,
-        "font-family": fam, "font-size": "13", "font-weight": "800",
+        x: lx + tw / 2, y: ly + th * 0.73, "text-anchor": "middle", fill: col,
+        "font-family": fam, "font-size": String(fs), "font-weight": "800",
         class: "lab-small", "pointer-events": "none"
       }, g, caption);
     }

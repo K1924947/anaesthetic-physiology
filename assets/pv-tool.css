@@ -592,12 +592,12 @@
   }
 }
 
-/* S-208: on phones the five value tiles wrap 3 + 2 instead of overlapping (site.css gives .stat min-width 72px). */
+/* S-208 / S-230: on phones PV Loop's five value tiles wrap 3 + 2 without affecting CAP's six tiles. */
 @media (max-width: 480px) {
-  .live-readout { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .live-readout .stat { grid-column: span 2; min-width: 0; }
-  .live-readout .stat:nth-child(4) { grid-column: 2 / span 2; }
-  .live-readout .stat:nth-child(5) { grid-column: 4 / span 2; }
+  .live-readout.live-readout-5 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .live-readout.live-readout-5 .stat { grid-column: span 2; min-width: 0; }
+  .live-readout.live-readout-5 .stat:nth-child(4) { grid-column: 2 / span 2; }
+  .live-readout.live-readout-5 .stat:nth-child(5) { grid-column: 4 / span 2; }
 }
 
 @media (max-width: 699px) {

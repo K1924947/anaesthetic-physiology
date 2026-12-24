@@ -503,9 +503,10 @@
         "stroke-width": 2.5
       }));
       if (isSel) {
+        var lx = Math.min(W - padR - 54, Math.max(padL + 54, cx));
         g.appendChild(el("text", {
-          x: cx, y: Math.max(padT + 14, cy - 13), "text-anchor": "middle",
-          fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 700
+          x: lx, y: Math.max(padT + 14, cy - 13), "text-anchor": "middle",
+          fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 700
         }, lm.label));
       }
       g.addEventListener("click", function () { selectLandmark(lm.id); });
@@ -523,7 +524,7 @@
       svg.appendChild(el("line", { x1: bx, y1: yTop, x2: bx, y2: yBot, stroke: "var(--series-c)", "stroke-width": 2.5 }));
       svg.appendChild(el("text", {
         x: bx + 8, y: (yTop + yBot) / 2 + 4, fill: "var(--series-c)",
-        "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 700
+        "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 700
       }, "PP = " + (preset.sbp - preset.dbp) + " mmHg"));
     }
 

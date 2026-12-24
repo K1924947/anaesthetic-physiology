@@ -410,8 +410,8 @@
     } else {
       svg.appendChild(el("circle", { cx: baseX, cy: baseY, r: 7.5, fill: "var(--series-a)", stroke: "var(--surface)", "stroke-width": 2.5 }));
       svg.appendChild(el("text", {
-        x: Math.min(W - padR - 55, Math.max(padL + 55, baseX)), y: Math.max(padT + 28, baseY - 12), "text-anchor": "middle",
-        fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": 12, "font-weight": 700
+        x: Math.min(W - padR - 60, Math.max(padL + 60, baseX)), y: Math.max(padT + 28, baseY - 12), "text-anchor": "middle",
+        fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 700
       }, "Operating point"));
     }
   }

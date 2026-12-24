@@ -1018,7 +1018,7 @@ function drawAll(svg, S) {
   readColours();
   var cw = svg.getBoundingClientRect().width;
   FS = cw && cw < 560 ? 1.8 : 1; /* S-212: scale numbers ~11 px on phones */
-  svg.setAttribute("viewBox", FS > 1 ? "-8 0 656 604" : "0 0 640 604"); /* S-212: room for the larger axis titles on phones */
+  svg.setAttribute("viewBox", FS > 1 ? "-28 0 676 640" : "0 0 640 604"); /* S-212 / S-233: room for enlarged axis titles without overlapping scale numbers */
   svg.innerHTML = "";
   var defs = sv("defs", {}, svg);
   var pat = sv("pattern", { id: "ap-target-hatch", patternUnits: "userSpaceOnUse", width: 8, height: 8, patternTransform: "rotate(45)" }, defs);
@@ -1038,11 +1038,12 @@ function drawAll(svg, S) {
   for (var t = 0; t <= WIN; t += 200) {
     sv("line", { x1: X(t), x2: X(t), y1: G.apTop, y2: G.apBot, stroke: COL.grid }, g);
     sv("line", { x1: X(t), x2: X(t), y1: G.ecgTop, y2: G.ecgBot, stroke: COL.grid }, g);
-    sv("text", { x: t === WIN ? X(t) + 3 : X(t), y: G.ecgBot + 18, "text-anchor": t === WIN ? "end" : "middle", "font-size": 13, fill: COL.muted }, g, String(t));
+    sv("text", { x: t === WIN ? X(t) + 3 : X(t), y: G.ecgBot + (FS > 1 ? 24 : 18), "text-anchor": t === WIN ? "end" : "middle", "font-size": 13, fill: COL.muted }, g, String(t));
   }
-  sv("text", { x: (G.x0 + G.x1) / 2, y: G.ecgBot + 40, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: COL.text }, g, "Time (ms)");
-  sv("text", { x: 22, y: (G.apTop + G.apBot) / 2, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: COL.text, transform: "rotate(-90 22 " + (G.apTop + G.apBot) / 2 + ")" }, g, "Membrane potential (mV)");
-  sv("text", { x: 22, y: (G.ecgTop + G.ecgBot) / 2, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: COL.text, transform: "rotate(-90 22 " + (G.ecgTop + G.ecgBot) / 2 + ")" }, g, "ECG");
+  var yAxX = FS > 1 ? -4 : 22;
+  sv("text", { x: (G.x0 + G.x1) / 2, y: G.ecgBot + (FS > 1 ? 66 : 40), "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: COL.text }, g, "Time (ms)");
+  sv("text", { x: yAxX, y: (G.apTop + G.apBot) / 2, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: COL.text, transform: "rotate(-90 " + yAxX + " " + (G.apTop + G.apBot) / 2 + ")" }, g, "Membrane potential (mV)");
+  sv("text", { x: yAxX, y: (G.ecgTop + G.ecgBot) / 2, "text-anchor": "middle", "font-size": 14, "font-weight": 600, fill: COL.text, transform: "rotate(-90 " + yAxX + " " + (G.ecgTop + G.ecgBot) / 2 + ")" }, g, "ECG");
   var ttl = CELLS[cell].label + " action potential" + (S.switched ? " (cell switched)" : "");
   sv("text", { x: G.x0, y: G.apTop - 12, "font-size": 14, "font-weight": 700, fill: COL.text }, g, ttl);
   if (S.switched) sv("line", { x1: G.x0, x2: G.x0 + estW(ttl, 14, true) - 6, y1: G.apTop - 6, y2: G.apTop - 6, stroke: COL.text, "stroke-width": 2, "stroke-dasharray": "5 3" }, g);

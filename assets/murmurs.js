@@ -576,7 +576,15 @@
     if (s2off != null) el("text", { x: xBeat(1, s2off), y: phTop + 14, "text-anchor": "middle", "font-size": fs, "font-weight": 700, fill: c.text, "class": "mm-sans mm-halo" }, svg, "S2");
     var ay = phTop + phH + 4;
     el("line", { x1: L, x2: W - R, y1: ay, y2: ay, stroke: c.muted, "stroke-width": 1 }, svg);
-    el("text", { x: (L + W - R) / 2, y: ay + 16, "text-anchor": "middle", "font-size": fs - 1, "font-weight": 600, fill: c.text, "class": "mm-sans" }, svg, note);
+    if (W < 420) {
+      var noteLines = (map && !map.s2Present)
+        ? ["S2 is not heard on this recording.", "S1 is marked, as the pulse would be."]
+        : ["S1 and S2 only, timed to the recording.", "Use S1 as you would the pulse."];
+      var nt = el("text", { x: (L + W - R) / 2, y: ay + 15, "text-anchor": "middle", "font-size": fs - 1, "font-weight": 600, fill: c.text, "class": "mm-sans" }, svg);
+      noteLines.forEach(function (ln, li) { el("tspan", { x: (L + W - R) / 2, dy: li ? "14" : "0" }, nt, ln); });
+    } else {
+      el("text", { x: (L + W - R) / 2, y: ay + 16, "text-anchor": "middle", "font-size": fs - 1, "font-weight": 600, fill: c.text, "class": "mm-sans" }, svg, note);
+    }
     var ph = el("g", { id: "mmQuizHead" }, svg);
     el("line", { x1: 0, x2: 0, y1: phTop, y2: phTop + phH - 2, stroke: c.text, "stroke-width": 2 }, ph);
     el("path", { d: "M -6 " + (phTop - 2) + " L 6 " + (phTop - 2) + " L 0 " + (phTop + 6) + " Z", fill: c.text }, ph);
@@ -831,6 +839,14 @@
       ? "Solid black: S1, and S2 when it is heard on the recording. The murmur is not shown."
       : "Solid black: heart sounds (S1, S2). Hatched: murmur.";
     $("mm-svg-desc").textContent = describe(md, masked);
+    var disc = $("mmDisclaimer");
+    if (disc) {
+      var cmap = !S.test ? clipMapForLesion(S.id) : null;
+      var tail = " In this drawing the murmur follows the pressure difference across the valve or defect; real loudness also depends on flow, the valve and the chest wall.";
+      disc.textContent = (cmap && cmap.hrBpm)
+        ? ("Teaching schematic timed to the paired recording (about " + Math.round(cmap.hrBpm) + " per minute), not a measured pressure trace." + tail)
+        : ("Teaching schematic over one beat at 72 per minute, not a measured trace." + tail);
+    }
   }
 
   function shapeWord(m) {
@@ -880,6 +896,7 @@
       var qm = testClipMap();
       return s + "Pressure traces hidden until you answer. Sound strip: " + (qm && !qm.s2Present ? "S1 only. S2 is not heard on this recording." : "S1 and S2 only, timed to the recording. The murmur is not shown.");
     }
+    if (masked) return s + "Pressure traces and valve labels hidden until you answer. Phonocardiogram shown below.";
     if (!masked) s += "Pressure traces: " + m.traces.map(function (p) { return STY[p[0]].label; }).join(", ") + ". ";
     if (m.pair && !masked) s += "Shaded gradient: " + m.pairText + ". ";
     var ev = md.ev || {}, evBits = ["s1", "avo", "s2", "mvo"].filter(function (k) { return ev[k]; }).map(function (k) {

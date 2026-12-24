@@ -211,7 +211,7 @@
     var W = compact ? 360 : 640, H = compact ? 270 : 340;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     var padL = compact ? 30 : 48, padR = compact ? 8 : 20, padT = 34, padB = 54;
-    var fs = compact ? 13.5 : 12, fsSm = compact ? 12.5 : 11.5;
+    var fs = compact ? 14.5 : 12, fsSm = compact ? 14 : 11.5;
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
 
