@@ -880,6 +880,7 @@
       var qm = testClipMap();
       return s + "Pressure traces hidden until you answer. Sound strip: " + (qm && !qm.s2Present ? "S1 only. S2 is not heard on this recording." : "S1 and S2 only, timed to the recording. The murmur is not shown.");
     }
+    if (masked) return s + "Pressure traces and valve labels hidden until you answer. Phonocardiogram shown below.";
     if (!masked) s += "Pressure traces: " + m.traces.map(function (p) { return STY[p[0]].label; }).join(", ") + ". ";
     if (m.pair && !masked) s += "Shaded gradient: " + m.pairText + ". ";
     var ev = md.ev || {}, evBits = ["s1", "avo", "s2", "mvo"].filter(function (k) { return ev[k]; }).map(function (k) {
