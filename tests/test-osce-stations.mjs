@@ -344,6 +344,87 @@ try {
       await page.waitForTimeout(80);
     }
 
+    /* Phase 2 polish: natural spoken NLU stress-test across all 15 stations + Example phrasing + Copy debrief */
+    const nluSamples = [
+      ["chest-pain-acs", "open_id", "hi I'm Ed one of the junior doctors can I check your name and date of birth"],
+      ["chest-pain-acs", "open_q", "what's brought you in today"],
+      ["chest-pain-acs", "hpc_char_sev", "how bad is it out of ten"],
+      ["chest-pain-acs", "ice_concerns", "anything you're particularly worried about"],
+      ["chest-pain-acs", "bg_dhx_allergy", "do you take any regular pills or have any allergies"],
+      ["asthma-review", "open_q", "what's brought you in to see me today"],
+      ["asthma-review", "plan_dx", "your asthma isn't well controlled at the moment"],
+      ["thunderclap-headache", "open_q", "what's brought you into A&E today"],
+      ["thunderclap-headache", "hpc_meningism", "have you been throwing up"],
+      ["preop-assessment", "hpc_prev_anaes", "have you been put under before"],
+      ["preop-assessment", "ice_exp", "anything specific you wanted to ask me today"],
+      ["palpitations-thyroid", "open_q", "what's brought you in to see me today"],
+      ["spinal-consent-cs", "bg_prev_fasting", "no food for six hours and sips of water up to two hours before"],
+      ["delirium-collateral", "open_id", "hi I'm Ed one of the doctors can I check your name"],
+      ["delirium-collateral", "hpc_meds_pinch", "any new prescriptions or chemist medicines"],
+      ["heart-failure-spikes", "hpc_perception", "what have the doctors told you so far about why we did the heart scan"],
+      ["heart-failure-spikes", "rf_safetynet", "let us know if your weight jumps up quickly or your breathing gets worse"],
+      ["postop-dvt-pe", "hpc_vte_risk", "were you given blood thinning jabs after the op"],
+      ["ectopic-pregnancy", "rf_ddx", "does it sting when you pee"],
+      ["difficult-airway-preop", "ice_concerns", "what worries you most about the anaesthetic"],
+      ["cauda-equina", "rf_bladder", "are you having trouble having a wee"],
+      ["paeds-fever-rash", "rf_rash_perfusion", "did you do the tumbler test on the spots"],
+      ["respect-dnacpr", "plan_cpr_honest", "pushing on the chest can break ribs and rarely works in severe lung disease"],
+      ["duty-of-candour", "plan_datix", "we will fill in an incident form to learn from this"]
+    ];
+    const nluMisses = [];
+    for (const [sid, expectedId, utterance] of nluSamples) {
+      await page.click('[data-start-station="' + sid + '"]');
+      await page.waitForTimeout(30);
+      await page.fill("#osceTextInput", utterance);
+      await page.click('#osceTextForm button[type="submit"]');
+      await page.waitForTimeout(30);
+      const cov = await page.evaluate((id) => !!window.OSCEEngine.getState().covered[id], expectedId);
+      if (!cov) nluMisses.push({ sid, expectedId, utterance });
+      await page.click('[data-back-lobby="1"]');
+      await page.waitForTimeout(30);
+    }
+    check("Desktop " + scheme + " NLU spoken stress-test: 24/24 natural phrasings across all 15 stations",
+      nluMisses.length === 0, nluMisses);
+
+    /* Verify Example phrasing on missed items + Copy debrief summary button */
+    await page.click('[data-start-station="chest-pain-acs"]');
+    await page.waitForTimeout(60);
+    await page.fill("#osceTextInput", "hi I'm Ed one of the junior doctors can I check your name and date of birth");
+    await page.click('#osceTextForm button[type="submit"]');
+    await page.waitForTimeout(40);
+    await page.fill("#osceTextInput", "what's brought you in today and how bad is it out of ten");
+    await page.click('#osceTextForm button[type="submit"]');
+    await page.waitForTimeout(40);
+    await page.click('[data-end-station="1"]');
+    await page.waitForTimeout(140);
+
+    const debriefPolish = await page.evaluate(() => {
+      const missed = document.querySelectorAll(".osce-check-item.is-missed").length;
+      const examples = document.querySelectorAll(".osce-check-item.is-missed .osce-check-example").length;
+      const copyBtn = document.querySelector('[data-copy-debrief="1"]');
+      const rect = copyBtn ? copyBtn.getBoundingClientRect() : null;
+      return { missed, examples, hasCopy: !!copyBtn, h: rect ? rect.height : 0, sw: document.documentElement.scrollWidth, vw: window.innerWidth };
+    });
+    check("Desktop " + scheme + " Debrief: every missed item has Example phrasing & Copy button >= 44px",
+      debriefPolish.missed > 0 && debriefPolish.examples === debriefPolish.missed && debriefPolish.hasCopy && debriefPolish.h >= 44 && debriefPolish.sw <= debriefPolish.vw,
+      debriefPolish);
+
+    await page.click('[data-copy-debrief="1"]');
+    await page.waitForTimeout(80);
+    const copiedLabel = await page.locator('[data-copy-debrief="1"]').textContent();
+    check("Desktop " + scheme + " Debrief: Copy button shows ✓ Copied feedback",
+      (copiedLabel || "").includes("Copied"), { copiedLabel });
+
+    if (scheme === "light") {
+      await page.evaluate(() => {
+        const toast = document.getElementById("osceToast");
+        if (toast) toast.hidden = true;
+        window.scrollTo(0, 0);
+      });
+      await page.waitForTimeout(120);
+      await page.screenshot({ path: path.join(SHOTS, "sim-polish-osce-debrief.png"), fullPage: false });
+    }
+
     check("Desktop " + scheme + ": zero console/page errors", errors.length === 0, errors);
     await ctx.close();
   }

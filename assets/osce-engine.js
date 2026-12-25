@@ -53,7 +53,30 @@
     [/\biud\b/g, "coil intrauterine device"],
     [/\brif\b/g, "right iliac fossa right lower"],
     [/\buti\b/g, "urinary tract infection urine infection"],
-    [/\b4at\b/g, "delirium screen 4at"]
+    [/\b4at\b/g, "delirium screen 4at"],
+    [/\bout of ten\b/g, "out of 10"],
+    [/\bsix hours\b/g, "6 hours"],
+    [/\btwo hours\b/g, "2 hours"],
+    [/\bthree hundred\b/g, "300"],
+    [/\bwhat(?: is| has)? brought you in\b/g, "brings you in"],
+    [/\bbrought you into?\b/g, "brings you in"],
+    [/\b(?:hi|hey) i am\b/g, "hello my name is"],
+    [/\bhi there\b/g, "hello"],
+    [/\b(?:medical student|student doctor|one of the doctors|one of the junior doctors|gp doctor|a&e doctor|anaesthetic doctor)\b/g, "junior doctor"],
+    [/\bcheck your name\b/g, "confirm your name"],
+    [/\bpills\b/g, "tablets medication"],
+    [/\bthrowing up\b/g, "vomiting sick"],
+    [/\b(?:passing water|pass water|having a wee|waterworks)\b/g, "passing urine pee wee"],
+    [/\bpeeing\b/g, "passing urine pee"],
+    [/\bwater infection\b/g, "urinary tract infection urine infection"],
+    [/\b(?:put under|put to sleep)\b/g, "general anaesthetic previous anaesthetic"],
+    [/\bworr(?:y|ies|ied|ying)\b/g, "worried concerns"],
+    [/\b(?:tumbler test|glass test|pressing a glass)\b/g, "glass test non blanching"],
+    [/\b(?:jabs|vaccines)\b/g, "immunisations jabs"],
+    [/\bincident form\b/g, "datix incident report"],
+    [/\b(?:poorly controlled|not well controlled)\b/g, "uncontrolled"],
+    [/\bblood thinning\b/g, "blood thinner anticoagulant"],
+    [/\bblood thinners\b/g, "blood thinner anticoagulant"]
   ];
 
   var SPEECH_RATES = [0.9, 1.0, 1.15];
@@ -103,6 +126,8 @@
     examsDone: {},
     examsRunning: {},
     fallbackIdx: 0,
+    debriefCopied: false,
+    copyTimer: null,
     speakTimer: null,
     recognition: null
   };
@@ -443,13 +468,71 @@
   }
 
   /* ---------- CLINICAL NLU / MULTI-INTENT MATCHER ---------- */
+  var CONTRACTIONS = [
+    [/\bwhat's\b/g, "what is"],
+    [/\bwhats\b/g, "what is"],
+    [/\bthat's\b/g, "that is"],
+    [/\bit's\b/g, "it is"],
+    [/\bi'm\b/g, "i am"],
+    [/\byou're\b/g, "you are"],
+    [/\bwe're\b/g, "we are"],
+    [/\bdon't\b/g, "do not"],
+    [/\bdoesn't\b/g, "does not"],
+    [/\bisn't\b/g, "is not"],
+    [/\baren't\b/g, "are not"],
+    [/\bhaven't\b/g, "have not"],
+    [/\bhasn't\b/g, "has not"],
+    [/\bcan't\b/g, "cannot"],
+    [/\bwon't\b/g, "will not"],
+    [/\bwouldn't\b/g, "would not"],
+    [/\bshouldn't\b/g, "should not"],
+    [/\bwe'll\b/g, "we will"],
+    [/\bi'll\b/g, "i will"],
+    [/\byou'll\b/g, "you will"],
+    [/\bi've\b/g, "i have"],
+    [/\byou've\b/g, "you have"],
+    [/\bwe'd\b/g, "we would"],
+    [/\byou'd\b/g, "you would"]
+  ];
+
+  var EXACT_SHORT_WORDS = {
+    rest: 1, form: 1, fast: 1, fear: 1, heat: 1, salt: 1, acid: 1,
+    beer: 1, wine: 1, born: 1, home: 1, wife: 1, knee: 1, neck: 1,
+    calf: 1, coil: 1, dust: 1, peak: 1, four: 1, pads: 1, caps: 1,
+    jabs: 1, legs: 1, mets: 1, chad: 1, gerd: 1, gord: 1, ponv: 1,
+    nkda: 1, copd: 1, cpap: 1, ctpa: 1, arni: 1, pill: 1
+  };
+
+  var _patRegexCache = {};
+
+  function expandContractions(s) {
+    for (var i = 0; i < CONTRACTIONS.length; i++) {
+      s = s.replace(CONTRACTIONS[i][0], CONTRACTIONS[i][1]);
+    }
+    return s;
+  }
+
   function normaliseText(raw) {
     var s = String(raw || "").toLowerCase();
     s = s.replace(/[’‘]/g, "'").replace(/[^a-z0-9'\s&-]/g, " ").replace(/\s+/g, " ").trim();
+    s = expandContractions(s);
     for (var i = 0; i < ABBREV_MAP.length; i++) {
       s = s.replace(ABBREV_MAP[i][0], ABBREV_MAP[i][1]);
     }
-    return s;
+    return s.replace(/\s+/g, " ").trim();
+  }
+
+  function patternMatches(norm, rawPattern) {
+    var p = expandContractions(String(rawPattern || "").toLowerCase().trim());
+    if (!p) return false;
+    var re = _patRegexCache[p];
+    if (!re) {
+      var escaped = p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      var needTrailing = p.length <= 3 || !!EXACT_SHORT_WORDS[p];
+      re = new RegExp("(?:^|\\s)" + escaped + (needTrailing ? "(?=$|\\s)" : ""));
+      _patRegexCache[p] = re;
+    }
+    return re.test(norm);
   }
 
   function matchIntents(station, rawText) {
@@ -459,8 +542,8 @@
       var intent = station.intents[i];
       var bestScore = 0;
       for (var j = 0; j < intent.patterns.length; j++) {
-        var p = intent.patterns[j].toLowerCase();
-        if (norm.indexOf(p) !== -1) {
+        var p = intent.patterns[j];
+        if (patternMatches(norm, p)) {
           /* Longer phrase matches get slightly higher priority */
           var sc = p.length >= 10 ? 3 : (p.length >= 5 ? 2 : 1);
           if (sc > bestScore) bestScore = sc;
@@ -597,6 +680,7 @@
     state.examsDone = {};
     state.examsRunning = {};
     state.fallbackIdx = 0;
+    state.debriefCopied = false;
     state.messages = [
       {
         speaker: "patient",
@@ -970,6 +1054,123 @@
     renderProgressStrip(st) + (state.tab === "talk" ? renderTalkPhase(st) : renderExamPhase(st));
   }
 
+  function getExamplePhrasing(station, item) {
+    if (item.examplePhrasing) {
+      return { prefix: "Try asking:", text: '"' + item.examplePhrasing + '"' };
+    }
+    for (var e = 0; e < station.exams.length; e++) {
+      if (station.exams[e].checklistId === item.id) {
+        return { prefix: "In Obs & Exam:", text: 'Select "' + station.exams[e].title + '" to check this finding.' };
+      }
+    }
+    var allPrompts = [];
+    var groups = station.quickPrompts || [];
+    for (var g = 0; g < groups.length; g++) {
+      var arr = groups[g].items || [];
+      for (var k = 0; k < arr.length; k++) allPrompts.push(arr[k]);
+    }
+    var bestPrompt = null;
+    var bestMatchesCount = 999;
+    for (var p = 0; p < allPrompts.length; p++) {
+      var matches = matchIntents(station, allPrompts[p]);
+      var hitsTarget = false;
+      for (var m = 0; m < matches.length; m++) {
+        if (matches[m].intent.checklistId === item.id) { hitsTarget = true; break; }
+      }
+      if (hitsTarget && matches.length < bestMatchesCount) {
+        bestPrompt = allPrompts[p];
+        bestMatchesCount = matches.length;
+      }
+    }
+    if (bestPrompt) {
+      return { prefix: "Try asking:", text: '"' + bestPrompt + '"' };
+    }
+    return { prefix: "Focus on:", text: item.label + "." };
+  }
+
+  function buildDebriefSummaryText(st, stats, usedSec) {
+    var lines = [];
+    lines.push("The Physio Lab: OSCE Station Debrief");
+    lines.push("Station: " + st.title + " (" + st.subtitle + ")");
+    lines.push("Setting: " + st.setting + " | Mode: " + (state.mode === "practice" ? "Practice" : "Exam"));
+    lines.push("Result: " + stats.band.title + " (" + stats.covered + "/" + stats.total + ", " + stats.pct + "%)");
+    lines.push("Time used: " + formatTime(usedSec) + " of " + formatTime(st.durationSec));
+    lines.push("");
+    var domains = global.OSCE_CASES.DOMAINS;
+    for (var d = 0; d < domains.length; d++) {
+      var dom = domains[d];
+      var items = st.checklist.filter(function (c) { return c.domain === dom.id; });
+      if (!items.length) continue;
+      var domCovered = items.filter(function (c) { return !!state.covered[c.id]; }).length;
+      lines.push(dom.title + " (" + domCovered + "/" + items.length + "):");
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        var ok = !!state.covered[it.id];
+        lines.push("  " + (ok ? "[Covered]" : "[Missed] ") + " " + it.label);
+        if (!ok) {
+          var ex = getExamplePhrasing(st, it);
+          lines.push("    Example phrasing: " + ex.prefix + " " + ex.text);
+        }
+      }
+    }
+    if (st.pearls && st.pearls.length) {
+      lines.push("");
+      lines.push("UK Guideline Clinical Pearls:");
+      for (var j = 0; j < st.pearls.length; j++) {
+        lines.push("  - " + st.pearls[j]);
+      }
+    }
+    return lines.join("\n");
+  }
+
+  function copyTextToClipboard(text, onDone) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        onDone(true);
+      }, function () {
+        fallbackCopyText(text, onDone);
+      });
+    } else {
+      fallbackCopyText(text, onDone);
+    }
+  }
+
+  function fallbackCopyText(text, onDone) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      onDone(!!ok);
+    } catch (e) {
+      onDone(false);
+    }
+  }
+
+  function copyDebriefSummary() {
+    if (!state.station) return;
+    var st = state.station;
+    var stats = computeScore(st);
+    var usedSec = (st.durationSec || 480) - state.remainingSec;
+    var summary = buildDebriefSummaryText(st, stats, usedSec);
+    copyTextToClipboard(summary, function () {
+      state.debriefCopied = true;
+      if (state.copyTimer) clearTimeout(state.copyTimer);
+      showToast("Debrief summary copied to clipboard.");
+      announce("Debrief summary copied.");
+      render();
+      state.copyTimer = setTimeout(function () {
+        state.debriefCopied = false;
+        render();
+      }, 2500);
+    });
+  }
+
   function renderDebriefView() {
     var st = state.station;
     var stats = computeScore(st);
@@ -988,11 +1189,13 @@
         '<ul class="osce-check-list">' +
           items.map(function (it) {
             var ok = !!state.covered[it.id];
+            var ex = ok ? null : getExamplePhrasing(st, it);
             return '<li class="osce-check-item ' + (ok ? 'is-covered' : 'is-missed') + '">' +
               '<span class="osce-check-status">' + (ok ? '✓ Covered' : '○ Missed') + '</span>' +
               '<div class="osce-check-body">' +
                 '<div class="osce-check-label">' + esc(it.label) + '</div>' +
                 '<p class="osce-check-detail">' + esc(it.detail) + '</p>' +
+                (ex ? '<p class="osce-check-example"><strong>Example phrasing:</strong> ' + esc(ex.prefix) + ' ' + esc(ex.text) + '</p>' : '') +
               '</div>' +
             '</li>';
           }).join("") +
@@ -1023,6 +1226,7 @@
         '<p class="osce-band-sub">Time used: ' + formatTime(usedSec) + ' of ' + formatTime(st.durationSec) + ' · Mode: ' + (state.mode === "practice" ? "Practice" : "Exam") + '</p>' +
       '</div>' +
       '<div class="osce-topbar-controls">' +
+        '<button type="button" class="osce-btn' + (state.debriefCopied ? ' is-copied' : '') + '" data-copy-debrief="1">' + (state.debriefCopied ? '✓ Copied' : 'Copy debrief summary') + '</button>' +
         '<button type="button" class="osce-btn osce-btn-primary" data-retry-station="' + esc(st.id) + '">Retry station</button>' +
         '<button type="button" class="osce-btn" data-back-lobby="1">All stations</button>' +
       '</div>' +
@@ -1103,6 +1307,10 @@
     }
     if (btn.dataset.retryStation) {
       startStation(btn.dataset.retryStation);
+      return;
+    }
+    if (btn.dataset.copyDebrief) {
+      copyDebriefSummary();
       return;
     }
     if (btn.dataset.backLobby) {
