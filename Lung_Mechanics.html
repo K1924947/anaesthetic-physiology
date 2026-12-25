@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-ds="app">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Lung Mechanics and West's Zones · The Physio Lab</title>
+<meta name="description" content="Interactive lung compliance, pressure-volume hysteresis loop, work of breathing and West's Zones of the lung explorer for medical students and anaesthetic trainees.">
+<link rel="canonical" href="https://thephysiolab.co.uk/Lung_Mechanics">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Lung Mechanics and West's Zones · The Physio Lab">
+<meta property="og:description" content="Interactive lung compliance, pressure-volume hysteresis loop, work of breathing and West's Zones of the lung explorer.">
+<meta property="og:url" content="https://thephysiolab.co.uk/Lung_Mechanics">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lung Mechanics and West's Zones · The Physio Lab">
+<meta name="twitter:description" content="Interactive lung compliance, pressure-volume hysteresis loop, work of breathing and West's Zones of the lung explorer.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=20261202-1">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/pv-core.css?v=20261118">
+<link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
+<link rel="stylesheet" href="assets/physio-tool.css?v=20261225-1">
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<link rel="stylesheet" href="assets/ds.css?v=20261215-1">
+<script src="assets/store.js?v=20261129a" defer></script>
+<script src="assets/app.js?v=20261129h" defer></script>
+<script src="assets/physio-tool.js?v=20261225-1" defer></script>
+<script src="assets/lung-mechanics-tool.js?v=20261225-1" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to the lung mechanics and West's Zones tool</a>
+<div class="page page-wide page-tool">
+  <header class="site-header tool-view-header">
+    <div class="site-header-top">
+      <a class="site-mark" href="./">
+        <img class="site-logo" src="assets/logo.svg?v=20261118" width="20" height="20" alt="">
+        <span class="site-mark-name">The Physio Lab</span>
+      </a>
+      <div class="header-actions">
+        <a class="header-link" href="./#about">About</a>
+        <button type="button" id="colour-blind-toggle" class="cb-toggle" aria-pressed="false">
+          <span class="cb-switch" aria-hidden="true"></span>
+          <span class="cb-toggle-text">Colour-blind mode</span>
+        </button>
+      </div>
+    </div>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="./">Home</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a href="respiratory">Respiratory</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">Lung Mechanics and West's Zones</span>
+    </nav>
+
+    <h1>Lung Mechanics and West's Zones</h1>
+    <p class="subtitle">Explore pressure-volume hysteresis, static compliance, elastic versus resistive work of breathing, and how PEEP and hypovolaemia shift West's Zones.</p>
+  </header>
+
+  <main class="pt-main">
+    <section id="tool" aria-label="Interactive lung mechanics and West's Zones explorer">
+      <div class="test-banner" id="testBanner">
+        <span class="test-banner-icon" aria-hidden="true">?</span>
+        <div class="test-banner-copy">
+          <h2 class="test-banner-title" id="predict-label">Test yourself!</h2>
+          <p class="test-banner-tag">Check static compliance, Laplace's Law, Poiseuille's Law and West's Zones under PEEP.</p>
+        </div>
+        <p class="test-banner-score" id="testBannerScore" hidden></p>
+        <button type="button" class="test-banner-cta" id="predictToggle" role="switch" aria-checked="false" aria-pressed="false" aria-label="Start Test yourself">
+          <span class="test-cta-label">Start</span>
+        </button>
+      </div>
+
+      <div id="quizBox" class="pt-quiz" hidden></div>
+
+      <div class="pt-controls-card" style="margin-top:12px;">
+        <div class="pt-controls-head">
+          <h2 class="pt-controls-title" id="pvPresetHeading">Part A: Pressure-Volume hysteresis loop and compliance</h2>
+          <button type="button" class="pt-btn pt-btn--secondary" id="wobToggle" aria-pressed="true">Show work of breathing</button>
+        </div>
+        <div class="pt-preset-grid" id="pvPresets" role="group" aria-labelledby="pvPresetHeading"></div>
+      </div>
+
+      <div class="tool-hero" style="margin-top:12px;">
+        <div class="tool-stage">
+          <div class="graph-card">
+            <div class="pt-svg-box">
+              <svg id="pvSvg" viewBox="0 0 640 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pv-title pv-desc"></svg>
+              <p id="pv-title" class="visually-hidden">Lung pressure-volume hysteresis loop</p>
+              <p id="pv-desc" class="visually-hidden">Lung volume in litres plotted against transpulmonary pressure in cmH2O, comparing inflation and deflation limbs with elastic and resistive work of breathing shading against a normal lung reference loop.</p>
+            </div>
+            <div class="pt-legend" aria-label="Pressure-volume curve key">
+              <span class="pt-legend-item"><span class="pt-swatch" style="border-top-color:var(--series-a);"></span>Inflation limb (solid)</span>
+              <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dashed" style="border-top-color:var(--series-b);"></span>Deflation limb (dashed)</span>
+              <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dotted" style="border-top-color:var(--series-e);"></span>Normal reference (dotted)</span>
+            </div>
+            <div class="pt-readout" id="pvReadout" aria-label="Live lung mechanics values"></div>
+          </div>
+        </div>
+
+        <aside class="tool-side">
+          <div class="card explain-panel pt-explain" id="pvExplain" aria-live="polite"></div>
+        </aside>
+      </div>
+
+      <div class="pt-controls-card" style="margin-top:14px;">
+        <div class="pt-controls-head">
+          <h2 class="pt-controls-title" id="westHeading">Part B: West's Zones of the upright lung (Zones 1, 2 and 3)</h2>
+        </div>
+        <div class="pt-preset-grid" id="westPresets" role="group" aria-labelledby="westHeading"></div>
+        <div class="pt-slider-grid" id="westSliders"></div>
+
+        <div class="tool-hero" style="margin-top:8px;">
+          <div class="tool-stage">
+            <div class="graph-card">
+              <div class="pt-svg-box">
+                <svg id="westSvg" viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="west-title west-desc"></svg>
+                <p id="west-title" class="visually-hidden">West's Zones of pulmonary blood flow</p>
+                <p id="west-desc" class="visually-hidden">Upright lung divided into Zones 1, 2 and 3 alongside hydrostatic alveolar, pulmonary arterial and pulmonary venous pressure profiles from apex to base.</p>
+              </div>
+              <div class="pt-readout" id="westReadout" aria-label="West's Zones distribution and pressures"></div>
+            </div>
+          </div>
+
+          <aside class="tool-side">
+            <div class="card explain-panel pt-explain" id="westExplain" aria-live="polite"></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="revise-section" aria-labelledby="revise-heading">
+      <h2 id="revise-heading" class="revise-title">Revise this topic</h2>
+      <div class="revise-tabs" role="tablist" aria-label="Revision sections">
+        <button type="button" role="tab" id="tab-summary" aria-selected="true" aria-controls="panel-summary" tabindex="0">One-screen summary</button>
+        <button type="button" role="tab" id="tab-viva" aria-selected="false" aria-controls="panel-viva" tabindex="-1">Viva questions</button>
+        <button type="button" role="tab" id="tab-numbers" aria-selected="false" aria-controls="panel-numbers" tabindex="-1">Key numbers</button>
+      </div>
+      <div class="revise-panels">
+        <div id="panel-summary" class="revise-panel" role="tabpanel" aria-labelledby="tab-summary">
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Static compliance and the chest wall</div>
+              <ul>
+                <li><strong>Compliance (C = &Delta;V / &Delta;P):</strong> change in volume per unit change in transmural pressure; slope of the pressure-volume curve</li>
+                <li>Normal isolated <strong>lung compliance (CL)</strong> is ~200 mL/cmH2O; normal <strong>chest wall compliance (Ccw)</strong> is ~200 mL/cmH2O</li>
+                <li>Because lung and chest wall act in series, reciprocals add: <strong>1/Crs = 1/CL + 1/Ccw</strong>, giving total respiratory system compliance <strong>~100 mL/cmH2O</strong></li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Hysteresis, surfactant and Laplace's Law</div>
+              <ul>
+                <li><strong>Hysteresis:</strong> inflation requires a higher transpulmonary pressure than deflation at any given lung volume, largely due to alveolar surface tension and unit recruitment</li>
+                <li><strong>Laplace's Law (P = 2T / r):</strong> without surfactant, smaller alveoli generate higher collapsing pressure and empty into larger alveoli</li>
+                <li><strong>Surfactant</strong> (dipalmitoylphosphatidylcholine from type II pneumocytes) lowers surface tension T more as radius r falls, stabilising alveoli, raising compliance and reducing work of breathing</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Work of breathing and Poiseuille's Law</div>
+              <ul>
+                <li><strong>Elastic work:</strong> energy required to overcome lung and chest wall recoil; dominates in stiff lungs (fibrosis, ARDS, pulmonary oedema)</li>
+                <li><strong>Resistive work:</strong> energy required to overcome airway resistance; dominates in bronchospasm and COPD</li>
+                <li><strong>Poiseuille's Law (laminar flow):</strong> R = 8&eta;l / (&pi;r<sup>4</sup>), so halving airway radius increases resistance <strong>16-fold</strong></li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">West's Zones of the upright lung</div>
+              <ul>
+                <li><strong>Zone 1 (PA &gt; Pa &gt; Pv):</strong> capillaries collapsed, alveolar dead space; normally absent at rest, expands with <strong>PEEP</strong> or <strong>hypovolaemia</strong></li>
+                <li><strong>Zone 2 (Pa &gt; PA &gt; Pv):</strong> Starling resistor (vascular waterfall); flow driven by <strong>Pa minus PA</strong></li>
+                <li><strong>Zone 3 (Pa &gt; Pv &gt; PA):</strong> capillaries distended; flow driven by <strong>Pa minus Pv</strong> and increases towards the base</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-viva" class="revise-panel" role="tabpanel" aria-labelledby="tab-viva" hidden>
+          <details class="hy-details">
+            <summary><span class="viva-q">1. Why does the lung pressure-volume loop show hysteresis between inspiration and expiration?</span></summary>
+            <div class="details-body viva-a">At any given lung volume, a higher transpulmonary pressure is required during inflation than during deflation. The main cause is surface tension at the alveolar air-liquid interface: surfactant molecules spread apart as alveoli expand (higher surface tension on inspiration) and pack tightly together as alveoli shrink (lower surface tension on expiration). Recruitment of collapsed alveoli during inflation and tissue stress relaxation also contribute.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">2. How does pulmonary surfactant stabilise alveoli of different sizes according to Laplace's Law?</span></summary>
+            <div class="details-body viva-a">For a spherical alveolus with one air-liquid interface, collapsing pressure P = 2T / r. If surface tension T were constant, a smaller alveolus (smaller r) would have a higher internal pressure and empty into a larger neighbour. Surfactant reduces T disproportionately more at smaller radii as its molecules concentrate on the surface, keeping P = 2T / r roughly equal across alveoli of different sizes.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">3. Why does emphysema have high compliance yet still cause dyspnoea and increased work of breathing?</span></summary>
+            <div class="details-body viva-a">Destruction of alveolar walls and elastin reduces elastic recoil, shifting the static P-V curve up and left (high compliance). However, loss of radial traction causes small airways to collapse dynamically during expiration, trapping gas (high FRC and RV), flattening the diaphragm, and markedly increasing resistive work of breathing.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">4. What drives pulmonary blood flow in West's Zone 2, and why is it called a vascular waterfall?</span></summary>
+            <div class="details-body viva-a">In Zone 2 (Pa &gt; PA &gt; Pv), alveolar pressure compresses the downstream end of the capillary like a Starling resistor. Blood flow is therefore determined by the arterial-to-alveolar pressure difference (Pa minus PA), not Pa minus Pv, just as flow over a waterfall depends on the height above the crest rather than the depth of the river below.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">5. Why does combining positive-pressure ventilation (high PEEP) with hypovolaemia worsen V/Q matching?</span></summary>
+            <div class="details-body viva-a">PEEP raises alveolar pressure (PA) while hypovolaemia lowers pulmonary arterial pressure (Pa) and venous return. More apical lung regions transition into Zone 1 (PA &gt; Pa &gt; Pv), collapsing capillaries and expanding alveolar dead space (high V/Q towards infinity), while also reducing right ventricular preload and cardiac output.</div>
+          </details>
+        </div>
+
+        <div id="panel-numbers" class="revise-panel" role="tabpanel" aria-labelledby="tab-numbers" hidden>
+          <div class="pt-table-wrap">
+            <table class="pt-table">
+              <thead>
+                <tr><th>Parameter</th><th>Typical adult value</th><th>Clinical anchor</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Normal lung compliance (CL)</td><td>~200 mL/cmH2O (0.20 L/cmH2O)</td><td>Measured at FRC during static breath-hold</td></tr>
+                <tr><td>Normal chest wall compliance (Ccw)</td><td>~200 mL/cmH2O</td><td>Falls in obesity, kyphoscoliosis, circumferential burns</td></tr>
+                <tr><td>Total respiratory compliance (Crs)</td><td>~100 mL/cmH2O</td><td>1/Crs = 1/CL + 1/Ccw; falls to 30 to 60 in severe ARDS</td></tr>
+                <tr><td>Specific compliance</td><td>CL / FRC (~0.08 /cmH2O)</td><td>Normalises compliance for lung size (similar in neonates and adults)</td></tr>
+                <tr><td>Normal airway resistance (Raw)</td><td>1 to 2 cmH2O / (L/s)</td><td>Laminar R = 8&eta;l / (&pi;r<sup>4</sup>); 80% in medium-sized bronchi</td></tr>
+                <tr><td>Upright lung hydrostatic gradient</td><td>~30 cmH2O (~22 mmHg)</td><td>Apex ~15 cm above, base ~15 cm below left atrium</td></tr>
+                <tr><td>Normal mean PAP</td><td>12 to 16 mmHg (~16 to 22 cmH2O)</td><td>Sufficient to perfuse apex at rest (minimal Zone 1)</td></tr>
+                <tr><td>West's Zones inequalities</td><td>Z1: PA&gt;Pa&gt;Pv | Z2: Pa&gt;PA&gt;Pv | Z3: Pa&gt;Pv&gt;PA</td><td>Z1 = alveolar dead space; Z2 = Starling resistor; Z3 = distended</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="pt-sources" aria-label="Sources">
+      <h3>Sources</h3>
+      <ul>
+        <li>West JB, Luks AM. <em>West's Respiratory Physiology: The Essentials</em>, 11th ed. (Mechanics of breathing; Pulmonary blood flow and West's Zones).</li>
+        <li>Lumb AB, Thomas CR. <em>Nunn and Lumb's Applied Respiratory Physiology</em>, 9th ed. (Elastic forces, lung volumes, respiratory resistance and pulmonary circulation).</li>
+        <li>Power I, Kam P. <em>Principles of Physiology for the Anaesthetist</em>, 4th ed. (Lung mechanics, compliance and positive-pressure ventilation).</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-copy">© 2026 Edward Kim. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>
