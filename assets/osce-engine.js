@@ -930,7 +930,11 @@
           '<div>"' + esc(latestPatientMsg) + '"</div>' +
           '<div class="osce-speech-bubble-foot">' +
             '<span>Latest reply</span>' +
-            '<button type="button" class="osce-btn osce-btn-ghost" data-replay-voice="1">Replay voice</button>' +
+            (function () {
+              var reason = replayDisabledReason();
+              return '<button type="button" class="osce-btn osce-btn-ghost osce-replay-btn" data-replay-voice="1" aria-label="Replay last patient reply"' +
+                (reason ? ' disabled title="' + esc(reason) + '"' : '') + '><span aria-hidden="true">&#128266;</span> Replay</button>';
+            })() +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -1022,6 +1026,46 @@
     return obsHtml + examsHtml;
   }
 
+  function speechSynthesisAvailable() {
+    try {
+      return !!global.speechSynthesis && typeof global.SpeechSynthesisUtterance === "function";
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function lastPatientReply() {
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      if (state.messages[i].speaker === "patient" && state.messages[i].text) return state.messages[i].text;
+    }
+    return "";
+  }
+
+  function replayDisabledReason() {
+    if (!speechSynthesisAvailable()) return "Speech is not available in this browser";
+    if (!lastPatientReply()) return "No patient reply yet";
+    return "";
+  }
+
+  function renderReplayButton() {
+    var reason = replayDisabledReason();
+    return '<button type="button" class="osce-btn osce-replay-btn" data-replay-voice="1" aria-label="Replay last patient reply"' +
+      (reason ? ' disabled title="' + esc(reason) + '"' : '') + '>' +
+      '<span aria-hidden="true">&#128266;</span> Replay</button>';
+  }
+
+  function nextStationId(stationId) {
+    var list = global.OSCE_CASES && global.OSCE_CASES.STATIONS ? global.OSCE_CASES.STATIONS : [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === stationId) return i + 1 < list.length ? list[i + 1].id : "";
+    }
+    return "";
+  }
+
+  function isRedFlagItem(it) {
+    return !!it && (it.domain === "red_flags" || it.redFlag === true || it.critical === true);
+  }
+
   function renderStationView() {
     var st = state.station;
     var timerCls = "osce-timer" +
@@ -1042,6 +1086,7 @@
         '<button type="button" class="osce-btn" data-toggle-pause="1" aria-pressed="' + state.paused + '">' + (state.paused ? 'Resume' : 'Pause') + '</button>' +
         '<button type="button" class="osce-btn" data-toggle-voice="1" aria-pressed="' + state.voiceEnabled + '">Voice: ' + (state.voiceEnabled ? 'On' : 'Off') + '</button>' +
         '<button type="button" class="osce-btn" data-cycle-speed="1" aria-label="Patient speech speed">' + 'Speed: ' + state.speechRate.toFixed(state.speechRate === 1.15 ? 2 : 1) + 'x</button>' +
+        renderReplayButton() +
         '<button type="button" class="osce-btn osce-btn-accent" data-end-station="1">End station</button>' +
       '</div>' +
     '</div>' +
@@ -1056,13 +1101,21 @@
         : '') +
     '</div>' +
 
-    '<div class="osce-tabs" role="tablist" aria-label="Station phases">' +
-      '<button type="button" role="tab" class="osce-tab" data-switch-tab="talk" aria-selected="' + (state.tab === "talk") + '">1. Talk</button>' +
-      '<button type="button" role="tab" class="osce-tab" data-switch-tab="exam" aria-selected="' + (state.tab === "exam") + '">2. Obs &amp; Exam (' + examCount + '/' + st.exams.length + ')</button>' +
-      '<button type="button" role="tab" class="osce-tab" data-end-station="1" aria-selected="false">3. Mark Scheme</button>' +
+    '<div class="osce-phase-nav">' +
+      '<div class="osce-tabs" role="tablist" aria-label="Station phases">' +
+        '<button type="button" role="tab" id="osceTabTalk" class="osce-tab" data-switch-tab="talk" aria-selected="' + (state.tab === "talk") + '" aria-controls="oscePanelTalk" tabindex="' + (state.tab === "talk" ? "0" : "-1") + '">1. Talk</button>' +
+        '<button type="button" role="tab" id="osceTabExam" class="osce-tab" data-switch-tab="exam" aria-selected="' + (state.tab === "exam") + '" aria-controls="oscePanelExam" tabindex="' + (state.tab === "exam" ? "0" : "-1") + '">2. Obs &amp; Exam (' + examCount + '/' + st.exams.length + ')</button>' +
+      '</div>' +
+      '<button type="button" class="osce-btn osce-btn-accent osce-finish-btn" data-end-station="1">Finish &amp; Mark Scheme</button>' +
     '</div>' +
 
-    renderProgressStrip(st) + (state.tab === "talk" ? renderTalkPhase(st) : renderExamPhase(st));
+    renderProgressStrip(st) +
+    '<div id="oscePanelTalk" class="osce-tabpanel" role="tabpanel" aria-labelledby="osceTabTalk" tabindex="0"' + (state.tab === "talk" ? "" : " hidden") + '>' +
+      renderTalkPhase(st) +
+    '</div>' +
+    '<div id="oscePanelExam" class="osce-tabpanel" role="tabpanel" aria-labelledby="osceTabExam" tabindex="0"' + (state.tab === "exam" ? "" : " hidden") + '>' +
+      renderExamPhase(st) +
+    '</div>';
   }
 
   function getExamplePhrasing(station, item) {
@@ -1117,7 +1170,7 @@
       for (var i = 0; i < items.length; i++) {
         var it = items[i];
         var ok = !!state.covered[it.id];
-        lines.push("  " + (ok ? "[Covered]" : "[Missed] ") + " " + it.label);
+        lines.push("  " + (ok ? "[Covered]" : "[Missed] ") + " " + ((!ok && isRedFlagItem(it)) ? "[RED FLAG] " : "") + it.label);
         if (!ok) {
           var ex = getExamplePhrasing(st, it);
           lines.push("    Example phrasing: " + ex.prefix + " " + ex.text);
@@ -1186,6 +1239,15 @@
     var st = state.station;
     var stats = computeScore(st);
     var usedSec = (st.durationSec || 480) - state.remainingSec;
+    var nextId = nextStationId(st.id);
+    var missedRedFlags = st.checklist.filter(function (c) {
+      return isRedFlagItem(c) && !state.covered[c.id];
+    }).length;
+    var redFlagSummaryHtml = missedRedFlags
+      ? '<p class="osce-rf-summary" role="note"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.2 18.6 17H1.4L10 2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 7.4v4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="14.2" r="1" fill="currentColor"/></svg><span><strong>' +
+        missedRedFlags + (missedRedFlags === 1 ? ' red flag missed.' : ' red flags missed.') +
+        '</strong> Missed red-flag items are marked RED FLAG below.</span></p>'
+      : '';
 
     var domainsHtml = global.OSCE_CASES.DOMAINS.map(function (dom) {
       var items = st.checklist.filter(function (c) { return c.domain === dom.id; });
@@ -1201,9 +1263,11 @@
           items.map(function (it) {
             var ok = !!state.covered[it.id];
             var ex = ok ? null : getExamplePhrasing(st, it);
-            return '<li class="osce-check-item ' + (ok ? 'is-covered' : 'is-missed') + '">' +
+            var missedRedFlag = !ok && isRedFlagItem(it);
+            return '<li class="osce-check-item ' + (ok ? 'is-covered' : 'is-missed') + (missedRedFlag ? ' is-missed-red-flag' : '') + '">' +
               '<span class="osce-check-status">' + (ok ? '✓ Covered' : '○ Missed') + '</span>' +
               '<div class="osce-check-body">' +
+                (missedRedFlag ? '<span class="osce-rf-badge"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.2 18.6 17H1.4L10 2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 7.4v4.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="14.2" r="1" fill="currentColor"/></svg>RED FLAG</span>' : '') +
                 '<div class="osce-check-label">' + esc(it.label) + '</div>' +
                 '<p class="osce-check-detail">' + esc(it.detail) + '</p>' +
                 (ex ? '<p class="osce-check-example"><strong>Example phrasing:</strong> ' + esc(ex.prefix) + ' ' + esc(ex.text) + '</p>' : '') +
@@ -1236,12 +1300,16 @@
         '<h2 class="osce-band-title">' + stats.band.symbol + ' ' + esc(stats.band.title) + ' (' + stats.covered + ' / ' + stats.total + ', ' + stats.pct + '%)</h2>' +
         '<p class="osce-band-sub">Time used: ' + formatTime(usedSec) + ' of ' + formatTime(st.durationSec) + ' · Mode: ' + (state.mode === "practice" ? "Practice" : "Exam") + '</p>' +
       '</div>' +
-      '<div class="osce-topbar-controls">' +
+      '<div class="osce-topbar-controls osce-debrief-actions">' +
         '<button type="button" class="osce-btn' + (state.debriefCopied ? ' is-copied' : '') + '" data-copy-debrief="1">' + (state.debriefCopied ? '✓ Copied' : 'Copy debrief summary') + '</button>' +
         '<button type="button" class="osce-btn osce-btn-primary" data-retry-station="' + esc(st.id) + '">Retry station</button>' +
-        '<button type="button" class="osce-btn" data-back-lobby="1">All stations</button>' +
+        (nextId
+          ? '<button type="button" class="osce-btn" data-next-station="' + esc(nextId) + '">Next station</button>'
+          : '<button type="button" class="osce-btn" data-next-station="" disabled title="This is the last station">Next station</button>') +
+        '<button type="button" class="osce-btn" data-back-lobby="1">Back to stations</button>' +
       '</div>' +
     '</div>' +
+    redFlagSummaryHtml +
     domainsHtml +
     pearlsHtml +
     transcriptHtml;
@@ -1258,6 +1326,30 @@
       root.innerHTML = renderDebriefView();
     }
     bindEvents();
+  }
+
+  function switchStationTab(tab, focusTab) {
+    if (tab !== "talk" && tab !== "exam") return;
+    state.tab = tab;
+    render();
+    if (state.tab === "talk") scrollChatToBottom();
+    if (focusTab) {
+      var el = document.getElementById(state.tab === "talk" ? "osceTabTalk" : "osceTabExam");
+      if (el && el.focus) el.focus();
+    }
+  }
+
+  function onTabKeydown(e) {
+    var tab = e.target && e.target.closest ? e.target.closest('[role="tab"]') : null;
+    if (!tab || !tab.dataset.switchTab) return;
+    var next = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = tab.dataset.switchTab === "talk" ? "exam" : "talk";
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = tab.dataset.switchTab === "talk" ? "exam" : "talk";
+    else if (e.key === "Home") next = "talk";
+    else if (e.key === "End") next = "exam";
+    if (!next) return;
+    e.preventDefault();
+    switchStationTab(next, true);
   }
 
   function bindEvents() {
@@ -1283,6 +1375,9 @@
         toggleMicrophone();
       });
     }
+
+    var tablist = root.querySelector('.osce-tabs[role="tablist"]');
+    if (tablist) tablist.addEventListener("keydown", onTabKeydown);
   }
 
   function onRootClick(e) {
@@ -1320,6 +1415,10 @@
       startStation(btn.dataset.retryStation);
       return;
     }
+    if (btn.dataset.nextStation) {
+      startStation(btn.dataset.nextStation);
+      return;
+    }
     if (btn.dataset.copyDebrief) {
       copyDebriefSummary();
       return;
@@ -1351,22 +1450,18 @@
       return;
     }
     if (btn.dataset.replayVoice) {
+      if (btn.disabled || replayDisabledReason()) return;
+      var reply = lastPatientReply();
       if (!state.voiceEnabled) {
         state.voiceEnabled = true;
         render();
       }
-      for (var i = state.messages.length - 1; i >= 0; i--) {
-        if (state.messages[i].speaker === "patient") {
-          speakText(state.messages[i].text);
-          break;
-        }
-      }
+      speakText(reply);
+      announce("Replaying last patient reply.");
       return;
     }
     if (btn.dataset.switchTab) {
-      state.tab = btn.dataset.switchTab;
-      render();
-      if (state.tab === "talk") scrollChatToBottom();
+      switchStationTab(btn.dataset.switchTab, true);
       return;
     }
     if (btn.dataset.runExam) {
