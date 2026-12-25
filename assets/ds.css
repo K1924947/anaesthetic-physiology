@@ -1095,3 +1095,27 @@ button.ha-cell:focus-visible { outline: 3px solid var(--focus); outline-offset: 
   .ha-card { --ha-cell: 28px; --ha-gap: 5px; }
   .ha-heat-wrap { overflow-x: visible; }
 }
+
+/* Home streak card: today's quick action row */
+.ha-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.ha-quick-label { margin: 0; font-family: var(--font-sans); font-size: 15px; font-weight: 700; color: var(--text); }
+.ha-quick-links { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
+.ha-quick-pill {
+  display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; padding: 8px 16px;
+  border: 2px solid var(--primary); border-radius: 999px; background: transparent; color: var(--primary);
+  font-family: var(--font-sans); font-size: 15px; font-weight: 700; line-height: 1.25; text-decoration: none;
+}
+.ha-quick-pill--primary { background: var(--primary); color: var(--on-primary, #fff); }
+.ha-quick-pill--primary::before { content: "\25B6"; font-size: 11px; margin-right: 8px; }
+.ha-quick-kind { white-space: nowrap; margin-right: 4px; }
+.ha-quick-pill:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ha-quick-pill:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 699px) {
+  .ha-quick { flex-direction: column; align-items: stretch; }
+  .ha-quick-links { flex-direction: column; align-items: stretch; }
+  .ha-quick-pill { justify-content: flex-start; flex-wrap: wrap; }
+  /* Phone tap targets: prose links reach 44 px tall */
+  .install-tip-text a, .waitlist-consent label a[href="privacy"], .about-note a, .footer-feedback {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px;
+  }
+}
