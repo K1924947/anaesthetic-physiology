@@ -1,5 +1,5 @@
 /* The Physio Lab: Interactive OSCE Stations Case Library
-   10 UK Finals / UKMLA / Foundation OSCE stations verified against UK guidelines:
+   15 UK Finals / UKMLA / Foundation OSCE stations verified against UK guidelines:
    1. Acute Chest Pain (A&E, Suspected NSTEMI / ACS) - NICE NG185, CG95
    2. Shortness of Breath & Wheeze (GP, Uncontrolled Asthma) - BTS/SIGN & NICE NG245 (2024)
    3. Acute Headache (A&E, Thunderclap / Suspected SAH) - NICE NG228 (2022)
@@ -10,6 +10,11 @@
    8. Breaking Bad News: New Diagnosis of Heart Failure (Ward / Clinic, SPIKES) - NICE NG106
    9. Post-Operative Calf Swelling & Pleuritic Chest Pain (Surgical Ward, Suspected DVT/PE) - NICE NG158
    10. Acute Lower Abdominal Pain & Missed Period (A&E, Suspected Ectopic Pregnancy) - NICE NG126
+   11. Difficult Airway & General Anaesthesia Pre-Op Plan (Pre-Op Clinic) - DAS (2015 / 2020 ATI), AoA
+   12. Acute Back Pain & Cauda Equina Red Flags (A&E Majors) - GIRFT CES Pathway (2023), NICE NG59
+   13. Paediatric Fever & Non-Blanching Rash: Worried Parent (A&E Paeds) - NICE NG143, NICE NG240 (2024)
+   14. ReSPECT & DNACPR Discussion (Medical Ward) - RCUK ReSPECT, GMC End of Life Care
+   15. Medication Error & Duty of Candour (Medical Ward) - GMC Duty of Candour, CQC Regulation 20
    All clinical scripts and mark schemes are flagged for senior clinician / anaesthetist review. */
 (function (global) {
   "use strict";
@@ -2403,6 +2408,925 @@
         "NICE NG126: Always perform a urine pregnancy test in any woman of reproductive age presenting with abdominal pain, vaginal bleeding or syncope.",
         "Shoulder-tip pain + postural dizziness + tachycardia/hypotension + RIF guarding in early pregnancy = suspected ruptured ectopic pregnancy with haemoperitoneum until proven otherwise.",
         "Immediate actions: urgent senior gynaecology referral, keep NBM, 2x wide-bore IV access, FBC, Group & Save / crossmatch, Rhesus status (anti-D prophylaxis if RhD negative and surgical management per NICE NG126) and safe analgesia."
+      ]
+    },
+
+    /* =====================================================================
+       STATION 11: DIFFICULT AIRWAY & GA PRE-OP PLAN (PRE-OP CLINIC)
+       ===================================================================== */
+    {
+      id: "difficult-airway-preop",
+      filterCategory: "anaesthetics",
+      title: "Difficult Airway & GA Pre-Op Plan",
+      subtitle: "Anticipated Difficult Airway & Awake Tracheal Intubation (DAS / AoA)",
+      specialty: "Anaesthetics",
+      setting: "Pre-Op Clinic",
+      difficulty: "CT1 / Finals",
+      durationSec: 480,
+      candidateRole: "CT1 Anaesthetics doctor in Pre-Op Clinic",
+      patient: {
+        name: "Mr David Okafor",
+        firstName: "David",
+        age: 54,
+        dob: "22 August 1972",
+        sex: "male",
+        voicePitch: 0.88,
+        avatar: {
+          skin: "#7A4B2E",
+          hair: "#1A1716",
+          hairStyle: "short-receding",
+          shirt: "#184A63",
+          glasses: true,
+          defaultExpression: "anxious"
+        }
+      },
+      briefing: "You are the anaesthetics resident in Pre-Operative Assessment Clinic. Mr David Okafor (54, BMI 36) is booked for an elective laparoscopic inguinal hernia repair under general anaesthesia next week. He has brought a Difficult Airway Alert card from a previous appendicectomy. Take a focused anaesthetic and airway history, review his airway exam and alert card, explain the safest airway plan (awake tracheal intubation versus videolaryngoscopy), cover risks and fasting rules, and address his concerns.",
+      openingLine: "Hello doctor. I brought this red airway alert card from my appendix operation three years ago. The anaesthetist back then told me never to lose it, and honestly I am quite nervous about being put to sleep again.",
+      observations: {
+        rr: { val: "15 /min", abnormal: false },
+        spo2: { val: "97% on air", abnormal: false },
+        bp: { val: "136/84 mmHg", abnormal: false },
+        hr: { val: "74 bpm", abnormal: false },
+        temp: { val: "36.6 C", abnormal: false },
+        acvpu: { val: "Alert", abnormal: false },
+        news2: 0,
+        news2Band: "Low (BMI 36, high-risk airway)"
+      },
+      exams: [
+        {
+          id: "ex-alert-card",
+          title: "Difficult Airway Alert Card Review",
+          subtitle: "DAS Airway Alert documentation from prior appendicectomy",
+          checklistId: "ex_alert_card",
+          finding: "DAS Airway Alert Card (3 years ago, laparoscopic appendicectomy): 'Difficult direct laryngoscopy: Cormack-Lehane grade 3 view, two attempts, intubated with bougie and size 7.5 ETT. Two-handed mask ventilation with Guedel airway required. Recommend awake tracheal intubation or senior videolaryngoscopy for future GA.'",
+          abnormal: true
+        },
+        {
+          id: "ex-airway",
+          title: "Focused Bedside Airway Examination",
+          subtitle: "Mallampati, TMD, mouth opening, neck extension, dentition",
+          checklistId: "ex_airway",
+          finding: "BMI 36 kg/m2, collar size 46 cm. Modified Mallampati class 4 (only hard palate visible). Inter-incisor mouth opening 3.0 cm. Thyromental distance 5.5 cm (< 6 cm). Limited cervical spine extension due to neck stiffness. Upper lip bite test class 2. Own teeth intact, no loose teeth or crowns.",
+          abnormal: true
+        },
+        {
+          id: "ex-stopbang",
+          title: "OSA Screen (STOP-BANG) & Baseline Investigations",
+          subtitle: "Sleep apnoea risk stratification and pre-op checks",
+          checklistId: "ex_stopbang",
+          finding: "STOP-BANG score 6/8 (High risk for OSA: Snoring, Tiredness, Observed apnoeas, High BP, BMI > 35, Age > 50, Neck > 40 cm, Male). Baseline ECG: normal sinus rhythm. HbA1c 44 mmol/mol, U&Es and FBC normal.",
+          abnormal: true
+        }
+      ],
+      quickPrompts: [
+        { group: "Opening & Alert Card", items: [
+          "Hello, I am the anaesthetics doctor. Can you confirm your full name and date of birth?",
+          "Tell me about your previous operation and what happened with your airway and the alert card."
+        ]},
+        { group: "OSA, Reflux & Teeth", items: [
+          "Do you snore loudly, stop breathing in your sleep or feel very sleepy during the day?",
+          "Do you get any acid reflux, heartburn, neck stiffness or have any loose teeth or crowns?"
+        ]},
+        { group: "Background & Concerns", items: [
+          "What medical conditions do you have, what medications do you take, and do you have any allergies?",
+          "What are you most worried about with the anaesthetic?"
+        ]},
+        { group: "Airway Plan & Topicalisation", items: [
+          "Because of your alert card and airway exam, the safest plan is awake tracheal intubation using a thin flexible camera, with videolaryngoscopy and senior support ready as backup.",
+          "We spray strong local anaesthetic numbing spray into your throat and give gentle calming sedation while you keep breathing oxygen comfortably on your own, so you will not choke."
+        ]},
+        { group: "Risks & Fasting", items: [
+          "Common side effects are a sore throat, hoarse voice or coughing during the spray; rarer risks include tooth damage, failed intubation or very rarely an emergency airway in the front of the neck.",
+          "For fasting, please have no food or milky drinks for 6 hours before surgery, and clear water only up to 2 hours before."
+        ]}
+      ],
+      intents: [
+        {
+          id: "intro",
+          checklistId: "open_id",
+          tag: "Opening / ID",
+          patterns: ["name and date of birth", "confirm your name", "date of birth", "my name is", "i am dr", "i'm dr", "anaesthet", "hello", "good morning", "good afternoon"],
+          reply: "I am David Okafor, born 22 August 1972. Thank you for taking the time to go through this with me.",
+          expression: "anxious"
+        },
+        {
+          id: "prev_airway_hx",
+          checklistId: "hpc_airway_hx",
+          tag: "Previous anaesthetic & alert card",
+          patterns: ["alert card", "previous operation", "appendix", "appendicectomy", "what happened", "last anaesthetic", "difficult intubation", "breathing tube before", "cormack", "bougie"],
+          reply: "Three years ago I had my appendix out. Afterwards the anaesthetist came to see me and said it was quite tricky to get the breathing tube in because my throat was tight and hard to see, so they needed a special guide rod called a bougie and gave me this red card.",
+          expression: "anxious"
+        },
+        {
+          id: "osa_symptoms",
+          checklistId: "rf_osa",
+          tag: "OSA & airway risk screen",
+          patterns: ["snore", "snoring", "sleep apnoea", "apnoea", "stop breathing", "daytime sleep", "tired during the day", "cpap", "sleep study", "stop-bang", "stop bang"],
+          reply: "My wife says I snore like a freight train and sometimes stop breathing for a few seconds before gasping. I do feel drowsy in the afternoons, though I have never had a formal sleep study or CPAP machine.",
+          expression: "calm"
+        },
+        {
+          id: "reflux_neck_teeth",
+          checklistId: "rf_reflux_teeth",
+          tag: "Reflux, neck mobility & dentition",
+          patterns: ["reflux", "heartburn", "indigestion", "acid", "neck", "stiff", "loose teeth", "dental", "dentures", "crowns", "caps", "mouth opening"],
+          reply: "I get mild heartburn if I eat late at night, so I take omeprazole occasionally. My neck has been stiff for years from an old rugby injury, and all my teeth are my own with no loose ones or dentures.",
+          expression: "calm"
+        },
+        {
+          id: "bg_pmh_meds",
+          checklistId: "bg_pmh_meds",
+          tag: "PMH, medications, allergies & social",
+          patterns: ["medical condition", "past medical", "medication", "tablets", "allerg", "smoke", "alcohol", "weight", "blood pressure", "diabetes"],
+          reply: "I have high blood pressure treated with amlodipine 5 mg once a day, and occasional omeprazole. No diabetes or heart disease, and no allergies. I stopped smoking ten years ago and drink a couple of pints at the weekend.",
+          expression: "calm"
+        },
+        {
+          id: "ice_choking",
+          checklistId: "ice_concerns",
+          tag: "ICE (Fear of choking while awake)",
+          patterns: ["worried", "concerns", "scared", "nervous", "fear", "choking", "choke", "expectations", "hoping", "questions"],
+          reply: "Someone at work mentioned they might put a tube down my throat while I am still awake! I am terrified I am going to feel like I am choking or gagging and panic.",
+          expression: "anxious"
+        },
+        {
+          id: "plan_ati_vl",
+          checklistId: "plan_ati_vl",
+          tag: "Explain ATI vs videolaryngoscopy plan",
+          patterns: ["awake tracheal intubation", "awake intubation", "fibreoptic", "fiberoptic", "flexible camera", "camera", "videolaryngoscop", "video laryngoscop", "backup plan", "plan b", "safest", "breathing on your own", "before putting you to sleep"],
+          reply: "Right, so placing the tube gently with a tiny camera before putting me off to sleep means I keep breathing safely for myself the whole time, and you have a video camera and senior team ready too. That actually makes a lot of sense.",
+          expression: "reassured"
+        },
+        {
+          id: "plan_topical_sedation",
+          checklistId: "plan_topical_sedation",
+          tag: "Topicalisation, mild sedation & choking reassurance",
+          patterns: ["numbing spray", "local anaesthetic", "lidocaine", "topical", "sedation", "calming", "relax", "gag reflex", "not choke", "won't choke", "will not choke", "oxygen", "pause", "stop"],
+          reply: "Oh, hearing that the numbing spray switches off the gag reflex and that I can have gentle calming medicine while breathing oxygen makes me feel so much less frightened. Thank you for explaining it so calmly.",
+          expression: "reassured"
+        },
+        {
+          id: "plan_risks",
+          checklistId: "plan_risks",
+          tag: "Airway risks (sore throat, dental, failed intubation / eFONA)",
+          patterns: ["risk", "sore throat", "hoarse", "cough", "bleed", "tooth", "dental", "damage", "failed intubation", "front of the neck", "front of neck", "efona", "emergency airway", "tracheostomy"],
+          reply: "A sore throat or hoarse voice I can easily cope with, and I appreciate you being honest about the rare risks like tooth damage or needing an emergency airway in the neck so I know you have every backup planned.",
+          expression: "calm"
+        },
+        {
+          id: "plan_fasting",
+          checklistId: "plan_fasting",
+          tag: "Fasting rules & day-of-surgery prep",
+          patterns: ["fast", "fasting", "nil by mouth", "6 hours", "six hours", "2 hours", "two hours", "clear fluid", "clear water", "eat", "drink", "amlodipine", "morning of surgery"],
+          reply: "Six hours for food and milky drinks, and clear water up to two hours before. Should I still take my amlodipine with a sip of water on the morning? Got it, thank you doctor.",
+          expression: "reassured"
+        }
+      ],
+      fallbackReplies: [
+        "Sorry doctor, I did not quite follow that. Could you explain how that affects my anaesthetic?",
+        "I am mainly worried about how you will keep my breathing safe without me feeling like I am choking."
+      ],
+      checklist: [
+        { id: "open_id", domain: "opening", label: "Introduces self, role and confirms patient identity", detail: "Name, anaesthetics role, confirms David Okafor + DOB." },
+        { id: "hpc_airway_hx", domain: "hpc", label: "Takes focused previous anaesthetic and difficult airway history", detail: "Elicits prior appendicectomy, Cormack-Lehane grade 3 view, bougie needed, DAS alert card." },
+        { id: "rf_osa", domain: "red_flags", label: "Screens obstructive sleep apnoea (OSA) symptoms", detail: "Loud snoring, witnessed apnoeas, daytime somnolence (STOP-BANG 6/8 high risk)." },
+        { id: "rf_reflux_teeth", domain: "red_flags", label: "Checks aspiration risk (reflux), neck mobility and dentition", detail: "Mild GORD, stiff cervical spine, intact own teeth." },
+        { id: "ice_concerns", domain: "ice", label: "Explores patient's specific fear of choking while awake", detail: "Identifies and validates fear of gagging/choking during awake intubation." },
+        { id: "bg_pmh_meds", domain: "background", label: "Checks PMH, medications, allergies and smoking/alcohol", detail: "Hypertension on amlodipine 5 mg, PRN omeprazole, NKDA, ex-smoker." },
+        { id: "ex_alert_card", domain: "exam", label: "Reviews the Difficult Airway Alert Card details", detail: "Notes Grade 3 view, 2 attempts, bougie, 2-handed mask ventilation with Guedel airway." },
+        { id: "ex_airway", domain: "exam", label: "Performs structured bedside airway examination", detail: "Mallampati 4, TMD 5.5 cm, mouth opening 3.0 cm, restricted neck extension, BMI 36." },
+        { id: "ex_stopbang", domain: "exam", label: "Reviews OSA risk (STOP-BANG) and baseline pre-op checks", detail: "STOP-BANG 6/8 (high OSA risk affects post-op opioid and monitoring plan)." },
+        { id: "plan_ati_vl", domain: "plan", label: "Explains awake tracheal intubation (ATI) vs videolaryngoscopy plan clearly", detail: "Per DAS ATI (2020): explains why ATI maintains spontaneous breathing until tube confirmed, with senior VL backup." },
+        { id: "plan_topical_sedation", domain: "plan", label: "Explains airway topicalisation, cautious sedation and reassures against choking", detail: "Local anaesthetic spray (lidocaine max 9 mg/kg lean body weight), oxygen, minimal sedation, abolishes gag reflex." },
+        { id: "plan_risks", domain: "plan", label: "Discusses common and rare airway risks honestly", detail: "Sore throat, hoarseness, coughing; rarer dental injury, failed intubation and very rare eFONA." },
+        { id: "plan_fasting", domain: "plan", label: "Gives clear UK pre-operative fasting instructions", detail: "AoA fasting: 6 h food/milk, 2 h clear fluids (plus routine amlodipine with sip of water)." }
+      ],
+      pearls: [
+        "DAS Awake Tracheal Intubation (ATI) Guidelines (2020): Consider ATI whenever both difficult intubation and difficult oxygenation (mask ventilation / SGA) or high aspiration risk are anticipated. Supplemental oxygen (ideally HFNO) should be delivered throughout.",
+        "Airway topicalisation: Lidocaine is first-line, with a maximum dose of 9 mg/kg of LEAN body weight (critical in obesity, e.g. BMI 36, to avoid local anaesthetic systemic toxicity).",
+        "If conscious sedation is used during ATI (e.g. remifentanil TCI or dexmedetomidine), DAS recommends a dedicated second anaesthetist to monitor sedation and never over-sedate a patient with suspected OSA.",
+        "Two-point tube confirmation (visualisation of tracheal rings/carina + continuous waveform capnography) is mandatory BEFORE inducing general anaesthesia."
+      ]
+    },
+
+    /* =====================================================================
+       STATION 12: ACUTE BACK PAIN & CAUDA EQUINA RED FLAGS (A&E MAJORS)
+       ===================================================================== */
+    {
+      id: "cauda-equina",
+      filterCategory: "ae",
+      title: "Acute Back Pain & Cauda Equina Red Flags",
+      subtitle: "Suspected Cauda Equina Syndrome (GIRFT 2023 / NICE NG59)",
+      specialty: "Neurosurgery / Emergency Medicine",
+      setting: "A&E Majors",
+      difficulty: "Core UKMLA",
+      durationSec: 480,
+      candidateRole: "FY2 doctor in A&E Majors",
+      patient: {
+        name: "Mr Mark Henderson",
+        firstName: "Mark",
+        age: 46,
+        dob: "03 November 1980",
+        sex: "male",
+        voicePitch: 0.91,
+        avatar: {
+          skin: "#E6BC9A",
+          hair: "#4A3525",
+          hairStyle: "short",
+          shirt: "#B45309",
+          glasses: false,
+          defaultExpression: "pain"
+        }
+      },
+      briefing: "You are the FY2 doctor in A&E Majors. Mr Mark Henderson, a 46-year-old builder, has attended with severe lower back pain radiating into both legs for the last 24 hours. Take a focused history screening all Cauda Equina Syndrome (CES) red flags, perform the focused neurological exam and essential bedside scan, and explain your urgent management plan per the GIRFT National CES Pathway and NICE NG59.",
+      openingLine: "Doctor, my lower back went yesterday afternoon lifting a bag of cement, and now I have shooting pain down both legs and I feel really strange down below.",
+      observations: {
+        rr: { val: "18 /min", abnormal: false },
+        spo2: { val: "98% on air", abnormal: false },
+        bp: { val: "148/88 mmHg", abnormal: false },
+        hr: { val: "92 bpm", abnormal: false },
+        temp: { val: "36.7 C", abnormal: false },
+        acvpu: { val: "Alert", abnormal: false },
+        news2: 0,
+        news2Band: "Low (NEWS2 0, spinal surgical emergency)"
+      },
+      exams: [
+        {
+          id: "ex-ll-neuro",
+          title: "Lower-Limb Neurological Examination",
+          subtitle: "Myotomes L2-S1, dermatomes, reflexes and straight leg raise",
+          checklistId: "ex_ll_neuro",
+          finding: "Bilateral L5/S1 weakness: ankle dorsiflexion 3/5 left, 4/5 right; plantarflexion 4/5 bilaterally. Reduced light touch and pinprick over lateral calf and sole of both feet (L5/S1). Bilateral ankle jerks absent. Straight leg raise reproduces bilateral radicular pain at 30 degrees.",
+          abnormal: true
+        },
+        {
+          id: "ex-saddle-dre",
+          title: "Perianal / Saddle Sensation & DRE (with Chaperone)",
+          subtitle: "S2-S4 light touch/pinprick and anal sphincter tone",
+          checklistId: "ex_saddle_dre",
+          finding: "Chaperone present, consent gained. Reduced pinprick and light touch sensation across the perianal and perineal saddle region (S2 to S4). DRE shows reduced resting and voluntary anal sphincter tone. (Note: per GIRFT 2023, a normal DRE never excludes CES.)",
+          abnormal: true
+        },
+        {
+          id: "ex-bladder-scan",
+          title: "Post-Void Bladder Ultrasound Scan",
+          subtitle: "Pre- and post-void residual urine volume (GIRFT threshold > 200 mL)",
+          checklistId: "ex_bladder_scan",
+          finding: "Patient attempted to void and passed only 40 mL with straining. Post-void residual (PVR) volume on bedside bladder scan: 420 mL (markedly elevated, > 200 mL threshold, confirming painless urinary retention).",
+          abnormal: true
+        }
+      ],
+      quickPrompts: [
+        { group: "Opening & Pain", items: [
+          "Hello, I am the FY2 doctor. Can you confirm your full name and date of birth?",
+          "Tell me about your back pain: when did it start, where does it go, and how bad is it?"
+        ]},
+        { group: "CES Red Flags", items: [
+          "Have you noticed any numbness around your bottom, groin or when wiping after going to the toilet?",
+          "Have you had any trouble passing urine, feeling your bladder fill, or any leaking or dribbling of urine?",
+          "Have you had any loss of bowel control, accidental soiling, or weakness or stumbling in your legs?"
+        ]},
+        { group: "Other Red Flags & Background", items: [
+          "Have you had any fever, unexplained weight loss, night sweats, history of cancer or recent spinal injections?",
+          "What medical conditions do you have, what tablets do you take, and do you have any allergies?"
+        ]},
+        { group: "ICE", items: [
+          "What were you worried might be going on with your back?"
+        ]},
+        { group: "GIRFT / NICE NG59 Plan", items: [
+          "Your symptoms and bladder scan point to suspected Cauda Equina Syndrome, where the nerves at the base of the spine are being compressed and need emergency assessment.",
+          "I am arranging an emergency MRI scan of your spine right away, calling the neurosurgery team now, keeping you nil by mouth in case of emergency surgery, and giving you pain relief."
+        ]}
+      ],
+      intents: [
+        {
+          id: "intro",
+          checklistId: "open_id",
+          tag: "Opening / ID",
+          patterns: ["name and date of birth", "confirm your name", "date of birth", "my name is", "i am dr", "i'm dr", "fy2", "hello", "good morning", "good afternoon"],
+          reply: "I am Mark Henderson, born 3 November 1980. Sorry, I can barely sit still with this pain.",
+          expression: "pain"
+        },
+        {
+          id: "pain_bilat_sciatica",
+          checklistId: "hpc_pain",
+          tag: "Back pain & bilateral sciatica",
+          patterns: ["where is the pain", "back pain", "when did it start", "both legs", "radiat", "shooting", "sciatica", "how severe", "out of 10", "lifting"],
+          reply: "It started 24 hours ago after lifting heavy cement bags on site. It is a constant 9 out of 10 pain in my lower back shooting right down the backs of both thighs and calves into my feet.",
+          expression: "pain"
+        },
+        {
+          id: "rf_saddle",
+          checklistId: "rf_saddle",
+          tag: "Saddle / perineal anaesthesia",
+          patterns: ["saddle", "numb", "wiping", "toilet paper", "bottom", "perine", "groin", "genital", "down below", "sit on"],
+          reply: "Yes, that is the weird bit! When I went to the toilet this morning I could not feel the toilet paper wiping my bottom at all, and my groin feels totally numb.",
+          expression: "anxious"
+        },
+        {
+          id: "rf_bladder",
+          checklistId: "rf_bladder",
+          tag: "Bladder dysfunction / retention",
+          patterns: ["urine", "bladder", "passing water", "pee", "wee", "dribbl", "leaking", "incontinen", "retention", "empty your bladder", "stream"],
+          reply: "Since last night I have struggled to start passing urine. I do not really feel when my bladder is full, and an hour ago a bit just dribbled out into my trousers without me realising.",
+          expression: "anxious"
+        },
+        {
+          id: "rf_bowel_motor",
+          checklistId: "rf_bowel_motor",
+          tag: "Bowel control, sexual function & leg weakness",
+          patterns: ["bowel", "faec", "fecal", "stool", "soil", "poo", "weakness", "legs", "foot drop", "stumble", "trip", "walk", "erection", "sexual"],
+          reply: "I have not soiled myself, though I cannot feel properly when passing wind. My legs feel really heavy and my left foot kept catching on the floor when I walked in.",
+          expression: "pain"
+        },
+        {
+          id: "rf_malignancy_infection",
+          checklistId: "rf_other_spine",
+          tag: "Malignancy / infection / trauma screen",
+          patterns: ["cancer", "malignancy", "weight loss", "fever", "temperature", "night sweat", "infection", "iv drug", "steroid", "injection", "trauma", "fall"],
+          reply: "No fever, no weight loss, no history of cancer, no steroids and no spinal injections. Just the heavy lifting yesterday.",
+          expression: "calm"
+        },
+        {
+          id: "ice_worries",
+          checklistId: "ice_concerns",
+          tag: "ICE",
+          patterns: ["worried", "concerns", "think is causing", "scared", "paralys", "work", "hoping"],
+          reply: "I thought it was just a slipped disc at first, but with the numbness and leaking urine I am terrified I am going to end up paralysed and unable to work.",
+          expression: "anxious"
+        },
+        {
+          id: "bg_pmh_meds",
+          checklistId: "bg_pmh_meds",
+          tag: "PMH, meds, allergies & social",
+          patterns: ["medical condition", "past medical", "medication", "tablets", "allerg", "smoke", "alcohol", "job", "live with"],
+          reply: "I am normally fit and well, just take ibuprofen now and then for aches. No allergies. I work as a self-employed builder and live with my partner. I smoke about five cigarettes a day.",
+          expression: "calm"
+        },
+        {
+          id: "plan_ces_dx",
+          checklistId: "plan_ces_dx",
+          tag: "Explain suspected Cauda Equina Syndrome",
+          patterns: ["cauda equina", "nerve", "compress", "squashed", "emergency", "spinal cord", "base of the spine", "permanent"],
+          reply: "Cauda Equina Syndrome... so the nerves controlling my bladder and legs are being squashed right now? Please do whatever needs to be done quickly.",
+          expression: "anxious"
+        },
+        {
+          id: "plan_mri_neurosurg",
+          checklistId: "plan_mri_neurosurg",
+          tag: "Emergency MRI, neurosurgery referral, NBM & analgesia",
+          patterns: ["mri", "scan", "neurosurg", "spinal team", "orthopaedic", "surgical", "nil by mouth", "fast", "catheter", "pain relief", "analgesia", "decompression", "operation", "theatre"],
+          reply: "Thank you doctor. I will stay nil by mouth and wait for the emergency MRI and the spinal surgeons. Having proper pain relief right now would be a huge help.",
+          expression: "reassured"
+        }
+      ],
+      fallbackReplies: [
+        "Sorry doctor, the pain in my legs is distracting me. Could you ask that again?",
+        "This numbness down below is really scaring me. Do I need an emergency scan?"
+      ],
+      checklist: [
+        { id: "open_id", domain: "opening", label: "Introduces self, role and confirms patient identity", detail: "Name, role and confirms Mark Henderson + DOB." },
+        { id: "hpc_pain", domain: "hpc", label: "Takes focused back and bilateral radicular pain history", detail: "24 h onset after heavy lifting, severe 9/10 low back pain with bilateral sciatica." },
+        { id: "rf_saddle", domain: "red_flags", label: "Screens saddle / perineal anaesthesia", detail: "Loss of sensation when wiping after toilet and numb groin (S2 to S4)." },
+        { id: "rf_bladder", domain: "red_flags", label: "Screens urinary retention / painless overflow incontinence", detail: "Difficulty initiating voiding, loss of bladder fullness sensation, painless dribbling." },
+        { id: "rf_bowel_motor", domain: "red_flags", label: "Screens faecal incontinence, sexual dysfunction and progressive leg weakness", detail: "Reduced flatus sensation and bilateral leg weakness with left foot catching." },
+        { id: "rf_other_spine", domain: "red_flags", label: "Screens malignancy, infection and fracture red flags", detail: "No fever, weight loss, cancer history, IVDU or major trauma." },
+        { id: "ice_concerns", domain: "ice", label: "Explores patient's fears empathetically", detail: "Addresses fear of permanent paralysis and losing livelihood as a builder." },
+        { id: "bg_pmh_meds", domain: "background", label: "Checks PMH, medications, allergies and social context", detail: "Fit and well, PRN ibuprofen, NKDA, builder, lives with partner." },
+        { id: "ex_ll_neuro", domain: "exam", label: "Performs focused lower-limb neurological examination", detail: "Bilateral L5/S1 weakness, absent ankle jerks, positive bilateral SLR at 30 degrees." },
+        { id: "ex_saddle_dre", domain: "exam", label: "Assesses perianal sensation / DRE with chaperone and consent", detail: "Reduced S2 to S4 sensation and reduced anal tone (knowing normal DRE never excludes CES)." },
+        { id: "ex_bladder_scan", domain: "exam", label: "Performs post-void bladder ultrasound scan", detail: "Post-void residual 420 mL (> 200 mL GIRFT threshold confirming urinary retention)." },
+        { id: "plan_ces_dx", domain: "plan", label: "Explains suspected Cauda Equina Syndrome clearly as an emergency", detail: "Plain-English explanation of nerve root compression requiring urgent action to protect bladder and legs." },
+        { id: "plan_mri_neurosurg", domain: "plan", label: "Arranges emergency MRI spine, immediate neurosurgical referral, NBM and analgesia", detail: "GIRFT 2023 / NICE NG59: emergency MRI at presenting hospital (do not wait until morning), neurosurgery/spinal referral, NBM, IV access, analgesia, catheter if in retention." }
+      ],
+      pearls: [
+        "GIRFT National Suspected Cauda Equina Syndrome Pathway (2023): Suspected acute CES requires an EMERGENCY MRI at the presenting hospital (ideally within 4 hours); never wait until the next morning.",
+        "Post-void bladder scan: A post-void residual (PVR) > 200 mL strongly supports CES with retention, while a PVR < 200 mL does NOT exclude CES if clinical red flags are present.",
+        "Digital rectal examination (DRE) has low sensitivity for CES: a normal DRE never rules out Cauda Equina Syndrome and must not delay emergency MRI.",
+        "Prepare for potential emergency decompression (NCEPOD emergency): keep NBM, site IV access, send FBC/U&Es/clotting/Group & Save, give adequate analgesia and document exact time of symptom onset."
+      ]
+    },
+
+    /* =====================================================================
+       STATION 13: PAEDIATRIC FEVER & NON-BLANCHING RASH (A&E PAEDS)
+       ===================================================================== */
+    {
+      id: "paeds-fever-rash",
+      filterCategory: "ae",
+      title: "Paediatric Fever & Non-Blanching Rash",
+      subtitle: "Worried Parent: Suspected Meningococcal Sepsis (NICE NG143 / NG240)",
+      specialty: "Paediatrics / Emergency Medicine",
+      setting: "A&E Paeds",
+      difficulty: "Core UKMLA",
+      durationSec: 480,
+      candidateRole: "FY2 doctor in Paediatric A&E",
+      patient: {
+        name: "Mrs Hannah Patel (Mother of Leo, 3y)",
+        firstName: "Hannah",
+        age: 33,
+        dob: "19 May 1993",
+        sex: "female",
+        voicePitch: 1.08,
+        avatar: {
+          skin: "#C9926E",
+          hair: "#1F1918",
+          hairStyle: "shoulder",
+          shirt: "#9E2A6B",
+          glasses: false,
+          defaultExpression: "anxious"
+        }
+      },
+      briefing: "You are the FY2 doctor in Paediatric A&E. Mrs Hannah Patel (33) has rushed in with her 3-year-old son Leo (weight 15 kg), who has had a high fever today, became very drowsy and floppy two hours ago, and has just developed purple spots on his tummy. Communicate empathetically with a terrified parent, take a rapid focused paediatric history (NICE NG143 traffic-light red flags, fluids, immunisations, contacts), review Leo's observations and exam, and explain your immediate life-saving management plan per NICE NG240.",
+      openingLine: "Doctor, please help him! Leo is burning up, he has gone completely floppy and sleepy, and I just found these purple spots on his tummy that will not fade when I press a glass on them. Is it meningitis?",
+      observations: {
+        rr: { val: "42 /min", abnormal: true },
+        spo2: { val: "95% on air", abnormal: true },
+        bp: { val: "82/48 mmHg", abnormal: true },
+        hr: { val: "162 bpm", abnormal: true },
+        temp: { val: "39.2 C", abnormal: true },
+        acvpu: { val: "Voice (drowsy/floppy)", abnormal: true },
+        news2: 0,
+        news2Band: "PEWS High Risk (NICE NG143 Red)"
+      },
+      exams: [
+        {
+          id: "ex-paeds-rash",
+          title: "Skin, Rash & Perfusion Assessment",
+          subtitle: "Tumbler test, capillary refill time and peripheries",
+          checklistId: "ex_paeds_rash",
+          finding: "Multiple 2 to 4 mm petechiae and early purpuric spots over trunk and thighs that DO NOT blanch under a clear glass (positive tumbler test). Peripheries cold and mottled; central capillary refill time 4 seconds (prolonged, >= 3 s).",
+          abnormal: true
+        },
+        {
+          id: "ex-paeds-neuro",
+          title: "Paediatric ABCDE & Neurological Check",
+          subtitle: "Airway, breathing, tone, responsiveness, meningism",
+          checklistId: "ex_paeds_neuro",
+          finding: "Airway patent; tachypnoeic (RR 42/min), clear chest. Lethargic and hypotonic ('floppy'), rouses briefly to voice with a weak whimpering cry, then drifts back to sleep. Mild neck stiffness and photophobia. Weight 15 kg.",
+          abnormal: true
+        },
+        {
+          id: "ex-paeds-bloods",
+          title: "Bedside Blood Glucose & Urgent Bloods Plan",
+          subtitle: "Immediate capillary glucose, cultures, gas/lactate, meningococcal PCR",
+          checklistId: "ex_paeds_bloods",
+          finding: "Bedside capillary blood glucose: 4.8 mmol/L (re-check closely). Urgent IV/IO access sited; bloods taken for blood cultures, venous blood gas (lactate 4.1 mmol/L), FBC, U&Es, CRP, clotting and EDTA whole blood for meningococcal PCR. Lumbar puncture DEFERRED (contraindicated in shock/reduced consciousness/purpura).",
+          abnormal: true
+        }
+      ],
+      quickPrompts: [
+        { group: "Opening & Empathy", items: [
+          "Hello, I am the doctor in Paediatric A&E. I can see how frightening this is and you did the exact right thing bringing Leo straight in. Can you confirm your name and Leo's date of birth?",
+          "Tell me when Leo's fever started and how he has been over the last few hours."
+        ]},
+        { group: "NICE NG143 Red Flags", items: [
+          "When did you notice the rash, and did it fade under a glass? Has he had cold hands and feet or mottled skin?",
+          "Has he been drinking fluids or having wet nappies, and has he had any vomiting, seizures, leg pain or light sensitivity?"
+        ]},
+        { group: "Immunisations & Contacts", items: [
+          "Is Leo up to date with all his routine childhood immunisations, and has anyone at home or nursery been unwell?",
+          "Does Leo have any medical conditions, regular medicines or allergies?"
+        ]},
+        { group: "ICE", items: [
+          "I know you asked about meningitis; what is worrying you most right now?"
+        ]},
+        { group: "Immediate NICE NG240 Plan", items: [
+          "With Leo's high fever, drowsiness and non-blanching rash, we must treat this immediately as suspected meningococcal infection without waiting for test results.",
+          "I am calling the senior paediatric resuscitation team right now, giving Leo oxygen, putting in an IV drip for urgent blood tests including blood cultures, gas and glucose, and giving urgent IV ceftriaxone antibiotics straight away without delaying for a lumbar puncture."
+        ]}
+      ],
+      intents: [
+        {
+          id: "intro_empathy",
+          checklistId: "open_id",
+          tag: "Opening, ID & Empathy",
+          patterns: ["name and", "confirm your name", "date of birth", "my name is", "i am dr", "i'm dr", "right thing", "frightening", "scary", "hello", "good morning", "good afternoon"],
+          reply: "I am Hannah Patel, and Leo's date of birth is 14 April 2023. Thank you, I am just so terrified for him.",
+          expression: "anxious"
+        },
+        {
+          id: "hpc_timeline",
+          checklistId: "hpc_timeline",
+          tag: "Fever & drowsiness timeline",
+          patterns: ["when did", "fever start", "how long", "drowsy", "floppy", "sleepy", "how has he been", "timeline", "started"],
+          reply: "He was completely fine yesterday. He woke up hot and miserable at 8 am with a temperature of 39.2, I gave him paracetamol, and about two hours ago he went really drowsy and floppy and stopped responding normally.",
+          expression: "anxious"
+        },
+        {
+          id: "rf_rash_perfusion",
+          checklistId: "rf_rash_perfusion",
+          tag: "Non-blanching rash & perfusion",
+          patterns: ["rash", "spots", "glass", "tumbler", "fade", "blanch", "cold hands", "cold feet", "mottled", "pale", "colour", "color"],
+          reply: "I spotted three or four dark purple spots on his tummy half an hour ago and there are more already. They stayed dark under a drinking glass, and his hands and feet feel freezing cold and blotchy.",
+          expression: "anxious"
+        },
+        {
+          id: "rf_fluids_neuro",
+          checklistId: "rf_fluids_neuro",
+          tag: "Hydration, wet nappies & meningism",
+          patterns: ["drink", "fluid", "wet napp", "nappies", "urine", "vomit", "fit", "seizure", "leg pain", "limb pain", "neck", "light", "photophobia", "cry"],
+          reply: "He has not had a drink since breakfast and his last wet nappy was over six hours ago. He vomited once, cried when I turned the bedroom light on and complained his legs hurt earlier. No fits or shaking.",
+          expression: "anxious"
+        },
+        {
+          id: "bg_immunisations_contacts",
+          checklistId: "bg_immunisations",
+          tag: "Immunisations & sick contacts",
+          patterns: ["immunis", "vaccin", "jabs", "menb", "nursery", "school", "contact", "anyone else", "unwell", "travel"],
+          reply: "He has had all his UK routine jabs on time, including his meningitis B jabs. He goes to nursery three days a week, and I do not know of anyone else ill there, though my husband and I are at home with him.",
+          expression: "calm"
+        },
+        {
+          id: "bg_pmh_allergies",
+          checklistId: "bg_pmh_allergies",
+          tag: "PMH, birth history, meds & allergies",
+          patterns: ["medical condition", "past medical", "born", "birth", "medication", "calpol", "paracetamol", "ibuprofen", "allerg"],
+          reply: "He was born at term with no health problems, takes no regular medicines and has no allergies. I only gave him one dose of paracetamol this morning.",
+          expression: "calm"
+        },
+        {
+          id: "ice_worries",
+          checklistId: "ice_concerns",
+          tag: "ICE (Parent's fear)",
+          patterns: ["worried", "concerns", "scared", "meningitis", "questions", "what are you thinking"],
+          reply: "I am terrified it is meningitis or sepsis and that we have left it too late. Is he going to be okay? Can I stay right next to him?",
+          expression: "anxious"
+        },
+        {
+          id: "plan_meningococcal_dx",
+          checklistId: "plan_meningococcal_dx",
+          tag: "Explain suspected meningococcal sepsis honestly",
+          patterns: ["meningococcal", "meningitis", "sepsis", "serious infection", "bloodstream", "treat immediately", "straight away", "without waiting"],
+          reply: "Okay... thank you for being honest with me. Yes, please treat him straight away and do whatever he needs.",
+          expression: "anxious"
+        },
+        {
+          id: "plan_escalate_abx",
+          checklistId: "plan_escalate_abx",
+          tag: "Senior paeds escalation, IV/IO, bloods & urgent IV ceftriaxone",
+          patterns: ["senior", "paediatric", "pediatric", "resus", "registrar", "consultant", "ceftriaxone", "antibiotic", "iv access", "drip", "cannula", "intraosseous", "blood culture", "blood gas", "glucose", "fluid bolus", "oxygen", "lumbar puncture", "spinal tap", "not delay", "public health", "ukhsa"],
+          reply: "I am so relieved the senior team and IV antibiotics are starting right now. Thank you for letting me stay by his side and explaining everything step by step.",
+          expression: "reassured"
+        }
+      ],
+      fallbackReplies: [
+        "Please doctor, Leo looks so pale and sleepy. What are you going to do for him right now?",
+        "I am sorry, I am just panicking. Can you tell me what is happening next for Leo?"
+      ],
+      checklist: [
+        { id: "open_id", domain: "opening", label: "Introduces self, validates frightened parent and confirms ID", detail: "Calm, empathetic opening, praises bringing Leo straight in, confirms Hannah Patel and Leo's DOB." },
+        { id: "hpc_timeline", domain: "hpc", label: "Establishes rapid timeline of fever and drowsiness", detail: "Fever 39.2 C since 8 am, acutely drowsy and floppy for 2 hours." },
+        { id: "rf_rash_perfusion", domain: "red_flags", label: "Screens NICE NG143 red flags: non-blanching rash and cold/mottled peripheries", detail: "Spreading purple non-blanching spots (tumbler test positive) and cold mottled extremities." },
+        { id: "rf_fluids_neuro", domain: "red_flags", label: "Screens hydration (wet nappies), meningism, limb pain and seizures", detail: "No wet nappy > 6 h, vomiting, photophobia, early leg pain (classic meningococcal red flag), no seizures." },
+        { id: "ice_concerns", domain: "ice", label: "Addresses mother's fear directly and reassures she can stay with Leo", detail: "Acknowledges fear of meningitis/sepsis and keeps parent informed at bedside." },
+        { id: "bg_immunisations", domain: "background", label: "Checks immunisation status and nursery/household contacts", detail: "Up-to-date UK schedule (note: vaccines do not cover all strains); nursery/household contacts for UKHSA prophylaxis." },
+        { id: "bg_pmh_allergies", domain: "background", label: "Checks PMH, medications given and allergies (critical before antibiotics)", detail: "Born at term, no allergies (safe for ceftriaxone), paracetamol given this morning." },
+        { id: "ex_paeds_rash", domain: "exam", label: "Assesses non-blanching petechial/purpuric rash and CRT", detail: "Positive tumbler test, cold mottled peripheries, CRT 4 s (NICE NG143 Red)." },
+        { id: "ex_paeds_neuro", domain: "exam", label: "Performs rapid paediatric ABCDE and neurological assessment", detail: "RR 42, HR 162, BP 82/48, drowsy/floppy (V on AVPU), mild neck stiffness, weight 15 kg." },
+        { id: "ex_paeds_bloods", domain: "exam", label: "Checks bedside glucose and orders cultures, blood gas/lactate and meningococcal PCR", detail: "Glucose 4.8 mmol/L, lactate 4.1 mmol/L, blood cultures + EDTA meningococcal PCR; defers LP." },
+        { id: "plan_meningococcal_dx", domain: "plan", label: "Explains suspected meningococcal disease honestly and calmly", detail: "Clear explanation without jargon that this is treated immediately as suspected meningococcal infection." },
+        { id: "plan_escalate_abx", domain: "plan", label: "Escalates immediately to senior paeds, gives O2, IV/IO access and urgent IV ceftriaxone without delaying for LP", detail: "NICE NG240 (2024): immediate senior paeds/resus team, IV ceftriaxone 80 mg/kg (1.2 g for 15 kg) within 1 hour, fluid resuscitation, no LP delay, notify UKHSA." }
+      ],
+      pearls: [
+        "NICE NG240 (Meningitis and meningococcal disease, March 2024): Give empirical IV ceftriaxone (BNFC 80 mg/kg once daily, max 4 g) as soon as possible and within 1 hour of arrival. NEVER delay antibiotics to perform a lumbar puncture.",
+        "Lumbar puncture is CONTRAINDICATED in suspected meningococcal septicaemia with shock, extensive/spreading purpura, coagulopathy or reduced consciousness.",
+        "NICE NG143 Traffic Light Red features present here: non-blanching rash, drowsy/floppy (does not stay awake), weak cry, pale/mottled/cold peripheries, CRT >= 3 s, tachycardia and tachypnoea.",
+        "Send whole blood (EDTA) for meningococcal PCR alongside blood cultures, venous blood gas (lactate) and bedside glucose, and notify UKHSA (Health Protection Team) for household/nursery contact prophylaxis."
+      ]
+    },
+
+    /* =====================================================================
+       STATION 14: RESPECT & DNACPR DISCUSSION (MEDICAL WARD)
+       ===================================================================== */
+    {
+      id: "respect-dnacpr",
+      filterCategory: "ward",
+      title: "ReSPECT & DNACPR Discussion",
+      subtitle: "Shared Advance Care Planning in Severe COPD (RCUK ReSPECT / GMC)",
+      specialty: "Respiratory / Acute Medicine",
+      setting: "Medical Ward",
+      difficulty: "Core UKMLA",
+      durationSec: 480,
+      candidateRole: "FY2 doctor on the Respiratory Ward",
+      patient: {
+        name: "Mr Bernard Taylor",
+        firstName: "Bernard",
+        age: 79,
+        dob: "08 February 1947",
+        sex: "male",
+        voicePitch: 0.85,
+        avatar: {
+          skin: "#E8C3A8",
+          hair: "#C5CBD3",
+          hairStyle: "short-receding",
+          shirt: "#3B556E",
+          glasses: true,
+          defaultExpression: "calm"
+        }
+      },
+      briefing: "You are the FY2 doctor on the medical ward. Mr Bernard Taylor (79) has been admitted for his fourth infective exacerbation of COPD this year (FEV1 26% predicted, home long-term oxygen therapy, breathless walking 5 metres). He is clinically stable on ward treatment and has full mental capacity. He asked the nurse if a doctor could talk to him about 'what happens if my heart stops'. Hold a compassionate, honest ReSPECT and DNACPR conversation per GMC and RCUK ReSPECT guidance.",
+      openingLine: "Come in, doctor. Thank you for sitting down with me. This is my fourth time in hospital this year, and I wanted to ask honestly about what happens if my heart or breathing stops.",
+      observations: {
+        rr: { val: "22 /min", abnormal: true },
+        spo2: { val: "90% on 2 L O2", abnormal: false },
+        bp: { val: "126/74 mmHg", abnormal: false },
+        hr: { val: "84 bpm", abnormal: false },
+        temp: { val: "36.8 C", abnormal: false },
+        acvpu: { val: "Alert (full capacity)", abnormal: false },
+        news2: 2,
+        news2Band: "Low (NEWS2 Scale 2, target 88-92%)"
+      },
+      exams: [
+        {
+          id: "ex-capacity",
+          title: "Mental Capacity & Communication Check",
+          subtitle: "Mental Capacity Act 2005 four-stage functional test",
+          checklistId: "ex_capacity",
+          finding: "Mr Taylor clearly understands his severe COPD diagnosis, retains information during the discussion, weighs up the burdens and benefits of CPR versus comfort-focused care, and communicates his wishes consistently. Full mental capacity confirmed.",
+          abnormal: false
+        },
+        {
+          id: "ex-records",
+          title: "Clinical Summary & Functional Baseline",
+          subtitle: "Spirometry, admissions, LTOT and Clinical Frailty Scale",
+          checklistId: "ex_records",
+          finding: "Severe COPD (FEV1 26% predicted, GOLD 4), home LTOT 16 h/day, 4 hospital admissions in 12 months. Exercise tolerance 5 metres on the flat; housebound; Clinical Frailty Scale (CFS) 6 (moderately frail). Responding well to current ward antibiotics, prednisolone and nebulisers.",
+          abnormal: true
+        }
+      ],
+      quickPrompts: [
+        { group: "Opening & Understanding", items: [
+          "Hello Mr Taylor, I am the ward doctor. Thank you for bringing this up. Would you like your family here or are you comfortable talking together now?",
+          "First, could you tell me how you feel your breathing and health have been over the past year?"
+        ]},
+        { group: "Values & Priorities", items: [
+          "When you think about the future, what matters most to you in terms of your comfort, independence and quality of life?"
+        ]},
+        { group: "Explaining CPR Honestly", items: [
+          "CPR involves pressing very hard on the chest, electric shocks and putting a breathing tube in for intensive care. With severe COPD, the chance of surviving CPR and getting back to a good quality of life is very low, and it can cause real harm.",
+          "Because of that, our medical recommendation would be not to attempt CPR if your heart stops, so that you could have a peaceful, dignified death when that time comes."
+        ]},
+        { group: "Crucial Reassurance (Active Care)", items: [
+          "I want to be completely clear: a DNACPR decision does NOT mean we stop treating you. You will still get full active ward care including antibiotics, oxygen, steroids, nebulisers, non-invasive ventilation if helpful, and full comfort care."
+        ]},
+        { group: "ReSPECT Plan & Family", items: [
+          "We record your wishes and ceiling of care on a ReSPECT form that stays with you and is reviewed regularly. How do you feel about that plan?",
+          "With your permission, would you like me to speak with your daughter Susan so she knows your wishes too, and leave you a leaflet to read?"
+        ]}
+      ],
+      intents: [
+        {
+          id: "intro_privacy",
+          checklistId: "open_id",
+          tag: "Opening, privacy & comfort",
+          patterns: ["name and date of birth", "confirm your name", "date of birth", "my name is", "i am dr", "i'm dr", "ward doctor", "comfortable", "privacy", "bring this up", "hello", "good morning", "good afternoon"],
+          reply: "I am Bernard Taylor, born 8 February 1947. Yes, I am quite comfortable talking just the two of us right now, thank you for making time.",
+          expression: "calm"
+        },
+        {
+          id: "understanding_copd",
+          checklistId: "hpc_understanding",
+          tag: "Check understanding of severe COPD",
+          patterns: ["how you feel", "past year", "understanding", "lungs", "copd", "breathing", "admissions", "getting worse", "four times"],
+          reply: "I know my lungs are badly worn out. Walking five yards to the kettle leaves me gasping even with my home oxygen, and every chest infection knocks me back further.",
+          expression: "calm"
+        },
+        {
+          id: "values_priorities",
+          checklistId: "ice_values",
+          tag: "Explore values & what matters most",
+          patterns: ["matters most", "important to you", "priorities", "quality of life", "values", "wishes", "independence", "dignity", "comfort", "afraid", "worried"],
+          reply: "What matters most to me is being comfortable, staying dignified and spending good time at home with my daughter Susan and my grandchildren. I really do not want to end up wired up to machines in intensive care.",
+          expression: "calm"
+        },
+        {
+          id: "explain_cpr",
+          checklistId: "plan_cpr_honest",
+          tag: "Plain-English explanation of CPR & low likelihood of success",
+          patterns: ["chest compression", "press", "hard on the chest", "electric shock", "breathing tube", "ventilator", "intensive care", "icu", "very low", "unlikely", "chance", "broken ribs", "harm", "cpr involves", "what cpr"],
+          reply: "I am glad you explained that plainly. Pushing hard on my ribs and being put on a breathing machine in intensive care when my lungs are already this fragile sounds awful, especially if it is very unlikely to bring me back properly.",
+          expression: "calm"
+        },
+        {
+          id: "reassure_active_care",
+          checklistId: "plan_active_care",
+          tag: "Reassure DNACPR does NOT stop active ward treatment",
+          patterns: ["does not mean", "doesn't mean", "not stop", "still treat", "still get", "active treatment", "antibiotic", "oxygen", "steroid", "nebuliser", "niv", "non-invasive", "comfort care", "symptom", "pain relief", "ward care", "not giving up"],
+          reply: "Oh, thank goodness you said that! My biggest worry was that signing one of those forms meant the nurses and doctors would stop giving me antibiotics or oxygen when I get an infection. Knowing you will still treat me properly is a huge relief.",
+          expression: "reassured"
+        },
+        {
+          id: "respect_ceiling",
+          checklistId: "plan_respect_form",
+          tag: "ReSPECT form, ceiling of care & regular review",
+          patterns: ["respect", "dnacpr", "dnr", "ceiling of care", "ward-based", "ward based", "document", "form", "travels with you", "gp", "reviewed", "change your mind", "recommendation"],
+          reply: "Putting that on a ReSPECT form so everyone knows I want full ward treatment for infections and good symptom relief, but not CPR or intensive care ventilation, feels completely right to me.",
+          expression: "reassured"
+        },
+        {
+          id: "involve_family",
+          checklistId: "plan_family_followup",
+          tag: "Involve family (with consent) & written info",
+          patterns: ["family", "daughter", "susan", "next of kin", "relatives", "update", "speak with", "leaflet", "written", "copy", "questions"],
+          reply: "Yes please, I would love you to explain it to my daughter Susan when she visits this evening, and a copy of the ReSPECT form and leaflet would really help us both. Thank you for being so kind and honest.",
+          expression: "reassured"
+        },
+        {
+          id: "bg_social_support",
+          checklistId: "bg_social",
+          tag: "Background & home support",
+          patterns: ["live", "at home", "carers", "help at home", "support", "medication", "allerg"],
+          reply: "I live in a bungalow on my own since my wife passed away, and my daughter Susan pops in every day to help with shopping. I have my home oxygen concentrator, inhalers and no allergies.",
+          expression: "calm"
+        }
+      ],
+      fallbackReplies: [
+        "Could you say that again a little more simply, doctor? I want to make sure I understand properly.",
+        "My main worry is whether a Do Not Resuscitate form means you stop treating my chest infections too."
+      ],
+      checklist: [
+        { id: "open_id", domain: "opening", label: "Introduces self, ensures privacy and checks readiness to talk", detail: "Warm, unhurried opening; confirms Bernard Taylor + DOB and checks comfort." },
+        { id: "hpc_understanding", domain: "hpc", label: "Explores patient's understanding of his severe COPD trajectory", detail: "Elicits awareness of 4 admissions this year, LTOT and 5 m exercise tolerance." },
+        { id: "ice_values", domain: "ice", label: "Explores patient's values, fears and what matters most to him", detail: "Comfort, dignity, time at home with family; does not want invasive ICU ventilation." },
+        { id: "bg_social", domain: "background", label: "Checks home circumstances and support network", detail: "Lives alone in bungalow, daily support from daughter Susan, home LTOT." },
+        { id: "ex_capacity", domain: "exam", label: "Confirms full mental capacity for advance care planning", detail: "Understands, retains, weighs and communicates wishes clearly (MCA 2005)." },
+        { id: "ex_records", domain: "exam", label: "Reviews clinical baseline (FEV1 26%, LTOT, CFS 6, ward response)", detail: "Grounds clinical recommendation in objective severe frailty/GOLD 4 COPD." },
+        { id: "plan_cpr_honest", domain: "plan", label: "Explains plainly what CPR involves and its very low chance of meaningful survival", detail: "Honest, jargon-free explanation of compressions, shocks, ventilation and burdens/harms." },
+        { id: "plan_active_care", domain: "plan", label: "Explicitly reassures that DNACPR does NOT stop active ward treatment or comfort care", detail: "Crucial UK OSCE mark: confirms ongoing antibiotics, O2, steroids, nebulisers, ward NIV if appropriate, and symptom relief." },
+        { id: "plan_respect_form", domain: "plan", label: "Agrees and documents ceiling of care on ReSPECT form (with regular review)", detail: "RCUK ReSPECT: ward-based active care + comfort, not for CPR / invasive ICU; travels with patient." },
+        { id: "plan_family_followup", domain: "plan", label: "Offers to involve family (with consent) and provide written ReSPECT copy/leaflet", detail: "Offers to update daughter Susan with Bernard's permission and give written info." }
+      ],
+      pearls: [
+        "RCUK ReSPECT & GMC Treatment and care towards the end of life: A DNACPR recommendation applies ONLY to cardiopulmonary arrest. Always state explicitly that active ward treatment (antibiotics, oxygen, fluids, steroids, ward-based NIV if appropriate) and comfort care continue in full.",
+        "Where a patient has mental capacity, you have a legal and ethical duty (Tracey judgment / GMC) to inform and involve them in DNACPR discussions unless doing so would cause genuine physical or psychological harm.",
+        "ReSPECT records personalised emergency care recommendations (both what IS wanted, such as active ward treatment and comfort, and what is NOT, such as CPR or invasive ICU ventilation) and is reviewed as clinical status changes."
+      ]
+    },
+
+    /* =====================================================================
+       STATION 15: MEDICATION ERROR & DUTY OF CANDOUR (MEDICAL WARD)
+       ===================================================================== */
+    {
+      id: "duty-of-candour",
+      filterCategory: "ward",
+      title: "Medication Error & Duty of Candour",
+      subtitle: "Double Antihypertensive Dose on the Ward (GMC Duty of Candour)",
+      specialty: "Clinical Governance / Acute Medicine",
+      setting: "Medical Ward",
+      difficulty: "Core UKMLA",
+      durationSec: 480,
+      candidateRole: "FY2 doctor on the Medical Ward",
+      patient: {
+        name: "Mrs Brenda Clarke",
+        firstName: "Brenda",
+        age: 64,
+        dob: "27 September 1962",
+        sex: "female",
+        voicePitch: 1.0,
+        avatar: {
+          skin: "#E8C0A2",
+          hair: "#8D7B6E",
+          hairStyle: "bob",
+          shirt: "#2B6A5A",
+          glasses: true,
+          defaultExpression: "anxious"
+        }
+      },
+      briefing: "You are the FY2 doctor on the medical ward. Mrs Brenda Clarke (64), admitted with community-acquired pneumonia, was accidentally given a double morning dose of her blood pressure tablets (ramipril 10 mg instead of 5 mg, and amlodipine 10 mg instead of 5 mg) two hours ago due to a duplicate entry on the electronic prescribing chart. Speak with Mrs Clarke promptly and honestly per GMC Duty of Candour: explain what happened without blaming colleagues, apologise sincerely, assess her clinical safety and observations, outline the monitoring/management plan, explain the Datix incident report and written follow-up, and address her concerns.",
+      openingLine: "Hello doctor. I was just about to ring the bell because I felt quite light-headed when I stood up to go to the loo a few minutes ago. Is everything alright?",
+      observations: {
+        rr: { val: "17 /min", abnormal: false },
+        spo2: { val: "96% on air", abnormal: false },
+        bp: { val: "98/58 mmHg", abnormal: true },
+        hr: { val: "86 bpm", abnormal: false },
+        temp: { val: "37.1 C", abnormal: false },
+        acvpu: { val: "Alert", abnormal: false },
+        news2: 2,
+        news2Band: "Low (NEWS2 2, symptomatic postural drop)"
+      },
+      exams: [
+        {
+          id: "ex-postural-bp",
+          title: "Lying & Standing Blood Pressure Check",
+          subtitle: "Assess orthostatic hypotension and current symptoms",
+          checklistId: "ex_postural_bp",
+          finding: "Lying BP 102/62 mmHg (asymptomatic lying flat). Standing BP 86/50 mmHg after 1 minute (postural drop of 16 mmHg systolic with mild light-headedness; returned to bed safely). HR 86 bpm regular. No chest pain or focal neurology.",
+          abnormal: true
+        },
+        {
+          id: "ex-drug-chart",
+          title: "Electronic Prescribing Chart & Safety Action",
+          subtitle: "Verify duplicate prescription, stop error and plan renal check",
+          checklistId: "ex_drug_chart",
+          finding: "Duplicate morning prescription confirmed: ramipril 10 mg (usual 5 mg) and amlodipine 10 mg (usual 5 mg) administered 2 hours ago. Duplicate entry cancelled immediately; tomorrow's antihypertensive doses held pending BP review. U&Es (creatinine/potassium) ordered for next morning to check renal function after ramipril + hypotension.",
+          abnormal: true
+        }
+      ],
+      quickPrompts: [
+        { group: "Opening & Immediate Safety", items: [
+          "Hello Mrs Clarke, I am the ward doctor. Can you confirm your full name and date of birth, and please stay sitting or lying comfortably while I check how you are feeling right now?",
+          "Are you having any chest pain, shortness of breath, blurred vision, or did you fall when you stood up?"
+        ]},
+        { group: "Honest Explanation & Apology", items: [
+          "I have come straight over to be completely honest with you: by mistake, you were given a double morning dose of your two blood pressure tablets, ramipril and amlodipine, two hours ago.",
+          "I am truly sorry that this mistake happened to you on our ward. It should not have happened, and we take full responsibility as a team."
+        ]},
+        { group: "Clinical Safety Plan", items: [
+          "Because of the extra blood pressure tablets, your blood pressure is a little lower than usual, which is why you felt light-headed standing up. Please stay resting in bed and ring the buzzer before standing.",
+          "We have fixed your drug chart, will hold your next blood pressure doses, check your observations closely, give you extra fluids if needed, and check your kidney blood test."
+        ]},
+        { group: "Datix, Follow-Up & Concerns", items: [
+          "We will log a formal Datix patient safety incident report so the team investigates how the duplicate entry happened and stops it happening to anyone else.",
+          "We will also give you a written summary of what happened, update your family if you would like, and let you know how to contact PALS if you wish to raise any concerns. What questions do you have?"
+        ]}
+      ],
+      intents: [
+        {
+          id: "intro",
+          checklistId: "open_id",
+          tag: "Opening & ID",
+          patterns: ["name and date of birth", "confirm your name", "date of birth", "my name is", "i am dr", "i'm dr", "ward doctor", "hello", "good morning", "good afternoon"],
+          reply: "I am Brenda Clarke, born 27 September 1962. I am lying back on the bed now and feel okay lying flat.",
+          expression: "anxious"
+        },
+        {
+          id: "check_symptoms",
+          checklistId: "rf_symptoms",
+          tag: "Immediate clinical safety & symptom check",
+          patterns: ["how are you feeling", "chest pain", "short of breath", "breathless", "dizzy", "light-headed", "lightheaded", "fall", "faint", "blurred", "headache", "symptoms"],
+          reply: "I feel fine lying flat, no chest pain, no breathlessness and I did not fall. It was just a dizzy light-headed wave when I stood up quickly.",
+          expression: "calm"
+        },
+        {
+          id: "honest_explanation",
+          checklistId: "plan_honest_explain",
+          tag: "Prompt, honest, jargon-free explanation",
+          patterns: ["double", "twice", "two doses", "mistake", "error", "accidentally", "ramipril", "amlodipine", "blood pressure tablets", "duplicate", "what happened"],
+          reply: "A double dose of both my blood pressure tablets?! Oh dear... well, at least that explains why I felt so dizzy standing up. How on earth did that happen?",
+          expression: "anxious"
+        },
+        {
+          id: "sincere_apology",
+          checklistId: "plan_apology",
+          tag: "Sincere apology without blaming colleagues",
+          patterns: ["sorry", "apolog", "should not have happened", "shouldn't have happened", "responsibility", "as a team", "our fault", "let you down"],
+          reply: "Thank you for saying sorry straight away and coming to tell me yourself instead of brushing it under the carpet. I really appreciate you being straight with me.",
+          expression: "reassured"
+        },
+        {
+          id: "clinical_plan",
+          checklistId: "plan_clinical_safety",
+          tag: "Clinical safety plan (rest, hold doses, obs, fluids, U&Es)",
+          patterns: ["stay in bed", "buzzer", "call bell", "ask for help", "hold", "withhold", "skip", "observations", "monitor", "blood pressure", "fluids", "drip", "drink", "kidney", "u&e", "blood test", "fixed your chart", "drug chart"],
+          reply: "That is reassuring to hear. I will definitely stay in bed and buzz the nurses before getting up, and drink plenty of water while you keep an eye on my blood pressure.",
+          expression: "reassured"
+        },
+        {
+          id: "datix_prevention",
+          checklistId: "plan_datix",
+          tag: "Datix incident report & preventing recurrence",
+          patterns: ["datix", "incident report", "safety report", "investigat", "prevent", "stop it happening", "anyone else", "learn from", "system"],
+          reply: "I am glad it is being formally reported so the prescribing system gets checked and it does not happen to another patient.",
+          expression: "reassured"
+        },
+        {
+          id: "written_pals_family",
+          checklistId: "plan_written_pals",
+          tag: "Written follow-up, family & PALS",
+          patterns: ["written", "letter", "summary", "duty of candour", "pals", "complaint", "raise concerns", "family", "husband", "son", "daughter", "inform"],
+          reply: "Yes please, a written summary would be helpful, and could you let my husband know when he visits at two? I do not want to make a formal complaint because you have handled it so honestly.",
+          expression: "reassured"
+        },
+        {
+          id: "ice_concerns",
+          checklistId: "ice_concerns",
+          tag: "Check questions & concerns",
+          patterns: ["questions", "worried", "concerns", "anything else", "how do you feel", "harm", "damage"],
+          reply: "I was just worried it might damage my heart or kidneys, or keep me in hospital longer. Knowing my blood pressure is safe lying down and you are checking my kidneys tomorrow makes me feel much better.",
+          expression: "reassured"
+        }
+      ],
+      fallbackReplies: [
+        "Sorry doctor, I am a bit shaken by hearing about a medication mix-up. Could you explain that again?",
+        "Am I going to be safe, and how will you make sure this does not happen again?"
+      ],
+      checklist: [
+        { id: "open_id", domain: "opening", label: "Introduces self, role and confirms patient identity", detail: "Calm, respectful opening; confirms Brenda Clarke + DOB." },
+        { id: "rf_symptoms", domain: "red_flags", label: "Checks immediate clinical safety and red-flag symptoms first", detail: "Screens dizziness, chest pain, breathlessness, syncope or falls; ensures patient stays safely resting." },
+        { id: "ice_concerns", domain: "ice", label: "Checks patient's questions and concerns empathetically", detail: "Addresses worry about organ damage or prolonged hospital stay." },
+        { id: "ex_postural_bp", domain: "exam", label: "Reviews lying and standing blood pressure and observations", detail: "Lying BP 102/62, standing BP 86/50 (symptomatic postural drop), HR 86, alert." },
+        { id: "ex_drug_chart", domain: "exam", label: "Verifies drug chart error, cancels duplicate entry and plans renal bloods", detail: "Confirms ramipril 10 mg + amlodipine 10 mg given, cancels duplicate, orders U&Es." },
+        { id: "plan_honest_explain", domain: "plan", label: "Gives prompt, honest, jargon-free explanation of what happened", detail: "Clearly explains double morning dose of ramipril and amlodipine without hiding facts." },
+        { id: "plan_apology", domain: "plan", label: "Offers a sincere apology without blaming individual colleagues", detail: "GMC Duty of Candour: genuine personal/team apology (an apology is NOT an admission of legal liability)." },
+        { id: "plan_clinical_safety", domain: "plan", label: "Explains immediate safety plan (rest/buzzer, hold doses, obs, fluids, renal check)", detail: "Prevents falls, holds next antihypertensive doses, increases BP monitoring, considers IV/oral fluids, checks U&Es." },
+        { id: "plan_datix", domain: "plan", label: "Explains Datix / patient safety incident report to prevent recurrence", detail: "Explains system investigation to stop the duplicate prescribing error happening again." },
+        { id: "plan_written_pals", domain: "plan", label: "Offers written follow-up, family update (with consent) and PALS details", detail: "Statutory Duty of Candour best practice: written summary, offers to inform husband, explains PALS." }
+      ],
+      pearls: [
+        "GMC Professional Duty of Candour: Be open and honest with patients promptly when something goes wrong. Saying 'I am sorry' is the right thing to do and is NOT an admission of legal liability (Compensation Act 2006).",
+        "Never blame an individual nurse, pharmacist or doctor; explain the facts objectively and take collective team responsibility.",
+        "Clinical safety comes first: assess ABCDE, check lying/standing BP, advise bed rest with call bell to prevent falls, cancel the duplicate prescription, hold subsequent doses, monitor observations closely, give fluids if needed and check U&Es (ACE inhibitor + hypotension risks AKI).",
+        "Always submit a local patient safety incident report (e.g. Datix / Learn from Patient Safety Events), document the conversation clearly in the notes, offer written follow-up and inform the patient how to contact PALS."
       ]
     }
   ];
