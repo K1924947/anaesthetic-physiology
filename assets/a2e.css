@@ -323,7 +323,7 @@
 }
 .a2e-news-pill--high {
   border-color: #e879f9;
-  background: #3b0764;
+  background: #4a0a30;
 }
 .a2e-news-pill--medium,
 .a2e-news-pill--low-medium {
@@ -422,7 +422,7 @@
   font-variant-numeric: tabular-nums;
 }
 .a2e-vital.is-med { border-color: #fb923c; }
-.a2e-vital.is-high { border-color: #e879f9; background: #2e1065; }
+.a2e-vital.is-high { border-color: #e879f9; background: #4a0a30; }
 .a2e-vital-top {
   display: flex;
   justify-content: space-between;

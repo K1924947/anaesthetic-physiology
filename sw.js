@@ -13,7 +13,7 @@ var CACHE = "physiolab-" + CACHE_VERSION;
 var PAGES = [
   "./", "cardiac", "respiratory", "anaesthetics", "privacy", "ECG_Basics", "ECG_Conduction", "ECG_3D",
   "ECG_Rhythm_Quiz", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Heart_Sounds", "Resus_Scenarios", "A_to_E_Scenarios", "OSCE_Stations", "saved",
-  "learn", "practise", "progress", "profile", "Arterial_Waveform", "HF_Notes", "MI_Timeline", "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery", "Lung_Mechanics", "Control_Of_Breathing", "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade", "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring", "404"
+  "learn", "practise", "progress", "profile", "Arterial_Waveform", "HF_Notes", "MI_Timeline", "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery", "Lung_Mechanics", "Control_Of_Breathing", "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade", "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring", "install", "404"
 ];
 var ASSETS = [
   "assets/site.css", "assets/layout.css", "assets/theme.js", "assets/pwa.js", "assets/waitlist.js",
@@ -33,7 +33,8 @@ var ASSETS = [
   "assets/lung-mechanics-tool.js", "assets/breathing-control-tool.js",
   "assets/inhalational-mac-tool.js", "assets/iv-csht-tool.js", "assets/nmb-tool.js",
   "assets/airway-vent-tool.js", "assets/local-anaesthetics-tool.js", "assets/capnography-tool.js",
-  "assets/vendor/three/three.module.min.js", "assets/vendor/three/LICENSE.txt"
+  "assets/vendor/three/three.module.min.js", "assets/vendor/three/LICENSE.txt",
+  "manifest.webmanifest"
 ];
 
 function key(url) { var u = new URL(url, self.location); u.search = ""; u.hash = ""; return u.href; }
