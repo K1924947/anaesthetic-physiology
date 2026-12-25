@@ -443,7 +443,7 @@
       var oscLabel = mode === "optimal" ? "Optimal: 1 to 2 oscillations"
         : (mode === "over" ? "Overdamped: 0 oscillations (sluggish)" : "Underdamped: >2 oscillations (ringing)");
       svg.appendChild(el("text", {
-        x: xOf(1.85, maxT), y: compact ? 42 : padT + 18, "text-anchor": "middle",
+        x: compact ? xOf(1.85, maxT) : W - padR - 4, y: compact ? 42 : padT + 18, "text-anchor": compact ? "middle" : "end",
         fill: "var(--series-c)", "font-family": "var(--font-sans)", "font-size": 13, "font-weight": 700
       }, oscLabel));
       return;
