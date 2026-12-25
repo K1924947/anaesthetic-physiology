@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-ds="app">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>OSCE Stations · The Physio Lab</title>
+<meta name="description" content="Interactive UK OSCE stations where you can speak to patients using your microphone or text, review focused exam findings, and get a UK OSCE mark-scheme debrief. Teaching simulation, not clinical guidance.">
+<link rel="canonical" href="https://thephysiolab.co.uk/OSCE_Stations">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="OSCE Stations · The Physio Lab">
+<meta property="og:description" content="Interactive UK OSCE stations where you can speak to patients, check focused observations and examination findings, and review a granular UK mark-scheme debrief.">
+<meta property="og:url" content="https://thephysiolab.co.uk/OSCE_Stations">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="OSCE Stations · The Physio Lab">
+<meta name="twitter:description" content="Interactive UK OSCE stations where you can speak to patients, review focused exam findings, and get a UK mark-scheme debrief.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118f">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118f">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=20261202-1">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/ds.css?v=20261215-1">
+<link rel="stylesheet" href="assets/osce.css?v=20261225-1">
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<script src="assets/store.js?v=20261129a" defer></script>
+<script src="assets/resus-index.js?v=20261128a" defer></script>
+<script src="assets/app.js?v=20261225-1" defer></script>
+<script src="assets/osce-cases.js?v=20261225-1" defer></script>
+<script src="assets/osce-engine.js?v=20261225-1" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to OSCE stations</a>
+<div class="page page-wide page-tool app-page-wrap">
+  <header class="site-header tool-view-header">
+    <div class="site-header-top">
+      <a class="site-mark" href="./">
+        <img class="site-logo" src="assets/logo.svg?v=20261118f" width="20" height="20" alt="">
+        <span class="site-mark-name">The Physio Lab</span>
+      </a>
+      <div class="header-actions">
+        <a class="header-link" href="./#about">About</a>
+        <button type="button" id="colour-blind-toggle" class="cb-toggle" aria-pressed="false">
+          <span class="cb-switch" aria-hidden="true"></span>
+          <span class="cb-toggle-text">Colour-blind mode</span>
+        </button>
+      </div>
+    </div>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="./">Home</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a href="practise">Practise</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">OSCE Stations</span>
+    </nav>
+
+    <h1>OSCE Stations</h1>
+    <p class="subtitle">Speak to simulated patients using your microphone or text, gather focused observations and exam findings, and review a structured UK OSCE mark scheme.</p>
+
+    <p class="osce-review-banner" role="note">
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/>
+        <rect x="9" y="8.5" width="2" height="6" rx="1" fill="currentColor"/>
+        <circle cx="10" cy="5.8" r="1.25" fill="currentColor"/>
+      </svg>
+      <span><strong>Under senior clinician review:</strong> these 5 UK OSCE stations, patient scripts and mark-scheme clinical pearls are awaiting senior clinician and anaesthetist review. Use for teaching and exam practice only, not as clinical guidance.</span>
+    </p>
+  </header>
+
+  <main id="main" class="app-page">
+    <section id="tool" class="osce-wrap" aria-label="Interactive OSCE stations">
+      <div id="osceApp">
+        <p class="osce-loading">Loading OSCE stations...</p>
+      </div>
+      <div class="visually-hidden" aria-live="polite" id="osceLive"></div>
+      <div id="osceToast" class="osce-toast" hidden role="status" aria-live="polite" aria-atomic="true"></div>
+      <p class="disclaimer">Teaching simulation referencing NICE NG185, CG95, BTS/SIGN &amp; NICE NG245 (2024), NICE NG228 (2022), CPOC Perioperative Diabetes (2023), Association of Anaesthetists pre-operative guidance, NICE NG145, NICE NG196, RCP NEWS2 (2017) and the BNF. Not clinical guidance; follow local trust protocols.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-copy">© 2026 Edward Kim. All rights reserved.</p>
+    <p class="footer-disc">Teaching simulation for medical students and resident doctors. Not clinical guidance; follow local trust protocols and current national guidelines.</p>
+  </footer>
+</div>
+</body>
+</html>

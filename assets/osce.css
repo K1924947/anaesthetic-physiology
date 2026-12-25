@@ -1,0 +1,1173 @@
+/* The Physio Lab: Interactive OSCE Stations Styles
+   Mobile-first (390x844), desktop-ready (1280x800), zero horizontal overflow.
+   Colour-blind-safe palette: blue (--primary), orange (--ds-orange),
+   magenta (--ds-magenta), ink (--text), muted grey (--muted).
+   Never red-vs-green; always paired with text labels, icons or borders.
+   Dark mode driven by html[data-scheme="dark"]. */
+
+.osce-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: var(--font-sans);
+  min-width: 0;
+  width: 100%;
+}
+
+.osce-wrap *,
+.osce-wrap *::before,
+.osce-wrap *::after {
+  box-sizing: border-box;
+}
+
+.osce-loading {
+  margin: 0;
+  padding: 20px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* Senior clinician review banner */
+.osce-review-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 2px solid var(--ds-orange);
+  border-radius: var(--ds-r-md);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 0 0 12px;
+}
+
+.osce-review-banner svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ds-orange);
+  margin-top: 2px;
+}
+
+/* Shared Buttons (minimum 44px tap targets) */
+.osce-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 14px;
+  border-radius: var(--ds-r-md);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.osce-btn:hover {
+  border-color: var(--primary);
+  background: var(--surface-2);
+}
+
+.osce-btn:active {
+  transform: translateY(1px);
+}
+
+.osce-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.osce-btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.osce-btn-primary:hover {
+  opacity: 0.92;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.osce-btn-accent {
+  background: var(--ds-orange);
+  border-color: var(--ds-orange);
+  color: var(--on-accent);
+}
+
+.osce-btn-accent:hover {
+  opacity: 0.92;
+  background: var(--ds-orange);
+  border-color: var(--ds-orange);
+  color: var(--on-accent);
+}
+
+.osce-btn-ghost {
+  background: transparent;
+}
+
+.osce-btn[aria-pressed="true"] {
+  background: var(--chip-bg);
+  border-color: var(--primary);
+  color: var(--chip-text);
+}
+
+/* Badges & Tags */
+.osce-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.osce-badge-blue {
+  background: var(--chip-bg);
+  border-color: var(--primary);
+  color: var(--chip-text);
+}
+
+.osce-badge-orange {
+  background: var(--flag-bg);
+  border-color: var(--ds-orange);
+  color: var(--flag-text);
+}
+
+.osce-badge-magenta {
+  background: var(--surface-2);
+  border-color: var(--ds-magenta);
+  color: var(--ds-magenta);
+}
+
+/* ---------- LOBBY ---------- */
+.osce-lobby-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-lg);
+  background: var(--surface);
+}
+
+.osce-mode-group {
+  display: inline-flex;
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-md);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.osce-mode-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.osce-mode-btn[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.osce-mode-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.osce-mode-hint {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.osce-lobby-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+@media (min-width: 760px) {
+  .osce-lobby-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.osce-station-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-lg);
+  background: var(--surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  min-width: 0;
+}
+
+.osce-station-card:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow);
+}
+
+.osce-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.osce-card-avatar {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.osce-card-avatar svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.osce-card-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.osce-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.osce-card-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.osce-card-patient {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.osce-card-brief {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.osce-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.osce-card-score {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* ---------- ACTIVE STATION SHELL ---------- */
+.osce-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-lg);
+  background: var(--surface);
+}
+
+.osce-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.osce-topbar-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.osce-topbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.osce-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--ds-r-md);
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.osce-timer.is-warning {
+  border-color: var(--ds-orange);
+  background: var(--flag-bg);
+  color: var(--flag-text);
+}
+
+.osce-timer.is-expired {
+  border-color: var(--ds-magenta);
+  color: var(--ds-magenta);
+}
+
+/* Collapsible Candidate Briefing */
+.osce-brief-box {
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.osce-brief-toggle {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.osce-brief-toggle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.osce-brief-body {
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text);
+  border-top: 1px solid var(--border);
+}
+
+.osce-brief-body p {
+  margin: 0 0 8px;
+}
+
+.osce-brief-body p:last-child {
+  margin-bottom: 0;
+}
+
+/* Phase Tabs */
+.osce-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-lg);
+  background: var(--surface-2);
+}
+
+.osce-tab {
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 1.5px solid transparent;
+  border-radius: var(--ds-r-md);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.osce-tab[aria-selected="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+.osce-tab:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- TALK PHASE ---------- */
+.osce-talk-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+@media (min-width: 920px) {
+  .osce-talk-layout {
+    display: grid;
+    grid-template-columns: minmax(290px, 340px) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+}
+
+.osce-stage-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-lg);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.osce-avatar-frame {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  border-radius: 22px;
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.osce-avatar-frame.is-speaking {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--chip-bg);
+}
+
+.osce-avatar-svg {
+  width: 144px;
+  height: 144px;
+  display: block;
+}
+
+.osce-avatar-body {
+  transform-origin: 72px 130px;
+  animation: osceBreathe 3.8s ease-in-out infinite;
+}
+
+@keyframes osceBreathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.018); }
+}
+
+.osce-mouth-talk {
+  opacity: 0;
+}
+
+.osce-avatar-frame.is-speaking .osce-mouth-rest {
+  opacity: 0;
+}
+
+.osce-avatar-frame.is-speaking .osce-mouth-talk {
+  opacity: 1;
+  transform-origin: 72px 84px;
+  animation: osceTalkMouth 0.28s ease-in-out infinite alternate;
+}
+
+@keyframes osceTalkMouth {
+  0% { transform: scaleY(0.55); }
+  100% { transform: scaleY(1.15); }
+}
+
+.osce-sound-waves {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.osce-avatar-frame.is-speaking .osce-sound-waves {
+  opacity: 1;
+}
+
+.osce-stage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.osce-patient-name {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.osce-speech-bubble {
+  position: relative;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--ds-r-md);
+  border: 1.5px solid var(--primary);
+  background: var(--chip-bg);
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.osce-speech-bubble-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* Conversation Column */
+.osce-chat-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-lg);
+  background: var(--surface);
+  padding: 14px;
+  min-width: 0;
+}
+
+.osce-chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 330px;
+  min-height: 180px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+@media (min-width: 920px) {
+  .osce-chat-log {
+    max-height: 380px;
+  }
+}
+
+.osce-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 92%;
+  padding: 10px 12px;
+  border-radius: var(--ds-r-md);
+  border: 1.5px solid var(--border);
+  font-size: 14px;
+  line-height: 1.48;
+  word-wrap: break-word;
+}
+
+.osce-msg-user {
+  align-self: flex-end;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.osce-msg-patient {
+  align-self: flex-start;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.osce-msg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  opacity: 0.88;
+}
+
+.osce-msg-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.osce-msg-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--primary);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+}
+
+/* Input Dock + Microphone */
+.osce-input-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.osce-mic-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.osce-mic-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 2px solid var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.osce-mic-btn.is-listening {
+  background: var(--ds-orange);
+  border-color: var(--ds-orange);
+  color: var(--on-accent);
+  animation: osceMicPulse 1.2s ease-in-out infinite;
+}
+
+.osce-mic-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@keyframes osceMicPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.45); }
+  50% { box-shadow: 0 0 0 8px rgba(217, 119, 6, 0); }
+}
+
+.osce-mic-status {
+  flex: 1 1 180px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.4;
+  min-width: 0;
+}
+
+.osce-interim {
+  padding: 8px 12px;
+  border-radius: var(--ds-r-md);
+  border: 1.5px dashed var(--ds-orange);
+  background: var(--flag-bg);
+  color: var(--flag-text);
+  font-size: 13.5px;
+  font-style: italic;
+}
+
+.osce-text-form {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.osce-text-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: var(--ds-r-md);
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+.osce-text-input:focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+  border-color: var(--primary);
+}
+
+/* Collapsible Hint Prompts Tray */
+.osce-hints-box {
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-md);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.osce-hints-toggle {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.osce-hints-body {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.osce-hint-group-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.osce-hint-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.osce-chip {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.osce-chip:hover {
+  border-color: var(--primary);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+}
+
+.osce-chip.is-used {
+  border-style: dashed;
+  opacity: 0.72;
+}
+
+/* ---------- OBS & EXAM PHASE ---------- */
+.osce-obs-card {
+  padding: 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-lg);
+  background: var(--surface);
+}
+
+.osce-section-title {
+  margin: 0 0 10px;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  color: var(--text);
+}
+
+.osce-obs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 680px) {
+  .osce-obs-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.osce-ob-tile {
+  padding: 10px 12px;
+  border-radius: var(--ds-r-md);
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+}
+
+.osce-ob-tile.is-abnormal {
+  border-color: var(--ds-orange);
+  background: var(--flag-bg);
+}
+
+.osce-ob-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.osce-ob-val {
+  margin-top: 3px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.osce-ob-tile.is-abnormal .osce-ob-val {
+  color: var(--flag-text);
+}
+
+.osce-exam-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+@media (min-width: 720px) {
+  .osce-exam-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.osce-exam-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-lg);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.osce-exam-card.is-done {
+  border-color: var(--primary);
+}
+
+.osce-exam-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.osce-exam-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.osce-exam-finding {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--ds-r-md);
+  background: var(--surface-2);
+  border-left: 4px solid var(--primary);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.osce-ring-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.osce-ring {
+  width: 26px;
+  height: 26px;
+  transform: rotate(-90deg);
+}
+
+.osce-ring-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 3;
+}
+
+.osce-ring-fill {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 69.1;
+  stroke-dashoffset: 69.1;
+  animation: osceRingAnim 1.5s linear forwards;
+}
+
+@keyframes osceRingAnim {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ---------- MARK SCHEME DEBRIEF ---------- */
+.osce-debrief-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px;
+  border: 2px solid var(--primary);
+  border-radius: var(--ds-r-lg);
+  background: var(--surface);
+}
+
+.osce-debrief-hero.band-borderline {
+  border-color: var(--ds-orange);
+}
+
+.osce-debrief-hero.band-needs-practice {
+  border-color: var(--ds-magenta);
+}
+
+.osce-band-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  color: var(--text);
+}
+
+.osce-band-sub {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  color: var(--muted);
+}
+
+.osce-domain-card {
+  padding: 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-lg);
+  background: var(--surface);
+}
+
+.osce-domain-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.osce-domain-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.osce-check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.osce-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--ds-r-md);
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+}
+
+.osce-check-item.is-covered {
+  border-color: var(--primary);
+  background: var(--chip-bg);
+}
+
+.osce-check-item.is-missed {
+  border-style: dashed;
+  border-color: var(--ds-orange);
+}
+
+.osce-check-status {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  white-space: nowrap;
+}
+
+.osce-check-item.is-covered .osce-check-status {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.osce-check-item.is-missed .osce-check-status {
+  background: var(--flag-bg);
+  border-color: var(--ds-orange);
+  color: var(--flag-text);
+}
+
+.osce-check-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.osce-check-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.osce-check-detail {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.osce-pearl-card {
+  padding: 16px;
+  border: 1.5px solid var(--ds-orange);
+  border-radius: var(--ds-r-lg);
+  background: var(--surface);
+}
+
+.osce-pearl-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+/* Toast */
+.osce-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--primary);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+/* Dark mode fine-tuning */
+html[data-scheme="dark"] .osce-speech-bubble {
+  background: #1B2938;
+  color: #EEF1F5;
+}
+
+html[data-scheme="dark"] .osce-check-item.is-covered {
+  background: #1B2938;
+}
+
+html[data-scheme="dark"] .osce-check-item.is-covered .osce-check-detail {
+  color: #D2DCE8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .osce-avatar-body,
+  .osce-avatar-frame.is-speaking .osce-mouth-talk,
+  .osce-mic-btn.is-listening,
+  .osce-ring-fill {
+    animation: none;
+  }
+}
