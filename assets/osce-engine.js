@@ -752,6 +752,7 @@
 
   function endStation() {
     if (!state.station) return;
+    if (state.view === "debrief") return; // already finished: never log the same run twice
     stopListening();
     stopSpeaking();
     clearTimer();
@@ -760,6 +761,8 @@
 
     var stats = computeScore(state.station);
     saveProgress(state.station.id, stats.pct, stats.covered, stats.total);
+    /* Home streak and heatmap: one study activity per finished station. */
+    if (window.PhysioStore && typeof window.PhysioStore.logActivity === "function") window.PhysioStore.logActivity("osce");
     render();
     var app = document.getElementById("osceApp");
     if (app && app.scrollIntoView) app.scrollIntoView({ behavior: "smooth", block: "start" });

@@ -231,6 +231,8 @@
       if (fullRunRecorded || !fullRunComplete()) return;
       fullRunRecorded = true;
       recordBest(slug, fullCorrectCount(), allQuestions.length, topicTitle);
+      /* Home streak and heatmap: one study activity per completed full quiz run. */
+      if (window.PhysioStore && typeof window.PhysioStore.logActivity === "function") window.PhysioStore.logActivity("quiz");
     }
 
     function buildNavBar() {

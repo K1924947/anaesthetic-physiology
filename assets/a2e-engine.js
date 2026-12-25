@@ -690,6 +690,7 @@
   }
 
   function finishCase() {
+    if (appState.view === "debrief") return; // already finished: never log the same run twice
     clearTimers();
     recordSnapshot("End of station");
     appState.view = "debrief";
@@ -700,6 +701,8 @@
       endNews: sc.endNews,
       at: Date.now()
     });
+    /* Home streak and heatmap: one study activity per completed case. */
+    if (window.PhysioStore && typeof window.PhysioStore.logActivity === "function") window.PhysioStore.logActivity("a2e");
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }

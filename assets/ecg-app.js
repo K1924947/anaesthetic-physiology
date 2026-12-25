@@ -9679,6 +9679,8 @@ function showDebrief() {
   /* Progress: tell the app frame about this attempt once (it saves it through the store). Scoring is unchanged. */
   if (!SIM.resultSent && !(typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING)) {
     SIM.resultSent = true;
+    /* Home streak and heatmap: one study activity per recorded Resus attempt (once per run, via resultSent). */
+    if (document.getElementById("scnDebrief") && window.PhysioStore && typeof window.PhysioStore.logActivity === "function") window.PhysioStore.logActivity("resus");
     try {
       var late = [], well = [];
       var log = (SIM.log || []).map(function (l) {
