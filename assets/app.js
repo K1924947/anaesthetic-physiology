@@ -96,7 +96,9 @@
     mail: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>',
     trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
-    menu: '<circle cx="5.5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor"/>'
+    menu: '<circle cx="5.5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3M8 21h8"/>'
   };
   function svg(name, size, cls) {
     var s = size || 24;
@@ -218,6 +220,7 @@
       return '<a href="' + t.href + '" data-tab="' + t.id + '"' + (on ? ' aria-current="page"' : "") + ">" + svg(t.icon, 20) + "<span>" + t.label + "</span></a>";
     }).join("") + "</nav>";
     var acts = '<div class="app-actions">' +
+      '<button type="button" class="app-icon-btn app-search-btn" id="appSearchBtn" aria-label="Search tools and cases" title="Search tools and cases (Ctrl+K / Cmd+K)">' + svg("search", 20) + "</button>" +
       (INFO.tool ? '<button type="button" class="app-icon-btn app-save" id="appSave"></button>' : "") +
       '<button type="button" class="app-icon-btn app-theme" id="appTheme"></button>' +
       '<a class="app-icon-btn app-account" href="profile" aria-label="Profile and settings" title="Profile and settings"' + (SLUG === "profile" ? ' aria-current="page"' : "") + ">" + svg("person", 22) + "</a></div>";
@@ -409,7 +412,8 @@
   function buildProgress() {
     var sHost = $("appProgStats"), bHost = $("appProgBest"), hHost = $("appProgHistory");
     var cHost = $("appProgContinue"), tHost = $("appProgToday"), rHost = $("appProgReview");
-    if (!sHost && !bHost && !hHost && !cHost && !tHost && !rHost) return;
+    var oHost = $("appProgOverview"), nHost = $("appProgNext"), nSec = $("appProgNextSec");
+    if (!sHost && !bHost && !hHost && !cHost && !tHost && !rHost && !oHost && !nHost) return;
     function showReview() {
       var uid = reviewHash();
       var browse = $("appProgBrowse");
@@ -439,6 +443,7 @@
       var list = P ? P.attempts().slice().reverse() : [];
       var bests = P ? P.bests() : {};
       var st = stats();
+      renderSiteOverview(oHost, nHost, nSec, st, bests, list);
       var cSec = $("appProgContinueSec");
       if (cHost) {
         var last = recent()[0];
@@ -937,10 +942,435 @@
     if (phoneMq && phoneMq.addEventListener) phoneMq.addEventListener("change", function () { if (!isPhone()) closeSheet(false); });
   }
 
+  /* ---------- Site-wide Progress overview & weak areas ---------- */
+  var A2E_CATALOG = [
+    { id: "urosepsis", title: "Red-Flag Sepsis (Urosepsis)" },
+    { id: "acute-asthma", title: "Acute Life-Threatening Asthma" },
+    { id: "copd-scale2", title: "Hypercapnic COPD Exacerbation (Scale 2)" },
+    { id: "anaphylaxis", title: "Anaphylaxis (Post-IV Antibiotic)" },
+    { id: "dka", title: "Diabetic Ketoacidosis (DKA)" },
+    { id: "pulmonary-oedema", title: "Acute Cardiogenic Pulmonary Oedema" },
+    { id: "ugib-shock", title: "Acute Upper GI Bleed (Hypovolaemic Shock)" },
+    { id: "opioid-toxicity", title: "Acute Opioid Toxicity (Reduced GCS)" }
+  ];
+  var OSCE_CATALOG = [
+    { id: "chest-pain-acs", title: "Acute Chest Pain (ACS / NSTEMI)" },
+    { id: "asthma-review", title: "Shortness of Breath and Wheeze (Asthma)" },
+    { id: "thunderclap-headache", title: "Acute Severe Headache (SAH Red Flags)" },
+    { id: "preop-assessment", title: "Pre-Operative Anaesthetic Assessment" },
+    { id: "palpitations-thyroid", title: "Palpitations and Weight Loss (Thyrotoxicosis)" },
+    { id: "spinal-consent", title: "Spinal Anaesthesia Consent (Elective C-Section)" },
+    { id: "delirium-collateral", title: "Delirium Collateral History" },
+    { id: "heart-failure-spikes", title: "Breaking Bad News (Heart Failure, SPIKES)" },
+    { id: "postop-dvt-pe", title: "Post-Op DVT and Pulmonary Embolism" },
+    { id: "ectopic-pregnancy", title: "Acute Abdominal Pain (Ectopic Red Flag)" }
+  ];
+  var STUDY_QUIZ_SLUGS = [
+    "ECG_Basics", "ECG_Conduction", "Cardiac_Action_Potential", "PV_Loop",
+    "Cardiac_Murmurs", "Arterial_Waveform", "HF_Notes", "MI_Timeline",
+    "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery",
+    "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade"
+  ];
+
+  function readJsonLS(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) { return fallback; }
+  }
+
+  function readStudyQuizSummary() {
+    var records = {};
+    var i, k, parsed, slug, bestPct;
+    try {
+      for (i = 0; i < localStorage.length; i++) {
+        k = localStorage.key(i);
+        if (!k) continue;
+        if (k === "physiolab:v1:study.quizzes" || k === "physiolab_quiz_progress_v1" || k === "physiolab:v1:quiz.results") {
+          parsed = readJsonLS(k, null);
+          if (parsed && typeof parsed === "object") {
+            Object.keys(parsed).forEach(function (id) {
+              var entry = parsed[id];
+              if (!entry || typeof entry !== "object") return;
+              var p = typeof entry.bestPct === "number" ? entry.bestPct : (typeof entry.pct === "number" ? entry.pct : (entry.total ? Math.round((entry.best || entry.score || 0) / entry.total * 100) : null));
+              if (p != null) records[id] = { pct: p, title: entry.title || (PAGES[id] ? PAGES[id].title : id), href: PAGES[id] ? id : "learn" };
+            });
+          }
+        } else if (k.indexOf("physiolab:v1:quiz.") === 0 || k.indexOf("physiolab_quiz_") === 0) {
+          slug = k.replace("physiolab:v1:quiz.", "").replace("physiolab_quiz_", "");
+          parsed = readJsonLS(k, null);
+          if (parsed && typeof parsed === "object") {
+            bestPct = typeof parsed.bestPct === "number" ? parsed.bestPct : (typeof parsed.pct === "number" ? parsed.pct : (parsed.total ? Math.round((parsed.best || parsed.score || 0) / parsed.total * 100) : null));
+            if (bestPct != null) records[slug] = { pct: bestPct, title: parsed.title || (PAGES[slug] ? PAGES[slug].title : slug), href: PAGES[slug] ? slug : "learn" };
+          }
+        }
+      }
+    } catch (e) {}
+    var keys = Object.keys(records);
+    var sum = 0, weakest = null;
+    keys.forEach(function (id) {
+      var r = records[id];
+      sum += r.pct;
+      if (!weakest || r.pct < weakest.pct) weakest = { id: id, pct: r.pct, title: r.title, href: r.href };
+    });
+    return {
+      completed: keys.length,
+      total: STUDY_QUIZ_SLUGS.length,
+      avgPct: keys.length ? Math.round(sum / keys.length) : null,
+      weakest: weakest,
+      records: records
+    };
+  }
+
+  function renderSiteOverview(oHost, nHost, nSec, resusStats, resusBests, resusList) {
+    if (!oHost && !nHost) return;
+
+    var resusTotal = cases().length || 28;
+    var resusDone = resusStats.completed || 0;
+    var resusPct = Math.round(resusDone / resusTotal * 100);
+    var nextResus = null, weakResus = null;
+    cases().forEach(function (c) {
+      var b = resusBests[c.id];
+      var done = resusList.some(function (r) { return r.id === c.id && r.completed; });
+      if (!done && !nextResus) nextResus = c;
+      if (b && b.pct < 75 && (!weakResus || b.pct < weakResus.pct)) weakResus = { c: c, pct: b.pct };
+    });
+
+    var a2eMap = readJsonLS("physiolab:v2:a2e.completed", {});
+    var a2eDone = 0, a2eSum = 0, nextA2e = null, weakA2e = null;
+    A2E_CATALOG.forEach(function (item) {
+      var rec = a2eMap && a2eMap[item.id];
+      if (rec) {
+        a2eDone++;
+        var p = typeof rec.pct === "number" ? rec.pct : 0;
+        a2eSum += p;
+        if (p < 75 && (!weakA2e || p < weakA2e.pct)) weakA2e = { item: item, pct: p };
+      } else if (!nextA2e) {
+        nextA2e = item;
+      }
+    });
+    var a2eTotal = A2E_CATALOG.length;
+    var a2ePct = Math.round(a2eDone / a2eTotal * 100);
+    var a2eAvg = a2eDone ? Math.round(a2eSum / a2eDone) : null;
+
+    var osceMap = readJsonLS("physiolab_osce_progress_v1", {});
+    var osceDone = 0, osceSum = 0, nextOsce = null, weakOsce = null;
+    OSCE_CATALOG.forEach(function (item) {
+      var rec = osceMap && osceMap[item.id];
+      if (rec) {
+        osceDone++;
+        var p = typeof rec.bestPct === "number" ? rec.bestPct : 0;
+        osceSum += p;
+        if (p < 75 && (!weakOsce || p < weakOsce.pct)) weakOsce = { item: item, pct: p };
+      } else if (!nextOsce) {
+        nextOsce = item;
+      }
+    });
+    var osceTotal = OSCE_CATALOG.length;
+    var oscePct = Math.round(osceDone / osceTotal * 100);
+    var osceAvg = osceDone ? Math.round(osceSum / osceDone) : null;
+
+    var quiz = readStudyQuizSummary();
+    var quizPct = Math.round(quiz.completed / quiz.total * 100);
+    var nextStudySlug = STUDY_QUIZ_SLUGS.find(function (s) { return !quiz.records[s]; }) || "ECG_Basics";
+
+    if (oHost) {
+      oHost.innerHTML =
+        '<div class="prog-overview">' +
+          '<article class="prog-card prog-card--quiz">' +
+            '<div class="prog-card__head"><span class="prog-card__title-wrap">' + svg("learn", 20) + 'Study quizzes</span><span class="prog-card__count">' + quiz.completed + ' / ' + quiz.total + '</span></div>' +
+            '<div class="prog-card__meter" role="progressbar" aria-label="Study quizzes completed" aria-valuemin="0" aria-valuemax="' + quiz.total + '" aria-valuenow="' + quiz.completed + '"><span style="width:' + quizPct + '%"></span></div>' +
+            '<p class="prog-card__sub">' + (quiz.completed ? ('Average best score ' + quiz.avgPct + '% across completed topic quizzes.') : 'Test yourself inside any Learn physiology tool to track best scores here.') + '</p>' +
+            '<div class="prog-card__foot"><a class="prog-cta" href="' + esc(nextStudySlug) + '">' + (quiz.completed ? 'Continue study' : 'Try a study quiz') + ' ' + svg("arrow", 16) + '</a></div>' +
+          '</article>' +
+          '<article class="prog-card prog-card--a2e">' +
+            '<div class="prog-card__head"><span class="prog-card__title-wrap">' + svg("target", 20) + 'A to E Scenarios</span><span class="prog-card__count">' + a2eDone + ' / ' + a2eTotal + '</span></div>' +
+            '<div class="prog-card__meter" role="progressbar" aria-label="A to E Scenarios completed" aria-valuemin="0" aria-valuemax="' + a2eTotal + '" aria-valuenow="' + a2eDone + '"><span style="width:' + a2ePct + '%"></span></div>' +
+            '<p class="prog-card__sub">' + (a2eDone ? ('Average score ' + a2eAvg + '%. ' + (nextA2e ? ('Next: ' + esc(nextA2e.title) + '.') : 'All 8 acute cases completed.')) : '8 structured ABCDE ward-cover cases with NEWS2 and SBAR debriefs.') + '</p>' +
+            '<div class="prog-card__foot"><a class="prog-cta" href="A_to_E_Scenarios">' + (a2eDone ? 'Practise next' : 'Start A to E') + ' ' + svg("arrow", 16) + '</a></div>' +
+          '</article>' +
+          '<article class="prog-card prog-card--osce">' +
+            '<div class="prog-card__head"><span class="prog-card__title-wrap">' + svg("mic", 20) + 'OSCE Stations</span><span class="prog-card__count">' + osceDone + ' / ' + osceTotal + '</span></div>' +
+            '<div class="prog-card__meter" role="progressbar" aria-label="OSCE Stations completed" aria-valuemin="0" aria-valuemax="' + osceTotal + '" aria-valuenow="' + osceDone + '"><span style="width:' + oscePct + '%"></span></div>' +
+            '<p class="prog-card__sub">' + (osceDone ? ('Average best score ' + osceAvg + '%. ' + (nextOsce ? ('Next: ' + esc(nextOsce.title) + '.') : 'All 10 stations completed.')) : '10 voice-enabled patient stations with UK OSCE mark-scheme debriefs.') + '</p>' +
+            '<div class="prog-card__foot"><a class="prog-cta" href="OSCE_Stations">' + (osceDone ? 'Practise next' : 'Start an OSCE') + ' ' + svg("arrow", 16) + '</a></div>' +
+          '</article>' +
+          '<article class="prog-card prog-card--resus">' +
+            '<div class="prog-card__head"><span class="prog-card__title-wrap">' + svg("resus", 20) + 'Resus Scenarios</span><span class="prog-card__count">' + resusDone + ' / ' + resusTotal + '</span></div>' +
+            '<div class="prog-card__meter" role="progressbar" aria-label="Resus Scenarios completed" aria-valuemin="0" aria-valuemax="' + resusTotal + '" aria-valuenow="' + resusDone + '"><span style="width:' + resusPct + '%"></span></div>' +
+            '<p class="prog-card__sub">' + (resusDone ? ('Tried ' + resusStats.tried + ' different case' + (resusStats.tried === 1 ? '' : 's') + '. ' + (nextResus ? ('Next uncompleted: ' + esc(nextResus.title) + '.') : 'All 28 cases completed.')) : '28 RCUK cardiac arrest and peri-arrest cases with live monitor and log.') + '</p>' +
+            '<div class="prog-card__foot"><a class="prog-cta" href="' + (nextResus ? ('Resus_Scenarios#case=' + encodeURIComponent(nextResus.id)) : 'Resus_Scenarios') + '">' + (resusDone ? 'Practise next' : 'Start Resus') + ' ' + svg("arrow", 16) + '</a></div>' +
+          '</article>' +
+        '</div>';
+    }
+
+    if (nHost) {
+      var suggestions = [];
+      if (weakResus) suggestions.push({ kind: "weak", label: "Review weak area", title: "Resus: " + weakResus.c.title, sub: "Best score " + weakResus.pct + "% (retry to improve)", href: "Resus_Scenarios#case=" + encodeURIComponent(weakResus.c.id), icon: "resus" });
+      if (weakA2e) suggestions.push({ kind: "weak", label: "Review weak area", title: "A to E: " + weakA2e.item.title, sub: "Last score " + weakA2e.pct + "% (revisit ABCDE steps)", href: "A_to_E_Scenarios", icon: "target" });
+      if (weakOsce) suggestions.push({ kind: "weak", label: "Review weak area", title: "OSCE: " + weakOsce.item.title, sub: "Best mark " + weakOsce.pct + "% (revisit mark scheme)", href: "OSCE_Stations", icon: "mic" });
+      if (quiz.weakest && quiz.weakest.pct < 75) suggestions.push({ kind: "weak", label: "Review weak area", title: "Quiz: " + quiz.weakest.title, sub: "Best score " + quiz.weakest.pct + "%", href: quiz.weakest.href, icon: "learn" });
+      if (nextA2e && suggestions.length < 4) suggestions.push({ kind: "next", label: "Up next", title: "A to E: " + nextA2e.title, sub: "Not completed yet (8 cases total)", href: "A_to_E_Scenarios", icon: "target" });
+      if (nextOsce && suggestions.length < 4) suggestions.push({ kind: "next", label: "Up next", title: "OSCE: " + nextOsce.title, sub: "Not completed yet (10 stations total)", href: "OSCE_Stations", icon: "mic" });
+      if (nextResus && suggestions.length < 4) suggestions.push({ kind: "next", label: "Up next", title: "Resus: " + nextResus.title, sub: "Not completed yet (28 cases total)", href: "Resus_Scenarios#case=" + encodeURIComponent(nextResus.id), icon: "resus" });
+      if (suggestions.length < 4 && PAGES[nextStudySlug]) suggestions.push({ kind: "next", label: "Up next", title: "Study: " + PAGES[nextStudySlug].title, sub: PAGES[nextStudySlug].desc, href: nextStudySlug, icon: PAGES[nextStudySlug].icon || "learn" });
+
+      if (nSec) nSec.hidden = !suggestions.length;
+      nHost.innerHTML = '<ul class="ds-list prog-next-list" role="list">' + suggestions.slice(0, 4).map(function (s) {
+        return '<li><a class="ds-row" href="' + esc(s.href) + '">' +
+          '<span class="ds-row__icon" aria-hidden="true">' + svg(s.icon, 20) + '</span>' +
+          '<span class="ds-row__body"><span class="ds-row__title">' + esc(s.title) + '</span>' +
+          '<span class="ds-row__sub">' + esc(s.sub) + '</span></span>' +
+          '<span class="ds-row__end"><span class="prog-tag prog-tag--' + s.kind + '">' + esc(s.label) + '</span>' + svg("arrow", 18) + '</span>' +
+        '</a></li>';
+      }).join("") + '</ul>';
+    }
+  }
+
+  /* ---------- Site-Wide Quick Clinical Search & Jump ---------- */
+  var SEARCH_INDEX = [
+    /* Learn hubs */
+    { title: "Cardiac Hub", sub: "10 interactive ECG, loop and cardiac physiology tools", href: "cardiac", cat: "Learn", badge: "Learn", kw: "cardiac heart ecg hub physiology" },
+    { title: "Respiratory Hub", sub: "ABG, spirometry and V/Q oxygen delivery tools", href: "respiratory", cat: "Learn", badge: "Learn", kw: "respiratory lungs ventilation gas exchange hub" },
+    { title: "Anaesthetics Hub", sub: "Inhalational MAC, IV kinetics and neuromuscular blockade", href: "anaesthetics", cat: "Learn", badge: "Learn", kw: "anaesthetics anaesthesia pharmacology volatile tiva tof hub" },
+
+    /* Learn interactive tools */
+    { title: "ECG Basics", sub: "Waves, intervals, QTc and rate on standard 25 mm/s paper", href: "ECG_Basics", cat: "Learn", badge: "Learn", kw: "ecg waves intervals pr qrs qt qtc bazett rate paper axis st segment" },
+    { title: "ECG Conduction", sub: "How the heart's wiring draws each wave in Lead II", href: "ECG_Conduction", cat: "Learn", badge: "Learn", kw: "conduction sa node av node his purkinje lbbb rbbb bundle branch block wiring" },
+    { title: "ECG in 3D", sub: "A heart in 3D drawing all 12 leads and cardiac vectors", href: "ECG_3D", cat: "Learn", badge: "Learn", kw: "ecg 3d 12-lead vector dipole einthoven precordial v1 chest leads" },
+    { title: "Cardiac Action Potential", sub: "Ionic foundations, phases, pacemaker and hyperkalaemia bands", href: "Cardiac_Action_Potential", cat: "Learn", badge: "Learn", kw: "action potential ionic sodium potassium calcium hyperkalaemia hypokalaemia ukka apd refractory" },
+    { title: "Pressure-Volume Loop", sub: "Cardiac cycle, preload, afterload, contractility and Frank-Starling", href: "PV_Loop", cat: "Learn", badge: "Learn", kw: "pv loop pressure volume cardiac cycle preload afterload contractility frank-starling espvr edpvr stroke volume ejection fraction" },
+    { title: "Cardiac Murmurs", sub: "Heart sounds, murmurs and haemodynamics with audio", href: "Cardiac_Murmurs", cat: "Learn", badge: "Learn", kw: "murmurs heart sounds s1 s2 s3 s4 aortic stenosis mitral regurgitation stenosis auscultation" },
+    { title: "Arterial Pressure Waveform", sub: "Landmarks, dicrotic notch, SVR, PPV and damping", href: "Arterial_Waveform", cat: "Learn", badge: "Learn", kw: "arterial line waveform dicrotic notch svr ppv pulse pressure variation damping map compliance" },
+    { title: "Heart Failure", sub: "Frank-Starling, HFrEF/HFpEF phenotypes and NICE NG106 pillars", href: "HF_Notes", cat: "Learn", badge: "Learn", kw: "heart failure hfref hfpef frank-starling nice ng106 sglt2 arni mra beta-blocker diuretic pcwp filling pressure" },
+    { title: "MI Timeline", sub: "Histology, troponin biomarkers, Fifth UDMI and complications", href: "MI_Timeline", cat: "Learn", badge: "Learn", kw: "mi myocardial infarction stemi nstemi troponin histology coagulative necrosis dressler rupture complications" },
+    { title: "ABG and Acid-Base", sub: "Davenport diagram, pH, PaCO2, HCO3-, anion gap and A-a gradient", href: "ABG_Acid_Base", cat: "Learn", badge: "Learn", kw: "abg acid-base davenport henderson-hasselbalch ph paco2 hco3 bicarbonate anion gap winter a-a gradient metabolic acidosis alkalosis" },
+    { title: "Spirometry and Flow-Volume Loops", sub: "Obstructive, restrictive and upper airway flow-volume patterns", href: "Spirometry", cat: "Learn", badge: "Learn", kw: "spirometry flow-volume loop fev1 fvc ratio obstructive restrictive asthma copd upper airway pft" },
+    { title: "V/Q and Oxygen Delivery", sub: "Oxyhaemoglobin dissociation curve, Bohr effect, CaO2, DO2 and shunt", href: "VQ_Oxygen_Delivery", cat: "Learn", badge: "Learn", kw: "vq oxygen delivery dissociation curve bohr haldane p50 cao2 do2 shunt dead space west zones hpv" },
+    { title: "Inhalational Uptake and MAC", sub: "FA/FI wash-in, blood-gas solubility, cardiac output and MAC", href: "Inhalational_MAC", cat: "Learn", badge: "Learn", kw: "inhalational mac fa fi wash-in solubility sevoflurane desflurane isoflurane nitrous oxide cardiac output volatile" },
+    { title: "IV Kinetics and CSHT", sub: "Context-sensitive half-time, 3-compartment model and ke0", href: "IV_Kinetics_CSHT", cat: "Learn", badge: "Learn", kw: "iv kinetics csht context-sensitive half-time 3-compartment propofol remifentanil fentanyl tiva ke0 effect-site" },
+    { title: "Neuromuscular Blockade and TOF", sub: "TOF ratio, PTC, receptor occupancy and sugammadex/neostigmine", href: "Neuromuscular_Blockade", cat: "Learn", badge: "Learn", kw: "neuromuscular blockade nmb tof train of four ptc rocuronium suxamethonium sugammadex neostigmine fade reversal" },
+
+    /* Practise modules */
+    { title: "Resus Scenarios", sub: "28 RCUK cardiac arrest and peri-arrest cases with live monitor", href: "Resus_Scenarios", cat: "Resus", badge: "Resus", kw: "resus als cardiac arrest vf vt pea asystole rcuk defibrillation adrenaline amiodarone bradycardia tachycardia" },
+    { title: "A to E Scenarios", sub: "8 structured ABCDE acute ward-cover cases with NEWS2 and SBAR", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "a to e abcde news2 sbar acute ward cover deterioration escalation body map" },
+    { title: "OSCE Stations", sub: "10 voice-enabled simulated patient stations with UK mark schemes", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "osce voice microphone speak patients history taking communication mark scheme" },
+    { title: "ECG Rhythm Quiz", sub: "Name the rhythm on the strip with timed challenge mode", href: "ECG_Rhythm_Quiz", cat: "Resus", badge: "Practise", kw: "ecg rhythm quiz strip arrhythmia af flutter svt wpw heart block torsades vt vf" },
+
+    /* All 8 A to E Scenarios */
+    { title: "A to E: Red-Flag Sepsis (Urosepsis)", sub: "NEWS2 Scale 1, Sepsis Six, NICE NG51 / NG253", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "urosepsis sepsis red flag news2 sepsis six nice ng51 ng253 lactate antibiotics fluids" },
+    { title: "A to E: Acute Life-Threatening Asthma", sub: "Silent chest, salbutamol, ipratropium, IV magnesium, BTS/SIGN", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "asthma silent chest wheeze salbutamol ipratropium magnesium hydrocortisone bts sign" },
+    { title: "A to E: Hypercapnic COPD Exacerbation (Scale 2)", sub: "NEWS2 Scale 2, 88-92% Venturi target, NIV, NICE NG115", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "copd scale 2 88 92 venturi type 2 respiratory failure niv bipap hypercapnia nice ng115" },
+    { title: "A to E: Anaphylaxis (Post-IV Antibiotic)", sub: "IM adrenaline 500 micrograms, airway, RCUK anaphylaxis", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "anaphylaxis im adrenaline 500 micrograms stridor urticaria wheeze rcuk allergy" },
+    { title: "A to E: Diabetic Ketoacidosis (DKA)", sub: "Ketones, FRIII insulin, potassium replacement, JBDS-IP", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "dka diabetic ketoacidosis ketones friii insulin potassium jbds fluids acidosis" },
+    { title: "A to E: Acute Cardiogenic Pulmonary Oedema", sub: "Sit upright, oxygen, furosemide, nitrates/CPAP, NICE CG187", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "apo acute pulmonary oedema heart failure cpap furosemide gtn nitrates nice cg187" },
+    { title: "A to E: Acute Upper GI Bleed (Hypovolaemic Shock)", sub: "Major haemorrhage, IV access, transfusion, NICE CG141 / BSG", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "ugib upper gi bleed haematemesis melaena hypovolaemic shock transfusion nice cg141 bsg" },
+    { title: "A to E: Acute Opioid Toxicity (Reduced GCS)", sub: "Pinpoint pupils, respiratory depression, naloxone 400 micrograms", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "opioid toxicity overdose morphine pinpoint pupils respiratory depression naloxone 400 micrograms bnf toxbase gcs" },
+
+    /* All 10 OSCE Stations */
+    { title: "OSCE: Acute Chest Pain (ACS / NSTEMI)", sub: "SOCRATES, cardiac red flags, troponin, NICE NG185", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "chest pain acs nstemi socrates troponin nice ng185 angina" },
+    { title: "OSCE: Shortness of Breath and Wheeze (Asthma)", sub: "Control review, inhaler technique, peak flow, BTS/SIGN / NG245", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "shortness of breath wheeze asthma inhaler technique peak flow feno nice ng245" },
+    { title: "OSCE: Acute Severe Headache (Thunderclap / SAH)", sub: "Subarachnoid haemorrhage red flags, meningism, NICE NG228", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "headache thunderclap sah subarachnoid haemorrhage meningism red flags nice ng228" },
+    { title: "OSCE: Pre-Operative Anaesthetic Assessment", sub: "Laparoscopic cholecystectomy, airway, fasting, CPOC / AoA", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "pre-op preoperative anaesthetic assessment airway mallampati fasting asa cpoc aoa" },
+    { title: "OSCE: Palpitations and Weight Loss (Thyrotoxicosis / AF)", sub: "Hyperthyroidism, atrial fibrillation, NICE NG145 / NG196", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "palpitations weight loss thyrotoxicosis hyperthyroidism af atrial fibrillation nice ng145 ng196" },
+    { title: "OSCE: Spinal Anaesthesia Consent (Elective C-Section)", sub: "Risks, benefits, PDPH, hypotension, Montgomery consent, OAA", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "spinal anaesthesia consent elective caesarean c-section obstetric regional pdph hypotension montgomery oaa" },
+    { title: "OSCE: Delirium Collateral History", sub: "Acute confusion, 4AT, PINCHME causes, NICE CG103", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "delirium collateral history confusion 4at dementia elderly pinchme nice cg103" },
+    { title: "OSCE: Breaking Bad News (Heart Failure, SPIKES)", sub: "Delivering a new heart failure diagnosis with empathy", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "breaking bad news spikes heart failure diagnosis communication empathy prognosis" },
+    { title: "OSCE: Post-Op DVT and Pulmonary Embolism (PE)", sub: "Wells score, calf swelling, pleuritic pain, VTE, NICE NG158", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "post-op dvt pe pulmonary embolism wells score calf swelling pleuritic vte nice ng158" },
+    { title: "OSCE: Acute Abdominal Pain (Ectopic Pregnancy Red Flag)", sub: "Early pregnancy red flags, beta-hCG, NICE NG126", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "abdominal pain ectopic pregnancy red flag beta hcg pregnancy test gynaecology nice ng126" }
+  ];
+
+  var openQuickSearchFn = function () {};
+
+  function buildQuickSearch() {
+    var backdrop = document.createElement("div");
+    backdrop.className = "app-search-backdrop";
+    backdrop.hidden = true;
+
+    var modal = document.createElement("div");
+    modal.className = "app-search-modal";
+    modal.id = "appSearchModal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-label", "Quick clinical search");
+    modal.hidden = true;
+
+    var cats = ["All", "Learn", "A to E", "OSCE", "Resus"];
+    modal.innerHTML =
+      '<div class="app-search-head">' +
+        '<span class="app-search-head__ico" aria-hidden="true">' + svg("search", 20) + '</span>' +
+        '<input type="search" id="appSearchInput" class="app-search-input" placeholder="Search tools, A to E cases, OSCE stations, ECG..." autocomplete="off" spellcheck="false" aria-label="Search tools and cases">' +
+        '<button type="button" class="app-search-close" id="appSearchClose" aria-label="Close search">' + svg("cross", 18) + '</button>' +
+      '</div>' +
+      '<div class="app-search-chips" role="group" aria-label="Filter by category">' +
+        cats.map(function (c) {
+          return '<button type="button" class="app-search-chip" data-cat="' + esc(c) + '" aria-pressed="' + (c === "All" ? "true" : "false") + '">' + esc(c) + '</button>';
+        }).join("") +
+      '</div>' +
+      '<ul class="app-search-list" id="appSearchResults" role="listbox" aria-label="Search results"></ul>' +
+      '<div class="app-search-foot">' +
+        '<span id="appSearchCount"></span>' +
+        '<span class="app-search-foot__keys"><span class="app-search-kbd">Up/Down</span> move &middot; <span class="app-search-kbd">Enter</span> open &middot; <span class="app-search-kbd">Esc</span> close</span>' +
+      '</div>';
+
+    document.body.appendChild(backdrop);
+    document.body.appendChild(modal);
+
+    var input = $("appSearchInput");
+    var closeBtn = $("appSearchClose");
+    var listEl = $("appSearchResults");
+    var countEl = $("appSearchCount");
+    var activeCat = "All";
+    var activeIdx = 0;
+    var currentMatches = [];
+    var lastFocus = null;
+
+    function badgeClass(cat) {
+      if (cat === "A to E") return "app-search-badge--a2e";
+      if (cat === "OSCE") return "app-search-badge--osce";
+      if (cat === "Resus") return "app-search-badge--resus";
+      return "app-search-badge--learn";
+    }
+
+    function filterItems() {
+      var q = (input.value || "").trim().toLowerCase();
+      var tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+      var scored = [];
+      SEARCH_INDEX.forEach(function (item) {
+        if (activeCat !== "All" && item.cat !== activeCat) return;
+        if (!tokens.length) {
+          scored.push({ item: item, score: 1 });
+          return;
+        }
+        var titleL = item.title.toLowerCase();
+        var subL = item.sub.toLowerCase();
+        var kwL = item.kw.toLowerCase();
+        var hay = titleL + " " + subL + " " + kwL + " " + item.cat.toLowerCase();
+        var ok = true, score = 0;
+        for (var i = 0; i < tokens.length; i++) {
+          var t = tokens[i];
+          if (hay.indexOf(t) === -1) { ok = false; break; }
+          if (titleL.indexOf(t) === 0) score += 12;
+          else if (titleL.indexOf(t) !== -1) score += 8;
+          else if (kwL.indexOf(t) !== -1) score += 5;
+          else score += 2;
+        }
+        if (ok) scored.push({ item: item, score: score });
+      });
+      if (tokens.length) scored.sort(function (a, b) { return b.score - a.score; });
+      currentMatches = scored.slice(0, 20).map(function (x) { return x.item; });
+      activeIdx = 0;
+      paintResults();
+    }
+
+    function paintResults() {
+      if (!currentMatches.length) {
+        listEl.innerHTML = '<li class="app-search-empty">No matching tools or cases. Try a shorter keyword or switch to All.</li>';
+        countEl.textContent = "0 results";
+        return;
+      }
+      countEl.textContent = currentMatches.length + (currentMatches.length === 1 ? " result" : " results");
+      listEl.innerHTML = currentMatches.map(function (item, idx) {
+        return '<li role="option" aria-selected="' + (idx === activeIdx ? "true" : "false") + '">' +
+          '<a class="app-search-item' + (idx === activeIdx ? " is-active" : "") + '" href="' + esc(item.href) + '" data-idx="' + idx + '">' +
+            '<span class="app-search-item__body">' +
+              '<span class="app-search-item__title">' + esc(item.title) + '</span>' +
+              '<span class="app-search-item__sub">' + esc(item.sub) + '</span>' +
+            '</span>' +
+            '<span class="app-search-badge ' + badgeClass(item.cat) + '">' + esc(item.badge) + '</span>' +
+          '</a></li>';
+      }).join("");
+    }
+
+    function setActive(next) {
+      if (!currentMatches.length) return;
+      activeIdx = (next + currentMatches.length) % currentMatches.length;
+      var rows = listEl.querySelectorAll(".app-search-item");
+      Array.prototype.forEach.call(rows, function (el, i) {
+        var on = i === activeIdx;
+        el.classList.toggle("is-active", on);
+        if (el.parentNode) el.parentNode.setAttribute("aria-selected", on ? "true" : "false");
+        if (on && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+      });
+    }
+
+    function openSearch(prefill) {
+      lastFocus = document.activeElement;
+      backdrop.hidden = false;
+      modal.hidden = false;
+      if (typeof prefill === "string") input.value = prefill;
+      filterItems();
+      try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+      input.select();
+    }
+
+    function closeSearch(restoreFocus) {
+      if (modal.hidden) return;
+      modal.hidden = true;
+      backdrop.hidden = true;
+      if (restoreFocus && lastFocus && lastFocus.focus) {
+        try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
+      }
+    }
+
+    openQuickSearchFn = openSearch;
+
+    var btn = $("appSearchBtn");
+    if (btn) btn.addEventListener("click", function () { openSearch(); });
+    closeBtn.addEventListener("click", function () { closeSearch(true); });
+    backdrop.addEventListener("click", function () { closeSearch(true); });
+
+    input.addEventListener("input", filterItems);
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); setActive(activeIdx + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); setActive(activeIdx - 1); }
+      else if (e.key === "Enter" && currentMatches[activeIdx]) {
+        e.preventDefault();
+        location.href = currentMatches[activeIdx].href;
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeSearch(true);
+      }
+    });
+
+    modal.addEventListener("click", function (e) {
+      var chip = e.target.closest && e.target.closest(".app-search-chip");
+      if (chip) {
+        activeCat = chip.getAttribute("data-cat") || "All";
+        Array.prototype.forEach.call(modal.querySelectorAll(".app-search-chip"), function (c) {
+          c.setAttribute("aria-pressed", c === chip ? "true" : "false");
+        });
+        filterItems();
+        input.focus();
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
+        e.preventDefault();
+        if (modal.hidden) openSearch(); else closeSearch(true);
+        return;
+      }
+      if (e.key === "Escape" && !modal.hidden) {
+        e.preventDefault();
+        closeSearch(true);
+        return;
+      }
+      if (e.key === "/" && modal.hidden && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        var tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+        if (tag !== "input" && tag !== "textarea" && tag !== "select" && !(e.target && e.target.isContentEditable)) {
+          e.preventDefault();
+          openSearch();
+        }
+      }
+    });
+  }
+
   function init() {
     document.documentElement.classList.add("app-frame");
     remember();
     buildTopBar();
+    buildQuickSearch();
     buildTabBar();
     buildHome();
     buildSavedLists();
@@ -960,5 +1390,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.PhysioApp = { pages: PAGES, tabs: TABS, recent: recent, saved: saved, isPhone: isPhone, todaysCase: todaysCase, slug: SLUG, version: 2 };
+  window.PhysioApp = { pages: PAGES, tabs: TABS, recent: recent, saved: saved, isPhone: isPhone, todaysCase: todaysCase, slug: SLUG, openSearch: function (q) { openQuickSearchFn(q); }, version: 2 };
 })();
