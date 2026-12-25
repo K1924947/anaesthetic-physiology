@@ -1,10 +1,15 @@
 /* The Physio Lab: Interactive OSCE Stations Case Library
-   5 UK Finals / UKMLA / Foundation OSCE stations verified against UK guidelines:
+   10 UK Finals / UKMLA / Foundation OSCE stations verified against UK guidelines:
    1. Acute Chest Pain (A&E, Suspected NSTEMI / ACS) - NICE NG185, CG95
    2. Shortness of Breath & Wheeze (GP, Uncontrolled Asthma) - BTS/SIGN & NICE NG245 (2024)
    3. Acute Headache (A&E, Thunderclap / Suspected SAH) - NICE NG228 (2022)
    4. Pre-Operative Anaesthetic Assessment (Pre-Op Clinic) - CPOC (2023), AoA
    5. New-Onset Palpitations & Weight Loss (GP, Thyrotoxicosis / AF) - NICE NG145, NG196
+   6. Spinal Anaesthesia Consent for Elective Caesarean Section (Obstetric Anaesthetics) - OAA / Labour Pains, AoA, Montgomery
+   7. Acute Confusion / Delirium - Collateral History (Medical Ward) - NICE NG103
+   8. Breaking Bad News: New Diagnosis of Heart Failure (Ward / Clinic, SPIKES) - NICE NG106
+   9. Post-Operative Calf Swelling & Pleuritic Chest Pain (Surgical Ward, Suspected DVT/PE) - NICE NG158
+   10. Acute Lower Abdominal Pain & Missed Period (A&E, Suspected Ectopic Pregnancy) - NICE NG126
    All clinical scripts and mark schemes are flagged for senior clinician / anaesthetist review. */
 (function (global) {
   "use strict";
@@ -25,6 +30,7 @@
        ===================================================================== */
     {
       id: "chest-pain-acs",
+      filterCategory: "ae",
       title: "Acute Chest Pain",
       subtitle: "Suspected NSTEMI / Acute Coronary Syndrome",
       specialty: "Cardiology",
@@ -319,6 +325,7 @@
        ===================================================================== */
     {
       id: "asthma-review",
+      filterCategory: "gp",
       title: "Shortness of Breath and Wheeze",
       subtitle: "Uncontrolled Asthma and Inhaler Review",
       specialty: "Respiratory",
@@ -585,6 +592,7 @@
        ===================================================================== */
     {
       id: "thunderclap-headache",
+      filterCategory: "ae",
       title: "Acute Severe Headache",
       subtitle: "Thunderclap Headache / Suspected Subarachnoid Haemorrhage",
       specialty: "Neurology / Acute Medicine",
@@ -841,6 +849,7 @@
        ===================================================================== */
     {
       id: "preop-assessment",
+      filterCategory: "anaesthetics",
       title: "Pre-Operative Anaesthetic Assessment",
       subtitle: "Elective Laparoscopic Cholecystectomy",
       specialty: "Anaesthetics",
@@ -1107,6 +1116,7 @@
        ===================================================================== */
     {
       id: "palpitations-thyroid",
+      filterCategory: "gp",
       title: "Palpitations and Weight Loss",
       subtitle: "Suspected Thyrotoxicosis with Atrial Fibrillation",
       specialty: "Endocrinology / Cardiology",
@@ -1347,6 +1357,1052 @@
         "Offer a non-selective beta blocker (e.g. propranolol) for rapid adrenergic symptom and heart-rate control unless contraindicated (always check for asthma).",
         "NICE NG196 (Atrial fibrillation): assess stroke risk formally (CHA2DS2-VASc) and bleeding risk (ORBIT) when AF is newly diagnosed; refer to endocrinology for definitive antithyroid management (carbimazole requires counselling on agranulocytosis: stop and get urgent FBC if sore throat, mouth ulcers or fever).",
         "Senior clinician review flag: confirm local threshold for same-day medical assessment vs urgent GP/endocrinology pathway for stable AF at 112 bpm."
+      ]
+    },
+
+    /* =====================================================================
+       STATION 6: SPINAL ANAESTHESIA CONSENT FOR ELECTIVE CAESAREAN SECTION
+       ===================================================================== */
+    {
+      id: "spinal-consent-cs",
+      filterCategory: "anaesthetics",
+      title: "Spinal Anaesthesia Consent",
+      subtitle: "Elective Caesarean Section (Obstetric Anaesthetics)",
+      specialty: "Obstetric Anaesthetics",
+      setting: "Pre-Op / Antenatal Clinic",
+      difficulty: "Foundation / CT1 Anaesthetics",
+      durationSec: 480,
+      candidateRole: "Anaesthetic SHO / FY2 doctor in Pre-Op Clinic",
+      patient: {
+        name: "Mrs Amara Khan",
+        firstName: "Amara",
+        age: 31,
+        dob: "09 August 1995",
+        sex: "female",
+        voicePitch: 1.04,
+        avatar: {
+          skin: "#C9936D",
+          hair: "#1F1A18",
+          hairStyle: "long-dark",
+          shirt: "#6B4E8A",
+          glasses: false,
+          defaultExpression: "anxious"
+        }
+      },
+      briefing: "You are seeing Mrs Amara Khan, a 31-year-old woman (38+4 weeks gestation, first baby, breech presentation) booked for an elective caesarean section tomorrow morning. Obtain informed consent for spinal anaesthesia, explain what it feels like, cover UK OAA / AoA material risks, benefits and alternatives, and address her anxieties.",
+      openingLine: "Hello doctor. I am booked for my planned caesarean tomorrow because the baby is breech, and I am really nervous about having a spinal injection while I am awake.",
+      observations: {
+        rr: { val: "16 /min", abnormal: false },
+        spo2: { val: "99% on air", abnormal: false },
+        bp: { val: "118/72 mmHg", abnormal: false },
+        hr: { val: "84 bpm", abnormal: false },
+        temp: { val: "36.7 C", abnormal: false },
+        acvpu: { val: "Alert", abnormal: false },
+        news2: 0,
+        news2Band: "Low (NEWS2 0)"
+      },
+      exams: [
+        {
+          id: "ex-airway",
+          title: "Airway Assessment",
+          subtitle: "Mallampati, jaw protrusion, neck movement and dentition",
+          checklistId: "ex_airway",
+          finding: "Mallampati class 2, good mouth opening (4.5 cm), thyromental distance 7 cm, full neck extension, own teeth intact. Important to assess in every obstetric patient in case conversion to general anaesthetic is needed.",
+          abnormal: false
+        },
+        {
+          id: "ex-back",
+          title: "Lumbar Spine Inspection and Palpation",
+          subtitle: "Anatomy, skin integrity and infection check",
+          checklistId: "ex_back",
+          finding: "Midline lumbar spinous processes clearly palpable at L3/L4 and L4/L5, no scoliosis, no local skin infection or tattoo over insertion site.",
+          abnormal: false
+        },
+        {
+          id: "ex-bloods",
+          title: "Antenatal Bloods Review",
+          subtitle: "Recent FBC, platelets and Group & Save",
+          checklistId: "ex_bloods",
+          finding: "Hb 116 g/L, platelets 224 x 10^9/L (well above safe threshold for neuraxial block), Group & Save valid (O Rhesus positive, antibody screen negative).",
+          abnormal: false
+        }
+      ],
+      quickPrompts: [
+        { group: "Opening & ICE", items: [
+          "Hello, I am the doctor from the anaesthetic team. Can you confirm your name and date of birth?",
+          "What do you already know about spinal anaesthesia, and what worries you most about tomorrow?"
+        ]},
+        { group: "Procedure & Sensation", items: [
+          "Let me explain how the spinal is done and what it feels like during the caesarean.",
+          "You will feel pushing, pressure and tugging when the baby is delivered, but not sharp pain."
+        ]},
+        { group: "Benefits & Alternatives", items: [
+          "Spinal anaesthesia lets you stay awake to meet your baby with your partner there, and avoids general anaesthetic risks.",
+          "If a spinal does not work fully or you prefer not to be awake, a general anaesthetic is the main alternative."
+        ]},
+        { group: "OAA Material Risks", items: [
+          "Common side effects include low blood pressure in about 1 in 5 women, shivering, itching and nausea, which we treat straight away.",
+          "A severe post-dural puncture headache occurs in about 1 in 500 spinals, and temporary nerve damage in about 1 in 1,000 to 1 in 2,000.",
+          "Permanent nerve damage is very rare at around 1 in 20,000 to 1 in 50,000, and severe harm like paralysis is about 1 in 100,000. Spinals do not cause long-term back pain."
+        ]},
+        { group: "Background & Pre-Op", items: [
+          "Do you take any medications or blood thinners, or have any allergies or medical conditions?",
+          "Have you had any previous anaesthetics, and do you understand the fasting rules and antacid tablets for tomorrow?"
+        ]},
+        { group: "Closing", items: [
+          "Do you have any questions, and would you like an OAA written information leaflet to read with your partner?"
+        ]}
+      ],
+      intents: [
+        {
+          id: "intro",
+          checklistId: "open_id",
+          tag: "Opening / ID",
+          patterns: ["name and date of birth", "confirm your name", "date of birth", "my name is", "i am dr", "i'm dr", "anaesthetic", "hello", "good morning", "good afternoon"],
+          reply: "Hello doctor. I am Amara Khan, born 9 August 1995. Thank you for coming to talk me through it.",
+          expression: "anxious"
+        },
+        {
+          id: "ice_explore",
+          checklistId: "ice_worries",
+          tag: "ICE / Anxieties",
+          patterns: ["what do you already know", "what worries you", "worried about", "nervous about", "biggest fear", "concerns", "anxious", "scared"],
+          reply: "Honestly, two things terrify me. First, being awake and feeling them cut me. Second, my friend said a needle in the spine can leave you paralysed or with permanent back pain.",
+          expression: "anxious"
+        },
+        {
+          id: "procedure_steps",
+          checklistId: "hpc_procedure",
+          tag: "How spinal works",
+          patterns: ["how the spinal is done", "sitting up", "curl your back", "local anaesthetic", "cold spray", "thin needle", "lower back", "before we start", "check the block"],
+          reply: "Okay, so I sit on the edge of the bed, you numb the skin first, and you test the numbness carefully with cold spray before the surgeons start. That sounds much more controlled than I pictured.",
+          expression: "calm"
+        },
+        {
+          id: "sensation_tugging",
+          checklistId: "hpc_sensation",
+          tag: "Pressure vs pain",
+          patterns: ["pressure", "tugging", "pushing", "pulling", "rummaging", "sharp pain", "feel heavy", "warmth", "numb"],
+          reply: "Knowing I might feel pushing and tugging but not sharp pain really helps. If I did feel anything sharp, would you stop straight away?",
+          expression: "calm"
+        },
+        {
+          id: "benefits_vs_ga",
+          checklistId: "hpc_benefits",
+          tag: "Benefits vs GA",
+          patterns: ["benefits", "stay awake", "meet your baby", "partner", "skin to skin", "safer than general", "avoid general", "less drowsy", "airway", "pain relief after"],
+          reply: "I really do want my husband beside me and to hear our baby cry straight away. Hearing it is also safer for both of us than going to sleep makes me feel better about it.",
+          expression: "reassured"
+        },
+        {
+          id: "alternatives_ga",
+          checklistId: "plan_alternatives",
+          tag: "Alternatives / GA conversion",
+          patterns: ["alternative", "general anaesthetic", "put you to sleep", "asleep", "epidural", "does not work", "inadequate", "convert", "1 in 20", "1 in 50"],
+          reply: "So if the spinal is not completely numb or I become very distressed, you can always top up pain relief or switch to a general anaesthetic. That is reassuring to know.",
+          expression: "reassured"
+        },
+        {
+          id: "common_risks",
+          checklistId: "rf_common_risks",
+          tag: "Common side effects",
+          patterns: ["low blood pressure", "hypotension", "1 in 5", "shiver", "itch", "nausea", "sick", "dizzy", "catheter", "common side effect"],
+          reply: "I am glad you told me about feeling dizzy or shivery beforehand so I do not panic in theatre. And you give medicine through the drip straight away for the blood pressure?",
+          expression: "calm"
+        },
+        {
+          id: "pdph_risk",
+          checklistId: "rf_pdph",
+          tag: "Post-dural puncture headache",
+          patterns: ["headache", "post dural", "post-dural", "1 in 500", "1 in 100", "blood patch"],
+          reply: "About 1 in 500 for a severe headache, and it can be treated if it happens. I appreciate you giving me the real numbers.",
+          expression: "calm"
+        },
+        {
+          id: "nerve_paralysis_back",
+          checklistId: "rf_rare_nerve",
+          tag: "Nerve damage & back pain",
+          patterns: ["nerve damage", "paralys", "paraplegia", "1 in 1,000", "1 in 1000", "1 in 2,000", "1 in 20,000", "1 in 24,000", "1 in 50,000", "1 in 100,000", "back pain", "backache", "bruising", "infection", "haematoma", "meningitis"],
+          reply: "1 in 20,000 to 50,000 for permanent nerve damage and around 1 in 100,000 for severe paralysis, and it does not cause long-term chronic back pain? That puts my friend's story into perspective.",
+          expression: "reassured"
+        },
+        {
+          id: "bg_meds_anticoag",
+          checklistId: "bg_meds_allergies",
+          tag: "Meds / Blood thinners / Allergies",
+          patterns: ["medication", "blood thinner", "anticoagulant", "heparin", "clexane", "aspirin", "allerg", "medical condition", "health problem"],
+          reply: "I am normally fit and well. I only take pregnancy vitamins and some Gaviscon for heartburn. No blood thinners and no allergies at all.",
+          expression: "calm"
+        },
+        {
+          id: "bg_prev_anaes_fast",
+          checklistId: "bg_prev_fasting",
+          tag: "Previous anaesthetics & Fasting",
+          patterns: ["previous anaesthetic", "had an operation", "surgery before", "fast", "eat or drink", "nil by mouth", "omeprazole", "antacid", "reflux"],
+          reply: "I had my wisdom teeth out under general anaesthetic years ago with no problems. The midwife gave me omeprazole tablets for tonight and tomorrow morning, and said no food for 6 hours and only clear water up to 2 hours before.",
+          expression: "calm"
+        },
+        {
+          id: "plan_check_leaflet",
+          checklistId: "plan_understand_leaflet",
+          tag: "Check understanding & Leaflet",
+          patterns: ["any questions", "make sense", "understand", "leaflet", "written information", "labour pains", "oaa", "happy to go ahead", "consent"],
+          reply: "Yes, everything makes much more sense now. I would love the OAA leaflet to show my husband tonight, and I feel ready to go ahead with the spinal tomorrow. Thank you, doctor.",
+          expression: "reassured"
+        }
+      ],
+      fallbackReplies: [
+        "Sorry doctor, I am a bit overwhelmed. Could you explain how that affects me or the baby tomorrow?",
+        "Could you put that in plain terms for me? I mainly want to know what it will feel like and how safe it is."
+      ],
+      checklist: [
+        { id: "open_id", domain: "opening", label: "Introduces self, role and confirms patient identity", detail: "Name, anaesthetic role and patient name + DOB." },
+        { id: "ice_worries", domain: "ice", label: "Explores baseline understanding and specific fears (Montgomery)", detail: "Identifies her two material worries: feeling surgery while awake and paralysis/back pain." },
+        { id: "hpc_procedure", domain: "hpc", label: "Explains spinal procedure and block testing", detail: "Sitting position, skin local anaesthetic, thin spinal needle in lower back, cold spray/touch check before knife-to-skin." },
+        { id: "hpc_sensation", domain: "hpc", label: "Clarifies pressure/tugging vs sharp pain", detail: "Explains warmth/heaviness and normal pushing/tugging sensation, and that surgery stops if sharp pain occurs." },
+        { id: "hpc_benefits", domain: "hpc", label: "Explains benefits of spinal over general anaesthetic", detail: "Awake to meet baby, partner present, less neonatal sedation, avoids obstetric GA airway/aspiration risks, intrathecal opioid analgesia." },
+        { id: "rf_common_risks", domain: "red_flags", label: "Covers common side effects (OAA)", detail: "Hypotension (~1 in 5, treated promptly with IV vasopressor), shivering, itching, nausea/vomiting, urinary catheter." },
+        { id: "rf_pdph", domain: "red_flags", label: "Quotes post-dural puncture headache risk", detail: "Uncommon: about 1 in 500 for spinal (1 in 100 to 1 in 500 across neuraxial blocks); treatable." },
+        { id: "rf_rare_nerve", domain: "red_flags", label: "Quotes nerve damage / paralysis risks and dispels back-pain myth", detail: "Temporary nerve damage ~1 in 1,000 to 1 in 2,000; permanent ~1 in 20,000 to 1 in 50,000; severe harm/paraplegia ~1 in 100,000; no causal link to chronic backache." },
+        { id: "bg_meds_allergies", domain: "background", label: "Screens PMH, medications, anticoagulants and allergies", detail: "Confirms no anticoagulants/antiplatelets, no allergies, no bleeding disorder." },
+        { id: "bg_prev_fasting", domain: "background", label: "Checks previous anaesthetics, fasting and antacid prophylaxis", detail: "6 h food, 2 h clear fluids, omeprazole/antacid aspiration prophylaxis." },
+        { id: "ex_airway", domain: "exam", label: "Performs focused airway assessment", detail: "Essential even for planned regional anaesthesia in case of emergency GA conversion." },
+        { id: "ex_back", domain: "exam", label: "Inspects and palpates lumbar spine", detail: "Checks landmarks and excludes local skin infection." },
+        { id: "ex_bloods", domain: "exam", label: "Reviews antenatal FBC, platelets and Group & Save", detail: "Confirms safe platelet count and valid Group & Save." },
+        { id: "plan_alternatives", domain: "plan", label: "Explains alternatives and GA conversion contingency", detail: "General anaesthetic as alternative or backup if block is inadequate (~1 in 20 to 1 in 50)." },
+        { id: "plan_understand_leaflet", domain: "plan", label: "Checks understanding, invites questions and offers OAA leaflet", detail: "Offers written OAA Labour Pains information and documents consent." }
+      ],
+      pearls: [
+        "Montgomery v Lanarkshire (2015) & AoA Consent Guidance: disclose risks that are material to this specific patient, not just a generic list.",
+        "OAA / Labour Pains figures for obstetric spinal anaesthesia: hypotension ~1 in 5; severe headache (PDPH) ~1 in 500; temporary nerve damage ~1 in 1,000 to 1 in 2,000; permanent nerve damage ~1 in 20,000 to 1 in 50,000; severe harm/paraplegia ~1 in 100,000.",
+        "Always reassure patients that spinal anaesthesia causes temporary local bruising/tenderness for a few days, NOT long-term chronic back pain.",
+        "Always assess the airway and confirm fasting/antacid prophylaxis even for an elective spinal, in case conversion to general anaesthetic is needed."
+      ]
+    },
+
+    /* =====================================================================
+       STATION 7: ACUTE CONFUSION / DELIRIUM - COLLATERAL HISTORY
+       ===================================================================== */
+    {
+      id: "delirium-collateral",
+      filterCategory: "ward",
+      title: "Acute Confusion (Collateral History)",
+      subtitle: "Suspected Hyperactive Delirium - NICE NG103",
+      specialty: "Acute Medicine / Geriatrics",
+      setting: "Medical Ward",
+      difficulty: "Core UKMLA",
+      durationSec: 480,
+      candidateRole: "FY2 doctor on the Acute Medical Ward",
+      patient: {
+        name: "Mrs Claire Davies",
+        firstName: "Claire",
+        age: 54,
+        dob: "22 April 1972",
+        sex: "female",
+        voicePitch: 1.02,
+        avatar: {
+          skin: "#F0D0B8",
+          hair: "#6B4A35",
+          hairStyle: "bob",
+          shirt: "#2A6B6B",
+          glasses: true,
+          defaultExpression: "anxious"
+        }
+      },
+      briefing: "You are the FY2 doctor on the medical ward. Mr Arthur Davies (81) was admitted overnight after becoming acutely confused and agitated. His daughter, Mrs Claire Davies (54), has just arrived on the ward and is very worried he has suddenly developed dementia. Take a focused collateral history, screen PINCH ME reversible causes (NICE NG103), review his ward obs and bedside checks, and explain your working diagnosis and plan.",
+      openingLine: "Doctor, thank goodness you are here. I just saw Dad and he did not recognise the room, he thinks he is back at his old factory. Has he suddenly got dementia?",
+      observations: {
+        rr: { val: "20 /min", abnormal: false },
+        spo2: { val: "96% on air", abnormal: false },
+        bp: { val: "126/74 mmHg", abnormal: false },
+        hr: { val: "96 bpm", abnormal: true },
+        temp: { val: "37.9 C", abnormal: false },
+        acvpu: { val: "Confusion (New)", abnormal: true },
+        news2: 4,
+        news2Band: "Low-medium (NEWS2 4, acute confusion)"
+      },
+      exams: [
+        {
+          id: "ex-4at",
+          title: "4AT Delirium Screen",
+          subtitle: "Alertness, AMT4, Attention and Acute Change",
+          checklistId: "ex_4at",
+          finding: "4AT score 8/12 (Alertness 0, AMT4 2 errors = 2, Attention unable to list months backwards = 2, Acute change/fluctuating course = 4). Score >= 4 strongly indicates delirium (NICE NG103).",
+          abnormal: true
+        },
+        {
+          id: "ex-exam-urine",
+          title: "Focused Exam, Bladder Scan & MSU",
+          subtitle: "Abdomen, chest, neurology and urine check",
+          checklistId: "ex_exam",
+          finding: "Dry mucous membranes, mild suprapubic tenderness, bladder scan 240 mL, loaded sigmoid colon. Chest clear, no focal neurological deficit, no head injury signs. MSU sent; blood glucose 6.4 mmol/L.",
+          abnormal: true
+        },
+        {
+          id: "ex-bloods",
+          title: "Delirium Screen Bloods",
+          subtitle: "FBC, U&Es, CRP, Calcium, LFTs, Glucose",
+          checklistId: "ex_bloods",
+          finding: "WCC 13.4 x 10^9/L, CRP 68 mg/L, Urea 10.8 mmol/L, Creatinine 128 micromol/L (baseline 88, AKI stage 1 / dehydration), Sodium 137 mmol/L, Corrected Calcium 2.34 mmol/L.",
+          abnormal: true
+        }
+      ],
+      quickPrompts: [
+        { group: "Opening & Baseline", items: [
+          "Hello, I am the FY2 doctor looking after your dad. Can I confirm your name and relationship to Arthur?",
+          "When did this confusion start, and what is your dad normally like at home?"
+        ]},
+        { group: "PINCH ME Causes", items: [
+          "Has he started any new medications recently, or changed any doses?",
+          "Has he had any burning when passing urine, fever, cough, pain or constipation?",
+          "Has he been eating and drinking normally over the last few days?"
+        ]},
+        { group: "Red Flags", items: [
+          "Has he had any falls, bumped his head, or had any weakness, slurred speech or hallucinations?",
+          "Does he drink alcohol regularly or smoke?"
+        ]},
+        { group: "ICE", items: [
+          "You mentioned dementia earlier. What worries you most about what is happening right now?"
+        ]},
+        { group: "Background", items: [
+          "What medical conditions does he have, does he wear glasses or hearing aids, and does he have any allergies?"
+        ]},
+        { group: "Explanation & Plan", items: [
+          "This looks like acute delirium rather than sudden dementia, likely triggered by his new oxybutynin tablet, a urine infection, dehydration and constipation.",
+          "We will stop the oxybutynin, treat the infection and dehydration, use calm reorientation with his glasses and family support, and monitor him closely."
+        ]}
+      ],
+      intents: [
+        {
+          id: "intro",
+          checklistId: "open_id",
+          tag: "Opening / ID",
+          patterns: ["your name", "confirm", "relationship", "my name is", "i am dr", "i'm dr", "fy2", "hello", "good morning", "good afternoon"],
+          reply: "I am Claire Davies, Arthur's daughter. I live ten minutes away from him and came straight in when the ward called.",
+          expression: "anxious"
+        },
+        {
+          id: "onset_course",
+          checklistId: "hpc_onset",
+          tag: "Acute onset & fluctuation",
+          patterns: ["when did", "how long", "sudden", "gradual", "started", "fluctuat", "come and go", "worse at night"],
+          reply: "It came on completely out of the blue yesterday evening, about 24 hours ago. He was fine on Monday, then last night he got restless, muddled and tried to climb out of bed. This morning he had ten minutes where he knew me, then drifted off again.",
+          expression: "anxious"
+        },
+        {
+          id: "baseline_func",
+          checklistId: "hpc_baseline",
+          tag: "Baseline function & cognition",
+          patterns: ["normally like", "baseline", "memory before", "live alone", "independent", "manage at home", "day to day", "dementia before", "crossword"],
+          reply: "Normally he is sharp as a tack! He lives independently in his bungalow, cooks for himself, manages his own bills and does the cryptic crossword every morning. He has never had memory problems before.",
+          expression: "calm"
+        },
+        {
+          id: "meds_oxybutynin",
+          checklistId: "hpc_meds_pinch",
+          tag: "New medication (Anticholinergic)",
+          patterns: ["new medication", "changed any", "tablets", "drug history", "medications", "gp give", "oxybutynin", "anticholinergic", "started recently"],
+          reply: "Actually yes! Four days ago his GP started a new tablet called oxybutynin 5 mg twice a day because he was getting up to pee at night. Aside from that he only takes amlodipine 5 mg and atorvastatin 20 mg, and has no allergies.",
+          expression: "anxious"
+        },
+        {
+          id: "infection_constip_hydr",
+          checklistId: "hpc_pinch_causes",
+          tag: "Infection / Hydration / Bowels / Pain",
+          patterns: ["urine", "pee", "burning", "dysuria", "infection", "fever", "cough", "chest", "constipat", "bowel", "poo", "drinking", "eating", "fluid", "dehydrat", "pain"],
+          reply: "Now you ask, he mentioned stinging when passing urine three days ago and has barely drunk two cups of tea a day since then because he did not want to keep going to the toilet. He also said he had not opened his bowels for four days.",
+          expression: "calm"
+        },
+        {
+          id: "red_flags_neuro",
+          checklistId: "rf_neuro_fall",
+          tag: "Falls / Head injury / Stroke / Hallucinations",
+          patterns: ["fall", "fallen", "bump", "head injury", "weakness", "slurred", "stroke", "seizure", "hallucinat", "seeing things"],
+          reply: "No falls and no head injury that we know of, and no facial droop or arm weakness. Last night he did point at the curtain saying there were sparrows in the room, which scared me.",
+          expression: "anxious"
+        },
+        {
+          id: "alcohol_social",
+          checklistId: "rf_alcohol",
+          tag: "Alcohol / Withdrawal screen",
+          patterns: ["alcohol", "drink", "whisky", "beer", "wine", "smoke", "smoking"],
+          reply: "He barely touches alcohol, maybe half a pint of bitter at Sunday lunch once a month, and he gave up smoking thirty years ago.",
+          expression: "calm"
+        },
+        {
+          id: "ice_dementia",
+          checklistId: "ice_concerns",
+          tag: "ICE / Dementia fear",
+          patterns: ["worries you most", "dementia", "scared", "frightened", "expecting", "hoping", "think is happening"],
+          reply: "My mum had Alzheimer's and it was heartbreaking. Seeing Dad like this overnight made me terrified he would never go back to his bungalow again.",
+          expression: "anxious"
+        },
+        {
+          id: "bg_pmh_sensory",
+          checklistId: "bg_pmh_sensory",
+          tag: "PMH & Sensory aids",
+          patterns: ["medical condition", "past medical", "glasses", "hearing aid", "sight", "hearing", "allerg"],
+          reply: "He just has high blood pressure and an enlarged prostate. He wears reading glasses and a right-sided hearing aid, which I brought in my handbag because the paramedics left them on his bedside table!",
+          expression: "calm"
+        },
+        {
+          id: "plan_explain_delirium",
+          checklistId: "plan_delirium_dx",
+          tag: "Explain Delirium vs Dementia",
+          patterns: ["delirium", "acute confusion", "not dementia", "reversible", "temporary", "oxybutynin", "urine infection", "triggered by"],
+          reply: "Oh, what a relief to hear it is delirium and not sudden dementia. I had no idea a bladder tablet and a urine infection could cause confusion like that.",
+          expression: "reassured"
+        },
+        {
+          id: "plan_mgmt_reorient",
+          checklistId: "plan_mgmt_nonpharm",
+          tag: "Treat causes & Non-pharm care",
+          patterns: ["stop the oxybutynin", "hold", "antibiotic", "fluids", "laxative", "reorient", "glasses", "hearing aid", "calm", "quiet", "family", "days to weeks", "recovery", "safe"],
+          reply: "I will put his glasses and hearing aid on right now and stay by his bed to keep him calm. Knowing recovery can take a few days to weeks once we treat the triggers helps me know what to expect. Thank you so much, doctor.",
+          expression: "reassured"
+        }
+      ],
+      fallbackReplies: [
+        "I am sorry, I am just so worried about Dad. Could you ask that a different way?",
+        "I can tell you anything about how he normally is at home or his tablets if that helps."
+      ],
+      checklist: [
+        { id: "open_id", domain: "opening", label: "Introduces self, role and confirms relative's name and relationship", detail: "Checks identity and establishes calm rapport with Claire." },
+        { id: "hpc_onset", domain: "hpc", label: "Establishes acute onset (24 h) and fluctuating course", detail: "Distinguishes acute fluctuating delirium from gradual progressive dementia." },
+        { id: "hpc_baseline", domain: "hpc", label: "Establishes baseline cognition and functional independence", detail: "Lives independently, manages finances, daily cryptic crossword." },
+        { id: "hpc_meds_pinch", domain: "hpc", label: "Identifies new high-risk anticholinergic medication", detail: "Oxybutynin 5 mg BD started 4 days ago (classic anticholinergic delirium trigger)." },
+        { id: "hpc_pinch_causes", domain: "hpc", label: "Screens PINCH ME reversible causes (infection, hydration, bowels, pain)", detail: "Identifies dysuria, poor fluid intake and 4 days of constipation." },
+        { id: "rf_neuro_fall", domain: "red_flags", label: "Screens falls, head injury, focal neurology and hallucinations", detail: "Excludes subdural/stroke red flags; notes visual hallucinations." },
+        { id: "rf_alcohol", domain: "red_flags", label: "Screens alcohol intake and withdrawal risk", detail: "Confirms minimal alcohol intake." },
+        { id: "ice_concerns", domain: "ice", label: "Explores and validates relative's fear of sudden dementia", detail: "Addresses her fear rooted in her mother's Alzheimer's disease." },
+        { id: "bg_pmh_sensory", domain: "background", label: "Checks PMH, allergies and sensory aids (glasses / hearing aid)", detail: "Identifies missing glasses and hearing aid that worsen disorientation." },
+        { id: "ex_4at", domain: "exam", label: "Reviews 4AT delirium screen", detail: "4AT score 8/12 confirms likely delirium (NICE NG103)." },
+        { id: "ex_exam", domain: "exam", label: "Reviews focused exam, bladder scan, glucose and MSU", detail: "Checks for urinary retention, dehydration, constipation and hypoglycaemia." },
+        { id: "ex_bloods", domain: "exam", label: "Reviews delirium screen bloods", detail: "Identifies raised WCC/CRP and pre-renal AKI stage 1." },
+        { id: "plan_delirium_dx", domain: "plan", label: "Explains delirium clearly and contrasts with dementia", detail: "Explains reversible acute triggers (oxybutynin, UTI, dehydration, constipation)." },
+        { id: "plan_mgmt_nonpharm", domain: "plan", label: "Outlines treatment, non-pharmacological care and recovery timeline", detail: "Stop oxybutynin, treat UTI/dehydration/constipation, restore glasses/hearing aid, family reorientation, avoid routine sedation (NICE NG103)." }
+      ],
+      pearls: [
+        "NICE NG103: Use the 4AT rapid clinical test to screen for delirium; a score of 4 or above strongly indicates delirium.",
+        "PINCH ME mnemonic for reversible triggers: Pain, Infection, Nutrition/dehydration, Constipation, Hypoxia/hydration, Medication (especially anticholinergics like oxybutynin, opioids, steroids, benzodiazepines), Environment.",
+        "First-line management is treating underlying causes plus multicomponent non-pharmacological care: glasses, hearing aids, familiar family presence, clear lighting and reorientation. Reserve haloperidol only as last resort if distressed or at risk to self/others (and avoid in Parkinson's/Lewy body dementia)."
+      ]
+    },
+
+    /* =====================================================================
+       STATION 8: BREAKING BAD NEWS - NEW DIAGNOSIS OF HEART FAILURE (SPIKES)
+       ===================================================================== */
+    {
+      id: "heart-failure-spikes",
+      filterCategory: "ward",
+      title: "Breaking Bad News: Heart Failure",
+      subtitle: "Explaining HFrEF (SPIKES & NICE NG106)",
+      specialty: "Cardiology",
+      setting: "Ward / Clinic Follow-Up",
+      difficulty: "Integrated UKMLA",
+      durationSec: 480,
+      candidateRole: "FY2 doctor in Cardiology / Medical Follow-Up Clinic",
+      patient: {
+        name: "Mr Graham Walsh",
+        firstName: "Graham",
+        age: 68,
+        dob: "03 November 1958",
+        sex: "male",
+        voicePitch: 0.90,
+        avatar: {
+          skin: "#E8C3A9",
+          hair: "#9A9FA6",
+          hairStyle: "short-receding",
+          shirt: "#3A5A78",
+          glasses: true,
+          defaultExpression: "anxious"
+        }
+      },
+      briefing: "You are the FY2 doctor reviewing Mr Graham Walsh, a 68-year-old retired bus driver who had an echocardiogram last week after 3 months of worsening breathlessness and ankle swelling. The echo shows Heart Failure with Reduced Ejection Fraction (LVEF 32%). Break the diagnosis using the SPIKES framework, explain what heart failure means in plain language, and outline NICE NG106 treatment and safety-netting.",
+      openingLine: "Morning doctor. Thanks for getting me back in quickly after my heart scan. To be honest, I have been on edge all week waiting to hear what it showed.",
+      observations: {
+        rr: { val: "18 /min", abnormal: false },
+        spo2: { val: "96% on air", abnormal: false },
+        bp: { val: "128/78 mmHg", abnormal: false },
+        hr: { val: "86 bpm", abnormal: false },
+        temp: { val: "36.6 C", abnormal: false },
+        acvpu: { val: "Alert", abnormal: false },
+        news2: 0,
+        news2Band: "Low (NEWS2 0)"
+      },
+      exams: [
+        {
+          id: "ex-echo",
+          title: "Transthoracic Echocardiogram Report",
+          subtitle: "Left ventricular systolic function and valves",
+          checklistId: "ex_echo",
+          finding: "Dilated left ventricle with severe global hypokinesia; LVEF 32% (Heart Failure with Reduced Ejection Fraction, HFrEF). Mild functional mitral regurgitation; no critical aortic stenosis.",
+          abnormal: true
+        },
+        {
+          id: "ex-fluid",
+          title: "Cardiovascular & Fluid Status Exam",
+          subtitle: "JVP, lung bases and peripheral oedema",
+          checklistId: "ex_fluid",
+          finding: "JVP elevated +3 cm, fine bibasal inspiratory crackles, bilateral pitting ankle oedema to mid-shin. Heart sounds S1 and S2 normal, soft pansystolic murmur at apex.",
+          abnormal: true
+        },
+        {
+          id: "ex-bloods",
+          title: "Baseline Bloods & NT-proBNP",
+          subtitle: "NT-proBNP, U&Es, eGFR, potassium and FBC",
+          checklistId: "ex_bloods",
+          finding: "NT-proBNP 2,480 ng/L (markedly elevated), eGFR 64 mL/min/1.73m2, K+ 4.3 mmol/L, Hb 134 g/L, HbA1c 44 mmol/mol. Safe baseline to initiate NICE NG106 HFrEF therapy.",
+          abnormal: true
+        }
+      ],
+      quickPrompts: [
+        { group: "SPIKES: Setting & Perception", items: [
+          "Hello Mr Walsh, I am the FY2 doctor. Are you comfortable, and did you want anyone with you today?",
+          "Before I share the scan result, what have you been told so far and what were you expecting?"
+        ]},
+        { group: "SPIKES: Invitation & Warning Shot", items: [
+          "Would you like me to go through the scan results in full detail today?",
+          "I am afraid the scan results are not completely normal. They show a condition called heart failure."
+        ]},
+        { group: "Knowledge & Empathy", items: [
+          "I know the words heart failure sound frightening. It does not mean your heart is about to stop; it means the heart muscle is pumping less strongly than normal (ejection fraction 32%).",
+          "Take your time. It is completely understandable to feel shocked. What is going through your mind right now?"
+        ]},
+        { group: "Symptoms & Background", items: [
+          "How have your breathlessness, pillows at night and ankle swelling been over the last week?",
+          "Are you currently taking any medications, and do you have any allergies or still smoke?"
+        ]},
+        { group: "Strategy: NICE NG106 Plan", items: [
+          "We have four main prognostic medicines that help protect and strengthen the heart (ACE inhibitor or ARNI, beta-blocker, MRA and an SGLT2 inhibitor), plus a water tablet like furosemide to clear the fluid.",
+          "We will also refer you to our Heart Failure Specialist Nurse and cardiac rehabilitation, and show you how to track your daily weight."
+        ]},
+        { group: "Safety-Netting & Summary", items: [
+          "Please seek urgent help if you get sudden worsening breathlessness, chest pain, fainting, or gain more than 1.5 to 2 kg over two to three days.",
+          "Does that make sense so far, and would you like written information to share with your wife?"
+        ]}
+      ],
+      intents: [
+        {
+          id: "intro_setting",
+          checklistId: "open_setting",
+          tag: "SPIKES: Setting / ID",
+          patterns: ["comfortable", "anyone with you", "wife", "name and date of birth", "confirm your name", "my name is", "i am dr", "i'm dr", "fy2", "hello", "good morning"],
+          reply: "Hello doctor. I am Graham Walsh, 3 November 1958. I came on my own today as my wife is babysitting the grandkids, and I am fine to talk here.",
+          expression: "anxious"
+        },
+        {
+          id: "perception",
+          checklistId: "hpc_perception",
+          tag: "SPIKES: Perception",
+          patterns: ["what have you been told", "what do you understand", "what were you expecting", "know so far", "thought might be"],
+          reply: "My GP said my blood test for the heart was high, so he arranged the ultrasound scan. I was hoping it was just getting older or a bit of fluid, to be honest.",
+          expression: "anxious"
+        },
+        {
+          id: "invitation",
+          checklistId: "hpc_invitation",
+          tag: "SPIKES: Invitation",
+          patterns: ["how much detail", "would you like me to", "ready to hear", "go through the results", "tell you what it showed"],
+          reply: "Yes please, doctor. I would rather know the truth straight up so I know what I am dealing with.",
+          expression: "anxious"
+        },
+        {
+          id: "warning_shot_dx",
+          checklistId: "hpc_warning_dx",
+          tag: "SPIKES: Warning shot & Diagnosis",
+          patterns: ["afraid", "not completely normal", "not the news", "bad news", "heart failure", "reduced ejection fraction", "32%", "32 percent"],
+          reply: "Heart failure? Oh god... does that mean my heart is about to stop at any minute? I have got two grandchildren who just started school.",
+          expression: "anxious"
+        },
+        {
+          id: "plain_explanation",
+          checklistId: "ice_plain_meaning",
+          tag: "Plain-language meaning",
+          patterns: ["does not mean your heart is about to stop", "not going to stop", "pumping less strongly", "weaker pump", "pump", "ejection fraction", "fluid backs up"],
+          reply: "Right... so it means the pump is weaker than it should be, not that it is suddenly shutting down today. That is a huge weight off my chest, even though it is still a lot to take in.",
+          expression: "calm"
+        },
+        {
+          id: "empathy",
+          checklistId: "ice_empathy",
+          tag: "SPIKES: Empathy",
+          patterns: ["understandable", "shock", "frightening", "scary", "take your time", "a lot to take in", "going through your mind", "sorry to give"],
+          reply: "Thank you for being so kind about it, doctor. I just want to stay well enough to walk my granddaughter to school and stay independent.",
+          expression: "reassured"
+        },
+        {
+          id: "symptoms_check",
+          checklistId: "hpc_symptoms",
+          tag: "Current symptoms",
+          patterns: ["breathless", "pillows", "orthopnoea", "ankle swelling", "swollen", "lying flat", "chest pain", "how have you been"],
+          reply: "I get puffed out walking up one flight of stairs, I have been sleeping propped up on three pillows, and my ankles are puffy by evening. No chest pain or fainting though.",
+          expression: "calm"
+        },
+        {
+          id: "bg_meds_lifestyle",
+          checklistId: "bg_meds_shx",
+          tag: "Meds, Allergies & Lifestyle",
+          patterns: ["medication", "tablets", "allerg", "smoke", "alcohol", "medical history", "past medical"],
+          reply: "I take ramipril 2.5 mg for blood pressure and atorvastatin after a mild heart attack six years ago. No allergies. I stopped smoking after that heart attack and just have a couple of pints at the weekend.",
+          expression: "calm"
+        },
+        {
+          id: "plan_four_pillars",
+          checklistId: "plan_pillars",
+          tag: "NICE NG106 Four Pillars + Diuretic",
+          patterns: ["four", "pillars", "ace inhibitor", "arni", "sacubitril", "beta blocker", "beta-blocker", "bisoprolol", "mra", "spironolactone", "eplerenone", "sglt2", "dapagliflozin", "empagliflozin", "water tablet", "diuretic", "furosemide"],
+          reply: "Four medicines that actually help protect the heart muscle and help people live longer, plus a water tablet for the swelling? That gives me real hope.",
+          expression: "reassured"
+        },
+        {
+          id: "plan_rehab_selfcare",
+          checklistId: "plan_rehab_weight",
+          tag: "Cardiac rehab & Daily weight",
+          patterns: ["cardiac rehab", "rehabilitation", "specialist nurse", "daily weight", "weigh yourself", "salt", "fluid", "exercise", "vaccin"],
+          reply: "A specialist nurse to help adjust the tablets slowly and a rehab programme sounds brilliant. I have bathroom scales at home so I can weigh myself every morning.",
+          expression: "reassured"
+        },
+        {
+          id: "plan_safetynet_summary",
+          checklistId: "rf_safetynet",
+          tag: "Red-flag safety-netting & Summary",
+          patterns: ["urgent", "999", "a&e", "worsening breathlessness", "chest pain", "faint", "weight gain", "2 kg", "written information", "leaflet", "questions", "make sense"],
+          reply: "So I call for help straight away if I get sudden worse breathlessness, chest pain, fainting, or put on 2 kilos of fluid in a few days. A leaflet to read with my wife tonight would be really helpful. Thank you, doctor.",
+          expression: "reassured"
+        }
+      ],
+      fallbackReplies: [
+        "Sorry doctor, my head is spinning a little after hearing heart failure. Could you explain that bit again?",
+        "What does that mean for my day-to-day life and the treatment I will need?"
+      ],
+      checklist: [
+        { id: "open_setting", domain: "opening", label: "SPIKES Setting: introduces self, confirms ID, checks comfort and company", detail: "Creates a private, unhurried setting and checks if he wanted anyone with him." },
+        { id: "hpc_perception", domain: "hpc", label: "SPIKES Perception: asks what he already knows and expects", detail: "Checks his understanding of the high NT-proBNP and scan before breaking news." },
+        { id: "hpc_invitation", domain: "hpc", label: "SPIKES Invitation: checks how much detail he wants today", detail: "Confirms he wants clear, honest detail." },
+        { id: "hpc_warning_dx", domain: "hpc", label: "SPIKES Knowledge: gives warning shot and states heart failure clearly", detail: "Gentle warning shot followed by clear diagnosis of HFrEF (LVEF 32%)." },
+        { id: "ice_plain_meaning", domain: "ice", label: "Translates 'heart failure' into plain language", detail: "Clarifies it means a weaker pump, NOT that his heart is about to stop immediately." },
+        { id: "ice_empathy", domain: "ice", label: "SPIKES Empathy: acknowledges shock and validates his fears", detail: "Responds warmly to his worry about his grandchildren and independence." },
+        { id: "hpc_symptoms", domain: "hpc", label: "Checks current symptom burden (dyspnoea, orthopnoea, oedema)", detail: "Confirms NYHA class II-III symptoms and absence of acute chest pain/syncope." },
+        { id: "bg_meds_shx", domain: "background", label: "Reviews current medications, allergies and smoking/alcohol", detail: "Notes prior MI, ramipril 2.5 mg, atorvastatin, NKDA, ex-smoker." },
+        { id: "ex_echo", domain: "exam", label: "Reviews echocardiogram report", detail: "Confirms HFrEF with LVEF 32%." },
+        { id: "ex_fluid", domain: "exam", label: "Reviews fluid status examination", detail: "Raised JVP, bibasal crackles and bilateral ankle oedema." },
+        { id: "ex_bloods", domain: "exam", label: "Reviews NT-proBNP, renal function and potassium", detail: "Checks eGFR 64 and K+ 4.3 mmol/L prior to initiating/uptitrating therapy." },
+        { id: "plan_pillars", domain: "plan", label: "Explains NICE NG106 four prognostic pillars plus loop diuretic", detail: "ACEi/ARNI, beta-blocker, MRA, SGLT2 inhibitor (for prognosis) + loop diuretic (for congestion)." },
+        { id: "plan_rehab_weight", domain: "plan", label: "Covers Heart Failure Specialist Nurse, cardiac rehab and daily weights", detail: "Structured follow-up, gradual uptitration with U&E monitoring, rehab and self-monitoring." },
+        { id: "rf_safetynet", domain: "red_flags", label: "Provides red-flag safety-netting and written summary", detail: "Sudden worsening dyspnoea, chest pain, syncope, or rapid weight gain >1.5 to 2 kg over 2 to 3 days." }
+      ],
+      pearls: [
+        "SPIKES framework: Setting, Perception, Invitation, Knowledge (with a warning shot), Empathy, Strategy & Summary.",
+        "Always demystify the term 'heart failure': many patients hear it as 'my heart is about to stop'. Explain clearly that it means reduced pumping strength.",
+        "NICE NG106 for HFrEF (LVEF <= 40%): offer the four prognostic pillars (ACE inhibitor or ARNI, beta-blocker, MRA and SGLT2 inhibitor) plus a loop diuretic for fluid overload, alongside cardiac rehabilitation and specialist nurse follow-up."
+      ]
+    },
+
+    /* =====================================================================
+       STATION 9: POST-OPERATIVE CALF SWELLING & PLEURITIC CHEST PAIN (DVT/PE)
+       ===================================================================== */
+    {
+      id: "postop-dvt-pe",
+      filterCategory: "ward",
+      title: "Post-Op Calf Swelling & Chest Pain",
+      subtitle: "Suspected DVT and Pulmonary Embolism (NICE NG158)",
+      specialty: "Surgery / Acute Medicine",
+      setting: "Surgical Ward",
+      difficulty: "Core UKMLA",
+      durationSec: 480,
+      candidateRole: "FY2 doctor on the Orthopaedic / Surgical Ward",
+      patient: {
+        name: "Mr Trevor Hughes",
+        firstName: "Trevor",
+        age: 59,
+        dob: "15 February 1967",
+        sex: "male",
+        voicePitch: 0.92,
+        avatar: {
+          skin: "#E6C1A6",
+          hair: "#5C514B",
+          hairStyle: "short",
+          shirt: "#2B5B84",
+          glasses: false,
+          defaultExpression: "pain"
+        }
+      },
+      briefing: "You are the FY2 doctor on the surgical ward. Mr Trevor Hughes (59) is 9 days post right total knee replacement and has developed a swollen, painful right calf and new sharp chest pain since this morning. Take a focused history, screen VTE risk factors and PE red flags, review his observations and bedside checks, and explain your urgent management plan per NICE NG158.",
+      openingLine: "Doctor, my right calf has blown up like a balloon over the last two days, and since breakfast I have had this sharp stabbing pain in the right side of my chest every time I breathe in.",
+      observations: {
+        rr: { val: "22 /min", abnormal: true },
+        spo2: { val: "93% on air", abnormal: true },
+        bp: { val: "118/72 mmHg", abnormal: false },
+        hr: { val: "108 bpm", abnormal: true },
+        temp: { val: "37.4 C", abnormal: false },
+        acvpu: { val: "Alert", abnormal: false },
+        news2: 5,
+        news2Band: "Medium (NEWS2 5)"
+      },
+      exams: [
+        {
+          id: "ex-legs",
+          title: "Lower Limb & Calf Assessment",
+          subtitle: "Calf circumference, warmth, tenderness and surgical wound",
+          checklistId: "ex_legs",
+          finding: "Right calf is warm, tense and tender along the deep venous system, measuring 4 cm larger than the left calf (10 cm below tibial tuberosity). Right knee TKR wound is clean and dry with no active oozing or erythema.",
+          abnormal: true
+        },
+        {
+          id: "ex-chest",
+          title: "Cardiorespiratory Exam",
+          subtitle: "Breath sounds, JVP and heart sounds",
+          checklistId: "ex_chest",
+          finding: "Tachypnoeic at 22/min, SpO2 93% on air. Clear breath sounds bilaterally with splinting on deep inspiration over right base. Heart sounds normal, tachycardic at 108 bpm, JVP not elevated.",
+          abnormal: true
+        },
+        {
+          id: "ex-ecg",
+          title: "12-Lead ECG & Wells Score",
+          subtitle: "Rhythm, right-heart strain check and Wells PE probability",
+          checklistId: "ex_ecg",
+          finding: "Sinus tachycardia 108 bpm, no ST elevation. Two-level Wells PE score = 9.0 (clinical DVT signs 3 + PE most likely 3 + HR >100 1.5 + surgery within 4 weeks 1.5) -> PE likely (>4); do NOT use D-dimer to exclude.",
+          abnormal: true
+        }
+      ],
+      quickPrompts: [
+        { group: "Opening & History", items: [
+          "Hello Mr Hughes, I am the FY2 doctor. Can you confirm your name and date of birth?",
+          "Tell me about your chest pain and your swollen right calf: when did each start and what makes the chest pain worse?"
+        ]},
+        { group: "VTE Risk & Prophylaxis", items: [
+          "Have you been having your daily blood-thinning injections since your knee replacement, and how mobile have you been?"
+        ]},
+        { group: "PE Red Flags", items: [
+          "Have you coughed up any blood, felt faint or dizzy, or felt severely short of breath?"
+        ]},
+        { group: "Bleeding Screen & Background", items: [
+          "Have you had any unusual bleeding, stomach ulcers, kidney problems, or any allergies?",
+          "What regular medications do you take, and have you or your family ever had blood clots before?"
+        ]},
+        { group: "ICE", items: [
+          "What were you worried might be causing this?"
+        ]},
+        { group: "NICE NG158 Plan", items: [
+          "Because of your recent knee surgery, swollen calf and sharp chest pain, I am concerned about a blood clot in your leg (DVT) that may have travelled to your lung (PE).",
+          "We will give you oxygen to keep your levels safe, arrange an urgent CTPA lung scan, check your bloods and kidney function, and start urgent therapeutic anticoagulation after checking surgical bleeding risk with the orthopaedic team."
+        ]}
+      ],
+      intents: [
+        {
+          id: "intro",
+          checklistId: "open_id",
+          tag: "Opening / ID",
+          patterns: ["name and date of birth", "confirm your name", "date of birth", "my name is", "i am dr", "i'm dr", "fy2", "hello", "good morning", "good afternoon"],
+          reply: "I am Trevor Hughes, born 15 February 1967. Please tell me what is going on, doctor.",
+          expression: "pain"
+        },
+        {
+          id: "chest_pain_pleuritic",
+          checklistId: "hpc_chest",
+          tag: "Pleuritic chest pain",
+          patterns: ["chest pain", "sharp", "breathe in", "breathing", "pleuritic", "when did", "how bad", "worse when"],
+          reply: "The chest pain started about three hours ago. It is a sharp, stabbing pain on the right side, about 7 out of 10 whenever I take a deep breath or cough, and I feel a bit short of breath.",
+          expression: "pain"
+        },
+        {
+          id: "calf_swelling",
+          checklistId: "hpc_calf",
+          tag: "Unilateral calf symptoms",
+          patterns: ["calf", "leg", "swollen", "swelling", "tender", "warm", "red", "other leg"],
+          reply: "My right calf has been getting tighter, hotter and more swollen over the last 48 hours. The left leg looks completely normal.",
+          expression: "pain"
+        },
+        {
+          id: "vte_risk_prophylaxis",
+          checklistId: "hpc_vte_risk",
+          tag: "Surgery, Mobility & Prophylaxis",
+          patterns: ["knee", "surgery", "operation", "injection", "enoxaparin", "clexane", "blood thinner", "prophylaxis", "mobile", "walking", "stocking"],
+          reply: "I had my right total knee replacement nine days ago. To be honest, I stopped the daily tummy injections four days ago because I was bruising around my belly, and I have mostly been sitting in the armchair because my knee was stiff.",
+          expression: "anxious"
+        },
+        {
+          id: "pe_red_flags",
+          checklistId: "rf_pe_flags",
+          tag: "PE red flags",
+          patterns: ["coughing up blood", "coughed up blood", "haemoptysis", "faint", "dizzy", "lightheaded", "syncope", "collapse", "short of breath", "breathless"],
+          reply: "I have not coughed up any blood and I have not fainted, though I felt slightly lightheaded walking to the bathroom this morning and I am definitely puffing more than usual.",
+          expression: "breathless"
+        },
+        {
+          id: "bleeding_screen",
+          checklistId: "rf_bleeding",
+          tag: "Bleeding & Renal screen",
+          patterns: ["bleeding", "oozing", "wound", "ulcer", "bruising", "kidney", "renal", "stroke", "liver"],
+          reply: "My knee scar is dry with no bleeding now. I have never had stomach ulcers, kidney disease or any major bleeding problems.",
+          expression: "calm"
+        },
+        {
+          id: "ice_worries",
+          checklistId: "ice_concerns",
+          tag: "ICE",
+          patterns: ["worried", "think is causing", "concerns", "scared", "hoping"],
+          reply: "I remember the nurse warning me about clots after knee surgery. I am terrified it has gone to my lungs and could kill me.",
+          expression: "anxious"
+        },
+        {
+          id: "bg_meds_fhx",
+          checklistId: "bg_meds_fhx",
+          tag: "PMH, Meds, Allergies & Clot Hx",
+          patterns: ["medication", "tablets", "allerg", "past medical", "clot before", "family history", "cancer", "smoke"],
+          reply: "I take bendroflumethiazide for blood pressure and paracetamol for my knee. No allergies. No previous clots, no cancer, and I do not smoke.",
+          expression: "calm"
+        },
+        {
+          id: "plan_dx_wells_ctpa",
+          checklistId: "plan_ctpa_wells",
+          tag: "Explain DVT/PE & Urgent CTPA",
+          patterns: ["clot", "deep vein thrombosis", "pulmonary embolism", "ctpa", "ct scan", "lung scan", "wells", "ultrasound"],
+          reply: "So you think it is a clot in my leg that may have travelled to my lung, and you are ordering an urgent CT scan of my lungs right away?",
+          expression: "anxious"
+        },
+        {
+          id: "plan_anticoag_o2",
+          checklistId: "plan_anticoag_o2",
+          tag: "O2, Interim Anticoagulation & Escalation",
+          patterns: ["oxygen", "anticoagul", "apixaban", "rivaroxaban", "heparin", "blood thinner", "bloods", "orthopaedic", "senior", "registrar", "pain relief", "analgesia"],
+          reply: "Putting me on oxygen, checking my bloods, speaking with the orthopaedic senior about safe blood thinners right away and getting that scan done makes me feel in safe hands. Thank you, doctor.",
+          expression: "reassured"
+        }
+      ],
+      fallbackReplies: [
+        "Ouch, it catches when I breathe in. Could you repeat that question for me, doctor?",
+        "I am pretty worried about this chest pain. What do we need to do next?"
+      ],
+      checklist: [
+        { id: "open_id", domain: "opening", label: "Introduces self, role and confirms patient identity", detail: "Name, role and confirms Trevor Hughes + DOB." },
+        { id: "hpc_chest", domain: "hpc", label: "Characterises pleuritic chest pain and onset", detail: "Sharp right-sided pain worse on inspiration/cough, 3 hours onset." },
+        { id: "hpc_calf", domain: "hpc", label: "Assesses unilateral calf swelling, warmth and tenderness", detail: "Right calf swollen/tender for 48 hours; left normal." },
+        { id: "hpc_vte_risk", domain: "hpc", label: "Elicits VTE risk factors and missed prophylaxis", detail: "Major orthopaedic surgery (TKR 9 days ago), reduced mobility and stopped LMWH 4 days ago." },
+        { id: "rf_pe_flags", domain: "red_flags", label: "Screens PE red flags (haemoptysis, syncope, severe dyspnoea)", detail: "Checks haemoptysis, presyncope/syncope and haemodynamic stability." },
+        { id: "rf_bleeding", domain: "red_flags", label: "Screens bleeding risk and surgical wound haemostasis", detail: "Checks knee wound, GI ulcer/bleeding history and renal function before anticoagulation." },
+        { id: "ice_concerns", domain: "ice", label: "Explores and addresses patient's fear of a fatal clot", detail: "Acknowledges fear calmly and explains urgent safe treatment." },
+        { id: "bg_meds_fhx", domain: "background", label: "Checks PMH, medications, allergies, prior VTE and cancer", detail: "Takes bendroflumethiazide, paracetamol, NKDA, no prior VTE or cancer." },
+        { id: "ex_legs", domain: "exam", label: "Examines calves and surgical wound", detail: "Right calf 4 cm larger, warm/tender; knee wound dry." },
+        { id: "ex_chest", domain: "exam", label: "Performs cardiorespiratory exam", detail: "Tachypnoea 22/min, SpO2 93%, HR 108 bpm." },
+        { id: "ex_ecg", domain: "exam", label: "Reviews 12-lead ECG and calculates Wells PE score", detail: "Sinus tachycardia; Wells PE score 9 (>4, PE likely -> CTPA, not D-dimer)." },
+        { id: "plan_ctpa_wells", domain: "plan", label: "Explains suspected DVT/PE and arranges urgent CTPA", detail: "NICE NG158: Wells >4 requires immediate CTPA rather than D-dimer." },
+        { id: "plan_anticoag_o2", domain: "plan", label: "Plans O2 therapy, bloods, interim anticoagulation and senior escalation", detail: "Titrate O2 to 94-98%, check FBC/U&Es/clotting, discuss interim therapeutic anticoagulation with orthopaedic senior." }
+      ],
+      pearls: [
+        "NICE NG158: If the two-level Wells PE score is > 4 (PE likely), offer immediate CTPA. Do NOT rely on a D-dimer to exclude PE.",
+        "If CTPA cannot be carried out immediately, offer interim therapeutic anticoagulation (apixaban/rivaroxaban or LMWH depending on renal function and bleeding risk) after checking baseline bloods and surgical haemostasis.",
+        "In a recent post-operative patient (day 9 post-TKR), always liaise promptly with the senior surgical/orthopaedic team when starting therapeutic anticoagulation."
+      ]
+    },
+
+    /* =====================================================================
+       STATION 10: ACUTE LOWER ABDOMINAL PAIN & MISSED PERIOD (ECTOPIC)
+       ===================================================================== */
+    {
+      id: "ectopic-pregnancy",
+      filterCategory: "ae",
+      title: "Lower Abdominal Pain & Missed Period",
+      subtitle: "Suspected Ectopic Pregnancy (NICE NG126)",
+      specialty: "Gynaecology / Emergency Medicine",
+      setting: "A&E Majors",
+      difficulty: "Core UKMLA",
+      durationSec: 480,
+      candidateRole: "FY2 doctor in A&E Majors",
+      patient: {
+        name: "Miss Priya Sharma",
+        firstName: "Priya",
+        age: 28,
+        dob: "11 June 1998",
+        sex: "female",
+        voicePitch: 1.07,
+        avatar: {
+          skin: "#C68B63",
+          hair: "#1A1514",
+          hairStyle: "long-dark",
+          shirt: "#B45309",
+          glasses: false,
+          defaultExpression: "pain"
+        }
+      },
+      briefing: "You are the FY2 doctor in A&E Majors. Miss Priya Sharma (28) has presented with worsening right-sided lower abdominal pain and light vaginal spotting. Take a focused gynaecological and acute pain history, screen rupture red flags, perform the essential bedside test and focused exam, and explain your urgent management plan per NICE NG126.",
+      openingLine: "Hi doctor. I have had a cramping pain in the lower right side of my tummy since yesterday evening, and over the last three hours it has got much sharper and I feel quite dizzy.",
+      observations: {
+        rr: { val: "20 /min", abnormal: false },
+        spo2: { val: "99% on air", abnormal: false },
+        bp: { val: "102/64 mmHg", abnormal: true },
+        hr: { val: "114 bpm", abnormal: true },
+        temp: { val: "36.8 C", abnormal: false },
+        acvpu: { val: "Alert", abnormal: false },
+        news2: 3,
+        news2Band: "Low (NEWS2 3, urgent gynae red flag)"
+      },
+      exams: [
+        {
+          id: "ex-upt",
+          title: "Urine Pregnancy Test (Urine beta-hCG)",
+          subtitle: "Mandatory first-line bedside test in all women of reproductive age",
+          checklistId: "ex_upt",
+          finding: "Urine pregnancy test: POSITIVE.",
+          abnormal: true
+        },
+        {
+          id: "ex-abdo",
+          title: "Abdominal Examination",
+          subtitle: "Inspection, palpation, guarding and rebound",
+          checklistId: "ex_abdo",
+          finding: "Marked right iliac fossa tenderness with localised guarding and rebound tenderness. No palpable mass. Bowel sounds reduced. Patient looks pale and mildly clammy.",
+          abnormal: true
+        },
+        {
+          id: "ex-bloods",
+          title: "Urgent Bloods & IV Access Plan",
+          subtitle: "FBC, Group & Save, Rhesus status, Serum beta-hCG",
+          checklistId: "ex_bloods",
+          finding: "Two wide-bore IV cannulae sited. Urgent bloods sent: FBC (baseline Hb 104 g/L), Group & Save (2 units crossmatched if unstable), Rhesus group (for anti-D check), quantitative serum beta-hCG, U&Es and clotting.",
+          abnormal: true
+        }
+      ],
+      quickPrompts: [
+        { group: "Opening & Pain", items: [
+          "Hello, I am the FY2 doctor. Can you confirm your full name and date of birth?",
+          "Tell me about the pain: where exactly is it, how severe is it, and does it go anywhere else?"
+        ]},
+        { group: "Gynae History", items: [
+          "When was the first day of your last menstrual period, and could you possibly be pregnant?",
+          "Have you had any vaginal bleeding or spotting, and what contraception do you use?"
+        ]},
+        { group: "Rupture Red Flags", items: [
+          "Have you felt dizzy, faint or lightheaded when standing up, or had any pain in your shoulder tip?",
+          "Have you had any fever, vomiting, diarrhoea or pain when passing urine?"
+        ]},
+        { group: "Ectopic Risk Factors", items: [
+          "Have you ever had a previous pelvic infection, STI, ectopic pregnancy, coil or abdominal surgery?"
+        ]},
+        { group: "ICE & Background", items: [
+          "What were you worried might be causing this pain?",
+          "Do you take any regular medications or have any allergies or medical conditions?"
+        ]},
+        { group: "NICE NG126 Plan", items: [
+          "Your pregnancy test is positive, and with your right-sided pain, dizziness and shoulder-tip pain we must treat this urgently as a possible ectopic pregnancy.",
+          "I am calling the senior gynaecology registrar now, keeping you nil by mouth, putting in IV drips, taking urgent bloods including Group and Save, and giving you safe pain relief."
+        ]}
+      ],
+      intents: [
+        {
+          id: "intro",
+          checklistId: "open_id",
+          tag: "Opening / ID",
+          patterns: ["name and date of birth", "confirm your name", "date of birth", "my name is", "i am dr", "i'm dr", "fy2", "hello", "good morning", "good afternoon"],
+          reply: "I am Priya Sharma, born 11 June 1998. Sorry, it really hurts when I move.",
+          expression: "pain"
+        },
+        {
+          id: "pain_socrates",
+          checklistId: "hpc_pain",
+          tag: "Pain SOCRATES",
+          patterns: ["where is the pain", "where exactly", "how severe", "out of 10", "sharp", "cramping", "when did it start", "worse"],
+          reply: "It is low down on the right side of my tummy. It started as a dull ache 18 hours ago, but over the last three hours it turned into a constant sharp 8 out of 10 pain.",
+          expression: "pain"
+        },
+        {
+          id: "lmp_pregnancy",
+          checklistId: "hpc_lmp",
+          tag: "LMP & Pregnancy possibility",
+          patterns: ["last menstrual period", "last period", "missed period", "periods regular", "could you be pregnant", "pregnancy test", "sexually active", "contraception"],
+          reply: "My periods are normally like clockwork every 28 days, and my last period was seven weeks ago. My partner and I stopped using condoms a couple of months ago, so I suppose I could be pregnant, though I have not done a test yet.",
+          expression: "anxious"
+        },
+        {
+          id: "vaginal_bleeding",
+          checklistId: "hpc_bleeding",
+          tag: "Vaginal spotting / bleeding",
+          patterns: ["vaginal bleeding", "spotting", "discharge", "clots", "pads", "blood"],
+          reply: "I noticed dark brown spotting on the tissue since yesterday morning, much lighter than a normal period, with no big clots.",
+          expression: "pain"
+        },
+        {
+          id: "rupture_red_flags",
+          checklistId: "rf_rupture",
+          tag: "Rupture red flags (Dizzy & Shoulder-tip)",
+          patterns: ["dizzy", "lightheaded", "faint", "standing up", "shoulder", "shoulder tip", "shoulder-tip", "collapse", "pale", "clammy"],
+          reply: "Yes! When I stood up in the waiting room I felt really lightheaded like I might black out, and I have this weird dull ache right at the tip of my right shoulder.",
+          expression: "pain"
+        },
+        {
+          id: "gi_urinary_ddx",
+          checklistId: "rf_ddx",
+          tag: "GI / Urinary / Fever screen",
+          patterns: ["fever", "temperature", "vomit", "nausea", "diarrhoea", "bowel", "urine", "burning", "passing urine"],
+          reply: "I feel a bit nauseous from the pain, no vomiting, no diarrhoea, no fever and no stinging when I pass urine.",
+          expression: "pain"
+        },
+        {
+          id: "ectopic_risk_factors",
+          checklistId: "bg_ectopic_risks",
+          tag: "Ectopic risk factors",
+          patterns: ["pelvic infection", "pelvic inflammatory", "chlamydia", "sti", "ectopic before", "coil", "intrauterine", "surgery", "tubal", "ivf", "previous pregnanc", "smoke"],
+          reply: "I have never been pregnant before and never had surgery or a coil. I did have a chlamydia infection with pelvic pain about three years ago that needed antibiotics. I do not smoke.",
+          expression: "anxious"
+        },
+        {
+          id: "ice_worries",
+          checklistId: "ice_concerns",
+          tag: "ICE",
+          patterns: ["worried", "think is causing", "concerns", "scared", "hoping"],
+          reply: "I thought maybe appendicitis, or if I am pregnant I am terrified I am losing the baby or something dangerous is happening.",
+          expression: "anxious"
+        },
+        {
+          id: "bg_meds_allergies",
+          checklistId: "bg_meds_allergies",
+          tag: "PMH, Meds & Allergies",
+          patterns: ["medication", "tablets", "allerg", "medical condition", "past medical"],
+          reply: "I am normally fit and well, take no regular medicines and have no allergies.",
+          expression: "calm"
+        },
+        {
+          id: "plan_ectopic_dx",
+          checklistId: "plan_ectopic_dx",
+          tag: "Explain suspected ectopic pregnancy",
+          patterns: ["positive", "ectopic", "outside the womb", "fallopian tube", "bleeding inside", "rupture"],
+          reply: "An ectopic pregnancy, where the pregnancy is growing in the tube and might be bleeding inside? Oh gosh... am I going to be okay?",
+          expression: "anxious"
+        },
+        {
+          id: "plan_urgent_gynae_resus",
+          checklistId: "plan_gynae_resus",
+          tag: "Urgent gynae referral, NBM, IV, G&S, analgesia",
+          patterns: ["gynaecology", "gynae", "registrar", "senior", "nil by mouth", "fast", "drip", "cannula", "iv access", "group and save", "bloods", "rhesus", "anti-d", "pain relief", "analgesia", "surgery", "ultrasound"],
+          reply: "Please do get the gynaecology team straight away, and some pain relief would really help. Thank you for explaining everything so clearly and taking this seriously.",
+          expression: "reassured"
+        }
+      ],
+      fallbackReplies: [
+        "Sorry doctor, the pain caught me for a second. Could you ask that again?",
+        "I am feeling quite dizzy lying here. Do you know what is causing this pain?"
+      ],
+      checklist: [
+        { id: "open_id", domain: "opening", label: "Introduces self, role and confirms patient identity", detail: "Name, role and confirms Priya Sharma + DOB." },
+        { id: "hpc_pain", domain: "hpc", label: "Takes focused pain history (SOCRATES)", detail: "Right iliac fossa pain, 18 h onset, acutely sharper 8/10 over last 3 h." },
+        { id: "hpc_lmp", domain: "hpc", label: "Asks LMP, cycle regularity, contraception and pregnancy possibility", detail: "LMP 7 weeks ago (normally regular 28-day cycles), unprotected intercourse." },
+        { id: "hpc_bleeding", domain: "hpc", label: "Asks about vaginal bleeding/spotting", detail: "Light dark brown spotting since yesterday." },
+        { id: "rf_rupture", domain: "red_flags", label: "Screens rupture red flags (postural dizziness and shoulder-tip pain)", detail: "Presyncope on standing + right shoulder-tip pain (diaphragmatic irritation from haemoperitoneum)." },
+        { id: "rf_ddx", domain: "red_flags", label: "Screens differential red flags (fever, GI, urinary)", detail: "Helps differentiate from appendicitis, PID or UTI." },
+        { id: "ice_concerns", domain: "ice", label: "Explores patient's worries sensitively", detail: "Addresses fear of appendicitis vs pregnancy loss/danger." },
+        { id: "bg_ectopic_risks", domain: "background", label: "Elicits ectopic pregnancy risk factors", detail: "Previous chlamydia/PID 3 years ago (also screens prior ectopic, tubal surgery, IUD, smoking)." },
+        { id: "bg_meds_allergies", domain: "background", label: "Checks PMH, medications and allergies", detail: "Normally fit and well, no regular meds, NKDA." },
+        { id: "ex_upt", domain: "exam", label: "Performs urgent urine pregnancy test (beta-hCG)", detail: "Positive urine beta-hCG: mandatory first-line test per NICE NG126." },
+        { id: "ex_abdo", domain: "exam", label: "Performs focused abdominal examination", detail: "RIF tenderness with guarding and rebound (avoid repeated bimanual exams if rupture suspected)." },
+        { id: "ex_bloods", domain: "exam", label: "Orders wide-bore IV access, FBC, Group & Save, Rh status and serum beta-hCG", detail: "Prepares for potential surgical emergency and checks Rhesus status for anti-D." },
+        { id: "plan_ectopic_dx", domain: "plan", label: "Explains suspected ectopic pregnancy clearly and empathetically", detail: "Explains positive test and why right-sided pain + shoulder-tip pain + dizziness need urgent action." },
+        { id: "plan_gynae_resus", domain: "plan", label: "Escalates urgently to senior gynaecology, keeps NBM and gives analgesia", detail: "Immediate senior gynae review (NICE NG126), NBM for theatre, IV access/fluids if hypotensive, analgesia." }
+      ],
+      pearls: [
+        "NICE NG126: Always perform a urine pregnancy test in any woman of reproductive age presenting with abdominal pain, vaginal bleeding or syncope.",
+        "Shoulder-tip pain + postural dizziness + tachycardia/hypotension + RIF guarding in early pregnancy = suspected ruptured ectopic pregnancy with haemoperitoneum until proven otherwise.",
+        "Immediate actions: urgent senior gynaecology referral, keep NBM, 2x wide-bore IV access, FBC, Group & Save / crossmatch, Rhesus status (anti-D prophylaxis if RhD negative and surgical management per NICE NG126) and safe analgesia."
       ]
     }
   ];

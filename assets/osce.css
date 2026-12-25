@@ -1171,3 +1171,177 @@ html[data-scheme="dark"] .osce-check-item.is-covered .osce-check-detail {
     animation: none;
   }
 }
+
+
+/* ---------- LOBBY FILTER PILLS & COMPLETION BADGES ---------- */
+.osce-lobby-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.osce-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.osce-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.osce-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.osce-filter-pill:hover {
+  border-color: var(--primary);
+  background: var(--surface-2);
+}
+
+.osce-filter-pill[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.osce-filter-pill:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.osce-lobby-summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.osce-completion-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1.5px solid var(--border);
+  white-space: nowrap;
+}
+
+.osce-completion-badge.band-pass {
+  background: var(--chip-bg);
+  border-color: var(--primary);
+  color: var(--chip-text);
+}
+
+.osce-completion-badge.band-borderline {
+  background: var(--flag-bg);
+  border-color: var(--ds-orange);
+  color: var(--flag-text);
+}
+
+.osce-completion-badge.band-needs-practice {
+  background: var(--surface-2);
+  border-color: var(--ds-magenta);
+  color: var(--ds-magenta);
+}
+
+/* ---------- LIVE DOMAIN PROGRESS STRIP (PRACTICE MODE) ---------- */
+.osce-progress-strip {
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.osce-progress-toggle {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.osce-progress-toggle:hover {
+  background: var(--surface-2);
+}
+
+.osce-progress-toggle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.osce-progress-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 14px 12px;
+}
+
+.osce-dom-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1.5px dashed var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.osce-dom-pill.is-touched {
+  border-style: solid;
+  border-color: var(--primary);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+}
+
+.osce-dom-pill.is-complete {
+  border-style: solid;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+html[data-scheme="dark"] .osce-dom-pill.is-touched {
+  background: #1B2938;
+  color: #D9EBFF;
+}
+
+html[data-scheme="dark"] .osce-completion-badge.band-pass {
+  background: #1B2938;
+  color: #D9EBFF;
+}

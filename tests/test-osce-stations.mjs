@@ -43,6 +43,13 @@ function check(name, ok, extra) {
   console.log((ok ? "PASS" : "FAIL") + " " + name + (ok ? "" : " :: " + JSON.stringify(extra)));
 }
 
+/* Static source hygiene checks */
+for (const relFile of ["OSCE_Stations.html", "assets/osce.css", "assets/osce-cases.js", "assets/osce-engine.js"]) {
+  const raw = fs.readFileSync(path.join(ROOT, relFile), "utf8");
+  check("Hygiene " + relFile + ": zero em/en dashes", !/[\u2014\u2013]/.test(raw), relFile);
+  check("Hygiene " + relFile + ": zero mcg abbreviation", !/\bmcg\b/i.test(raw), relFile);
+}
+
 const browser = await chromium.launch({
   executablePath: "/usr/bin/google-chrome",
   args: ["--no-sandbox", "--disable-gpu"]
@@ -73,87 +80,95 @@ try {
         sw: document.documentElement.scrollWidth,
         vw: window.innerWidth,
         cards: document.querySelectorAll(".osce-station-card").length,
+        pills: document.querySelectorAll(".osce-filter-pill").length,
         small
       };
     });
 
-    check("Mobile " + scheme + " lobby: 5 stations rendered", lobbyCheck.cards === 5, lobbyCheck);
+    check("Mobile " + scheme + " lobby: 10 stations rendered", lobbyCheck.cards === 10, lobbyCheck);
+    check("Mobile " + scheme + " lobby: 5 filter pills rendered", lobbyCheck.pills === 5, lobbyCheck);
     check("Mobile " + scheme + " lobby: zero horizontal overflow", lobbyCheck.sw <= lobbyCheck.vw, lobbyCheck);
     check("Mobile " + scheme + " lobby: all tap targets >= 44px", lobbyCheck.small.length === 0, lobbyCheck.small);
 
-    if (scheme === "light") {
-      await page.screenshot({ path: path.join(SHOTS, "osce-lobby-mobile.png"), fullPage: false });
-    }
+    /* Test filter pills */
+    await page.click('[data-filter-cat="ae"]');
+    const aeCount = await page.locator(".osce-station-card").count();
+    await page.click('[data-filter-cat="gp"]');
+    const gpCount = await page.locator(".osce-station-card").count();
+    await page.click('[data-filter-cat="ward"]');
+    const wardCount = await page.locator(".osce-station-card").count();
+    await page.click('[data-filter-cat="anaesthetics"]');
+    const anaesCount = await page.locator(".osce-station-card").count();
+    await page.click('[data-filter-cat="all"]');
+    const allCount = await page.locator(".osce-station-card").count();
 
-    /* Start station 1 */
-    await page.click('[data-start-station="chest-pain-acs"]');
-    await page.waitForTimeout(200);
+    check("Mobile " + scheme + " filters: counts match (3/2/3/2/10)",
+      aeCount === 3 && gpCount === 2 && wardCount === 3 && anaesCount === 2 && allCount === 10,
+      { aeCount, gpCount, wardCount, anaesCount, allCount });
 
-    const questions = [
-      "Hello, I am the FY2 doctor, can you confirm your name and date of birth?",
-      "What brings you in today?",
-      "Where is the pain and does it spread anywhere?",
-      "What are you worried about?",
-      "Any allergies or regular medications?"
+    /* Start Station 10: Ectopic Pregnancy on mobile */
+    await page.click('[data-start-station="ectopic-pregnancy"]');
+    await page.waitForTimeout(180);
+
+    const ectopicQuestions = [
+      "Hello, I am the FY2 doctor. Can you confirm your full name and date of birth?",
+      "Where is the pain and how severe is it?",
+      "When was your last menstrual period, could you be pregnant, and have you had any vaginal spotting?",
+      "Have you felt dizzy on standing or had any shoulder-tip pain?",
+      "Have you ever had a pelvic infection, STI, coil or surgery before? Any medications or allergies?",
+      "What were you worried might be causing this?",
+      "Your pregnancy test is positive and we suspect an ectopic pregnancy. I am calling the senior gynaecology registrar now, keeping you nil by mouth, putting in IV drips and taking Group and Save bloods."
     ];
 
-    for (const q of questions) {
+    for (const q of ectopicQuestions) {
       await page.fill("#osceTextInput", q);
       await page.click('#osceTextForm button[type="submit"]');
-      await page.waitForTimeout(80);
+      await page.waitForTimeout(60);
     }
 
-    const talkCheck = await page.evaluate(() => {
+    const ectopicCheck = await page.evaluate(() => {
       const btns = Array.from(document.querySelectorAll("#osceApp button")).filter((b) => b.offsetParent !== null);
       const small = btns.filter((b) => b.getBoundingClientRect().height < 43.5).map((b) => ({ t: b.textContent.trim().slice(0, 30), h: b.getBoundingClientRect().height }));
       const st = window.OSCEEngine.getState();
+      const strip = document.getElementById("osceProgressStrip");
+      const touched = document.querySelectorAll(".osce-dom-pill.is-touched, .osce-dom-pill.is-complete").length;
       return {
         sw: document.documentElement.scrollWidth,
         vw: window.innerWidth,
         msgCount: st.messages.length,
         coveredCount: Object.keys(st.covered).length,
+        hasStrip: !!strip,
+        touched,
         small
       };
     });
 
-    check("Mobile " + scheme + " talk: replies & NLU covered >= 5 items", talkCheck.msgCount >= 11 && talkCheck.coveredCount >= 5, talkCheck);
-    check("Mobile " + scheme + " talk: zero horizontal overflow", talkCheck.sw <= talkCheck.vw, talkCheck);
-    check("Mobile " + scheme + " talk: all tap targets >= 44px", talkCheck.small.length === 0, talkCheck.small);
+    check("Mobile " + scheme + " Ectopic NLU: covered >= 9 items & live domain strip updated", ectopicCheck.coveredCount >= 9 && ectopicCheck.hasStrip && ectopicCheck.touched >= 5, ectopicCheck);
+    check("Mobile " + scheme + " Ectopic talk: zero horizontal overflow", ectopicCheck.sw <= ectopicCheck.vw, ectopicCheck);
+    check("Mobile " + scheme + " Ectopic talk: all tap targets >= 44px", ectopicCheck.small.length === 0, ectopicCheck.small);
 
-    if (scheme === "dark") {
-      await page.evaluate(() => { const el = document.querySelector('.osce-topbar'); if (el) el.scrollIntoView({ block: 'start' }); });
-      await page.waitForTimeout(100);
-      await page.screenshot({ path: path.join(SHOTS, "osce-chat-mobile-dark.png"), fullPage: false });
-    }
-
-    /* Switch to Obs & Exam and run ECG */
+    /* Run Urine Pregnancy Test exam */
     await page.click('[data-switch-tab="exam"]');
-    await page.waitForTimeout(150);
-    await page.click('[data-run-exam="ex-ecg"]');
-    await page.waitForTimeout(1750);
+    await page.waitForTimeout(120);
+    await page.click('[data-run-exam="ex-upt"]');
+    await page.waitForTimeout(1650);
+    const uptDone = await page.evaluate(() => !!window.OSCEEngine.getState().examsDone["ex-upt"]);
+    check("Mobile " + scheme + " Ectopic exam: Urine beta-hCG completed", uptDone, { uptDone });
 
-    const examCheck = await page.evaluate(() => ({
-      sw: document.documentElement.scrollWidth,
-      vw: window.innerWidth,
-      hasFinding: document.body.innerText.includes("ST-segment depression"),
-      coveredEcg: !!window.OSCEEngine.getState().covered.ex_ecg
-    }));
-    check("Mobile " + scheme + " exam: ECG completed & marked covered", examCheck.hasFinding && examCheck.coveredEcg, examCheck);
-    check("Mobile " + scheme + " exam: zero horizontal overflow", examCheck.sw <= examCheck.vw, examCheck);
-
-    /* End station & verify debrief */
+    /* End station & check debrief + persisted lobby badge */
     await page.click('[data-end-station="1"]');
-    await page.waitForTimeout(200);
-    const debriefCheck = await page.evaluate(() => ({
+    await page.waitForTimeout(180);
+    const mDebrief = await page.evaluate(() => ({
       sw: document.documentElement.scrollWidth,
       vw: window.innerWidth,
-      domains: document.querySelectorAll(".osce-domain-card").length,
-      coveredBadges: document.querySelectorAll(".osce-check-item.is-covered").length,
-      missedBadges: document.querySelectorAll(".osce-check-item.is-missed").length,
-      hasPearls: document.body.innerText.includes("NICE NG185")
+      covered: document.querySelectorAll(".osce-check-item.is-covered").length
     }));
-    check("Mobile " + scheme + " debrief: 7 domains, badges & pearls rendered", debriefCheck.domains === 7 && debriefCheck.coveredBadges >= 6 && debriefCheck.hasPearls, debriefCheck);
-    check("Mobile " + scheme + " debrief: zero horizontal overflow", debriefCheck.sw <= debriefCheck.vw, debriefCheck);
+    check("Mobile " + scheme + " Ectopic debrief: >= 10 items covered & zero overflow", mDebrief.covered >= 10 && mDebrief.sw <= mDebrief.vw, mDebrief);
+
+    await page.click('[data-back-lobby="1"]');
+    await page.waitForTimeout(150);
+    const badgeVisible = await page.locator('[data-station-id="ectopic-pregnancy"] .osce-completion-badge').count();
+    check("Mobile " + scheme + " lobby: completion badge persisted", badgeVisible === 1, { badgeVisible });
     check("Mobile " + scheme + ": zero console/page errors", errors.length === 0, errors);
 
     await ctx.close();
@@ -172,46 +187,117 @@ try {
 
     await page.goto(BASE + "/OSCE_Stations.html", { waitUntil: "networkidle" });
     await page.evaluate((s) => document.documentElement.setAttribute("data-scheme", s), scheme);
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(200);
 
-    await page.click('[data-start-station="chest-pain-acs"]');
+    /* Verify Exam mode hides Live Domain Progress Strip */
+    await page.click('[data-set-mode="exam"]');
+    await page.waitForTimeout(100);
+    await page.click('[data-start-station="delirium-collateral"]');
     await page.waitForTimeout(150);
-    await page.fill("#osceTextInput", "Hello, I am the FY2 doctor. Can you confirm your name and date of birth, and what brings you in today?");
-    await page.click('#osceTextForm button[type="submit"]');
-    await page.waitForTimeout(80);
-    await page.fill("#osceTextInput", "Where is the pain and what are you worried about? Any allergies?");
-    await page.click('#osceTextForm button[type="submit"]');
-    await page.waitForTimeout(80);
-    await page.fill("#osceTextInput", "I think this is a heart attack or NSTEMI, so we will give aspirin 300 mg, pain relief and admit you. Tell a nurse if pain gets worse.");
-    await page.click('#osceTextForm button[type="submit"]');
-    await page.waitForTimeout(80);
+    const examStripHidden = await page.evaluate(() => !document.getElementById("osceProgressStrip"));
+    check("Desktop " + scheme + " Exam mode: Live Domain Progress Strip hidden", examStripHidden, { examStripHidden });
 
-    await page.click('[data-switch-tab="exam"]');
-    await page.waitForTimeout(150);
-    await page.click('[data-run-exam="ex-ecg"]');
-    await page.waitForTimeout(1750);
+    await page.click('[data-back-lobby="1"]');
+    await page.waitForTimeout(120);
+    await page.click('[data-set-mode="practice"]');
+    await page.waitForTimeout(120);
 
-    const dExam = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, vw: window.innerWidth }));
-    check("Desktop " + scheme + " exam: zero horizontal overflow", dExam.sw <= dExam.vw, dExam);
-    if (scheme === "light") {
-      await page.screenshot({ path: path.join(SHOTS, "osce-exam-desktop.png"), fullPage: false });
+    /* Start Station 6: Spinal Anaesthesia Consent */
+    await page.click('[data-start-station="spinal-consent-cs"]');
+    await page.waitForTimeout(180);
+
+    /* Test Speech Speed toggle (1.0x -> 1.15x -> 0.9x -> 1.0x) */
+    const sp0 = await page.locator('[data-cycle-speed="1"]').textContent();
+    await page.click('[data-cycle-speed="1"]');
+    const sp1 = await page.locator('[data-cycle-speed="1"]').textContent();
+    await page.click('[data-cycle-speed="1"]');
+    const sp2 = await page.locator('[data-cycle-speed="1"]').textContent();
+    await page.click('[data-cycle-speed="1"]');
+    const sp3 = await page.locator('[data-cycle-speed="1"]').textContent();
+    check("Desktop " + scheme + " Speech Speed toggle cycles 1.0x -> 1.15x -> 0.9x -> 1.0x",
+      sp0.includes("1.0x") && sp1.includes("1.15x") && sp2.includes("0.9x") && sp3.includes("1.0x"),
+      { sp0, sp1, sp2, sp3 });
+
+    const spinalQuestions = [
+      "Hello, I am the doctor from the anaesthetic team. Can you confirm your name and date of birth?",
+      "What do you already know about spinal anaesthesia, and what worries you most?",
+      "You sit on the edge of the bed, we numb the lower back with local anaesthetic and check the block with cold spray before starting. You will feel pressure and tugging, not sharp pain.",
+      "The benefits are staying awake to meet your baby with your partner there and avoiding general anaesthetic airway risks. If the block is inadequate we can convert to a general anaesthetic.",
+      "Common side effects include low blood pressure in about 1 in 5, shivering and itching. Post-dural puncture headache is about 1 in 500. Temporary nerve damage is about 1 in 1,000, permanent nerve damage is about 1 in 20,000 to 1 in 50,000, and severe paralysis is about 1 in 100,000. Spinals do not cause long-term back pain.",
+      "Do you take any blood thinners or medications, have any allergies, previous anaesthetics, and understand fasting and omeprazole?",
+      "Do you have any questions, and would you like an OAA written information leaflet?"
+    ];
+
+    for (const q of spinalQuestions) {
+      await page.fill("#osceTextInput", q);
+      await page.click('#osceTextForm button[type="submit"]');
+      await page.waitForTimeout(70);
     }
 
+    const spinalCheck = await page.evaluate(() => ({
+      sw: document.documentElement.scrollWidth,
+      vw: window.innerWidth,
+      covered: Object.keys(window.OSCEEngine.getState().covered).length,
+      touched: document.querySelectorAll(".osce-dom-pill.is-touched, .osce-dom-pill.is-complete").length
+    }));
+    check("Desktop " + scheme + " Spinal Consent NLU: >= 11 items covered & >= 6 domains touched",
+      spinalCheck.covered >= 11 && spinalCheck.touched >= 6, spinalCheck);
+    check("Desktop " + scheme + " Spinal Consent talk: zero horizontal overflow", spinalCheck.sw <= spinalCheck.vw, spinalCheck);
+
+    if (scheme === "light") {
+      await page.evaluate(() => {
+        const toast = document.getElementById("osceToast");
+        if (toast) toast.hidden = true;
+        const el = document.querySelector(".osce-topbar");
+        if (el) {
+          const top = el.getBoundingClientRect().top + window.scrollY - 64;
+          window.scrollTo(0, Math.max(0, top));
+        }
+      });
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: path.join(SHOTS, "osce-v2-spinal-consent.png"), fullPage: false });
+    }
+
+    /* Run Airway & Back exams */
+    await page.click('[data-switch-tab="exam"]');
+    await page.waitForTimeout(120);
+    await page.click('[data-run-exam="ex-airway"]');
+    await page.waitForTimeout(1650);
+
     await page.click('[data-end-station="1"]');
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(180);
     const dDebrief = await page.evaluate(() => ({
       sw: document.documentElement.scrollWidth,
       vw: window.innerWidth,
-      covered: document.querySelectorAll(".osce-check-item.is-covered").length
+      covered: document.querySelectorAll(".osce-check-item.is-covered").length,
+      band: document.querySelector(".osce-band-title")?.textContent || ""
     }));
-    check("Desktop " + scheme + " debrief: multi-intent questions credited (" + dDebrief.covered + " items)", dDebrief.covered >= 8, dDebrief);
-    check("Desktop " + scheme + " debrief: zero horizontal overflow", dDebrief.sw <= dDebrief.vw, dDebrief);
-    check("Desktop " + scheme + ": zero console/page errors", errors.length === 0, errors);
+    check("Desktop " + scheme + " Spinal Consent debrief: Clear Pass (>= 12 items) & zero overflow",
+      dDebrief.covered >= 12 && dDebrief.band.includes("Clear Pass") && dDebrief.sw <= dDebrief.vw, dDebrief);
 
+    /* Return to lobby and capture lobby screenshot with filter pills + persisted completion badge */
+    await page.click('[data-back-lobby="1"]');
+    await page.waitForTimeout(180);
     if (scheme === "light") {
-      await page.screenshot({ path: path.join(SHOTS, "osce-debrief.png"), fullPage: false });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(120);
+      await page.screenshot({ path: path.join(SHOTS, "osce-v2-lobby-filters.png"), fullPage: false });
     }
 
+    /* Quick smoke-check all remaining new stations load cleanly (7, 8, 9) */
+    for (const sid of ["delirium-collateral", "heart-failure-spikes", "postop-dvt-pe"]) {
+      await page.click('[data-start-station="' + sid + '"]');
+      await page.waitForTimeout(80);
+      await page.fill("#osceTextInput", "Hello, I am the FY2 doctor. Can you confirm your name?");
+      await page.click('#osceTextForm button[type="submit"]');
+      await page.waitForTimeout(60);
+      const ok = await page.evaluate(() => window.OSCEEngine.getState().messages.length >= 3);
+      check("Desktop " + scheme + " smoke " + sid + ": loads & responds", ok, { sid });
+      await page.click('[data-back-lobby="1"]');
+      await page.waitForTimeout(80);
+    }
+
+    check("Desktop " + scheme + ": zero console/page errors", errors.length === 0, errors);
     await ctx.close();
   }
 } finally {

@@ -28,12 +28,60 @@
     [/\bacs\b/g, "acute coronary heart attack"],
     [/\bsah\b/g, "subarachnoid haemorrhage bleed"],
     [/\bponv\b/g, "sick after nausea vomiting"],
-    [/\bosa\b/g, "sleep apnoea snoring"]
+    [/\bosa\b/g, "sleep apnoea snoring"],
+    [/\bc-?section\b/g, "caesarean section"],
+    [/\bcs\b/g, "caesarean section"],
+    [/\bga\b/g, "general anaesthetic"],
+    [/\bpdph\b/g, "post dural puncture headache"],
+    [/\bhfref\b/g, "heart failure reduced ejection fraction"],
+    [/\blvef\b/g, "ejection fraction"],
+    [/\becho\b/g, "echocardiogram"],
+    [/\bacei\b/g, "ace inhibitor"],
+    [/\barni\b/g, "sacubitril valsartan arni"],
+    [/\bmra\b/g, "mineralocorticoid spironolactone eplerenone"],
+    [/\bsglt2\b/g, "sglt2 dapagliflozin empagliflozin"],
+    [/\bdvt\b/g, "deep vein thrombosis clot leg"],
+    [/\bpe\b/g, "pulmonary embolism clot lung"],
+    [/\bvte\b/g, "venous thromboembolism clot"],
+    [/\btkr\b/g, "total knee replacement"],
+    [/\bctpa\b/g, "ct pulmonary angiogram scan"],
+    [/\bdoac\b/g, "anticoagulant apixaban rivaroxaban"],
+    [/\blmwh\b/g, "heparin injection anticoagulant"],
+    [/\blmp\b/g, "last menstrual period"],
+    [/\b(?:beta\s*)?b?hcg\b/g, "pregnancy test hcg"],
+    [/\bpid\b/g, "pelvic inflammatory disease"],
+    [/\biud\b/g, "coil intrauterine device"],
+    [/\brif\b/g, "right iliac fossa right lower"],
+    [/\buti\b/g, "urinary tract infection urine infection"],
+    [/\b4at\b/g, "delirium screen 4at"]
   ];
+
+  var SPEECH_RATES = [0.9, 1.0, 1.15];
+
+  var FILTER_DEFS = [
+    { id: "all", label: "All" },
+    { id: "ae", label: "A&E" },
+    { id: "gp", label: "GP" },
+    { id: "ward", label: "Ward" },
+    { id: "anaesthetics", label: "Anaesthetics" }
+  ];
+
+  var DOMAIN_SHORT = {
+    opening: "Opening",
+    hpc: "HPC",
+    red_flags: "Red Flags",
+    ice: "ICE",
+    background: "Background",
+    exam: "Exam",
+    plan: "Plan"
+  };
 
   var state = {
     view: "lobby", /* "lobby" | "station" | "debrief" */
     mode: "practice", /* "practice" | "exam" */
+    activeFilter: "all", /* "all" | "ae" | "gp" | "ward" | "anaesthetics" */
+    speechRate: 1.0,
+    progressStripOpen: true,
     station: null,
     tab: "talk", /* "talk" | "exam" */
     briefOpen: true,
@@ -77,15 +125,27 @@
     }
   }
 
+  function bandForPct(pct) {
+    return pct >= 75
+      ? { title: "Clear Pass", cls: "band-pass", symbol: "✓" }
+      : pct >= 55
+        ? { title: "Borderline", cls: "band-borderline", symbol: "!" }
+        : { title: "Needs Practice", cls: "band-needs-practice", symbol: "○" };
+  }
+
   function saveProgress(stationId, pct, coveredCount, totalCount) {
     try {
       var all = loadProgress();
       var prev = all[stationId];
+      var band = bandForPct(pct);
       if (!prev || pct >= prev.bestPct) {
         all[stationId] = {
           bestPct: pct,
           covered: coveredCount,
           total: totalCount,
+          bandTitle: band.title,
+          bandCls: band.cls,
+          bandSymbol: band.symbol,
           updatedAt: new Date().toISOString()
         };
       }
@@ -256,7 +316,7 @@
       }
       var utter = new global.SpeechSynthesisUtterance(text);
       utter.lang = "en-GB";
-      utter.rate = 0.98;
+      utter.rate = state.speechRate || 1.0;
       utter.pitch = state.station && state.station.patient.voicePitch ? state.station.patient.voicePitch : 1.0;
       var voice = pickBritishVoice(state.station ? state.station.patient.sex : "female");
       if (voice) utter.voice = voice;
@@ -527,6 +587,7 @@
     state.tab = "talk";
     state.briefOpen = false;
     state.hintsOpen = state.mode === "practice";
+    state.progressStripOpen = true;
     state.expression = found.patient.avatar.defaultExpression || "calm";
     state.remainingSec = found.durationSec || 480;
     state.paused = false;
@@ -605,29 +666,55 @@
       if (state.covered[station.checklist[i].id]) covered += 1;
     }
     var pct = total ? Math.round((covered / total) * 100) : 0;
-    var band = pct >= 75
-      ? { title: "Clear Pass", cls: "band-pass", symbol: "✓" }
-      : pct >= 55
-        ? { title: "Borderline", cls: "band-borderline", symbol: "!" }
-        : { title: "Needs Practice", cls: "band-needs-practice", symbol: "○" };
+    var band = bandForPct(pct);
     return { covered: covered, total: total, pct: pct, band: band };
   }
 
   /* ---------- RENDERING ---------- */
+  function stationMatchesFilter(st, filterId) {
+    if (filterId === "all") return true;
+    if (st.filterCategory) return st.filterCategory === filterId;
+    var s = (st.setting + " " + st.specialty).toLowerCase();
+    if (filterId === "ae") return s.indexOf("a&e") !== -1;
+    if (filterId === "gp") return s.indexOf("gp") !== -1;
+    if (filterId === "anaesthetics") return s.indexOf("anaesth") !== -1 || s.indexOf("pre-op") !== -1;
+    if (filterId === "ward") return s.indexOf("ward") !== -1;
+    return true;
+  }
+
   function renderLobby() {
     var progress = loadProgress();
-    var stations = global.OSCE_CASES.STATIONS;
+    var allStations = global.OSCE_CASES.STATIONS;
+    var completedCount = allStations.filter(function (st) { return !!progress[st.id]; }).length;
+    var filtered = allStations.filter(function (st) { return stationMatchesFilter(st, state.activeFilter); });
+
     var modeHint = state.mode === "practice"
-      ? "Practice mode: Hint Prompts tray starts open and domain tags appear as you cover mark-scheme areas."
-      : "Exam mode: Hint Prompts start collapsed and domain tags stay hidden until the end-of-station debrief.";
+      ? "Practice mode: Hint Prompts tray starts open, domain tags appear on your questions, and a collapsible Live Domain Progress strip tracks touched areas."
+      : "Exam mode: Hint Prompts start collapsed and domain tags and live progress stay hidden until the end-of-station debrief.";
 
-    var cards = stations.map(function (st) {
+    var pillsHtml = FILTER_DEFS.map(function (f) {
+      var cnt = allStations.filter(function (st) { return stationMatchesFilter(st, f.id); }).length;
+      return '<button type="button" class="osce-filter-pill" data-filter-cat="' + esc(f.id) + '" aria-pressed="' + (state.activeFilter === f.id) + '">' +
+        esc(f.label) + ' (' + cnt + ')' +
+      '</button>';
+    }).join("");
+
+    var cards = filtered.map(function (st) {
       var rec = progress[st.id];
-      var scoreHtml = rec
-        ? '<span class="osce-card-score">Best: ' + rec.covered + '/' + rec.total + ' (' + rec.bestPct + '%)</span>'
-        : '<span class="osce-card-score">Not attempted yet</span>';
+      var scoreHtml;
+      if (rec) {
+        var b = bandForPct(rec.bestPct);
+        var bTitle = rec.bandTitle || b.title;
+        var bCls = rec.bandCls || b.cls;
+        var bSym = rec.bandSymbol || b.symbol;
+        scoreHtml = '<span class="osce-completion-badge ' + esc(bCls) + '">' +
+          bSym + ' ' + esc(bTitle) + ' · ' + rec.bestPct + '%' +
+        '</span>';
+      } else {
+        scoreHtml = '<span class="osce-card-score">Not attempted yet</span>';
+      }
 
-      return '<article class="osce-station-card">' +
+      return '<article class="osce-station-card" data-station-id="' + esc(st.id) + '" data-station-cat="' + esc(st.filterCategory || "") + '">' +
         '<div class="osce-card-head">' +
           '<div class="osce-card-avatar">' + renderAvatarSVG(st.patient, st.patient.avatar.defaultExpression, true) + '</div>' +
           '<div class="osce-card-meta">' +
@@ -648,16 +735,50 @@
       '</article>';
     }).join("");
 
-    return '<div class="osce-lobby-bar">' +
-      '<div>' +
-        '<div class="osce-mode-group" role="group" aria-label="OSCE station mode">' +
-          '<button type="button" class="osce-mode-btn" data-set-mode="practice" aria-pressed="' + (state.mode === "practice") + '">Practice mode</button>' +
-          '<button type="button" class="osce-mode-btn" data-set-mode="exam" aria-pressed="' + (state.mode === "exam") + '">Exam mode</button>' +
+    return '<div class="osce-lobby-controls">' +
+      '<div class="osce-lobby-bar">' +
+        '<div>' +
+          '<div class="osce-mode-group" role="group" aria-label="OSCE station mode">' +
+            '<button type="button" class="osce-mode-btn" data-set-mode="practice" aria-pressed="' + (state.mode === "practice") + '">Practice mode</button>' +
+            '<button type="button" class="osce-mode-btn" data-set-mode="exam" aria-pressed="' + (state.mode === "exam") + '">Exam mode</button>' +
+          '</div>' +
         '</div>' +
+        '<p class="osce-mode-hint">' + esc(modeHint) + '</p>' +
       '</div>' +
-      '<p class="osce-mode-hint">' + esc(modeHint) + '</p>' +
+      '<div class="osce-filter-row">' +
+        '<div class="osce-filter-pills" role="group" aria-label="Filter OSCE stations by setting or specialty">' +
+          pillsHtml +
+        '</div>' +
+        '<span class="osce-lobby-summary">Practised: ' + completedCount + ' / ' + allStations.length + '</span>' +
+      '</div>' +
     '</div>' +
     '<div class="osce-lobby-grid">' + cards + '</div>';
+  }
+
+  function renderProgressStrip(st) {
+    if (state.mode !== "practice") return "";
+    var domains = global.OSCE_CASES.DOMAINS;
+    var touchedCount = 0;
+    var activeDomains = 0;
+    var pills = domains.map(function (dom) {
+      var items = st.checklist.filter(function (c) { return c.domain === dom.id; });
+      if (!items.length) return "";
+      activeDomains += 1;
+      var done = items.filter(function (c) { return !!state.covered[c.id]; }).length;
+      if (done > 0) touchedCount += 1;
+      var cls = "osce-dom-pill" + (done === items.length ? " is-complete" : (done > 0 ? " is-touched" : ""));
+      var sym = done > 0 ? "✓" : "○";
+      var shortName = DOMAIN_SHORT[dom.id] || dom.title;
+      return '<span class="' + cls + '" data-domain-id="' + esc(dom.id) + '">' + sym + ' ' + esc(shortName) + '</span>';
+    }).join("");
+
+    return '<div class="osce-progress-strip" id="osceProgressStrip">' +
+      '<button type="button" class="osce-progress-toggle" data-toggle-progress="1" aria-expanded="' + state.progressStripOpen + '">' +
+        '<span>Live domain progress · ' + touchedCount + ' / ' + activeDomains + ' domains touched</span>' +
+        '<span>' + (state.progressStripOpen ? 'Hide' : 'Show') + '</span>' +
+      '</button>' +
+      (state.progressStripOpen ? '<div class="osce-progress-pills">' + pills + '</div>' : '') +
+    '</div>';
   }
 
   function renderTalkPhase(st) {
@@ -825,6 +946,7 @@
         '</span>' +
         '<button type="button" class="osce-btn" data-toggle-pause="1" aria-pressed="' + state.paused + '">' + (state.paused ? 'Resume' : 'Pause') + '</button>' +
         '<button type="button" class="osce-btn" data-toggle-voice="1" aria-pressed="' + state.voiceEnabled + '">Voice: ' + (state.voiceEnabled ? 'On' : 'Off') + '</button>' +
+        '<button type="button" class="osce-btn" data-cycle-speed="1" aria-label="Patient speech speed">' + 'Speed: ' + state.speechRate.toFixed(state.speechRate === 1.15 ? 2 : 1) + 'x</button>' +
         '<button type="button" class="osce-btn osce-btn-accent" data-end-station="1">End station</button>' +
       '</div>' +
     '</div>' +
@@ -845,7 +967,7 @@
       '<button type="button" role="tab" class="osce-tab" data-end-station="1" aria-selected="false">3. Mark Scheme</button>' +
     '</div>' +
 
-    (state.tab === "talk" ? renderTalkPhase(st) : renderExamPhase(st));
+    renderProgressStrip(st) + (state.tab === "talk" ? renderTalkPhase(st) : renderExamPhase(st));
   }
 
   function renderDebriefView() {
@@ -954,6 +1076,24 @@
 
     if (btn.dataset.setMode) {
       state.mode = btn.dataset.setMode;
+      render();
+      return;
+    }
+    if (btn.dataset.filterCat) {
+      state.activeFilter = btn.dataset.filterCat;
+      render();
+      return;
+    }
+    if (btn.dataset.cycleSpeed) {
+      var idx = SPEECH_RATES.indexOf(state.speechRate);
+      state.speechRate = SPEECH_RATES[(idx + 1) % SPEECH_RATES.length];
+      var lbl = state.speechRate.toFixed(state.speechRate === 1.15 ? 2 : 1) + "x";
+      showToast("Patient speech speed set to " + lbl + ".");
+      render();
+      return;
+    }
+    if (btn.dataset.toggleProgress) {
+      state.progressStripOpen = !state.progressStripOpen;
       render();
       return;
     }
