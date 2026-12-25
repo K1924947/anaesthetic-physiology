@@ -6,7 +6,7 @@
    4. Pre-Operative Anaesthetic Assessment (Pre-Op Clinic) - CPOC (2023), AoA
    5. New-Onset Palpitations & Weight Loss (GP, Thyrotoxicosis / AF) - NICE NG145, NG196
    6. Spinal Anaesthesia Consent for Elective Caesarean Section (Obstetric Anaesthetics) - OAA / Labour Pains, AoA, Montgomery
-   7. Acute Confusion / Delirium - Collateral History (Medical Ward) - NICE NG103
+   7. Acute Confusion / Delirium - Collateral History (Medical Ward) - NICE CG103
    8. Breaking Bad News: New Diagnosis of Heart Failure (Ward / Clinic, SPIKES) - NICE NG106
    9. Post-Operative Calf Swelling & Pleuritic Chest Pain (Surgical Ward, Suspected DVT/PE) - NICE NG158
    10. Acute Lower Abdominal Pain & Missed Period (A&E, Suspected Ectopic Pregnancy) - NICE NG126
@@ -1592,7 +1592,7 @@
       id: "delirium-collateral",
       filterCategory: "ward",
       title: "Acute Confusion (Collateral History)",
-      subtitle: "Suspected Hyperactive Delirium - NICE NG103",
+      subtitle: "Suspected Hyperactive Delirium - NICE CG103",
       specialty: "Acute Medicine / Geriatrics",
       setting: "Medical Ward",
       difficulty: "Core UKMLA",
@@ -1614,7 +1614,7 @@
           defaultExpression: "anxious"
         }
       },
-      briefing: "You are the FY2 doctor on the medical ward. Mr Arthur Davies (81) was admitted overnight after becoming acutely confused and agitated. His daughter, Mrs Claire Davies (54), has just arrived on the ward and is very worried he has suddenly developed dementia. Take a focused collateral history, screen PINCH ME reversible causes (NICE NG103), review his ward obs and bedside checks, and explain your working diagnosis and plan.",
+      briefing: "You are the FY2 doctor on the medical ward. Mr Arthur Davies (81) was admitted overnight after becoming acutely confused and agitated. His daughter, Mrs Claire Davies (54), has just arrived on the ward and is very worried he has suddenly developed dementia. Take a focused collateral history, screen PINCH ME reversible causes (NICE CG103), review his ward obs and bedside checks, and explain your working diagnosis and plan.",
       openingLine: "Doctor, thank goodness you are here. I just saw Dad and he did not recognise the room, he thinks he is back at his old factory. Has he suddenly got dementia?",
       observations: {
         rr: { val: "20 /min", abnormal: false },
@@ -1632,7 +1632,7 @@
           title: "4AT Delirium Screen",
           subtitle: "Alertness, AMT4, Attention and Acute Change",
           checklistId: "ex_4at",
-          finding: "4AT score 8/12 (Alertness 0, AMT4 2 errors = 2, Attention unable to list months backwards = 2, Acute change/fluctuating course = 4). Score >= 4 strongly indicates delirium (NICE NG103).",
+          finding: "4AT score 8/12 (Alertness 0, AMT4 2 errors = 2, Attention unable to list months backwards = 2, Acute change/fluctuating course = 4). Score >= 4 strongly indicates delirium (NICE CG103).",
           abnormal: true
         },
         {
@@ -1781,14 +1781,14 @@
         { id: "rf_alcohol", domain: "red_flags", label: "Screens alcohol intake and withdrawal risk", detail: "Confirms minimal alcohol intake." },
         { id: "ice_concerns", domain: "ice", label: "Explores and validates relative's fear of sudden dementia", detail: "Addresses her fear rooted in her mother's Alzheimer's disease." },
         { id: "bg_pmh_sensory", domain: "background", label: "Checks PMH, allergies and sensory aids (glasses / hearing aid)", detail: "Identifies missing glasses and hearing aid that worsen disorientation." },
-        { id: "ex_4at", domain: "exam", label: "Reviews 4AT delirium screen", detail: "4AT score 8/12 confirms likely delirium (NICE NG103)." },
+        { id: "ex_4at", domain: "exam", label: "Reviews 4AT delirium screen", detail: "4AT score 8/12 confirms likely delirium (NICE CG103)." },
         { id: "ex_exam", domain: "exam", label: "Reviews focused exam, bladder scan, glucose and MSU", detail: "Checks for urinary retention, dehydration, constipation and hypoglycaemia." },
         { id: "ex_bloods", domain: "exam", label: "Reviews delirium screen bloods", detail: "Identifies raised WCC/CRP and pre-renal AKI stage 1." },
         { id: "plan_delirium_dx", domain: "plan", label: "Explains delirium clearly and contrasts with dementia", detail: "Explains reversible acute triggers (oxybutynin, UTI, dehydration, constipation)." },
-        { id: "plan_mgmt_nonpharm", domain: "plan", label: "Outlines treatment, non-pharmacological care and recovery timeline", detail: "Stop oxybutynin, treat UTI/dehydration/constipation, restore glasses/hearing aid, family reorientation, avoid routine sedation (NICE NG103)." }
+        { id: "plan_mgmt_nonpharm", domain: "plan", label: "Outlines treatment, non-pharmacological care and recovery timeline", detail: "Stop oxybutynin, treat UTI/dehydration/constipation, restore glasses/hearing aid, family reorientation, avoid routine sedation (NICE CG103)." }
       ],
       pearls: [
-        "NICE NG103: Use the 4AT rapid clinical test to screen for delirium; a score of 4 or above strongly indicates delirium.",
+        "NICE CG103: Use the 4AT rapid clinical test to screen for delirium; a score of 4 or above strongly indicates delirium.",
         "PINCH ME mnemonic for reversible triggers: Pain, Infection, Nutrition/dehydration, Constipation, Hypoxia/hydration, Medication (especially anticholinergics like oxybutynin, opioids, steroids, benzodiazepines), Environment.",
         "First-line management is treating underlying causes plus multicomponent non-pharmacological care: glasses, hearing aids, familiar family presence, clear lighting and reorientation. Reserve haloperidol only as last resort if distressed or at risk to self/others (and avoid in Parkinson's/Lewy body dementia)."
       ]
@@ -2474,7 +2474,7 @@
           title: "OSA Screen (STOP-BANG) & Baseline Investigations",
           subtitle: "Sleep apnoea risk stratification and pre-op checks",
           checklistId: "ex_stopbang",
-          finding: "STOP-BANG score 6/8 (High risk for OSA: Snoring, Tiredness, Observed apnoeas, High BP, BMI > 35, Age > 50, Neck > 40 cm, Male). Baseline ECG: normal sinus rhythm. HbA1c 44 mmol/mol, U&Es and FBC normal.",
+          finding: "STOP-BANG score 8/8 (High risk for OSA: Snoring, Tiredness, Observed apnoeas, High BP, BMI > 35, Age > 50, Neck > 40 cm, Male). Baseline ECG: normal sinus rhythm. HbA1c 44 mmol/mol, U&Es and FBC normal.",
           abnormal: true
         }
       ],
@@ -2589,13 +2589,13 @@
       checklist: [
         { id: "open_id", domain: "opening", label: "Introduces self, role and confirms patient identity", detail: "Name, anaesthetics role, confirms David Okafor + DOB." },
         { id: "hpc_airway_hx", domain: "hpc", label: "Takes focused previous anaesthetic and difficult airway history", detail: "Elicits prior appendicectomy, Cormack-Lehane grade 3 view, bougie needed, DAS alert card." },
-        { id: "rf_osa", domain: "red_flags", label: "Screens obstructive sleep apnoea (OSA) symptoms", detail: "Loud snoring, witnessed apnoeas, daytime somnolence (STOP-BANG 6/8 high risk)." },
+        { id: "rf_osa", domain: "red_flags", label: "Screens obstructive sleep apnoea (OSA) symptoms", detail: "Loud snoring, witnessed apnoeas, daytime somnolence (STOP-BANG 8/8 high risk)." },
         { id: "rf_reflux_teeth", domain: "red_flags", label: "Checks aspiration risk (reflux), neck mobility and dentition", detail: "Mild GORD, stiff cervical spine, intact own teeth." },
         { id: "ice_concerns", domain: "ice", label: "Explores patient's specific fear of choking while awake", detail: "Identifies and validates fear of gagging/choking during awake intubation." },
         { id: "bg_pmh_meds", domain: "background", label: "Checks PMH, medications, allergies and smoking/alcohol", detail: "Hypertension on amlodipine 5 mg, PRN omeprazole, NKDA, ex-smoker." },
         { id: "ex_alert_card", domain: "exam", label: "Reviews the Difficult Airway Alert Card details", detail: "Notes Grade 3 view, 2 attempts, bougie, 2-handed mask ventilation with Guedel airway." },
         { id: "ex_airway", domain: "exam", label: "Performs structured bedside airway examination", detail: "Mallampati 4, TMD 5.5 cm, mouth opening 3.0 cm, restricted neck extension, BMI 36." },
-        { id: "ex_stopbang", domain: "exam", label: "Reviews OSA risk (STOP-BANG) and baseline pre-op checks", detail: "STOP-BANG 6/8 (high OSA risk affects post-op opioid and monitoring plan)." },
+        { id: "ex_stopbang", domain: "exam", label: "Reviews OSA risk (STOP-BANG) and baseline pre-op checks", detail: "STOP-BANG 8/8 (high OSA risk affects post-op opioid and monitoring plan)." },
         { id: "plan_ati_vl", domain: "plan", label: "Explains awake tracheal intubation (ATI) vs videolaryngoscopy plan clearly", detail: "Per DAS ATI (2020): explains why ATI maintains spontaneous breathing until tube confirmed, with senior VL backup." },
         { id: "plan_topical_sedation", domain: "plan", label: "Explains airway topicalisation, cautious sedation and reassures against choking", detail: "Local anaesthetic spray (lidocaine max 9 mg/kg lean body weight), oxygen, minimal sedation, abolishes gag reflex." },
         { id: "plan_risks", domain: "plan", label: "Discusses common and rare airway risks honestly", detail: "Sore throat, hoarseness, coughing; rarer dental injury, failed intubation and very rare eFONA." },
@@ -2644,11 +2644,11 @@
         rr: { val: "18 /min", abnormal: false },
         spo2: { val: "98% on air", abnormal: false },
         bp: { val: "148/88 mmHg", abnormal: false },
-        hr: { val: "92 bpm", abnormal: false },
+        hr: { val: "92 bpm", abnormal: true },
         temp: { val: "36.7 C", abnormal: false },
         acvpu: { val: "Alert", abnormal: false },
-        news2: 0,
-        news2Band: "Low (NEWS2 0, spinal surgical emergency)"
+        news2: 1,
+        news2Band: "Low (NEWS2 1, spinal surgical emergency)"
       },
       exams: [
         {
@@ -3033,8 +3033,8 @@
         hr: { val: "84 bpm", abnormal: false },
         temp: { val: "36.8 C", abnormal: false },
         acvpu: { val: "Alert (full capacity)", abnormal: false },
-        news2: 2,
-        news2Band: "Low (NEWS2 Scale 2, target 88-92%)"
+        news2: 4,
+        news2Band: "Low (NEWS2 4, Scale 2, target 88-92%)"
       },
       exams: [
         {
