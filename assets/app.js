@@ -1827,6 +1827,77 @@
     paint();
   }
 
+  /* ---------- Learn and Practise hubs: live completion pills (tick + text, colour-blind safe) ---------- */
+  var LEARN_SYSTEM_QUIZZES = {
+    cardiac: ["ECG_Basics", "ECG_Conduction", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Arterial_Waveform", "HF_Notes", "MI_Timeline"],
+    respiratory: ["ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery", "Lung_Mechanics", "Control_Of_Breathing"],
+    anaesthetics: ["Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade", "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring"]
+  };
+  function pillCount(map, catalog) {
+    var n = 0;
+    if (!map || typeof map !== "object") return 0;
+    catalog.forEach(function (it) { if (map[it.id]) n++; });
+    return n;
+  }
+  function resusCompletedCount() {
+    if (window.PhysioProgress && window.PhysioProgress.stats) return window.PhysioProgress.stats().completed || 0;
+    var list = readJsonLS("physiolab:v1:resus.attempts", []), done = {};
+    if (Array.isArray(list)) list.forEach(function (r) { if (r && r.completed) done[r.id] = 1; });
+    return Object.keys(done).length;
+  }
+  function setDonePill(card, host, before, done, total, noun) {
+    if (!card) return;
+    var pill = card.querySelector(".hub-done-pill");
+    if (!pill) {
+      pill = document.createElement("span");
+      pill.className = "hub-done-pill";
+      if (before && before.parentNode) before.parentNode.insertBefore(pill, before);
+      else host.appendChild(pill);
+    }
+    pill.classList.toggle("is-done", done > 0);
+    pill.innerHTML = (done > 0 ? '<span class="hub-done-pill__icon" aria-hidden="true">\u2713</span> ' : '') + done + ' / ' + total + ' ' + noun;
+  }
+  function buildCompletionPills() {
+    var sysCards = Array.prototype.slice.call(document.querySelectorAll(".learn-system-grid a.jcard--system[href]"));
+    var caseCards = [];
+    if (SLUG === "practise") {
+      ["Resus_Scenarios", "A_to_E_Scenarios", "OSCE_Stations"].forEach(function (h) {
+        var c = document.querySelector('main a.ds-card[href="' + h + '"]');
+        if (c) caseCards.push(c);
+      });
+    } else if (SLUG === "index" || SLUG === "") {
+      caseCards = Array.prototype.slice.call(document.querySelectorAll('.home-features-sec a.home-feature[href="Resus_Scenarios"], .home-features-sec a.home-feature[href="A_to_E_Scenarios"], .home-features-sec a.home-feature[href="OSCE_Stations"]'));
+    }
+    if (!sysCards.length && !caseCards.length) return;
+    function paint() {
+      var records = readStudyQuizSummary().records || {};
+      sysCards.forEach(function (card) {
+        var key = hubToolSlug(card.getAttribute("href"));
+        var group = (LEARN_SYSTEM_QUIZZES[key] || []).filter(function (s) { return STUDY_QUIZ_SLUGS.indexOf(s) !== -1; });
+        if (!group.length) return;
+        var done = group.filter(function (s) { return records[s] && typeof records[s].pct === "number"; }).length;
+        setDonePill(card, card, card.querySelector(".jcard-open"), done, group.length, "quizzes done");
+      });
+      if (!caseCards.length) return;
+      var counts = {
+        Resus_Scenarios: { done: resusCompletedCount(), total: cases().length || 28 },
+        A_to_E_Scenarios: { done: pillCount(readJsonLS("physiolab:v2:a2e.completed", {}), A2E_CATALOG), total: A2E_CATALOG.length },
+        OSCE_Stations: { done: pillCount(readJsonLS("physiolab_osce_progress_v1", {}), OSCE_CATALOG), total: OSCE_CATALOG.length }
+      };
+      caseCards.forEach(function (card) {
+        var c = counts[hubToolSlug(card.getAttribute("href"))];
+        if (!c) return;
+        var body = card.querySelector(".ds-card__body, .home-feature-body") || card;
+        var before = body.querySelector(".home-feature-start") || null;
+        setDonePill(card, body, before, Math.min(c.done, c.total), c.total, "completed");
+      });
+    }
+    window.addEventListener("storage", paint);
+    window.addEventListener("pageshow", paint);
+    if (window.PhysioStore && window.PhysioStore.subscribe) window.PhysioStore.subscribe("*", paint);
+    paint();
+  }
+
   function init() {
     document.documentElement.classList.add("app-frame");
     remember();
@@ -1845,6 +1916,7 @@
       if (resetBtn) resetBtn.addEventListener("click", function () { setTimeout(paintStreak, 0); });
     }
     buildHubProgress();
+    buildCompletionPills();
     buildProfile();
     bindMonitorStyle();
     buildResusAbout();
