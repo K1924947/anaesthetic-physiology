@@ -476,7 +476,7 @@
       short: "QT",
       t: [0.16, 0.56],
       bracket: true,
-      event: "From the start of the QRS to the end of the T wave: the whole of ventricular depolarisation and repolarisation. It shortens as the heart rate rises, so it is usually quoted as a rate-corrected value (QTc). Assume a machine-reported QT is the corrected QTc; you are not expected to calculate it.",
+      event: "From the start of the QRS to the end of the T wave: the whole of ventricular depolarisation and repolarisation. It shortens as the heart rate rises, so it is usually quoted as a rate-corrected value (QTc). Always read the value labelled QTc (not the uncorrected QT); you are not expected to calculate it.",
       normal: "QTc under 440 ms in men and under 460 ms in women. Over 500 ms carries a high risk of torsades de pointes. On this trace the rate is 60 /min, so the QT of 0.40 s is also the QTc.",
       clinical: [
         "A prolonged QT is associated with an increased risk of torsades de pointes, especially if QTc is over 500 ms.",
@@ -1381,7 +1381,7 @@
       risk: qtcMs > 500,
       options: [{ id: "normal", label: "Normal" }, { id: "long", label: "Prolonged" }],
       q: sexLab + ". The machine reports a QTc of " + qtcMs + " ms. Is this QTc normal or prolonged?",
-      help: "Assume the machine-reported QT is the corrected QTc. You do not need to calculate it. Usual upper limits are 440 ms in men and 460 ms in women. Over 500 ms carries a high risk of torsades de pointes.",
+      help: "Read the value labelled QTc (not the uncorrected QT). You do not need to calculate it. Usual upper limits are 440 ms in men and 460 ms in women. Over 500 ms carries a high risk of torsades de pointes.",
       skipMeasure: true,
       machineQtc: true,
       beat: beat,
