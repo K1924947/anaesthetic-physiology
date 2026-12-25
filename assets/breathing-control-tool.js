@@ -298,7 +298,9 @@
         x2: xOf(refP2), y2: yOf(veHypercapnic(refP2, norm)),
         stroke: colRef, "stroke-width": "2", "stroke-dasharray": "6 4"
       }));
-      svg.appendChild(svgEl("text", { x: xOf(refP2) + 4, y: yOf(veHypercapnic(refP2, norm)) + 14, fill: colRef, "font-size": "10.5", "font-weight": "600" }, "Normal ref"));
+      /* Label sits beside the dashed line lower down, clear of the live VE tag at the top right */
+      var refLblP = Math.min(refP2, norm.threshold + 36 / norm.slope);
+      svg.appendChild(svgEl("text", { x: xOf(refLblP) + 8, y: yOf(veHypercapnic(refLblP, norm)) + 16, fill: colRef, "font-size": "10.5", "font-weight": "600" }, "Normal ref"));
     }
 
     /* Active curve */
