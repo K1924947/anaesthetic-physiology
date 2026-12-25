@@ -949,3 +949,32 @@ html[data-scheme="dark"] .home-feature--osce .home-feature-badge {
 
 /* Ensure Resus Sources button meets 44 px mobile touch target */
 html.app-frame .scn-sources-btn { min-height: 44px; padding: 8px 14px; display: inline-flex; align-items: center; }
+
+/* Progress: Next recommended practice card and two-step Reset progress */
+.prog-rec {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 16px; border-radius: 16px;
+  border: 2px solid var(--primary); background: var(--surface);
+}
+.prog-rec__kind {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0;
+  font-family: var(--font-sans); font-size: 13px; font-weight: 700; letter-spacing: 0.02em;
+  text-transform: uppercase; color: var(--primary);
+}
+.prog-rec__title {
+  margin: 0; font-family: var(--font-sans); font-size: 19px; font-weight: 700; line-height: 1.3; color: var(--text);
+}
+.prog-cta--primary { background: var(--primary); color: var(--on-primary); }
+.prog-cta--primary:hover { filter: brightness(1.08); }
+.prog-reset__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.prog-reset__actions .ds-btn { min-height: 44px; min-width: 44px; }
+#appResetProgress[data-armed="true"] { border-style: solid; border-width: 2px; text-decoration: underline; text-underline-offset: 3px; }
+.prog-reset__msg { margin: 10px 0 0; }
+
+/* Phone tap targets: icon-only brand link and waitlist consent checkbox reach 44 px */
+@media (max-width: 699px) {
+  html.app-frame .app-brand { min-width: 44px; justify-content: center; }
+  #waitlist-consent { width: 44px; height: 44px; margin: 0; flex: none; }
+  .waitlist-consent { display: flex; align-items: flex-start; gap: 2px; }
+  .waitlist-consent label { display: inline-block; padding: 10px 0; min-height: 44px; }
+}

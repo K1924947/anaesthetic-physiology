@@ -552,6 +552,7 @@
     }
     paint();
     showReview();
+    bindProgressReset(paint);
     if (S) {
       S.subscribe("resus.attempts", function () { paint(); showReview(); });
       S.subscribe("tools.recent", paint);
@@ -1154,14 +1155,14 @@
           '<article class="prog-card prog-card--a2e">' +
             '<div class="prog-card__head"><span class="prog-card__title-wrap">' + svg("target", 20) + 'A to E Scenarios</span><span class="prog-card__count">' + a2eDone + ' / ' + a2eTotal + '</span></div>' +
             '<div class="prog-card__meter" role="progressbar" aria-label="A to E Scenarios completed" aria-valuemin="0" aria-valuemax="' + a2eTotal + '" aria-valuenow="' + a2eDone + '"><span style="width:' + a2ePct + '%"></span></div>' +
-            '<p class="prog-card__sub">' + (a2eDone ? ('Average score ' + a2eAvg + '%. ' + (nextA2e ? ('Next: ' + esc(nextA2e.title) + '.') : 'All 8 acute cases completed.')) : '8 structured ABCDE ward-cover cases with NEWS2 and SBAR debriefs.') + '</p>' +
-            '<div class="prog-card__foot"><a class="prog-cta" href="A_to_E_Scenarios">' + (a2eDone ? 'Practise next' : 'Start A to E') + ' ' + svg("arrow", 16) + '</a></div>' +
+            '<p class="prog-card__sub">' + (a2eDone ? ('Average best score ' + a2eAvg + '%. ' + (nextA2e ? ('Next: ' + esc(nextA2e.title) + '.') : 'All ' + a2eTotal + ' acute cases completed.')) : a2eTotal + ' structured ABCDE ward-cover cases with NEWS2 and SBAR debriefs.') + '</p>' +
+            '<div class="prog-card__foot"><a class="prog-cta" href="' + (nextA2e ? ('A_to_E_Scenarios#case=' + encodeURIComponent(nextA2e.id)) : 'A_to_E_Scenarios') + '">' + (a2eDone ? 'Practise next' : 'Start A to E') + ' ' + svg("arrow", 16) + '</a></div>' +
           '</article>' +
           '<article class="prog-card prog-card--osce">' +
             '<div class="prog-card__head"><span class="prog-card__title-wrap">' + svg("mic", 20) + 'OSCE Stations</span><span class="prog-card__count">' + osceDone + ' / ' + osceTotal + '</span></div>' +
             '<div class="prog-card__meter" role="progressbar" aria-label="OSCE Stations completed" aria-valuemin="0" aria-valuemax="' + osceTotal + '" aria-valuenow="' + osceDone + '"><span style="width:' + oscePct + '%"></span></div>' +
-            '<p class="prog-card__sub">' + (osceDone ? ('Average best score ' + osceAvg + '%. ' + (nextOsce ? ('Next: ' + esc(nextOsce.title) + '.') : 'All 10 stations completed.')) : '10 voice-enabled patient stations with UK OSCE mark-scheme debriefs.') + '</p>' +
-            '<div class="prog-card__foot"><a class="prog-cta" href="OSCE_Stations">' + (osceDone ? 'Practise next' : 'Start an OSCE') + ' ' + svg("arrow", 16) + '</a></div>' +
+            '<p class="prog-card__sub">' + (osceDone ? ('Average best score ' + osceAvg + '%. ' + (nextOsce ? ('Next: ' + esc(nextOsce.title) + '.') : 'All ' + osceTotal + ' stations completed.')) : osceTotal + ' voice-enabled patient stations with UK OSCE mark-scheme debriefs.') + '</p>' +
+            '<div class="prog-card__foot"><a class="prog-cta" href="' + (nextOsce ? ('OSCE_Stations#station=' + encodeURIComponent(nextOsce.id)) : 'OSCE_Stations') + '">' + (osceDone ? 'Practise next' : 'Start an OSCE') + ' ' + svg("arrow", 16) + '</a></div>' +
           '</article>' +
           '<article class="prog-card prog-card--resus">' +
             '<div class="prog-card__head"><span class="prog-card__title-wrap">' + svg("resus", 20) + 'Resus Scenarios</span><span class="prog-card__count">' + resusDone + ' / ' + resusTotal + '</span></div>' +
@@ -1172,14 +1173,20 @@
         '</div>';
     }
 
+    renderRecommended({
+      nextA2e: nextA2e, a2eDone: a2eDone, a2eTotal: a2eTotal,
+      nextOsce: nextOsce, osceDone: osceDone, osceTotal: osceTotal,
+      quiz: quiz, nextStudySlug: STUDY_QUIZ_SLUGS.find(function (s) { return !quiz.records[s]; }) || null
+    });
+
     if (nHost) {
       var suggestions = [];
       if (weakResus) suggestions.push({ kind: "weak", label: "Review weak area", title: "Resus: " + weakResus.c.title, sub: "Best score " + weakResus.pct + "% (retry to improve)", href: "Resus_Scenarios#case=" + encodeURIComponent(weakResus.c.id), icon: "resus" });
-      if (weakA2e) suggestions.push({ kind: "weak", label: "Review weak area", title: "A to E: " + weakA2e.item.title, sub: "Last score " + weakA2e.pct + "% (revisit ABCDE steps)", href: "A_to_E_Scenarios", icon: "target" });
-      if (weakOsce) suggestions.push({ kind: "weak", label: "Review weak area", title: "OSCE: " + weakOsce.item.title, sub: "Best mark " + weakOsce.pct + "% (revisit mark scheme)", href: "OSCE_Stations", icon: "mic" });
+      if (weakA2e) suggestions.push({ kind: "weak", label: "Review weak area", title: "A to E: " + weakA2e.item.title, sub: "Last score " + weakA2e.pct + "% (revisit ABCDE steps)", href: "A_to_E_Scenarios#case=" + encodeURIComponent(weakA2e.item.id), icon: "target" });
+      if (weakOsce) suggestions.push({ kind: "weak", label: "Review weak area", title: "OSCE: " + weakOsce.item.title, sub: "Best mark " + weakOsce.pct + "% (revisit mark scheme)", href: "OSCE_Stations#station=" + encodeURIComponent(weakOsce.item.id), icon: "mic" });
       if (quiz.weakest && quiz.weakest.pct < 75) suggestions.push({ kind: "weak", label: "Review weak area", title: "Quiz: " + quiz.weakest.title, sub: "Best score " + quiz.weakest.pct + "%", href: quiz.weakest.href, icon: "learn" });
-      if (nextA2e && suggestions.length < 4) suggestions.push({ kind: "next", label: "Up next", title: "A to E: " + nextA2e.title, sub: "Not completed yet (" + a2eTotal + " cases total)", href: "A_to_E_Scenarios", icon: "target" });
-      if (nextOsce && suggestions.length < 4) suggestions.push({ kind: "next", label: "Up next", title: "OSCE: " + nextOsce.title, sub: "Not completed yet (" + osceTotal + " stations total)", href: "OSCE_Stations", icon: "mic" });
+      if (nextA2e && suggestions.length < 4) suggestions.push({ kind: "next", label: "Up next", title: "A to E: " + nextA2e.title, sub: "Not completed yet (" + a2eTotal + " cases total)", href: "A_to_E_Scenarios#case=" + encodeURIComponent(nextA2e.id), icon: "target" });
+      if (nextOsce && suggestions.length < 4) suggestions.push({ kind: "next", label: "Up next", title: "OSCE: " + nextOsce.title, sub: "Not completed yet (" + osceTotal + " stations total)", href: "OSCE_Stations#station=" + encodeURIComponent(nextOsce.id), icon: "mic" });
       if (nextResus && suggestions.length < 4) suggestions.push({ kind: "next", label: "Up next", title: "Resus: " + nextResus.title, sub: "Not completed yet (28 cases total)", href: "Resus_Scenarios#case=" + encodeURIComponent(nextResus.id), icon: "resus" });
       if (suggestions.length < 4 && PAGES[nextStudySlug]) suggestions.push({ kind: "next", label: "Up next", title: "Study: " + PAGES[nextStudySlug].title, sub: PAGES[nextStudySlug].desc, href: nextStudySlug, icon: PAGES[nextStudySlug].icon || "learn" });
 
@@ -1193,6 +1200,86 @@
         '</a></li>';
       }).join("") + '</ul>';
     }
+  }
+
+  /* ---------- Next recommended practice (Progress) ---------- */
+  function renderRecommended(d) {
+    var host = $("appProgRecommend");
+    if (!host) return;
+    var rec = null;
+    if (d.nextA2e) {
+      rec = { kind: "A to E case", title: d.nextA2e.title, href: "A_to_E_Scenarios#case=" + encodeURIComponent(d.nextA2e.id),
+        why: d.a2eDone ? ("You have completed " + d.a2eDone + " of " + d.a2eTotal + " A to E cases. This is the next one you have not finished.") : ("Start with the first of the " + d.a2eTotal + " A to E cases."), cta: d.a2eDone ? "Open this case" : "Start this case", icon: "target" };
+    } else if (d.nextOsce) {
+      rec = { kind: "OSCE station", title: d.nextOsce.title, href: "OSCE_Stations#station=" + encodeURIComponent(d.nextOsce.id),
+        why: "All " + d.a2eTotal + " A to E cases are done. " + (d.osceDone ? ("You have completed " + d.osceDone + " of " + d.osceTotal + " OSCE stations, so try the next one.") : ("Next, try the first of the " + d.osceTotal + " OSCE stations.")), cta: "Open this station", icon: "mic" };
+    } else if (d.nextStudySlug && PAGES[d.nextStudySlug]) {
+      rec = { kind: "Study tool", title: PAGES[d.nextStudySlug].title, href: d.nextStudySlug,
+        why: "All A to E cases and OSCE stations are done. This study tool has no saved quiz score yet.", cta: "Open this tool", icon: PAGES[d.nextStudySlug].icon || "learn" };
+    }
+    if (!rec) {
+      host.innerHTML = '<div class="prog-rec prog-rec--done"><p class="prog-rec__kind">All caught up</p>' +
+        '<p class="prog-rec__title">Every A to E case, OSCE station and tracked study quiz is done.</p>' +
+        '<p class="prog-card__sub">Revisit a weaker topic from Suggested next steps, or pick a Resus case below.</p>' +
+        '<div class="prog-card__foot"><a class="prog-cta" id="appProgRecLink" href="practise">Go to Practise ' + svg("arrow", 16) + '</a></div></div>';
+      return;
+    }
+    host.innerHTML = '<div class="prog-rec">' +
+      '<p class="prog-rec__kind">' + svg(rec.icon, 16) + '<span>' + esc(rec.kind) + '</span></p>' +
+      '<p class="prog-rec__title">' + esc(rec.title) + '</p>' +
+      '<p class="prog-card__sub">' + esc(rec.why) + '</p>' +
+      '<div class="prog-card__foot"><a class="prog-cta prog-cta--primary" id="appProgRecLink" href="' + esc(rec.href) + '">' + esc(rec.cta) + ' ' + svg("arrow", 16) + '</a></div>' +
+      '</div>';
+  }
+
+  /* ---------- Two-step Reset progress (Progress) ---------- */
+  var PROGRESS_KEYS = ["physiolab:v2:a2e.completed", "physiolab_osce_progress_v1", "physiolab:v1:resus.attempts", "physioResusChallengeBest",
+    "physiolab:v1:study.quizzes", "physiolab_quiz_progress_v1", "physiolab:v1:quiz.results"];
+  function clearAllProgress() {
+    if (window.PhysioProgress && window.PhysioProgress.clear) window.PhysioProgress.clear();
+    var keys = [], i, k;
+    try { for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (k) keys.push(k); } } catch (e) {}
+    keys.forEach(function (key) {
+      if (PROGRESS_KEYS.indexOf(key) !== -1 || key.indexOf("physiolab:v1:quiz.") === 0 || key.indexOf("physiolab_quiz_") === 0) {
+        try { localStorage.removeItem(key); } catch (e) {}
+      }
+    });
+  }
+  function bindProgressReset(repaint) {
+    var btn = $("appResetProgress"), cancel = $("appResetCancel"), msg = $("appResetMsg");
+    if (!btn || !cancel) return;
+    var armed = false;
+    function setMsg(t) { if (msg) { msg.hidden = !t; msg.textContent = t || ""; } }
+    function idle() {
+      armed = false;
+      btn.textContent = "Reset progress";
+      btn.removeAttribute("data-armed");
+      cancel.hidden = true;
+    }
+    btn.addEventListener("click", function () {
+      if (!armed) {
+        armed = true;
+        btn.textContent = "Confirm reset all progress";
+        btn.setAttribute("data-armed", "true");
+        cancel.hidden = false;
+        setMsg("This clears Study quiz, A to E, OSCE and Resus progress on this device. Saved tools and settings are kept.");
+        try { cancel.focus({ preventScroll: true }); } catch (e) { cancel.focus(); }
+        return;
+      }
+      clearAllProgress();
+      idle();
+      if (repaint) repaint();
+      setMsg("Progress reset. Saved tools and settings were kept.");
+      try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
+    });
+    cancel.addEventListener("click", function () {
+      idle();
+      setMsg("Reset cancelled. Your progress is unchanged.");
+      try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (armed && e.key === "Escape") { idle(); setMsg("Reset cancelled. Your progress is unchanged."); btn.focus(); }
+    });
   }
 
   /* ---------- Site-Wide Quick Clinical Search & Jump ---------- */

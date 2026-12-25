@@ -36,10 +36,10 @@
 <link rel="stylesheet" href="assets/layout.css?v=20261215-1">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
-<link rel="stylesheet" href="assets/ds.css?v=20261215-1">
+<link rel="stylesheet" href="assets/ds.css?v=20261225-1">
 <script src="assets/store.js?v=20261129a" defer></script>
 <script src="assets/resus-index.js?v=20261128a" defer></script>
-<script src="assets/app.js?v=20261225a" defer></script>
+<script src="assets/app.js?v=20261225b" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -69,6 +69,11 @@
     <section class="ds-section" id="appProgOverviewSec" aria-labelledby="progOverH">
       <h2 class="ds-h2" id="progOverH">Across the site</h2>
       <div id="appProgOverview"></div>
+    </section>
+
+    <section class="ds-section" id="appProgRecommendSec" aria-labelledby="progRecH">
+      <h2 class="ds-h2" id="progRecH">Next recommended practice</h2>
+      <div id="appProgRecommend"></div>
     </section>
 
     <section class="ds-section" id="appProgNextSec" aria-labelledby="progNextH" hidden>
@@ -102,6 +107,15 @@
       <div id="appProgHistory"></div>
       <p class="ds-small" id="appHistCap">The last 50 attempts are kept on this device.</p>
       <p><button type="button" class="ds-btn ds-btn--danger" id="appClearHistory" hidden>Clear Resus history</button></p>
+    </section>
+    <section class="ds-section prog-reset" id="appProgResetSec" aria-labelledby="progResetH">
+      <h2 class="ds-h2" id="progResetH">Reset progress</h2>
+      <p class="ds-small">Clears your Study quiz, A to E, OSCE and Resus progress saved on this device. Saved tools and settings are kept. You will be asked to confirm before anything is cleared.</p>
+      <div class="prog-reset__actions">
+        <button type="button" class="ds-btn ds-btn--danger" id="appResetProgress">Reset progress</button>
+        <button type="button" class="ds-btn" id="appResetCancel" hidden>Cancel</button>
+      </div>
+      <p class="ds-small prog-reset__msg" id="appResetMsg" role="status" aria-live="polite" hidden></p>
     </section>
     </div>
 
