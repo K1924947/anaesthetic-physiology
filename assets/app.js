@@ -1234,7 +1234,7 @@
 
   /* ---------- Two-step Reset progress (Progress) ---------- */
   var PROGRESS_KEYS = ["physiolab:v2:a2e.completed", "physiolab_osce_progress_v1", "physiolab:v1:resus.attempts", "physioResusChallengeBest",
-    "physiolab:v1:study.quizzes", "physiolab_quiz_progress_v1", "physiolab:v1:quiz.results"];
+    "physiolab:v1:study.quizzes", "physiolab_quiz_progress_v1", "physiolab:v1:quiz.results", "physiolab:v1:activity.days"];
   function clearAllProgress() {
     if (window.PhysioProgress && window.PhysioProgress.clear) window.PhysioProgress.clear();
     var keys = [], i, k;
@@ -1634,6 +1634,20 @@
     if (!root || !S) return;
     var heat = $("haHeat"), wrap = $("haHeatWrap"), readout = $("haReadout"), demoBtn = $("haDemoToggle");
     var demo = false, selected = null;
+    var card = root.querySelector(".ha-card"), viewBtn = $("haViewToggle"), largeCells = false;
+    function phoneHeat() { return window.matchMedia("(max-width: 680px)").matches; }
+    function paintView() {
+      var fit = phoneHeat() && !largeCells;
+      if (card) card.setAttribute("data-heat-view", fit ? "fit" : "large");
+      if (viewBtn) {
+        viewBtn.setAttribute("aria-pressed", largeCells ? "true" : "false");
+        viewBtn.textContent = largeCells ? "Fit 12 weeks" : "Large cells";
+      }
+    }
+    if (viewBtn) viewBtn.addEventListener("click", function () {
+      largeCells = !largeCells; selected = null; paintView(); paint();
+    });
+    paintView();
 
     function weeks() { return window.matchMedia("(min-width: 900px)").matches ? 20 : 12; }
 
@@ -1726,10 +1740,33 @@
     });
     demoBtn.addEventListener("click", function () { demo = !demo; selected = null; paint(); });
     var rt;
-    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (String(weeks()) !== heat.getAttribute("data-weeks")) paint(); }, 120); });
+    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { paintView(); if (String(weeks()) !== heat.getAttribute("data-weeks")) paint(); }, 120); });
     window.addEventListener("storage", function () { if (!demo) paint(); else paintQuick(true); });
     if (S.subscribe) S.subscribe("*", function (v, key) { if (!demo && key === "activity.days") paint(); });
     paint();
+  }
+
+  /* ---------- Progress: Study Streak summary strip (same data as the Home heatmap) ---------- */
+  function buildProgressStreak() {
+    var root = $("progStreak");
+    if (!root || !S) return;
+    function paintStreak() {
+      var today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      var st = haStats(S.activityDays ? S.activityDays() : {}, today);
+      $("psCurrent").textContent = String(st.current);
+      $("psCurrentUnit").textContent = st.current === 1 ? "day" : "days";
+      $("psBest").textContent = String(st.best);
+      $("psBestUnit").textContent = st.best === 1 ? "day" : "days";
+      $("psTotal").textContent = String(st.total);
+      $("psTotalUnit").textContent = st.total === 1 ? "activity" : "activities";
+      var t = $("psToday");
+      t.textContent = st.activeToday ? "Yes" : "Not yet";
+      t.setAttribute("data-active", st.activeToday ? "true" : "false");
+    }
+    window.addEventListener("storage", paintStreak);
+    if (S.subscribe) S.subscribe("*", function (v, key) { if (key === "activity.days") paintStreak(); });
+    paintStreak();
+    return paintStreak;
   }
 
   function init() {
@@ -1744,6 +1781,11 @@
     buildSavedLists();
     buildPractise();
     buildProgress();
+    var paintStreak = buildProgressStreak();
+    if (paintStreak) {
+      var resetBtn = $("appResetProgress");
+      if (resetBtn) resetBtn.addEventListener("click", function () { setTimeout(paintStreak, 0); });
+    }
     buildProfile();
     bindMonitorStyle();
     buildResusAbout();
