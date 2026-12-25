@@ -290,6 +290,11 @@ html[data-scheme="dark"] .app-brand img { filter: invert(1) brightness(1.6); }
 @media (max-width: 900px) and (min-width: 721px) {
   .app-brand-name { display: none; }
 }
+/* S-245: landscape phones (721 to 1023 px wide) use the desktop top bar, which overflowed.
+   Hide the colour-blind toggle there, as on phones; it stays available in Profile. */
+@media (max-width: 1023px) and (min-width: 721px) {
+  .app-topbar .cb-toggle { display: none; }
+}
 
 /* ---------- App frame: phone tab bar ---------- */
 .app-tabbar { display: none; }
