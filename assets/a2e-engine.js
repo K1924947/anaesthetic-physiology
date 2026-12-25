@@ -161,6 +161,10 @@
   function saveCompleted(caseId, summary) {
     try {
       var cur = loadCompleted();
+      var prev = cur[caseId];
+      if (prev && typeof prev.pct === "number" && typeof summary.pct === "number" && prev.pct > summary.pct) {
+        summary = Object.assign({}, summary, { pct: prev.pct, band: prev.band || summary.band });
+      }
       cur[caseId] = summary;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(cur));
     } catch (e) {}
@@ -893,28 +897,39 @@
   /* -------------------------------------------------------------------------
      Render: Case Picker
      ------------------------------------------------------------------------- */
+  /* Chooser categories: every case maps to exactly one of the three groups. */
+  var A2E_CATEGORIES = [
+    { id: "airway", label: "Airway & Breathing", cases: ["acute-asthma", "copd-scale2", "anaphylaxis", "tension-pneumothorax", "postop-laryngospasm"] },
+    { id: "circulation", label: "Circulation & Shock", cases: ["urosepsis", "pulmonary-oedema", "ugib-shock"] },
+    { id: "neuro", label: "Neuro & Metabolic", cases: ["dka", "opioid-toxicity", "hyperkalaemia-ecg", "status-epilepticus"] }
+  ];
+  function caseCategory(c) {
+    for (var i = 0; i < A2E_CATEGORIES.length; i++) {
+      if (A2E_CATEGORIES[i].cases.indexOf(c.id) !== -1) return A2E_CATEGORIES[i].id;
+    }
+    return "";
+  }
+
   function renderChooser() {
     var cases = getCases();
     var completed = loadCompleted();
-    var systems = ["All"];
-    cases.forEach(function (c) {
-      if (systems.indexOf(c.system) === -1) systems.push(c.system);
-    });
+    var doneCount = cases.filter(function (c) { return !!completed[c.id]; }).length;
+    var chips = [{ id: "All", label: "All" }].concat(A2E_CATEGORIES);
 
-    var filtersHtml = systems.map(function (sys) {
-      var count = sys === "All" ? cases.length : cases.filter(function (c) { return c.system === sys; }).length;
-      var active = appState.filter === sys;
-      return '<button type="button" class="a2e-filter-pill' + (active ? " is-active" : "") + '" data-filter="' + esc(sys) + '" aria-pressed="' + active + '">' +
-        esc(sys) + ' <span class="a2e-pill-count">' + count + '</span></button>';
+    var filtersHtml = chips.map(function (ch) {
+      var count = ch.id === "All" ? cases.length : cases.filter(function (c) { return caseCategory(c) === ch.id; }).length;
+      var active = appState.filter === ch.id;
+      return '<button type="button" class="a2e-filter-pill' + (active ? " is-active" : "") + '" data-filter="' + esc(ch.id) + '" aria-pressed="' + active + '">' +
+        esc(ch.label) + ' <span class="a2e-pill-count">(' + count + ')</span></button>';
     }).join("");
 
-    var visible = appState.filter === "All" ? cases : cases.filter(function (c) { return c.system === appState.filter; });
+    var visible = appState.filter === "All" ? cases : cases.filter(function (c) { return caseCategory(c) === appState.filter; });
     var cardsHtml = visible.map(function (c, idx) {
       var news = computeNEWS2(c.initialObs);
       var prev = completed[c.id];
       var num = c.number || (idx + 1);
       var scaleTag = c.initialObs.spo2Scale === 2 ? '<span class="a2e-badge a2e-badge--scale2">NEWS2 Scale 2</span>' : "";
-      var doneTag = prev ? '<span class="a2e-badge a2e-badge--done">✓ Best: ' + prev.pct + '%</span>' : "";
+      var doneTag = prev ? '<span class="a2e-badge a2e-badge--done"><span aria-hidden="true">✓</span> Done · ' + (typeof prev.pct === "number" ? prev.pct : 0) + '%</span>' : "";
 
       return '<article class="a2e-case-card">' +
         '<div class="a2e-case-badges">' +
@@ -935,7 +950,8 @@
         '<p class="a2e-chooser-kicker">Interactive Acute Care Stations · ' + cases.length + ' UK Clinical Cases</p>' +
         '<p class="a2e-chooser-intro">Examine the patient on the interactive 2D body map, adjust posture, track live ECG/SpO2 and RCP NEWS2 (Scale 1 & Scale 2), deliver ABCDE treatments, escalate via SBAR, and review your granular OSCE checklist debrief.</p>' +
       '</div>' +
-      '<div class="a2e-filter-bar" role="group" aria-label="Filter scenarios by clinical system">' + filtersHtml + '</div>' +
+      '<div class="a2e-filter-bar" role="group" aria-label="Filter scenarios by category">' + filtersHtml + '</div>' +
+      '<p class="a2e-done-summary" role="status">' + doneCount + ' / ' + cases.length + ' completed</p>' +
       '<div class="a2e-case-grid">' + cardsHtml + '</div>' +
     '</div>';
   }
@@ -1314,7 +1330,7 @@
     }).join("");
 
     var newsDrawerHtml = "";
-    if (appState.showNewsDrawer) {
+    {
       var scaleText = o.spo2Scale === 2 ? "Scale 2 (Hypercapnic respiratory failure, target 88 to 92%)" : "Scale 1 (Standard, target 94 to 98%)";
       var rows = [
         { k: "Respiration rate", v: o.rr + " /min", p: n.breakdown.rr },
@@ -1325,16 +1341,24 @@
         { k: "Consciousness (ACVPU)", v: o.acvpu, p: n.breakdown.acvpu },
         { k: "Temperature", v: o.temp.toFixed(1) + " °C", p: n.breakdown.temp }
       ];
-      newsDrawerHtml = '<div class="a2e-news-drawer" role="region" aria-label="RCP NEWS2 parameter breakdown">' +
+      var riskBandText = !n.complete ? n.bandLabel
+        : n.band === "high" ? "High risk (aggregate 7 or more)"
+        : n.band === "medium" ? "Medium risk (aggregate 5 to 6)"
+        : n.band === "low-medium" ? "Low-medium risk (any single parameter scoring 3)"
+        : "Low risk (aggregate 0 to 4)";
+      newsDrawerHtml = '<div class="a2e-news-drawer" id="a2eNewsBreakdown" role="region" aria-label="NEWS2 Breakdown"' + (appState.showNewsDrawer ? '' : ' hidden') + '>' +
         '<div class="a2e-news-drawer-head">' +
-          '<strong>RCP NEWS2 (2017) Breakdown · ' + esc(scaleText) + '</strong>' +
+          '<strong>NEWS2 Breakdown · ' + esc(scaleText) + '</strong>' +
           '<button type="button" class="a2e-btn-mini" data-toggle-news="1">Close</button>' +
         '</div>' +
         '<div class="a2e-news-grid">' +
           rows.map(function (r) {
-            return '<div class="a2e-news-row"><span>' + esc(r.k) + '</span><span>' + esc(r.v) + '</span><strong class="a2e-pt-tag pt-' + r.p + '">+' + r.p + '</strong></div>';
+            var ptCls = r.p >= 3 ? " is-high" : (r.p >= 1 ? " is-med" : "");
+            return '<div class="a2e-news-row"><span class="a2e-news-k">' + esc(r.k) + '</span><span class="a2e-news-v">' + esc(r.v) + '</span><strong class="a2e-pt-tag' + ptCls + '" data-pts="' + r.p + '"><span class="a2e-sr">Score </span>' + r.p + '</strong></div>';
           }).join("") +
         '</div>' +
+        '<div class="a2e-news-row a2e-news-total"><span class="a2e-news-k">Total NEWS2</span><span class="a2e-news-v"></span><strong class="a2e-pt-tag" data-news-total="' + n.total + '">' + n.total + '</strong></div>' +
+        '<p class="a2e-news-band"><strong>RCP clinical risk:</strong> ' + esc(riskBandText) + '</p>' +
         '<p class="a2e-news-resp"><strong>Escalation response:</strong> ' + esc(n.response) + '</p>' +
       '</div>';
     }
@@ -1350,7 +1374,7 @@
 
     return '<section class="a2e-monitor' + (appState.monitorExpanded ? " is-expanded" : " is-compact") + '" aria-label="Live bedside physiological monitor">' +
       '<div class="a2e-mon-head">' +
-        '<button type="button" class="a2e-news-pill ' + bandCls + '" data-toggle-news="1" aria-expanded="' + appState.showNewsDrawer + '">' +
+        '<button type="button" class="a2e-news-pill ' + bandCls + '" data-toggle-news="1" aria-expanded="' + appState.showNewsDrawer + '" aria-controls="a2eNewsBreakdown" aria-label="NEWS2 ' + n.total + ', ' + esc(n.bandLabel) + '. Show NEWS2 breakdown">' +
           'NEWS2 <strong>' + n.total + '</strong> · ' + esc(n.bandLabel) + (o.spo2Scale === 2 ? ' · Scale 2' : '') + ' ▾' +
         '</button>' +
         '<div class="a2e-mon-actions">' +
@@ -1632,6 +1656,25 @@
     cb();
   }
 
+  function nextCaseId(caseId) {
+    var cases = getCases();
+    for (var i = 0; i < cases.length - 1; i++) {
+      if (cases[i].id === caseId) return cases[i + 1].id;
+    }
+    return null;
+  }
+
+  function backToChooser() {
+    clearTimers();
+    appState.view = "chooser";
+    try {
+      if (/^#case=/i.test(window.location.hash) && window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+    } catch (e) {}
+    render();
+  }
+
   function renderDebrief() {
     var c = appState.caseObj;
     var sc = scoreCase();
@@ -1675,7 +1718,8 @@
         '</div>' +
         '<div class="a2e-debrief-actions">' +
           '<button type="button" class="a2e-btn' + (appState.debriefCopied ? ' is-copied' : '') + '" data-copy-debrief="1">' + (appState.debriefCopied ? '✓ Copied' : 'Copy SBAR &amp; debrief') + '</button>' +
-          '<button type="button" class="a2e-btn" data-start-case="' + esc(c.id) + '">Replay station</button>' +
+          '<button type="button" class="a2e-btn" data-start-case="' + esc(c.id) + '">Retry case</button>' +
+          '<button type="button" class="a2e-btn" data-next-case="1">' + (nextCaseId(c.id) ? "Next case" : "Back to cases") + '</button>' +
           '<button type="button" class="a2e-btn a2e-btn--primary" data-back-chooser="1">All ' + (window.A2E_CASES ? window.A2E_CASES.length : 12) + ' cases</button>' +
         '</div>' +
       '</div>' +
@@ -1755,14 +1799,11 @@
       } else if (btn.dataset.startCase) {
         startCase(btn.dataset.startCase);
       } else if (btn.dataset.backChooser) {
-        clearTimers();
-        appState.view = "chooser";
-        try {
-          if (/^#case=/i.test(window.location.hash) && window.history && window.history.replaceState) {
-            window.history.replaceState(null, "", window.location.pathname + window.location.search);
-          }
-        } catch (e) {}
-        render();
+        backToChooser();
+      } else if (btn.dataset.nextCase) {
+        var nid = appState.caseObj ? nextCaseId(appState.caseObj.id) : null;
+        if (nid) startCase(nid);
+        else backToChooser();
       } else if (btn.dataset.toggleBriefing) {
         appState.briefingOpen = !appState.briefingOpen;
         render();
@@ -1788,6 +1829,8 @@
       } else if (btn.dataset.toggleNews) {
         appState.showNewsDrawer = !appState.showNewsDrawer;
         render();
+        var pill = rootEl.querySelector(".a2e-news-pill");
+        if (pill) pill.focus({ preventScroll: true });
       } else if (btn.dataset.toggleTrend) {
         appState.showTrendPanel = !appState.showTrendPanel;
         render();
@@ -1809,6 +1852,14 @@
       } else if (btn.dataset.finishCase) {
         finishCase();
       }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !appState.showNewsDrawer || appState.view !== "active") return;
+      appState.showNewsDrawer = false;
+      render();
+      var pill = rootEl.querySelector(".a2e-news-pill");
+      if (pill) pill.focus({ preventScroll: true });
     });
 
     rootEl.addEventListener("input", function (e) {

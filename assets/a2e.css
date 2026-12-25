@@ -1749,3 +1749,102 @@ html[data-scheme="dark"] {
   background: var(--chip-bg);
   color: var(--chip-text);
 }
+
+/* PL: chooser completion summary and NEWS2 breakdown panel */
+.a2e-done-summary {
+  margin: 10px 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.a2e-case-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+@media (min-width: 720px) {
+  .a2e-case-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.a2e-mon-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.a2e-mon-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.a2e-news-pill {
+  min-width: 44px;
+  max-width: 100%;
+}
+.a2e-news-drawer[hidden] { display: none; }
+.a2e-news-drawer {
+  margin-top: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.a2e-news-drawer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.a2e-news-grid {
+  display: flex;
+  flex-direction: column;
+}
+.a2e-news-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.a2e-news-k { font-weight: 600; min-width: 0; }
+.a2e-news-v { color: var(--text); min-width: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.a2e-pt-tag {
+  display: inline-block;
+  min-width: 30px;
+  text-align: center;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-weight: 700;
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.a2e-pt-tag.is-med { border-color: var(--ds-orange); color: var(--ds-orange); }
+.a2e-pt-tag.is-high { border-color: var(--ds-magenta); color: var(--ds-magenta); border-width: 2.5px; }
+.a2e-news-total {
+  border-bottom: 0;
+  border-top: 2px solid var(--text);
+  font-weight: 700;
+}
+.a2e-news-band {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.a2e-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.a2e-debrief-actions .a2e-btn { min-height: 44px; }
+@media (max-width: 420px) {
+  .a2e-debrief-actions .a2e-btn { flex: 1 1 calc(50% - 8px); }
+}
