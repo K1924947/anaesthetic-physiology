@@ -1,0 +1,1054 @@
+/* The Physio Lab: Interactive OSCE Stations Engine
+   Voice recognition (Web Speech API en-GB), spoken patient replies (speechSynthesis en-GB),
+   animated 2D vector SVG patient avatar, multi-intent clinical NLU, timed focused exams,
+   8:00 OSCE countdown timer and granular UK OSCE mark-scheme debrief. */
+(function (global) {
+  "use strict";
+
+  var STORAGE_KEY = "physiolab_osce_progress_v1";
+
+  var EXPRESSION_LABELS = {
+    pain: { label: "In pain", cls: "osce-badge-orange" },
+    breathless: { label: "Tight chest", cls: "osce-badge-orange" },
+    anxious: { label: "Anxious", cls: "osce-badge-magenta" },
+    reassured: { label: "Reassured", cls: "osce-badge-blue" },
+    calm: { label: "Comfortable", cls: "osce-badge-blue" }
+  };
+
+  var ABBREV_MAP = [
+    [/\bdob\b/g, "date of birth"],
+    [/\bpmh\b/g, "past medical history"],
+    [/\bdhx\b/g, "drug history medications"],
+    [/\bshx\b/g, "social history smoke alcohol"],
+    [/\bfhx\b/g, "family history"],
+    [/\bsob\b/g, "short of breath breathless"],
+    [/\bnkda\b/g, "allergies"],
+    [/\bnbm\b/g, "nil by mouth fast"],
+    [/\baf\b/g, "atrial fibrillation"],
+    [/\bacs\b/g, "acute coronary heart attack"],
+    [/\bsah\b/g, "subarachnoid haemorrhage bleed"],
+    [/\bponv\b/g, "sick after nausea vomiting"],
+    [/\bosa\b/g, "sleep apnoea snoring"]
+  ];
+
+  var state = {
+    view: "lobby", /* "lobby" | "station" | "debrief" */
+    mode: "practice", /* "practice" | "exam" */
+    station: null,
+    tab: "talk", /* "talk" | "exam" */
+    briefOpen: true,
+    hintsOpen: false,
+    voiceEnabled: true,
+    isSpeaking: false,
+    isListening: false,
+    micSupported: false,
+    micMessage: "",
+    interimText: "",
+    expression: "calm",
+    remainingSec: 480,
+    paused: false,
+    warnedOneMin: false,
+    timerId: null,
+    messages: [],
+    covered: {},
+    usedPrompts: {},
+    examsDone: {},
+    examsRunning: {},
+    fallbackIdx: 0,
+    speakTimer: null,
+    recognition: null
+  };
+
+  function esc(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function loadProgress() {
+    try {
+      var raw = global.localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveProgress(stationId, pct, coveredCount, totalCount) {
+    try {
+      var all = loadProgress();
+      var prev = all[stationId];
+      if (!prev || pct >= prev.bestPct) {
+        all[stationId] = {
+          bestPct: pct,
+          covered: coveredCount,
+          total: totalCount,
+          updatedAt: new Date().toISOString()
+        };
+      }
+      global.localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    } catch (e) {}
+  }
+
+  function formatTime(sec) {
+    var s = Math.max(0, Math.floor(sec));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m + ":" + (r < 10 ? "0" : "") + r;
+  }
+
+  function announce(msg) {
+    var live = document.getElementById("osceLive");
+    if (live) live.textContent = msg;
+  }
+
+  var toastTimer = null;
+  function showToast(msg) {
+    var el = document.getElementById("osceToast");
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 2800);
+  }
+
+  function playWarningChime() {
+    if (!state.voiceEnabled) return;
+    try {
+      var Ctx = global.AudioContext || global.webkitAudioContext;
+      if (!Ctx) return;
+      var ctx = new Ctx();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 660;
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.45);
+    } catch (e) {}
+  }
+
+  /* ---------- 2D VECTOR SVG PATIENT AVATAR ---------- */
+  function renderAvatarSVG(patient, expression, compact) {
+    var av = patient.avatar;
+    var expr = expression || av.defaultExpression || "calm";
+    var browPath = expr === "pain" || expr === "anxious"
+      ? '<path d="M50 56 Q58 51 64 55" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M80 55 Q86 51 94 56" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+      : '<path d="M50 55 Q57 52 64 55" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M80 55 Q87 52 94 55" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+
+    var mouthRest = expr === "reassured"
+      ? '<path class="osce-mouth-rest" d="M61 83 Q72 91 83 83" stroke="#7A3636" stroke-width="2.8" fill="none" stroke-linecap="round"/>'
+      : (expr === "pain" || expr === "breathless" || expr === "anxious")
+        ? '<path class="osce-mouth-rest" d="M62 87 Q72 81 82 87" stroke="#7A3636" stroke-width="2.8" fill="none" stroke-linecap="round"/>'
+        : '<path class="osce-mouth-rest" d="M62 84 Q72 87 82 84" stroke="#7A3636" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+
+    var hairBack = "";
+    var hairFront = "";
+    if (av.hairStyle === "long-dark") {
+      hairBack = '<path d="M36 58 Q34 98 42 118 L102 118 Q110 98 108 58 Q106 24 72 22 Q38 24 36 58 Z" fill="' + av.hair + '"/>';
+      hairFront = '<path d="M40 54 Q52 34 72 34 Q92 34 104 54 Q96 32 72 28 Q48 32 40 54 Z" fill="' + av.hair + '"/>';
+    } else if (av.hairStyle === "bob" || av.hairStyle === "shoulder") {
+      hairBack = '<path d="M38 56 Q36 86 44 102 L100 102 Q108 86 106 56 Q104 24 72 23 Q40 24 38 56 Z" fill="' + av.hair + '"/>';
+      hairFront = '<path d="M41 52 Q54 32 74 33 Q92 34 103 52 Q94 28 72 27 Q50 28 41 52 Z" fill="' + av.hair + '"/>';
+    } else if (av.hairStyle === "short-receding") {
+      hairFront = '<path d="M42 54 Q44 36 56 32 Q72 36 88 32 Q100 36 102 54 Q98 30 72 26 Q46 30 42 54 Z" fill="' + av.hair + '"/>';
+    } else {
+      hairFront = '<path d="M41 54 Q44 28 72 26 Q100 28 103 54 Q95 36 72 36 Q49 36 41 54 Z" fill="' + av.hair + '"/>';
+    }
+
+    var glassesSvg = av.glasses
+      ? '<g stroke="#222" stroke-width="2" fill="none"><rect x="48" y="59" width="18" height="12" rx="4"/><rect x="78" y="59" width="18" height="12" rx="4"/><line x1="66" y1="65" x2="78" y2="65"/></g>'
+      : "";
+
+    var sweatSvg = expr === "pain" || expr === "breathless"
+      ? '<path d="M97 46 Q101 52 97 56 Q93 52 97 46 Z" fill="#6BB6F0" opacity="0.85"/>'
+      : "";
+
+    var wavesSvg = compact ? "" :
+      '<g class="osce-sound-waves" stroke="var(--primary)" stroke-width="2.4" fill="none" stroke-linecap="round">' +
+        '<path d="M118 60 Q125 68 118 76"/>' +
+        '<path d="M125 54 Q135 68 125 82"/>' +
+      '</g>';
+
+    return '<svg class="osce-avatar-svg" viewBox="0 0 144 144" role="img" aria-label="Illustrated portrait of ' + esc(patient.name) + '">' +
+      '<g class="osce-avatar-body">' +
+        hairBack +
+        '<path d="M26 144 Q32 108 72 108 Q112 108 118 144 Z" fill="' + av.shirt + '"/>' +
+        '<path d="M60 106 L72 120 L84 106 Z" fill="#FFFFFF" opacity="0.9"/>' +
+        '<rect x="63" y="92" width="18" height="19" rx="7" fill="' + av.skin + '"/>' +
+        '<ellipse cx="42" cy="69" rx="5.5" ry="8" fill="' + av.skin + '"/>' +
+        '<ellipse cx="102" cy="69" rx="5.5" ry="8" fill="' + av.skin + '"/>' +
+        '<rect x="44" y="34" width="56" height="66" rx="26" fill="' + av.skin + '"/>' +
+        hairFront +
+        browPath +
+        '<circle cx="57" cy="65" r="3.2" fill="#1B222A"/>' +
+        '<circle cx="87" cy="65" r="3.2" fill="#1B222A"/>' +
+        glassesSvg +
+        '<path d="M72 67 L70 76 L75 76" stroke="#8F6348" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+        mouthRest +
+        '<ellipse class="osce-mouth-talk" cx="72" cy="85" rx="7.5" ry="5.5" fill="#7A3636"/>' +
+        sweatSvg +
+      '</g>' +
+      wavesSvg +
+    '</svg>';
+  }
+
+  /* ---------- SPEECH SYNTHESIS ---------- */
+  function stopSpeaking() {
+    if (state.speakTimer) {
+      clearTimeout(state.speakTimer);
+      state.speakTimer = null;
+    }
+    try {
+      if (global.speechSynthesis) global.speechSynthesis.cancel();
+    } catch (e) {}
+    state.isSpeaking = false;
+    updateSpeakingDOM();
+  }
+
+  function pickBritishVoice(sex) {
+    try {
+      var voices = global.speechSynthesis ? global.speechSynthesis.getVoices() : [];
+      if (!voices || !voices.length) return null;
+      var gb = voices.filter(function (v) { return /en[-_]GB/i.test(v.lang); });
+      var pool = gb.length ? gb : voices.filter(function (v) { return /^en/i.test(v.lang); });
+      if (!pool.length) return null;
+      var prefer = sex === "female"
+        ? /(serena|kate|martha|susan|libby|sonia|female|google uk english female)/i
+        : /(daniel|arthur|oliver|george|ryan|male|google uk english male)/i;
+      for (var i = 0; i < pool.length; i++) {
+        if (prefer.test(pool[i].name)) return pool[i];
+      }
+      return pool[0];
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function updateSpeakingDOM() {
+    var frame = document.getElementById("osceAvatarFrame");
+    if (frame) {
+      frame.classList.toggle("is-speaking", state.isSpeaking);
+    }
+  }
+
+  function speakText(text) {
+    stopSpeaking();
+    if (!text) return;
+    if (!state.voiceEnabled) return;
+
+    var estMs = Math.min(8000, Math.max(1200, text.length * 48));
+    try {
+      if (!global.speechSynthesis || typeof global.SpeechSynthesisUtterance !== "function") {
+        state.isSpeaking = true;
+        updateSpeakingDOM();
+        state.speakTimer = setTimeout(function () {
+          state.isSpeaking = false;
+          updateSpeakingDOM();
+        }, Math.min(2200, estMs));
+        return;
+      }
+      var utter = new global.SpeechSynthesisUtterance(text);
+      utter.lang = "en-GB";
+      utter.rate = 0.98;
+      utter.pitch = state.station && state.station.patient.voicePitch ? state.station.patient.voicePitch : 1.0;
+      var voice = pickBritishVoice(state.station ? state.station.patient.sex : "female");
+      if (voice) utter.voice = voice;
+      utter.onstart = function () {
+        state.isSpeaking = true;
+        updateSpeakingDOM();
+      };
+      utter.onend = function () {
+        state.isSpeaking = false;
+        if (state.speakTimer) { clearTimeout(state.speakTimer); state.speakTimer = null; }
+        updateSpeakingDOM();
+      };
+      utter.onerror = function () {
+        state.isSpeaking = false;
+        updateSpeakingDOM();
+      };
+      state.isSpeaking = true;
+      updateSpeakingDOM();
+      global.speechSynthesis.speak(utter);
+      state.speakTimer = setTimeout(function () {
+        state.isSpeaking = false;
+        updateSpeakingDOM();
+      }, estMs + 1500);
+    } catch (e) {
+      state.isSpeaking = false;
+      updateSpeakingDOM();
+    }
+  }
+
+  /* ---------- SPEECH RECOGNITION (WEB SPEECH API) ---------- */
+  function initSpeechRecognition() {
+    var SR = global.SpeechRecognition || global.webkitSpeechRecognition;
+    if (!SR) {
+      state.micSupported = false;
+      state.micMessage = "Voice input is not supported in this browser. Type your questions below or use Hint Prompts.";
+      return;
+    }
+    state.micSupported = true;
+    state.micMessage = "Tap Speak to talk to the patient (en-GB), or type below.";
+  }
+
+  function stopListening() {
+    if (state.recognition) {
+      try { state.recognition.stop(); } catch (e) {}
+    }
+    state.isListening = false;
+    state.interimText = "";
+  }
+
+  function toggleMicrophone() {
+    if (!state.micSupported) {
+      showToast("Microphone speech recognition is not supported in this browser; type below instead.");
+      return;
+    }
+    if (state.isListening) {
+      stopListening();
+      render();
+      return;
+    }
+    stopSpeaking();
+    var SR = global.SpeechRecognition || global.webkitSpeechRecognition;
+    try {
+      var rec = new SR();
+      rec.lang = "en-GB";
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      state.recognition = rec;
+      state.isListening = true;
+      state.interimText = "";
+      state.micMessage = "Listening... speak naturally to the patient.";
+
+      rec.onresult = function (evt) {
+        var interim = "";
+        var finalStr = "";
+        for (var i = evt.resultIndex; i < evt.results.length; i++) {
+          var t = evt.results[i][0].transcript;
+          if (evt.results[i].isFinal) finalStr += t;
+          else interim += t;
+        }
+        state.interimText = interim;
+        var interimEl = document.getElementById("osceInterim");
+        if (interimEl) {
+          interimEl.hidden = !interim;
+          interimEl.textContent = interim ? 'Hearing: "' + interim + '"' : "";
+        }
+        if (finalStr.trim()) {
+          state.isListening = false;
+          state.interimText = "";
+          state.micMessage = "Tap Speak to talk again, or type below.";
+          handleStudentUtterance(finalStr.trim());
+        }
+      };
+
+      rec.onerror = function (evt) {
+        state.isListening = false;
+        state.interimText = "";
+        if (evt.error === "not-allowed" || evt.error === "service-not-allowed") {
+          state.micMessage = "Microphone permission was blocked. Allow mic access in your browser, or type your questions below.";
+        } else if (evt.error === "no-speech") {
+          state.micMessage = "No speech detected. Tap Speak to try again, or type below.";
+        } else {
+          state.micMessage = "Voice input paused (" + evt.error + "). You can tap Speak again or type below.";
+        }
+        render();
+      };
+
+      rec.onend = function () {
+        if (state.isListening) {
+          state.isListening = false;
+          state.interimText = "";
+          state.micMessage = "Tap Speak to talk to the patient, or type below.";
+          render();
+        }
+      };
+
+      rec.start();
+      render();
+    } catch (e) {
+      state.isListening = false;
+      state.micMessage = "Could not start microphone. Please type your questions below.";
+      render();
+    }
+  }
+
+  /* ---------- CLINICAL NLU / MULTI-INTENT MATCHER ---------- */
+  function normaliseText(raw) {
+    var s = String(raw || "").toLowerCase();
+    s = s.replace(/[’‘]/g, "'").replace(/[^a-z0-9'\s&-]/g, " ").replace(/\s+/g, " ").trim();
+    for (var i = 0; i < ABBREV_MAP.length; i++) {
+      s = s.replace(ABBREV_MAP[i][0], ABBREV_MAP[i][1]);
+    }
+    return s;
+  }
+
+  function matchIntents(station, rawText) {
+    var norm = normaliseText(rawText);
+    var scored = [];
+    for (var i = 0; i < station.intents.length; i++) {
+      var intent = station.intents[i];
+      var bestScore = 0;
+      for (var j = 0; j < intent.patterns.length; j++) {
+        var p = intent.patterns[j].toLowerCase();
+        if (norm.indexOf(p) !== -1) {
+          /* Longer phrase matches get slightly higher priority */
+          var sc = p.length >= 10 ? 3 : (p.length >= 5 ? 2 : 1);
+          if (sc > bestScore) bestScore = sc;
+        }
+      }
+      if (bestScore > 0) {
+        scored.push({ intent: intent, score: bestScore, isNew: !state.covered[intent.checklistId] });
+      }
+    }
+    /* Sort: newly uncovered items first, then higher match score */
+    scored.sort(function (a, b) {
+      if (a.isNew !== b.isNew) return a.isNew ? -1 : 1;
+      return b.score - a.score;
+    });
+    return scored;
+  }
+
+  function handleStudentUtterance(rawText) {
+    var text = String(rawText || "").trim();
+    if (!text || !state.station) return;
+
+    var nowLabel = formatTime(state.station.durationSec - state.remainingSec);
+    var matches = matchIntents(state.station, text);
+    var tags = [];
+    var replies = [];
+    var newExpression = null;
+
+    if (matches.length > 0) {
+      /* Credit every matched checklist item (handles multi-part questions smoothly) */
+      for (var i = 0; i < matches.length; i++) {
+        var m = matches[i].intent;
+        state.covered[m.checklistId] = true;
+        if (m.tag && tags.indexOf(m.tag) === -1) tags.push(m.tag);
+        if (replies.length < 2 && replies.indexOf(m.reply) === -1) {
+          replies.push(m.reply);
+        }
+        if (m.expression) newExpression = m.expression;
+      }
+    } else {
+      var fb = state.station.fallbackReplies;
+      replies.push(fb[state.fallbackIdx % fb.length]);
+      state.fallbackIdx += 1;
+    }
+
+    state.messages.push({
+      speaker: "user",
+      name: "You",
+      time: nowLabel,
+      text: text,
+      tags: tags
+    });
+
+    var combinedReply = replies.join(" ");
+    if (newExpression) state.expression = newExpression;
+
+    state.messages.push({
+      speaker: "patient",
+      name: state.station.patient.firstName,
+      time: nowLabel,
+      text: combinedReply,
+      tags: []
+    });
+
+    render();
+    scrollChatToBottom();
+    speakText(combinedReply);
+    announce(state.station.patient.firstName + " says: " + combinedReply);
+  }
+
+  function scrollChatToBottom() {
+    var log = document.getElementById("osceChatLog");
+    if (log) log.scrollTop = log.scrollHeight;
+  }
+
+  /* ---------- TIMER ---------- */
+  function clearTimer() {
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+  }
+
+  function startTimer() {
+    clearTimer();
+    state.timerId = setInterval(function () {
+      if (state.paused || state.view !== "station") return;
+      if (state.remainingSec > 0) {
+        state.remainingSec -= 1;
+        if (state.remainingSec === 60 && !state.warnedOneMin) {
+          state.warnedOneMin = true;
+          playWarningChime();
+          showToast("1 minute remaining in this OSCE station.");
+          announce("One minute remaining.");
+        }
+        if (state.remainingSec === 0) {
+          playWarningChime();
+          showToast("Time is up (8:00). Select End & Mark Scheme to review your debrief.");
+          announce("Time is up.");
+        }
+        var tEl = document.getElementById("osceTimerVal");
+        var tBox = document.getElementById("osceTimerBox");
+        if (tEl) tEl.textContent = formatTime(state.remainingSec);
+        if (tBox) {
+          tBox.classList.toggle("is-warning", state.remainingSec <= 60 && state.remainingSec > 0);
+          tBox.classList.toggle("is-expired", state.remainingSec === 0);
+        }
+      }
+    }, 1000);
+  }
+
+  /* ---------- STATION LIFECYCLE ---------- */
+  function startStation(stationId) {
+    var list = global.OSCE_CASES.STATIONS;
+    var found = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === stationId) { found = list[i]; break; }
+    }
+    if (!found) return;
+
+    stopListening();
+    stopSpeaking();
+    state.station = found;
+    state.view = "station";
+    state.tab = "talk";
+    state.briefOpen = false;
+    state.hintsOpen = state.mode === "practice";
+    state.expression = found.patient.avatar.defaultExpression || "calm";
+    state.remainingSec = found.durationSec || 480;
+    state.paused = false;
+    state.warnedOneMin = false;
+    state.covered = {};
+    state.usedPrompts = {};
+    state.examsDone = {};
+    state.examsRunning = {};
+    state.fallbackIdx = 0;
+    state.messages = [
+      {
+        speaker: "patient",
+        name: found.patient.firstName,
+        time: "0:00",
+        text: found.openingLine,
+        tags: []
+      }
+    ];
+
+    startTimer();
+    render();
+    speakText(found.openingLine);
+    announce("Started OSCE station: " + found.title);
+  }
+
+  function runExam(examId) {
+    if (!state.station || state.examsDone[examId] || state.examsRunning[examId]) return;
+    var exam = null;
+    for (var i = 0; i < state.station.exams.length; i++) {
+      if (state.station.exams[i].id === examId) { exam = state.station.exams[i]; break; }
+    }
+    if (!exam) return;
+
+    state.examsRunning[examId] = true;
+    render();
+
+    setTimeout(function () {
+      state.examsRunning[examId] = false;
+      state.examsDone[examId] = true;
+      state.covered[exam.checklistId] = true;
+      render();
+      showToast("Completed: " + exam.title);
+      announce(exam.title + " completed. " + exam.finding);
+    }, 1500);
+  }
+
+  function endStation() {
+    if (!state.station) return;
+    stopListening();
+    stopSpeaking();
+    clearTimer();
+    state.view = "debrief";
+    var toastEl = document.getElementById("osceToast"); if (toastEl) toastEl.hidden = true;
+
+    var stats = computeScore(state.station);
+    saveProgress(state.station.id, stats.pct, stats.covered, stats.total);
+    render();
+    var app = document.getElementById("osceApp");
+    if (app && app.scrollIntoView) app.scrollIntoView({ behavior: "smooth", block: "start" });
+    announce("Station ended. Score " + stats.covered + " of " + stats.total + ", " + stats.band.title);
+  }
+
+  function returnToLobby() {
+    stopListening();
+    stopSpeaking();
+    clearTimer();
+    state.view = "lobby";
+    state.station = null;
+    render();
+  }
+
+  function computeScore(station) {
+    var total = station.checklist.length;
+    var covered = 0;
+    for (var i = 0; i < total; i++) {
+      if (state.covered[station.checklist[i].id]) covered += 1;
+    }
+    var pct = total ? Math.round((covered / total) * 100) : 0;
+    var band = pct >= 75
+      ? { title: "Clear Pass", cls: "band-pass", symbol: "✓" }
+      : pct >= 55
+        ? { title: "Borderline", cls: "band-borderline", symbol: "!" }
+        : { title: "Needs Practice", cls: "band-needs-practice", symbol: "○" };
+    return { covered: covered, total: total, pct: pct, band: band };
+  }
+
+  /* ---------- RENDERING ---------- */
+  function renderLobby() {
+    var progress = loadProgress();
+    var stations = global.OSCE_CASES.STATIONS;
+    var modeHint = state.mode === "practice"
+      ? "Practice mode: Hint Prompts tray starts open and domain tags appear as you cover mark-scheme areas."
+      : "Exam mode: Hint Prompts start collapsed and domain tags stay hidden until the end-of-station debrief.";
+
+    var cards = stations.map(function (st) {
+      var rec = progress[st.id];
+      var scoreHtml = rec
+        ? '<span class="osce-card-score">Best: ' + rec.covered + '/' + rec.total + ' (' + rec.bestPct + '%)</span>'
+        : '<span class="osce-card-score">Not attempted yet</span>';
+
+      return '<article class="osce-station-card">' +
+        '<div class="osce-card-head">' +
+          '<div class="osce-card-avatar">' + renderAvatarSVG(st.patient, st.patient.avatar.defaultExpression, true) + '</div>' +
+          '<div class="osce-card-meta">' +
+            '<div class="osce-card-badges">' +
+              '<span class="osce-badge osce-badge-blue">' + esc(st.setting) + '</span>' +
+              '<span class="osce-badge">' + esc(st.specialty) + '</span>' +
+              '<span class="osce-badge osce-badge-orange">8:00</span>' +
+            '</div>' +
+            '<h2 class="osce-card-title">' + esc(st.title) + '</h2>' +
+            '<p class="osce-card-patient">' + esc(st.patient.name) + ', ' + st.patient.age + 'y · ' + esc(st.difficulty) + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<p class="osce-card-brief">' + esc(st.briefing) + '</p>' +
+        '<div class="osce-card-foot">' +
+          scoreHtml +
+          '<button type="button" class="osce-btn osce-btn-primary" data-start-station="' + esc(st.id) + '">Start station</button>' +
+        '</div>' +
+      '</article>';
+    }).join("");
+
+    return '<div class="osce-lobby-bar">' +
+      '<div>' +
+        '<div class="osce-mode-group" role="group" aria-label="OSCE station mode">' +
+          '<button type="button" class="osce-mode-btn" data-set-mode="practice" aria-pressed="' + (state.mode === "practice") + '">Practice mode</button>' +
+          '<button type="button" class="osce-mode-btn" data-set-mode="exam" aria-pressed="' + (state.mode === "exam") + '">Exam mode</button>' +
+        '</div>' +
+      '</div>' +
+      '<p class="osce-mode-hint">' + esc(modeHint) + '</p>' +
+    '</div>' +
+    '<div class="osce-lobby-grid">' + cards + '</div>';
+  }
+
+  function renderTalkPhase(st) {
+    var exprMeta = EXPRESSION_LABELS[state.expression] || EXPRESSION_LABELS.calm;
+    var latestPatientMsg = st.openingLine;
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      if (state.messages[i].speaker === "patient") {
+        latestPatientMsg = state.messages[i].text;
+        break;
+      }
+    }
+
+    var logHtml = state.messages.map(function (m) {
+      var cls = m.speaker === "user" ? "osce-msg osce-msg-user" : "osce-msg osce-msg-patient";
+      var tagsHtml = (state.mode === "practice" && m.tags && m.tags.length)
+        ? '<div class="osce-msg-tags">' + m.tags.map(function (t) { return '<span class="osce-msg-tag">✓ ' + esc(t) + '</span>'; }).join("") + '</div>'
+        : "";
+      return '<div class="' + cls + '">' +
+        '<div class="osce-msg-head"><span>' + esc(m.name) + '</span><span>·</span><span>' + esc(m.time) + '</span></div>' +
+        '<div>' + esc(m.text) + '</div>' +
+        tagsHtml +
+      '</div>';
+    }).join("");
+
+    var hintsBody = "";
+    if (state.hintsOpen) {
+      hintsBody = '<div class="osce-hints-body">' +
+        st.quickPrompts.map(function (grp) {
+          return '<div>' +
+            '<p class="osce-hint-group-title">' + esc(grp.group) + '</p>' +
+            '<div class="osce-hint-chips">' +
+              grp.items.map(function (promptText) {
+                var used = !!state.usedPrompts[promptText];
+                return '<button type="button" class="osce-chip' + (used ? ' is-used' : '') + '" data-quick-prompt="' + esc(promptText) + '">' + esc(promptText) + '</button>';
+              }).join("") +
+            '</div>' +
+          '</div>';
+        }).join("") +
+      '</div>';
+    }
+
+    var micLabel = state.isListening ? "Stop listening" : "Tap to speak";
+
+    return '<div class="osce-talk-layout">' +
+      '<div class="osce-stage-card">' +
+        '<div id="osceAvatarFrame" class="osce-avatar-frame' + (state.isSpeaking ? ' is-speaking' : '') + '">' +
+          renderAvatarSVG(st.patient, state.expression, false) +
+        '</div>' +
+        '<div class="osce-stage-meta">' +
+          '<span class="osce-patient-name">' + esc(st.patient.name) + ' (' + st.patient.age + ')</span>' +
+          '<span class="osce-badge ' + exprMeta.cls + '">' + esc(exprMeta.label) + '</span>' +
+        '</div>' +
+        '<div class="osce-speech-bubble" aria-live="polite">' +
+          '<div>"' + esc(latestPatientMsg) + '"</div>' +
+          '<div class="osce-speech-bubble-foot">' +
+            '<span>Latest reply</span>' +
+            '<button type="button" class="osce-btn osce-btn-ghost" data-replay-voice="1">Replay voice</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="osce-chat-panel">' +
+        '<div id="osceChatLog" class="osce-chat-log" aria-label="Conversation transcript">' + logHtml + '</div>' +
+        '<div class="osce-input-dock">' +
+          '<div class="osce-mic-row">' +
+            '<button type="button" id="osceMicBtn" class="osce-mic-btn' + (state.isListening ? ' is-listening' : '') + '" ' + (state.micSupported ? '' : 'disabled') + ' aria-pressed="' + state.isListening + '">' +
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">' +
+                '<rect x="9" y="2" width="6" height="12" rx="3"/>' +
+                '<path d="M5 10a7 7 0 0 0 14 0"/>' +
+                '<line x1="12" y1="17" x2="12" y2="22"/>' +
+                '<line x1="8" y1="22" x2="16" y2="22"/>' +
+              '</svg>' +
+              '<span>' + esc(micLabel) + '</span>' +
+            '</button>' +
+            '<span class="osce-mic-status">' + esc(state.micMessage) + '</span>' +
+          '</div>' +
+          '<div id="osceInterim" class="osce-interim"' + (state.interimText ? '' : ' hidden') + '>' +
+            (state.interimText ? 'Hearing: "' + esc(state.interimText) + '"' : '') +
+          '</div>' +
+          '<form id="osceTextForm" class="osce-text-form">' +
+            '<label class="visually-hidden" for="osceTextInput">Type what you want to say to the patient</label>' +
+            '<input id="osceTextInput" class="osce-text-input" type="text" placeholder="Type a question or explanation to ' + esc(st.patient.firstName) + '..." autocomplete="off">' +
+            '<button type="submit" class="osce-btn osce-btn-primary">Send</button>' +
+          '</form>' +
+          '<div class="osce-hints-box">' +
+            '<button type="button" class="osce-hints-toggle" data-toggle-hints="1" aria-expanded="' + state.hintsOpen + '">' +
+              '<span>Hint prompts (quick-ask chips)</span>' +
+              '<span>' + (state.hintsOpen ? 'Hide' : 'Show') + '</span>' +
+            '</button>' +
+            hintsBody +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderExamPhase(st) {
+    var obs = st.observations;
+    var obTiles = [
+      { label: "Resp Rate", item: obs.rr },
+      { label: "SpO2", item: obs.spo2 },
+      { label: "Blood Pressure", item: obs.bp },
+      { label: "Heart Rate", item: obs.hr },
+      { label: "Temperature", item: obs.temp },
+      { label: "Consciousness", item: obs.acvpu }
+    ];
+
+    var obsHtml = '<div class="osce-obs-card">' +
+      '<div class="osce-domain-head">' +
+        '<h3 class="osce-section-title" style="margin:0">Baseline Observations (NEWS2)</h3>' +
+        '<span class="osce-badge ' + (obs.news2 >= 5 ? 'osce-badge-orange' : 'osce-badge-blue') + '">' + esc(obs.news2Band) + '</span>' +
+      '</div>' +
+      '<div class="osce-obs-grid">' +
+        obTiles.map(function (t) {
+          return '<div class="osce-ob-tile' + (t.item.abnormal ? ' is-abnormal' : '') + '">' +
+            '<div class="osce-ob-label">' + esc(t.label) + (t.item.abnormal ? ' (!)' : '') + '</div>' +
+            '<div class="osce-ob-val">' + esc(t.item.val) + '</div>' +
+          '</div>';
+        }).join("") +
+      '</div>' +
+    '</div>';
+
+    var examsHtml = '<div class="osce-exam-grid">' +
+      st.exams.map(function (ex) {
+        var done = !!state.examsDone[ex.id];
+        var running = !!state.examsRunning[ex.id];
+        var actionHtml = done
+          ? '<span class="osce-badge osce-badge-blue">✓ Completed</span>'
+          : running
+            ? '<span class="osce-ring-wrap"><svg class="osce-ring" viewBox="0 0 26 26" aria-hidden="true"><circle class="osce-ring-track" cx="13" cy="13" r="11"/><circle class="osce-ring-fill" cx="13" cy="13" r="11"/></svg>Examining...</span>'
+            : '<button type="button" class="osce-btn osce-btn-primary" data-run-exam="' + esc(ex.id) + '">Perform check</button>';
+
+        return '<article class="osce-exam-card' + (done ? ' is-done' : '') + '">' +
+          '<div class="osce-exam-head">' +
+            '<div>' +
+              '<h4 class="osce-exam-title">' + esc(ex.title) + '</h4>' +
+              '<p class="osce-card-patient">' + esc(ex.subtitle) + '</p>' +
+            '</div>' +
+            actionHtml +
+          '</div>' +
+          (done ? '<p class="osce-exam-finding">' + (ex.abnormal ? '<strong>Key finding (!): </strong>' : '<strong>Finding: </strong>') + esc(ex.finding) + '</p>' : '') +
+        '</article>';
+      }).join("") +
+    '</div>';
+
+    return obsHtml + examsHtml;
+  }
+
+  function renderStationView() {
+    var st = state.station;
+    var timerCls = "osce-timer" +
+      (state.remainingSec <= 60 && state.remainingSec > 0 ? " is-warning" : "") +
+      (state.remainingSec === 0 ? " is-expired" : "");
+    var examCount = Object.keys(state.examsDone).length;
+
+    return '<div class="osce-topbar">' +
+      '<div class="osce-topbar-left">' +
+        '<button type="button" class="osce-btn" data-back-lobby="1">Stations</button>' +
+        '<h2 class="osce-topbar-title">' + esc(st.title) + '</h2>' +
+      '</div>' +
+      '<div class="osce-topbar-controls">' +
+        '<span id="osceTimerBox" class="' + timerCls + '" aria-label="Time remaining">' +
+          '<span>' + (state.remainingSec <= 60 ? '!' : '⏱') + '</span>' +
+          '<span id="osceTimerVal">' + formatTime(state.remainingSec) + '</span>' +
+        '</span>' +
+        '<button type="button" class="osce-btn" data-toggle-pause="1" aria-pressed="' + state.paused + '">' + (state.paused ? 'Resume' : 'Pause') + '</button>' +
+        '<button type="button" class="osce-btn" data-toggle-voice="1" aria-pressed="' + state.voiceEnabled + '">Voice: ' + (state.voiceEnabled ? 'On' : 'Off') + '</button>' +
+        '<button type="button" class="osce-btn osce-btn-accent" data-end-station="1">End station</button>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="osce-brief-box">' +
+      '<button type="button" class="osce-brief-toggle" data-toggle-brief="1" aria-expanded="' + state.briefOpen + '">' +
+        '<span>Candidate briefing · ' + esc(st.setting) + ' (' + esc(st.candidateRole) + ')</span>' +
+        '<span>' + (state.briefOpen ? 'Hide' : 'Show') + '</span>' +
+      '</button>' +
+      (state.briefOpen
+        ? '<div class="osce-brief-body"><p>' + esc(st.briefing) + '</p><p><strong>Patient:</strong> ' + esc(st.patient.name) + ', age ' + st.patient.age + ' (DOB ' + esc(st.patient.dob) + ').</p></div>'
+        : '') +
+    '</div>' +
+
+    '<div class="osce-tabs" role="tablist" aria-label="Station phases">' +
+      '<button type="button" role="tab" class="osce-tab" data-switch-tab="talk" aria-selected="' + (state.tab === "talk") + '">1. Talk</button>' +
+      '<button type="button" role="tab" class="osce-tab" data-switch-tab="exam" aria-selected="' + (state.tab === "exam") + '">2. Obs &amp; Exam (' + examCount + '/' + st.exams.length + ')</button>' +
+      '<button type="button" role="tab" class="osce-tab" data-end-station="1" aria-selected="false">3. Mark Scheme</button>' +
+    '</div>' +
+
+    (state.tab === "talk" ? renderTalkPhase(st) : renderExamPhase(st));
+  }
+
+  function renderDebriefView() {
+    var st = state.station;
+    var stats = computeScore(st);
+    var usedSec = (st.durationSec || 480) - state.remainingSec;
+
+    var domainsHtml = global.OSCE_CASES.DOMAINS.map(function (dom) {
+      var items = st.checklist.filter(function (c) { return c.domain === dom.id; });
+      if (!items.length) return "";
+      var domCovered = items.filter(function (c) { return !!state.covered[c.id]; }).length;
+
+      return '<section class="osce-domain-card">' +
+        '<div class="osce-domain-head">' +
+          '<h3 class="osce-domain-title">' + esc(dom.title) + '</h3>' +
+          '<span class="osce-badge ' + (domCovered === items.length ? 'osce-badge-blue' : 'osce-badge-orange') + '">' + domCovered + ' / ' + items.length + '</span>' +
+        '</div>' +
+        '<ul class="osce-check-list">' +
+          items.map(function (it) {
+            var ok = !!state.covered[it.id];
+            return '<li class="osce-check-item ' + (ok ? 'is-covered' : 'is-missed') + '">' +
+              '<span class="osce-check-status">' + (ok ? '✓ Covered' : '○ Missed') + '</span>' +
+              '<div class="osce-check-body">' +
+                '<div class="osce-check-label">' + esc(it.label) + '</div>' +
+                '<p class="osce-check-detail">' + esc(it.detail) + '</p>' +
+              '</div>' +
+            '</li>';
+          }).join("") +
+        '</ul>' +
+      '</section>';
+    }).join("");
+
+    var pearlsHtml = '<section class="osce-pearl-card">' +
+      '<h3 class="osce-section-title" style="margin:0">UK Guideline Clinical Pearls</h3>' +
+      '<ul class="osce-pearl-list">' +
+        st.pearls.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join("") +
+      '</ul>' +
+    '</section>';
+
+    var transcriptHtml = '<details class="osce-brief-box">' +
+      '<summary class="osce-brief-toggle"><span>Transcript review (' + state.messages.length + ' messages)</span><span>Toggle</span></summary>' +
+      '<div class="osce-brief-body">' +
+        state.messages.map(function (m) {
+          return '<p><strong>' + esc(m.name) + ' (' + esc(m.time) + '):</strong> ' + esc(m.text) + '</p>';
+        }).join("") +
+      '</div>' +
+    '</details>';
+
+    return '<div class="osce-debrief-hero ' + stats.band.cls + '">' +
+      '<div>' +
+        '<span class="osce-badge osce-badge-blue">' + esc(st.title) + ' · ' + esc(st.subtitle) + '</span>' +
+        '<h2 class="osce-band-title">' + stats.band.symbol + ' ' + esc(stats.band.title) + ' (' + stats.covered + ' / ' + stats.total + ', ' + stats.pct + '%)</h2>' +
+        '<p class="osce-band-sub">Time used: ' + formatTime(usedSec) + ' of ' + formatTime(st.durationSec) + ' · Mode: ' + (state.mode === "practice" ? "Practice" : "Exam") + '</p>' +
+      '</div>' +
+      '<div class="osce-topbar-controls">' +
+        '<button type="button" class="osce-btn osce-btn-primary" data-retry-station="' + esc(st.id) + '">Retry station</button>' +
+        '<button type="button" class="osce-btn" data-back-lobby="1">All stations</button>' +
+      '</div>' +
+    '</div>' +
+    domainsHtml +
+    pearlsHtml +
+    transcriptHtml;
+  }
+
+  function render() {
+    var root = document.getElementById("osceApp");
+    if (!root || !global.OSCE_CASES) return;
+    if (state.view === "lobby") {
+      root.innerHTML = renderLobby();
+    } else if (state.view === "station") {
+      root.innerHTML = renderStationView();
+    } else {
+      root.innerHTML = renderDebriefView();
+    }
+    bindEvents();
+  }
+
+  function bindEvents() {
+    var root = document.getElementById("osceApp");
+    if (!root) return;
+
+    var form = document.getElementById("osceTextForm");
+    if (form) {
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var inp = document.getElementById("osceTextInput");
+        if (!inp) return;
+        var val = inp.value.trim();
+        if (!val) return;
+        inp.value = "";
+        handleStudentUtterance(val);
+      });
+    }
+
+    var micBtn = document.getElementById("osceMicBtn");
+    if (micBtn) {
+      micBtn.addEventListener("click", function () {
+        toggleMicrophone();
+      });
+    }
+  }
+
+  function onRootClick(e) {
+    var btn = e.target.closest("button");
+    if (!btn) return;
+
+    if (btn.dataset.setMode) {
+      state.mode = btn.dataset.setMode;
+      render();
+      return;
+    }
+    if (btn.dataset.startStation) {
+      startStation(btn.dataset.startStation);
+      return;
+    }
+    if (btn.dataset.retryStation) {
+      startStation(btn.dataset.retryStation);
+      return;
+    }
+    if (btn.dataset.backLobby) {
+      returnToLobby();
+      return;
+    }
+    if (btn.dataset.toggleBrief) {
+      state.briefOpen = !state.briefOpen;
+      render();
+      return;
+    }
+    if (btn.dataset.toggleHints) {
+      state.hintsOpen = !state.hintsOpen;
+      render();
+      return;
+    }
+    if (btn.dataset.togglePause) {
+      state.paused = !state.paused;
+      render();
+      return;
+    }
+    if (btn.dataset.toggleVoice) {
+      state.voiceEnabled = !state.voiceEnabled;
+      if (!state.voiceEnabled) stopSpeaking();
+      showToast(state.voiceEnabled ? "Patient voice turned on." : "Patient voice muted.");
+      render();
+      return;
+    }
+    if (btn.dataset.replayVoice) {
+      if (!state.voiceEnabled) {
+        state.voiceEnabled = true;
+        render();
+      }
+      for (var i = state.messages.length - 1; i >= 0; i--) {
+        if (state.messages[i].speaker === "patient") {
+          speakText(state.messages[i].text);
+          break;
+        }
+      }
+      return;
+    }
+    if (btn.dataset.switchTab) {
+      state.tab = btn.dataset.switchTab;
+      render();
+      if (state.tab === "talk") scrollChatToBottom();
+      return;
+    }
+    if (btn.dataset.runExam) {
+      runExam(btn.dataset.runExam);
+      return;
+    }
+    if (btn.dataset.endStation) {
+      endStation();
+      return;
+    }
+    if (btn.dataset.quickPrompt) {
+      var q = btn.dataset.quickPrompt;
+      state.usedPrompts[q] = true;
+      handleStudentUtterance(q);
+      return;
+    }
+  }
+
+  function init() {
+    initSpeechRecognition();
+    var root = document.getElementById("osceApp");
+    if (root) root.addEventListener("click", onRootClick);
+    /* Warm up voices list in Chrome/Safari */
+    try {
+      if (global.speechSynthesis && global.speechSynthesis.getVoices) {
+        global.speechSynthesis.getVoices();
+      }
+    } catch (e) {}
+    render();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+  global.OSCEEngine = {
+    startStation: startStation,
+    endStation: endStation,
+    handleStudentUtterance: handleStudentUtterance,
+    getState: function () { return state; }
+  };
+})(window);
