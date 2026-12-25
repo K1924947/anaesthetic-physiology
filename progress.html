@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Progress · The Physio Lab</title>
-<meta name="description" content="Your Resus scores, best per case and history, saved on this device.">
+<meta name="description" content="Your progress across Study quizzes, A to E Scenarios, OSCE Stations and Resus Scenarios, saved on this device.">
 <link rel="canonical" href="https://thephysiolab.co.uk/progress">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="The Physio Lab">
@@ -64,8 +64,18 @@
     <div class="app-hello">
       <p class="ds-kicker">Progress</p>
       <h1 class="ds-h1">Your progress</h1>
-      <p class="ds-lede">Every Resus case you finish or end is saved here with the score and simulated time. Open an attempt in History to review the log and the key steps you missed or did late. It is kept on this device only.</p>
+      <p class="ds-lede">Track your progress across Study quizzes, A to E Scenarios, OSCE Stations and Resus Scenarios, review weak areas, and jump straight into your next case. Everything is kept on this device only.</p>
     </div>
+    <section class="ds-section" id="appProgOverviewSec" aria-labelledby="progOverH">
+      <h2 class="ds-h2" id="progOverH">Across the site</h2>
+      <div id="appProgOverview"></div>
+    </section>
+
+    <section class="ds-section" id="appProgNextSec" aria-labelledby="progNextH" hidden>
+      <h2 class="ds-h2" id="progNextH">Suggested next steps</h2>
+      <div id="appProgNext"></div>
+    </section>
+
     <section class="ds-section" id="appProgContinueSec" aria-labelledby="progContH" hidden>
       <h2 class="ds-h2" id="progContH">Continue where you left off</h2>
       <div id="appProgContinue"></div>
@@ -77,7 +87,7 @@
     </section>
 
     <section class="ds-section" aria-labelledby="progSumH">
-      <h2 class="ds-h2" id="progSumH">Summary</h2>
+      <h2 class="ds-h2" id="progSumH">Resus summary</h2>
       <div id="appProgStats"></div>
     </section>
 
