@@ -1,6 +1,6 @@
-/* The Physio Lab: A to E (ABCDE) Scenarios Case Bank (6 UK Acute-Care Cases).
+/* The Physio Lab: A to E (ABCDE) Scenarios Case Bank (12 UK Acute-Care Cases).
    Clinical frameworks: RCUK ABCDE, RCP NEWS2 (2017), NICE NG51 (2024), BTS/SIGN & NICE NG245,
-   BTS Emergency Oxygen (2017), NICE NG115, RCUK 2021 Anaphylaxis, JBDS-IP 2023 DKA, NICE CG187, BNF.
+   BTS Emergency Oxygen (2017), NICE NG115, RCUK 2021 Anaphylaxis, JBDS-IP 2023 DKA, NICE CG187, NICE CG141 / BSG, TOXBASE, UKKA 2023, ATLS 10th ed / BTS 2023, NICE NG217, AoA QRH 3-6 / NAP4, BNF.
    Under senior clinician review. Teaching simulation only, not clinical guidance. */
 (function () {
   "use strict";
@@ -2210,6 +2210,1201 @@
           "Resuscitation Council UK: ABCDE Approach & RCP NEWS2 (2017)"
         ]
       }
+    },
+    /* =====================================================================
+       CASE 9: SEVERE HYPERKALAEMIA WITH ECG CHANGES
+       ===================================================================== */
+    {
+      id: "hyperkalaemia-ecg",
+      number: 9,
+      title: "Severe Hyperkalaemia with ECG Changes",
+      system: "Renal / Metabolic",
+      difficulty: "High Acuity",
+      setting: "Acute Medical Unit · FY2 on-call",
+      estTime: "10 min",
+      summary: "72-year-old man with CKD4/AKI on ramipril and spironolactone; K+ 7.1 mmol/L on VBG, tall tented T waves and widening QRS on 12-lead ECG, bradycardic and weak.",
+      handover: "You are the FY2 on AMU. Staff nurse calls you to review Mr Kenneth Walsh, 72, admitted 2 hours ago with reduced oral intake and worsening leg weakness. He has CKD stage 4 (baseline eGFR 24) and heart failure, taking ramipril 5 mg OD and spironolactone 25 mg OD. He looks pale and weak with a slow pulse of 44/min. No known drug allergies.",
+      initialObs: {
+        rr: 20, spo2: 96, spo2Scale: 1, onOxygen: false, o2Label: "Room air",
+        sbp: 102, dbp: 58, hr: 44, rhythm: "sinus-brady", crt: 3,
+        acvpu: "A", gcs: "15 (E4 V5 M6)", temp: 36.4, urineMlHr: 8
+      },
+      tabs: STD_TABS,
+      deterioration: {
+        afterSec: 120,
+        check: function (st) { return !st.flags.calciumGiven; },
+        apply: function (st) {
+          st.obs.hr = Math.max(34, st.obs.hr - 8);
+          st.obs.sbp = Math.max(84, st.obs.sbp - 14);
+          st.obs.dbp = Math.max(46, st.obs.dbp - 10);
+          return "Myocardial toxicity progressing: QRS widening further, HR fallen to " + st.obs.hr + "/min and BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg. Give IV calcium gluconate 10% 30 mL immediately!";
+        }
+      },
+      sbar: {
+        target: "Medical Registrar / Renal Team & Critical Care",
+        situation: "Mr Kenneth Walsh, 72, on AMU with life-threatening hyperkalaemia (VBG K+ 7.1 mmol/L) and acute ECG toxicity (tall tented T waves, widened QRS 150 ms, HR 44/min).",
+        background: "CKD stage 4 with acute-on-chronic AKI (eGFR 11, oliguric), taking ramipril and spironolactone.",
+        checklist: [
+          "State VBG K+ (7.1 mmol/L), 12-lead ECG toxicity (tented T waves, wide QRS) and HR/BP/NEWS2",
+          "Confirm IV calcium gluconate 10% 30 mL (or calcium chloride 10% 10 mL) given for membrane stabilisation",
+          "Confirm IV insulin-glucose (10 units soluble insulin in 25 g glucose) + 6-hour BM monitoring and nebulised salbutamol given",
+          "Confirm ramipril/spironolactone held and request urgent senior/renal review for K+ binder or haemodialysis"
+        ],
+        gaps: [
+          { flag: "ecgDone", label: "Continuous 3-lead & urgent 12-lead ECG" },
+          { flag: "vbgSent", label: "IV access & VBG / U&Es sent" },
+          { flag: "calciumGiven", label: "IV calcium (30 mL 10% gluconate or 10 mL 10% chloride)" },
+          { flag: "insulinGlucoseGiven", label: "IV insulin-glucose + 6-hour BM monitoring" },
+          { flag: "salbutamolGiven", label: "Nebulised salbutamol 10 to 20 mg" },
+          { flag: "offendersStopped", label: "Stop ramipril & spironolactone" }
+        ],
+        response: "Medical Registrar: 'Well done giving the full 30 mL 10% calcium gluconate immediately and starting insulin-glucose with 6-hour blood glucose monitoring plus nebulised salbutamol. Keep him on continuous ECG monitoring, repeat the 12-lead ECG and VBG, and I am alerting Renal now in case he needs sodium zirconium cyclosilicate or urgent haemodialysis.'"
+      },
+      actions: [
+        {
+          id: "assess_airway_hyperk", tab: "A", group: "assess", essential: true,
+          label: "Assess Airway (patency & speech)",
+          sub: "Confirm self-maintained airway",
+          keywords: ["airway", "speech", "patent"],
+          guideline: "RCUK ABCDE",
+          rationale: "Always confirm a patent airway first before progressing through B and C.",
+          run: function (st) {
+            st.flags.airwayChecked = true;
+            return {
+              tone: "info", title: "Airway patent (speaking in full sentences)",
+              text: "Airway clear and self-maintained; speaking in full sentences though fatigued."
+            };
+          }
+        },
+        {
+          id: "assess_breathing_hyperk", tab: "B", group: "assess", essential: true,
+          label: "Assess Breathing (RR, SpO2 & chest auscultation)",
+          sub: "BTS Emergency Oxygen: no supplemental O2 needed if SpO2 94 to 98%",
+          keywords: ["breathing", "spo2", "rr", "chest", "oxygen"],
+          guideline: "BTS Emergency Oxygen (2017) & RCUK ABCDE",
+          rationale: "Checking RR, SpO2 and chest excludes pulmonary oedema in oliguric AKI/CKD4 and confirms target SpO2 94 to 98%.",
+          run: function (st) {
+            st.flags.abChecked = true;
+            st.measured.rr = true; st.measured.spo2 = true;
+            return {
+              tone: "info", title: "Breathing clear (RR 20/min, SpO2 96% on room air)",
+              text: "Chest clear bilaterally with no basal crackles, RR " + st.obs.rr + "/min, SpO2 " + st.obs.spo2 + "% on room air (target 94 to 98%; no routine O2 required)."
+            };
+          }
+        },
+        {
+          id: "ecg_hyperk", tab: "C", group: "investigate", essential: true,
+          label: "Attach continuous 3-lead ECG monitor & perform urgent 12-lead ECG",
+          sub: "Mandatory in all suspected/confirmed K+ >= 6.0 mmol/L (UKKA 2023)",
+          keywords: ["ecg", "12 lead", "monitor", "tented", "qrs", "bradycardia"],
+          guideline: "UKKA (2023) Acute Hyperkalaemia",
+          rationale: "ECG changes (peaked T waves, prolonged PR, flattened P waves, widened QRS) signal imminent ventricular fibrillation or asystole and mandate immediate IV calcium.",
+          run: function (st, ctx) {
+            st.flags.ecgDone = true;
+            st.measured.hr = true; st.measured.sbp = true;
+            st.activeChips.ecg = "Continuous 3-lead ECG";
+            ctx.scheduleTest(st, {
+              id: "hyperk_ecg1",
+              name: "12-Lead ECG (Initial)",
+              delaySec: 6,
+              summary: "Sinus bradycardia 44/min, tall tented T waves V2 to V5, PR 240 ms, widened QRS 150 ms",
+              rows: [
+                { k: "Rate / Rhythm", v: "44/min, slow sinus / junctional escape beats", abnormal: true },
+                { k: "P wave / PR interval", v: "Flattened P waves, PR prolonged at 240 ms", abnormal: true },
+                { k: "QRS duration", v: "150 ms (widening: high risk of sine-wave / VF)", abnormal: true },
+                { k: "T waves", v: "Tall, narrow, tented T waves across V2 to V5", abnormal: true }
+              ],
+              onReady: function (s) { s.flags.ecgReady = true; }
+            });
+            return {
+              tone: "warn", title: "3-lead monitor attached; 12-lead ECG shows acute hyperkalaemic toxicity!",
+              text: "Monitor shows slow wide-complex rhythm at " + st.obs.hr + "/min. Urgent 12-lead ECG printing now (result in ~6 s): tall tented T waves and widening QRS."
+            };
+          }
+        },
+        {
+          id: "iv_vbg_bloods", tab: "C", group: "investigate", essential: true,
+          label: "Site large-bore IV cannula & send VBG, U&Es, FBC, bone profile",
+          sub: "Rapid point-of-care VBG confirms K+ without waiting for lab",
+          keywords: ["iv", "cannula", "vbg", "blood gas", "u&e", "potassium", "bloods"],
+          guideline: "UKKA (2023) Acute Hyperkalaemia",
+          rationale: "A point-of-care VBG confirms severe hyperkalaemia within minutes so life-saving therapy is never delayed for formal laboratory U&Es.",
+          run: function (st, ctx) {
+            st.flags.ivAccess = true;
+            st.flags.vbgSent = true;
+            st.activeChips.iv = "Patent 18G IV cannula";
+            ctx.scheduleTest(st, {
+              id: "hyperk_vbg1",
+              name: "Venous Blood Gas (VBG) & Point-of-Care K+",
+              delaySec: 8,
+              summary: "K+ 7.1 mmol/L (severe hyperkalaemia), pH 7.28, HCO3- 18 mmol/L, glucose 6.4 mmol/L",
+              rows: [
+                { k: "Potassium (K+)", v: "7.1 mmol/L (Severe >= 6.5 mmol/L)", abnormal: true },
+                { k: "pH", v: "7.28 (metabolic acidosis)", abnormal: true },
+                { k: "HCO3- / Base Excess", v: "18 mmol/L / -7.4 mmol/L", abnormal: true },
+                { k: "Creatinine / eGFR (urgent lab)", v: "412 micromol/L / eGFR 11 (AKI on CKD4)", abnormal: true },
+                { k: "Glucose (VBG)", v: "6.4 mmol/L", abnormal: false }
+              ],
+              onReady: function (s) { s.flags.vbgReady = true; }
+            });
+            return {
+              tone: "info", title: "18G IV cannula sited; VBG & urgent U&Es sent",
+              text: "Secure 18G IV cannula placed in large antecubital vein (important if IV calcium is required). VBG running on point-of-care analyser (result in ~8 s)."
+            };
+          }
+        },
+        {
+          id: "iv_calcium", tab: "C", group: "treat", essential: true,
+          label: "Give IV calcium gluconate 10% 30 mL (or calcium chloride 10% 10 mL) over 5 to 10 min",
+          sub: "UKKA 2023 / MHRA NatPSA: stabilises cardiac membrane (does not lower K+)",
+          keywords: ["calcium", "gluconate", "chloride", "30 ml", "membrane", "stabilise"],
+          guideline: "UKKA (2023) & MHRA Drug Safety Update (2023)",
+          rationale: "UKKA 2023 and the 2023 MHRA National Patient Safety Alert specify 30 mL of 10% calcium gluconate (6.8 mmol Ca2+) IV over 5 to 10 min, or 10 mL of 10% calcium chloride (6.8 mmol Ca2+) over 5 min via a secure large vein/central line, to antagonise cardiac membrane excitability. It does not reduce serum K+; repeat ECG at 5 to 10 min.",
+          run: function (st) {
+            st.flags.calciumGiven = true;
+            st.obs.hr = 58;
+            st.obs.sbp = Math.max(st.obs.sbp, 110);
+            st.obs.dbp = Math.max(st.obs.dbp, 64);
+            st.obs.rhythm = "sinus";
+            st.measured.hr = true; st.measured.sbp = true;
+            st.activeChips.calcium = "IV Calcium gluconate 10% 30 mL";
+            return {
+              tone: "good", title: "IV calcium gluconate 10% 30 mL given: QRS narrowing, HR 58/min",
+              text: "30 mL of 10% calcium gluconate (6.8 mmol Ca2+) infused over 10 minutes via large patent vein (equivalent to 10 mL of 10% calcium chloride). Cardiac membrane stabilised within 3 minutes: QRS narrowing and HR improved to 58/min. Remember: calcium does NOT lower K+, so shift K+ intracellularly now!"
+            };
+          }
+        },
+        {
+          id: "iv_insulin_glucose", tab: "C", group: "treat", essential: true,
+          label: "Give IV soluble insulin 10 units in 25 g glucose + mandatory 6-hour BM monitoring",
+          sub: "UKKA 2023: 250 mL 10% glucose (or 50 mL 50%) over 15 to 30 min; high hypoglycaemia risk in CKD",
+          keywords: ["insulin", "glucose", "dextrose", "actrapid", "shift", "6 hour", "hypoglycaemia"],
+          guideline: "UKKA (2023) Acute Hyperkalaemia",
+          rationale: "IV soluble insulin (10 units, or 5 units in low body weight / high hypoglycaemia-risk renal patients per local protocol) with 25 g glucose drives K+ into cells within 15 min for 2 to 4 hours. Because insulin clearance is reduced in CKD/AKI, capillary blood glucose MUST be monitored for at least 6 hours.",
+          run: function (st) {
+            st.flags.insulinGlucoseGiven = true;
+            st.activeChips.insulin = "IV Insulin 10 u + 25 g Glucose (6 h BMs)";
+            return {
+              tone: "good", title: "IV insulin-glucose started & 6-hour BM chart prescribed",
+              text: "10 units IV soluble insulin (Actrapid) given with 25 g glucose (250 mL 10% glucose over 15 to 30 min). Mandatory capillary blood glucose monitoring scheduled at 15, 30, 60, 90, 120, 180, 240, 300 and 360 minutes to catch delayed hypoglycaemia in CKD/AKI."
+            };
+          }
+        },
+        {
+          id: "neb_salbutamol", tab: "C", group: "treat", essential: true,
+          label: "Give nebulised salbutamol 10 to 20 mg",
+          sub: "UKKA 2023: additive intracellular K+ shift alongside insulin-glucose",
+          keywords: ["salbutamol", "nebuliser", "neb", "10 mg", "20 mg", "beta agonist"],
+          guideline: "UKKA (2023) Acute Hyperkalaemia",
+          rationale: "Nebulised salbutamol 10 to 20 mg stimulates Na+/K+-ATPase to lower serum K+ by ~0.5 to 1.0 mmol/L as an adjunct to insulin-glucose (use 10 mg cautiously if ischaemic heart disease or tachyarrhythmia).",
+          run: function (st) {
+            st.flags.salbutamolGiven = true;
+            st.obs.hr = Math.min(76, st.obs.hr + 12);
+            st.measured.hr = true;
+            st.activeChips.salb = "Neb Salbutamol 10 mg";
+            return {
+              tone: "good", title: "Nebulised salbutamol 10 mg started",
+              text: "Nebulised salbutamol 10 mg commenced (UKKA 2023 range 10 to 20 mg; starting 10 mg given cardiac history). Expected additive K+ reduction over 30 minutes; HR gently rises to " + st.obs.hr + "/min."
+            };
+          }
+        },
+        {
+          id: "harm_insulin_no_glucose", tab: "C", group: "treat", essential: false, harmful: true,
+          label: "Give IV soluble insulin 10 units WITHOUT glucose",
+          sub: "Skip glucose infusion to lower K+ faster",
+          keywords: ["insulin alone", "without glucose", "no dextrose"],
+          guideline: "UKKA (2023) Acute Hyperkalaemia",
+          rationale: "Giving IV insulin without 25 g glucose (when baseline BM < 7 mmol/L or even normoglycaemic) precipitates severe, potentially fatal hypoglycaemia, especially in CKD where renal insulin clearance is impaired.",
+          run: function (st, ctx) {
+            ctx.triggerHarm(st, "IV insulin given without glucose in a normoglycaemic CKD patient: precipitated severe iatrogenic hypoglycaemia (BM dropped to 2.1 mmol/L)!");
+            st.obs.acvpu = "C";
+            st.obs.gcs = "13 (E3 V4 M6)";
+            return {
+              tone: "harm", title: "Clinical harm: severe iatrogenic hypoglycaemia!",
+              text: "Never give IV insulin without 25 g glucose for hyperkalaemia in a normoglycaemic patient! In CKD/AKI, insulin clearance is prolonged and hypoglycaemia can be profound and delayed."
+            };
+          }
+        },
+        {
+          id: "harm_delay_calcium", tab: "C", group: "treat", essential: false, harmful: true,
+          label: "Wait for formal laboratory serum K+ before giving IV calcium",
+          sub: "Hold cardiac membrane protection until lab confirms VBG",
+          keywords: ["wait", "delay", "lab", "formal", "hold calcium"],
+          guideline: "UKKA (2023) Acute Hyperkalaemia",
+          rationale: "When a 12-lead ECG shows acute hyperkalaemic toxicity (tented T waves, widening QRS), waiting for formal lab K+ risks sudden ventricular fibrillation or asystole.",
+          run: function (st, ctx) {
+            ctx.triggerHarm(st, "Delayed IV calcium while waiting for formal lab K+ despite widening QRS on 12-lead ECG: severe bradycardia and peri-arrest instability developed!");
+            st.obs.hr = Math.max(32, st.obs.hr - 10);
+            st.obs.sbp = Math.max(78, st.obs.sbp - 16);
+            return {
+              tone: "harm", title: "Clinical harm: delayed IV calcium with widening QRS!",
+              text: "With a widened QRS and VBG K+ 7.1 mmol/L, waiting 45 minutes for lab confirmation risks imminent cardiac arrest. Give IV calcium gluconate 10% 30 mL immediately!"
+            };
+          }
+        },
+        {
+          id: "assess_disability_bm", tab: "D", group: "assess", essential: true,
+          label: "Assess Disability (GCS, muscle weakness & baseline capillary blood glucose)",
+          sub: "Baseline BM is mandatory before IV insulin-glucose",
+          keywords: ["disability", "glucose", "bm", "gcs", "weakness", "neuro"],
+          guideline: "RCUK ABCDE & UKKA (2023)",
+          rationale: "Hyperkalaemia causes ascending flaccid weakness; checking baseline capillary blood glucose is mandatory before giving insulin-glucose and guides 6-hour monitoring.",
+          run: function (st) {
+            st.flags.glucoseChecked = true;
+            st.measured.acvpu = true;
+            return {
+              tone: "info", title: "Disability: Alert (GCS 15), baseline BM 6.3 mmol/L",
+              text: "GCS 15 (E4 V5 M6), pupils equal and reactive. Proximal lower-limb weakness (4/5 bilaterally) consistent with severe hyperkalaemia. Baseline capillary blood glucose 6.3 mmol/L (confirms 25 g glucose MUST be given with insulin)."
+            };
+          }
+        },
+        {
+          id: "stop_offenders_exposure", tab: "E", group: "treat", essential: true,
+          label: "Review drug chart & fluid balance: stop ramipril & spironolactone, bladder scan",
+          sub: "Remove K+-raising drugs & check for post-renal obstruction",
+          keywords: ["stop", "ramipril", "spironolactone", "drug chart", "nephrotoxin", "bladder", "exposure"],
+          guideline: "UKKA (2023) & NICE NG148 (AKI)",
+          rationale: "Stopping ACE inhibitors, K+-sparing diuretics, NSAIDs and K+-containing fluids prevents ongoing K+ rise; a bladder scan excludes urinary retention as a reversible cause of AKI.",
+          run: function (st) {
+            st.flags.offendersStopped = true;
+            st.measured.temp = true;
+            st.activeChips.drugs = "Ramipril & Spironolactone held";
+            return {
+              tone: "good", title: "Ramipril & spironolactone stopped; bladder scan 90 mL",
+              text: "Ramipril and spironolactone crossed off/held on drug chart; no K+-containing IV fluids prescribed. Temp 36.4 C, mild bilateral ankle oedema. Bladder scan 90 mL (no urinary retention; oliguric AKI on CKD4)."
+            };
+          }
+        },
+        {
+          id: "repeat_ecg_vbg", tab: "E", group: "investigate", essential: true,
+          label: "Repeat 12-lead ECG & VBG/BM to confirm response",
+          sub: "Verify QRS narrowing, K+ fall and normoglycaemia",
+          keywords: ["repeat", "ecg", "vbg", "reassess", "response"],
+          guideline: "UKKA (2023) Acute Hyperkalaemia",
+          rationale: "Repeat 12-lead ECG 5 to 10 min after calcium (repeat calcium if ECG toxicity persists) and repeat VBG + BM to confirm K+ is falling safely without hypoglycaemia.",
+          run: function (st, ctx) {
+            st.flags.reassessed = true;
+            ctx.scheduleTest(st, {
+              id: "hyperk_vbg2",
+              name: "Repeat 12-Lead ECG & VBG",
+              delaySec: 10,
+              summary: st.flags.calciumGiven && st.flags.insulinGlucoseGiven
+                ? "QRS narrowed to 104 ms, HR 64/min; K+ fallen to 6.1 mmol/L; BM 5.5 mmol/L"
+                : "Persistent tall T waves & wide QRS; K+ remains critically elevated until calcium and insulin-glucose are given",
+              rows: [
+                { k: "Repeat 12-lead ECG", v: st.flags.calciumGiven ? "QRS 104 ms (narrowed), T waves less peaked" : "QRS 156 ms (still dangerously wide!)", abnormal: !st.flags.calciumGiven },
+                { k: "Repeat VBG K+", v: st.flags.insulinGlucoseGiven ? "6.1 mmol/L (falling)" : "7.1 mmol/L (unchanged)", abnormal: true },
+                { k: "Capillary Glucose", v: "5.5 mmol/L (continue 6-hour monitoring)", abnormal: false }
+              ],
+              onReady: function (s) { s.flags.repeatReady = true; }
+            });
+            return {
+              tone: "info", title: "Repeat 12-lead ECG & VBG ordered",
+              text: "Reassessing cardiac conduction, serum K+ trajectory and capillary blood glucose (result in ~10 s)."
+            };
+          }
+        },
+        {
+          id: "escalate_hyperk", tab: "ESC", group: "escalate", essential: true,
+          label: "Escalate via SBAR to Medical Registrar & Renal / Critical Care",
+          sub: "Definitive K+ removal: oral K+ binder (SZC) or urgent haemodialysis",
+          keywords: ["escalate", "sbar", "renal", "registrar", "dialysis", "szc", "lokelma"],
+          guideline: "UKKA (2023) Acute Hyperkalaemia",
+          rationale: "Calcium, insulin-glucose and salbutamol are temporary measures; oliguric AKI on CKD4 requires early renal/senior input for oral K+ binders (e.g. sodium zirconium cyclosilicate) or urgent haemodialysis.",
+          run: function (st, ctx) {
+            st.flags.escalated = true;
+            ctx.openSbar();
+            return {
+              tone: "good", title: "SBAR escalation opened for Medical Registrar & Renal",
+              text: "Review the SBAR checklist and hand over K+ 7.1 mmol/L, ECG changes, treatments given and need for definitive K+ removal."
+            };
+          }
+        }
+      ],
+      debrief: {
+        takeaways: [
+          "UKKA 2023 & MHRA 2023 NatPSA: for hyperkalaemia with ECG changes, give IV calcium gluconate 10% 30 mL (6.8 mmol Ca2+) over 5 to 10 min, OR calcium chloride 10% 10 mL (6.8 mmol Ca2+) over 5 min via a secure large vein/central line. Never underdose with the outdated 10 mL calcium gluconate dose.",
+          "Calcium protects the myocardium immediately (repeat ECG at 5 to 10 min) but does NOT lower serum K+.",
+          "Shift K+ intracellularly with IV soluble insulin 10 units in 25 g glucose (consider 5 units in low body weight / high hypoglycaemia-risk CKD patients per local protocol) PLUS nebulised salbutamol 10 to 20 mg, and prescribe mandatory capillary blood glucose monitoring for at least 6 hours.",
+          "Stop all K+-raising drugs (ACEi/ARB, spironolactone, NSAIDs, trimethoprim) and escalate early to Renal / Critical Care for definitive K+ elimination (sodium zirconium cyclosilicate / patiromer or urgent haemodialysis)."
+        ],
+        references: [
+          "UK Kidney Association (UKKA): Clinical Practice Guideline - Treatment of Acute Hyperkalaemia in Adults (2023)",
+          "MHRA Drug Safety Update / NatPSA (June 2023): Calcium gluconate 30 mL vs calcium chloride 10 mL in severe hyperkalaemia",
+          "NICE NG148: Acute kidney injury & Resuscitation Council UK ABCDE Approach"
+        ]
+      }
+    },
+
+    /* =====================================================================
+       CASE 10: TENSION PNEUMOTHORAX
+       ===================================================================== */
+    {
+      id: "tension-pneumothorax",
+      number: 10,
+      title: "Tension Pneumothorax (Obstructive Shock)",
+      system: "Thoracic / Trauma",
+      difficulty: "Critical",
+      setting: "Surgical / Trauma Ward · FY2 on-call",
+      estTime: "10 min",
+      summary: "34-year-old man after blunt chest trauma and right subclavian central line; sudden severe dyspnoea, SpO2 84%, BP 78/48, HR 136, distended neck veins, absent right breath sounds and tracheal deviation to left.",
+      handover: "You are the FY2 on call. Emergency buzzer goes off on the surgical ward: Mr Callum Reid, 34, admitted after a cycling fall with right-sided rib bruising, had a right subclavian central venous line inserted 20 minutes ago. He suddenly developed severe shortness of breath, chest pain and dizziness. No known drug allergies.",
+      initialObs: {
+        rr: 34, spo2: 84, spo2Scale: 1, onOxygen: false, o2Label: "Room air",
+        sbp: 78, dbp: 48, hr: 136, rhythm: "sinus-tachy", crt: 4,
+        acvpu: "A", gcs: "14 (E4 V4 M6, agitated)", temp: 36.6
+      },
+      tabs: STD_TABS,
+      deterioration: {
+        afterSec: 120,
+        check: function (st) { return !st.flags.decompressed; },
+        apply: function (st) {
+          st.obs.spo2 = Math.max(74, st.obs.spo2 - 8);
+          st.obs.sbp = Math.max(62, st.obs.sbp - 14);
+          st.obs.dbp = Math.max(36, st.obs.dbp - 10);
+          st.obs.hr = Math.min(152, st.obs.hr + 12);
+          st.obs.acvpu = "V";
+          return "Peri-arrest obstructive shock! SpO2 " + st.obs.spo2 + "%, BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg. Perform immediate right-sided needle decompression or finger thoracostomy NOW!";
+        }
+      },
+      sbar: {
+        target: "2222 Emergency Team / Surgical Registrar & Critical Care",
+        situation: "Mr Callum Reid, 34, on Surgical Ward with right-sided tension pneumothorax and obstructive shock 20 minutes post right subclavian CVC / blunt chest trauma.",
+        background: "Sudden severe dyspnoea, SpO2 84%, BP 78/48, HR 136, distended neck veins, absent right breath sounds, right hyper-resonance and left tracheal deviation.",
+        checklist: [
+          "State clinical diagnosis of right tension pneumothorax and initial/post-decompression obs",
+          "Confirm high-flow 15 L/min O2 started and immediate needle decompression / finger thoracostomy performed without waiting for CXR",
+          "Confirm formal intercostal chest drain insertion underway with underwater seal and post-procedure CXR",
+          "Request urgent surgical/critical care attendance and HDU monitoring"
+        ],
+        gaps: [
+          { flag: "o2Given", label: "High-flow 15 L/min O2 non-rebreather" },
+          { flag: "chestExamDone", label: "Focused chest & trachea exam (clinical diagnosis)" },
+          { flag: "decompressed", label: "Immediate needle decompression / finger thoracostomy" },
+          { flag: "drainInserted", label: "Formal intercostal chest drain + post-drain CXR" }
+        ],
+        response: "Surgical Registrar: 'Outstanding clinical diagnosis and immediate decompression without wasting time on a chest X-ray. Keep him on high-flow oxygen, attach the formal chest drain to an underwater seal, and our team is arriving right now to verify the drain and review the subclavian line.'"
+      },
+      actions: [
+        {
+          id: "assess_airway_trachea", tab: "A", group: "assess", essential: true,
+          label: "Assess Airway & Neck (patency, trachea & neck veins)",
+          sub: "Look for tracheal deviation and raised JVP",
+          keywords: ["airway", "trachea", "neck", "jvp", "veins", "deviated"],
+          guideline: "ATLS 10th ed & RCUK ABCDE",
+          rationale: "Rapid airway and neck assessment reveals left tracheal deviation and distended neck veins from raised intrathoracic pressure compressing venous return.",
+          run: function (st) {
+            st.flags.airwayChecked = true;
+            return {
+              tone: "warn", title: "Airway patent; trachea deviated to LEFT & distended neck veins!",
+              text: "Speaking in gasping single words, airway patent. Neck veins are visibly engorged and the trachea is deviated away from the right hemithorax toward the left."
+            };
+          }
+        },
+        {
+          id: "high_flow_o2_ptx", tab: "B", group: "treat", essential: true,
+          label: "Apply high-flow 15 L/min O2 via non-rebreather mask",
+          sub: "BTS Emergency Oxygen: critical hypoxia (SpO2 84%)",
+          keywords: ["oxygen", "o2", "15 l", "non-rebreathe", "mask"],
+          guideline: "BTS Emergency Oxygen (2017) & ATLS 10th ed",
+          rationale: "All critically hypoxic patients with suspected tension pneumothorax require immediate 15 L/min oxygen via a reservoir mask while preparing decompression.",
+          run: function (st) {
+            st.flags.o2Given = true;
+            st.obs.onOxygen = true;
+            st.obs.o2Label = "15 L/min Non-rebreathe";
+            st.obs.spo2 = Math.min(89, st.obs.spo2 + 4);
+            st.measured.spo2 = true;
+            st.activeChips.o2 = "15 L/min O2 NRB";
+            return {
+              tone: "good", title: "15 L/min O2 started (SpO2 " + st.obs.spo2 + "%)",
+              text: "High-flow 15 L/min O2 applied via non-rebreather mask. SpO2 rises slightly to " + st.obs.spo2 + "%, but severe respiratory distress and shock persist until the chest is decompressed."
+            };
+          }
+        },
+        {
+          id: "exam_chest_ptx", tab: "B", group: "assess", essential: true,
+          label: "Examine chest (expansion, percussion & auscultation)",
+          sub: "Tension pneumothorax is a CLINICAL diagnosis",
+          keywords: ["chest", "auscultate", "percuss", "hyper-resonance", "breath sounds", "exam"],
+          guideline: "ATLS 10th ed & BTS Pleural Disease (2023)",
+          rationale: "Absent breath sounds and hyper-resonance on the right with hypoxia and shock confirm tension pneumothorax clinically without waiting for imaging.",
+          run: function (st) {
+            st.flags.chestExamDone = true;
+            st.measured.rr = true; st.measured.spo2 = true;
+            return {
+              tone: "warn", title: "Clinical diagnosis: RIGHT tension pneumothorax!",
+              text: "Right hemithorax shows reduced expansion, absent breath sounds and loud hyper-resonance to percussion. Left chest has good air entry. Do NOT wait for a CXR: decompress immediately!"
+            };
+          }
+        },
+        {
+          id: "needle_decompression", tab: "B", group: "treat", essential: true,
+          label: "Perform immediate right needle decompression (4th/5th ICS mid-axillary line, or 2nd ICS MCL) / finger thoracostomy",
+          sub: "ATLS 10th ed: 4th/5th ICS anterior-to-mid-axillary line (or 2nd ICS MCL); decompress BEFORE any CXR",
+          keywords: ["needle", "decompress", "thoracostomy", "4th", "5th", "2nd", "ics", "cannula", "safe triangle"],
+          guideline: "ATLS 10th ed & BTS Pleural Disease (2023)",
+          rationale: "Immediate pleural decompression relieves mediastinal shift and restores venous return. ATLS 10th edition recommends the 4th or 5th intercostal space just anterior to the mid-axillary line in adults (lower failure rate than 2nd ICS MCL, though 2nd ICS MCL remains an accepted alternative) or finger thoracostomy if trained.",
+          run: function (st) {
+            st.flags.decompressed = true;
+            st.obs.spo2 = st.obs.onOxygen ? 96 : 92;
+            st.obs.rr = 22;
+            st.obs.sbp = 108;
+            st.obs.dbp = 68;
+            st.obs.hr = 102;
+            st.obs.crt = 2;
+            st.obs.acvpu = "A";
+            st.obs.gcs = "15 (E4 V5 M6)";
+            st.measured.spo2 = true; st.measured.rr = true; st.measured.sbp = true; st.measured.hr = true;
+            st.activeChips.decomp = "Right chest decompressed";
+            return {
+              tone: "good", title: "Audible hiss of air! Dramatic haemodynamic & respiratory recovery",
+              text: "Large-bore decompression cannula inserted into right 5th ICS anterior-to-mid-axillary line (above upper border of rib) with an immediate loud hiss of escaping air. BP surges to 108/68 mmHg, HR drops to 102/min, SpO2 rises to " + st.obs.spo2 + "% and dyspnoea eases dramatically. Now arrange a definitive intercostal chest drain!"
+            };
+          }
+        },
+        {
+          id: "formal_chest_drain", tab: "B", group: "treat", essential: true,
+          label: "Insert formal right intercostal chest drain (underwater seal) & order post-procedure CXR",
+          sub: "BTS 2023: needle decompression is temporary; definitive chest drain + CXR after",
+          keywords: ["chest drain", "intercostal", "seldinger", "underwater", "cxr", "x-ray"],
+          guideline: "BTS Pleural Disease Guideline (2023)",
+          rationale: "Needle decompression converts a tension pneumothorax into a simple pneumothorax and can kink or dislodge; a formal intercostal drain connected to an underwater seal is mandatory, followed by CXR to confirm lung re-expansion and drain position.",
+          run: function (st, ctx) {
+            if (!st.flags.decompressed) {
+              return {
+                tone: "warn", title: "Decompress the tension FIRST!",
+                text: "Setting up a formal chest drain takes minutes that a shocked tension pneumothorax patient does not have. Perform immediate needle decompression or finger thoracostomy first!"
+              };
+            }
+            st.flags.drainInserted = true;
+            st.obs.spo2 = st.obs.onOxygen ? 98 : 95;
+            st.obs.rr = 18;
+            st.obs.hr = 92;
+            st.activeChips.drain = "Right Chest Drain (UWS)";
+            ctx.scheduleTest(st, {
+              id: "ptx_cxr_post",
+              name: "Post-Drain Portable Chest X-Ray",
+              delaySec: 12,
+              summary: "Right intercostal chest drain well positioned; right lung re-expanded; mediastinum central",
+              rows: [
+                { k: "Right Lung", v: "Re-expanded with tiny residual apical rim", abnormal: false },
+                { k: "Mediastinum / Trachea", v: "Returned to midline", abnormal: false },
+                { k: "Chest Drain", v: "Tip directed apically in right pleural space, bubbling & swinging", abnormal: false },
+                { k: "Right Subclavian CVC", v: "Tip in SVC; note iatrogenic/traumatic pleural breach", abnormal: true }
+              ],
+              onReady: function (s) { s.flags.cxrReady = true; }
+            });
+            return {
+              tone: "good", title: "Formal right chest drain sited & connected to underwater seal",
+              text: "Right intercostal chest drain inserted in the safe triangle under local anaesthetic, sutured and connected to underwater seal (bubbling and swinging cleanly). Post-procedure CXR ordered (result in ~12 s)."
+            };
+          }
+        },
+        {
+          id: "harm_wait_cxr", tab: "B", group: "investigate", essential: false, harmful: true,
+          label: "Wait for a portable Chest X-Ray before decompressing the chest",
+          sub: "Confirm pneumothorax radiologically first",
+          keywords: ["wait cxr", "x-ray first", "portable cxr", "delay"],
+          guideline: "ATLS 10th ed & BTS Pleural Disease (2023)",
+          rationale: "Tension pneumothorax is a clinical diagnosis. Waiting for a portable CXR causes fatal delay and progression to obstructive cardiac arrest.",
+          run: function (st, ctx) {
+            ctx.triggerHarm(st, "Delayed decompression to wait for a portable CXR in clinically obvious tension pneumothorax: patient deteriorated into peri-arrest obstructive shock!");
+            st.obs.spo2 = Math.max(72, st.obs.spo2 - 10);
+            st.obs.sbp = Math.max(60, st.obs.sbp - 16);
+            st.obs.hr = Math.min(154, st.obs.hr + 14);
+            return {
+              tone: "harm", title: "Clinical harm: never delay decompression for a CXR!",
+              text: "While waiting for radiography, intrathoracic pressure rose further: SpO2 plunged to " + st.obs.spo2 + "% and BP crashed to " + st.obs.sbp + "/" + st.obs.dbp + " mmHg. Decompress clinically NOW!"
+            };
+          }
+        },
+        {
+          id: "circ_iv_monitor", tab: "C", group: "treat", essential: true,
+          label: "Assess Circulation, ensure large-bore IV access & continuous ECG/BP monitoring",
+          sub: "Confirm obstructive shock improves with decompression; check for bleeding",
+          keywords: ["circulation", "iv", "cannula", "bp", "ecg", "fluids"],
+          guideline: "ATLS 10th ed & RCUK ABCDE",
+          rationale: "Continuous monitoring confirms rapid haemodynamic recovery after decompression; if hypotension persists after decompression, evaluate for haemothorax or other shock causes.",
+          run: function (st) {
+            st.flags.ivAccess = true;
+            st.measured.sbp = true; st.measured.hr = true;
+            st.activeChips.iv = "Large-bore 16G IV + ECG monitor";
+            return {
+              tone: "info", title: "16G peripheral IV sited & continuous monitor attached",
+              text: "BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg, HR " + st.obs.hr + "/min, CRT " + st.obs.crt + " s. Patent 16G left antecubital cannula sited (separate from right subclavian line) and baseline bloods/group & save taken."
+            };
+          }
+        },
+        {
+          id: "vbg_gs_ptx", tab: "C", group: "investigate", essential: false,
+          label: "Send VBG/ABG, FBC & Group and Save once decompressed",
+          sub: "Baseline lactate, Hb and crossmatch in blunt chest trauma",
+          keywords: ["vbg", "abg", "bloods", "group and save", "lactate", "hb"],
+          guideline: "ATLS 10th ed",
+          rationale: "Once life-saving decompression is complete, baseline bloods and VBG quantify shock severity and exclude occult haemothorax bleeding.",
+          run: function (st, ctx) {
+            ctx.scheduleTest(st, {
+              id: "ptx_vbg",
+              name: "Venous Blood Gas & Baseline Bloods",
+              delaySec: 10,
+              summary: "pH 7.34, lactate 2.9 mmol/L (clearing post-decompression), Hb 138 g/L, Group & Save sent",
+              rows: [
+                { k: "pH / Lactate", v: "pH 7.34 / Lactate 2.9 mmol/L", abnormal: true },
+                { k: "Haemoglobin (Hb)", v: "138 g/L (no major haemothorax)", abnormal: false },
+                { k: "Group & Save", v: "Sample received by blood bank", abnormal: false }
+              ]
+            });
+            return {
+              tone: "info", title: "VBG, FBC & Group and Save sent",
+              text: "Point-of-care VBG and trauma baseline bloods sent (result in ~10 s)."
+            };
+          }
+        },
+        {
+          id: "harm_fluids_only", tab: "C", group: "treat", essential: false, harmful: true,
+          label: "Give rapid 2 L IV crystalloid boluses without decompressing the chest",
+          sub: "Treat hypotension with aggressive fluids alone",
+          keywords: ["2 l", "fluid bolus", "crystalloid alone"],
+          guideline: "ATLS 10th ed",
+          rationale: "Hypotension in tension pneumothorax is obstructive shock from vena cava compression; fluids alone cannot restore venous return until intrathoracic pressure is relieved.",
+          run: function (st, ctx) {
+            ctx.triggerHarm(st, "Attempted to treat obstructive shock from tension pneumothorax with 2 L IV fluids without pleural decompression.");
+            return {
+              tone: "harm", title: "Clinical harm: fluids cannot fix obstructive shock!",
+              text: "Mediastinal compression of the venae cavae blocks venous return regardless of IV fluid volume. Relieve the intrathoracic pressure immediately!"
+            };
+          }
+        },
+        {
+          id: "assess_disability_ptx", tab: "D", group: "assess", essential: true,
+          label: "Assess Disability (GCS, pupils & capillary blood glucose)",
+          sub: "Hypoxic agitation should resolve once decompressed",
+          keywords: ["disability", "gcs", "pupils", "glucose", "bm"],
+          guideline: "RCUK ABCDE",
+          rationale: "Agitation and confusion are early signs of cerebral hypoxia and shock; checking capillary glucose excludes concurrent hypoglycaemia.",
+          run: function (st) {
+            st.flags.glucoseChecked = true;
+            st.measured.acvpu = true;
+            return {
+              tone: "info", title: "Disability: " + st.obs.gcs + ", BM 6.1 mmol/L",
+              text: "Pupils 3 mm equal and reactive, capillary blood glucose 6.1 mmol/L. " + (st.flags.decompressed ? "Agitation has settled markedly following decompression (GCS 15)." : "Very anxious and agitated from severe hypoxia (GCS 14).")
+            };
+          }
+        },
+        {
+          id: "exposure_trauma_ptx", tab: "E", group: "assess", essential: true,
+          label: "Exposure: inspect right chest wall, subclavian line site & secondary survey",
+          sub: "Check surgical emphysema, rib bruising and exclude other injuries",
+          keywords: ["exposure", "emphysema", "ribs", "subclavian", "bruising", "temp"],
+          guideline: "ATLS 10th ed & RCUK ABCDE",
+          rationale: "Inspecting the chest wall identifies surgical emphysema, flail segments, open wounds or line-site complications, while keeping the patient warm.",
+          run: function (st) {
+            st.flags.exposureDone = true;
+            st.measured.temp = true;
+            return {
+              tone: "info", title: "Exposure: right subclavian surgical emphysema & rib bruising",
+              text: "Temp 36.6 C. Palpable subcutaneous emphysema around right subclavian CVC dressing; bruising over right 5th to 7th lateral ribs (no flail segment or open chest wound). Abdomen soft and non-tender."
+            };
+          }
+        },
+        {
+          id: "escalate_ptx", tab: "ESC", group: "escalate", essential: true,
+          label: "Put out 2222 emergency call / SBAR to Surgical Registrar & Critical Care",
+          sub: "Immediate senior support for definitive drain & HDU monitoring",
+          keywords: ["escalate", "2222", "sbar", "surgical", "trauma", "icu"],
+          guideline: "ATLS 10th ed & BTS (2023)",
+          rationale: "Tension pneumothorax is a life-threatening emergency requiring immediate senior surgical/trauma and critical care support alongside bedside decompression.",
+          run: function (st, ctx) {
+            st.flags.escalated = true;
+            ctx.openSbar();
+            return {
+              tone: "good", title: "2222 / SBAR escalation opened",
+              text: "Hand over clinical tension pneumothorax, decompression performed, obs recovery and definitive chest drain plan."
+            };
+          }
+        }
+      ],
+      debrief: {
+        takeaways: [
+          "Tension pneumothorax is a CLINICAL diagnosis (severe dyspnoea, hypoxia, obstructive shock, distended neck veins, absent ipsilateral breath sounds, hyper-resonance, contralateral tracheal deviation). NEVER delay decompression for a chest X-ray.",
+          "Decompress immediately with large-bore needle thoracocentesis at the 4th or 5th intercostal space anterior-to-mid-axillary line (ATLS 10th ed preferred adult site; 2nd ICS mid-clavicular line is an accepted alternative) or finger thoracostomy if trained.",
+          "Needle decompression is only a temporary bridge: follow immediately with a formal intercostal chest drain connected to an underwater seal, then obtain a post-procedure CXR to confirm lung re-expansion and drain position.",
+          "Always check for iatrogenic (central line) and traumatic (rib fracture / haemothorax) causes and escalate immediately via 2222."
+        ],
+        references: [
+          "ATLS 10th Edition (ACS): Thoracic Trauma & Needle Decompression (4th/5th ICS mid-axillary line)",
+          "British Thoracic Society (BTS): Guideline for Pleural Disease (2023)",
+          "Resuscitation Council UK: ABCDE Approach & BTS Emergency Oxygen (2017)"
+        ]
+      }
+    },
+
+    /* =====================================================================
+       CASE 11: CONVULSIVE STATUS EPILEPTICUS
+       ===================================================================== */
+    {
+      id: "status-epilepticus",
+      number: 11,
+      title: "Convulsive Status Epilepticus",
+      system: "Neurology",
+      difficulty: "Critical",
+      setting: "Emergency Department Resus · FY2 on-call",
+      estTime: "10 min",
+      summary: "29-year-old woman in A&E actively seizing (generalised tonic-clonic) for 7 minutes; cyanosed lips, frothy secretions, jaw clenched.",
+      handover: "You are the FY2 in A&E Resus. Paramedics wheel in Miss Sophie Patel, 29, who has been having a continuous generalised tonic-clonic seizure for 7 minutes with no recovery between jerks. Her lips look dusky, she has frothy saliva at the mouth and her jaw is tightly clenched. No benzodiazepines have been given yet.",
+      initialObs: {
+        rr: 24, spo2: 87, spo2Scale: 1, onOxygen: false, o2Label: "Room air",
+        sbp: 152, dbp: 94, hr: 134, rhythm: "sinus-tachy", crt: 2,
+        acvpu: "U", gcs: "3 (active GTC seizure)", temp: 37.6
+      },
+      tabs: STD_TABS,
+      deterioration: {
+        afterSec: 120,
+        check: function (st) { return !st.flags.benzoGiven; },
+        apply: function (st) {
+          st.obs.spo2 = Math.max(78, st.obs.spo2 - 7);
+          st.obs.hr = Math.min(148, st.obs.hr + 12);
+          return "Prolonged status epilepticus (>9 min): SpO2 fallen to " + st.obs.spo2 + "% and HR " + st.obs.hr + "/min. Give first-line IV lorazepam 4 mg (or buccal midazolam 10 mg) urgently!";
+        }
+      },
+      sbar: {
+        target: "A&E Senior / Anaesthetics & ICU Registrar",
+        situation: "Miss Sophie Patel, 29, in A&E Resus with convulsive status epilepticus (generalised tonic-clonic seizure ongoing >7 minutes).",
+        background: "Known epilepsy on lamotrigine (missed doses during viral gastroenteritis); woman of childbearing potential.",
+        checklist: [
+          "State seizure duration, airway protection (recovery position, suction, NPA) and SpO2/obs",
+          "Confirm capillary blood glucose checked immediately (hypoglycaemia excluded) and VBG/electrolytes/pregnancy test sent",
+          "Confirm first-line IV lorazepam 4 mg given (and repeat dose if needed) plus second-line IV levetiracetam 60 mg/kg (avoiding sodium valproate)",
+          "Request early Anaesthetics / ICU presence in case of refractory status epilepticus requiring RSI"
+        ],
+        gaps: [
+          { flag: "airwayProtected", label: "Airway protection (recovery position, suction, NPA)" },
+          { flag: "o2Given", label: "High-flow 15 L/min O2" },
+          { flag: "glucoseChecked", label: "Immediate capillary blood glucose check" },
+          { flag: "benzoGiven", label: "First-line IV lorazepam 4 mg (or buccal midazolam 10 mg)" },
+          { flag: "secondLineGiven", label: "Second-line IV levetiracetam 60 mg/kg (max 4.5 g)" }
+        ],
+        response: "Anaesthetic Registrar: 'Great systematic management: airway protected without forcing an OPA, glucose checked immediately, IV lorazepam given promptly and levetiracetam chosen over sodium valproate in a woman of childbearing potential. I am right here in Resus to help monitor her post-ictal airway.'"
+      },
+      actions: [
+        {
+          id: "protect_airway_seizure", tab: "A", group: "treat", essential: true,
+          label: "Protect airway: left lateral recovery position, gentle suction & NPA (never force between teeth)",
+          sub: "Pad bed rails, clear frothy secretions, never force an OPA into clenched jaws",
+          keywords: ["airway", "recovery", "suction", "npa", "lateral", "protect", "clenched"],
+          guideline: "NICE NG217 & RCUK ABCDE",
+          rationale: "Rolling the seizing patient into the left lateral recovery position with gentle suction and a nasopharyngeal airway (if needed) prevents aspiration and tongue obstruction without causing dental or airway trauma.",
+          run: function (st) {
+            st.flags.airwayProtected = true;
+            st.obs.spo2 = Math.min(91, st.obs.spo2 + 3);
+            st.measured.spo2 = true;
+            st.activeChips.airway = "Recovery pos · Suction + NPA";
+            return {
+              tone: "good", title: "Airway protected safely (recovery position, suction & NPA)",
+              text: "Patient rolled into left lateral recovery position with head cushioned. Frothy secretions suctioned gently from the buccal cavity and a lubricated 6 mm NPA sited cleanly without touching the clenched teeth."
+            };
+          }
+        },
+        {
+          id: "harm_force_opa", tab: "A", group: "treat", essential: false, harmful: true,
+          label: "Force a Guedel oropharyngeal airway (OPA) between clenched teeth",
+          sub: "Pry jaw open during active tonic-clonic phase",
+          keywords: ["opa", "guedel", "force", "pry", "teeth", "bite"],
+          guideline: "RCUK ABCDE & NICE NG217",
+          rationale: "Forcing an OPA or bite block between clenched teeth during an active tonic-clonic seizure causes dental fractures, airway bleeding, aspiration and laryngospasm.",
+          run: function (st, ctx) {
+            ctx.triggerHarm(st, "Forced an OPA into clenched jaws during an active seizure: caused dental trauma and blood in the upper airway!");
+            st.obs.spo2 = Math.max(80, st.obs.spo2 - 5);
+            return {
+              tone: "harm", title: "Clinical harm: dental trauma & airway bleeding!",
+              text: "Never force anything between clenched teeth during a seizure! Use the left lateral recovery position, external suction and a nasopharyngeal airway (NPA) instead."
+            };
+          }
+        },
+        {
+          id: "high_flow_o2_seizure", tab: "B", group: "treat", essential: true,
+          label: "Apply high-flow 15 L/min O2 via non-rebreather mask",
+          sub: "Prevent hypoxic brain injury during prolonged convulsion",
+          keywords: ["oxygen", "o2", "15 l", "non-rebreathe", "mask", "cyanosis"],
+          guideline: "NICE NG217 & BTS Emergency Oxygen (2017)",
+          rationale: "Status epilepticus massively increases cerebral oxygen demand while impairing ventilation; high-flow 15 L/min oxygen protects against hypoxic injury.",
+          run: function (st) {
+            st.flags.o2Given = true;
+            st.obs.onOxygen = true;
+            st.obs.o2Label = "15 L/min Non-rebreathe";
+            st.obs.spo2 = Math.min(95, st.obs.spo2 + 7);
+            st.measured.spo2 = true; st.measured.rr = true;
+            st.activeChips.o2 = "15 L/min O2 NRB";
+            return {
+              tone: "good", title: "15 L/min O2 started (SpO2 " + st.obs.spo2 + "%)",
+              text: "High-flow 15 L/min O2 applied via non-rebreather mask; lip cyanosis easing and SpO2 rising to " + st.obs.spo2 + "%."
+            };
+          }
+        },
+        {
+          id: "circ_monitor_seizure", tab: "C", group: "treat", essential: true,
+          label: "Site patent IV cannula & attach continuous ECG / NIBP monitoring",
+          sub: "Essential for IV lorazepam & second-line antiseizure therapy",
+          keywords: ["iv", "cannula", "monitor", "ecg", "bp", "circulation"],
+          guideline: "NICE NG217 & RCUK ABCDE",
+          rationale: "Rapid IV access allows first-line IV lorazepam 4 mg and second-line IV levetiracetam; continuous ECG/BP monitoring tracks sympathetic surge and drug effects.",
+          run: function (st) {
+            st.flags.ivAccess = true;
+            st.measured.hr = true; st.measured.sbp = true;
+            st.activeChips.iv = "18G IV cannula + ECG monitor";
+            return {
+              tone: "good", title: "18G IV cannula sited & continuous ECG/BP monitor attached",
+              text: "Secure 18G peripheral IV cannula sited and flushed. Continuous 3-lead ECG and NIBP running (HR " + st.obs.hr + "/min, BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg, CRT 2 s)."
+            };
+          }
+        },
+        {
+          id: "iv_bloods_seizure", tab: "C", group: "investigate", essential: true,
+          label: "Site IV cannula, attach ECG/BP monitor & send VBG, U&Es, Ca2+/Mg2+, pregnancy test",
+          sub: "Check electrolytes, acidosis & pregnancy status in woman of childbearing potential",
+          keywords: ["iv", "cannula", "vbg", "electrolytes", "sodium", "calcium", "pregnancy", "hcg"],
+          guideline: "NICE NG217 (Epilepsies)",
+          rationale: "IV access enables rapid IV lorazepam and second-line antiseizure therapy; bloods exclude hyponatraemia/hypocalcaemia and check pregnancy status (vital before choosing second-line drugs).",
+          run: function (st, ctx) {
+            st.flags.ivAccess = true;
+            st.measured.hr = true; st.measured.sbp = true;
+            st.activeChips.iv = "18G IV cannula + ECG monitor";
+            ctx.scheduleTest(st, {
+              id: "seizure_vbg",
+              name: "VBG, Electrolytes & Pregnancy Test",
+              delaySec: 10,
+              summary: "pH 7.24, lactate 6.4 mmol/L (seizure lactic acidosis), Na+ 138, Ca2+ 2.32, Mg2+ 0.84, beta-hCG negative",
+              rows: [
+                { k: "pH / Lactate (VBG)", v: "pH 7.24, Lactate 6.4 mmol/L (expected in GTC seizure)", abnormal: true },
+                { k: "Sodium (Na+)", v: "138 mmol/L", abnormal: false },
+                { k: "Corrected Ca2+ / Mg2+", v: "2.32 mmol/L / 0.84 mmol/L", abnormal: false },
+                { k: "Urine / Serum beta-hCG", v: "Negative (still avoid valproate per MHRA!)", abnormal: false }
+              ],
+              onReady: function (s) { s.flags.vbgReady = true; }
+            });
+            return {
+              tone: "info", title: "18G IV cannula sited; VBG, electrolytes & beta-hCG sent",
+              text: "Secure 18G IV cannula sited between jerks. Continuous ECG and BP monitoring attached (HR " + st.obs.hr + "/min, BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg). Results in ~10 s."
+            };
+          }
+        },
+        {
+          id: "check_bm_seizure", tab: "D", group: "assess", essential: true,
+          label: "Check immediate capillary blood glucose (exclude hypoglycaemia)",
+          sub: "Mandatory in EVERY seizing patient (give IV 10% glucose if < 4.0 mmol/L)",
+          keywords: ["glucose", "bm", "hypoglycaemia", "sugar", "blood glucose"],
+          guideline: "NICE NG217 & RCUK ABCDE",
+          rationale: "Hypoglycaemia is a rapidly reversible cause of status epilepticus that will NOT respond to benzodiazepines alone; check capillary glucose immediately.",
+          run: function (st) {
+            st.flags.glucoseChecked = true;
+            st.measured.acvpu = true;
+            return {
+              tone: "good", title: "Capillary blood glucose 5.6 mmol/L (hypoglycaemia excluded)",
+              text: "Immediate bedside BM is 5.6 mmol/L, excluding hypoglycaemia. (If BM < 4.0 mmol/L, give 150 to 200 mL IV 10% glucose immediately.)"
+            };
+          }
+        },
+        {
+          id: "iv_lorazepam", tab: "D", group: "treat", essential: true,
+          label: "Give first-line IV lorazepam 4 mg slow IV (repeat once after 5 to 10 min if still seizing)",
+          sub: "NICE NG217 / BNF: IV lorazepam 4 mg (or buccal midazolam 10 mg if no IV access)",
+          keywords: ["lorazepam", "4 mg", "benzodiazepine", "midazolam", "buccal", "first line"],
+          guideline: "NICE NG217 & BNF (Status Epilepticus)",
+          rationale: "NICE NG217 recommends IV lorazepam 4 mg as first-line hospital treatment for adult convulsive status epilepticus (repeated once after 5 to 10 minutes if seizure continues), or buccal midazolam 10 mg if IV access is not immediately available.",
+          run: function (st) {
+            st.flags.benzoGiven = true;
+            st.obs.hr = 118;
+            st.obs.sbp = 138;
+            st.obs.dbp = 84;
+            st.activeChips.benzo = "IV Lorazepam 4 mg given";
+            return {
+              tone: "good", title: "IV lorazepam 4 mg given: jerks slowing, prepare 2nd-line ASM",
+              text: "IV lorazepam 4 mg administered slowly into large vein (if no IV access, give buccal midazolam 10 mg). Convulsions briefly lessen then resume after 5 minutes despite repeat lorazepam 4 mg: proceed to second-line IV antiseizure medication!"
+            };
+          }
+        },
+        {
+          id: "iv_levetiracetam", tab: "D", group: "treat", essential: true,
+          label: "Give second-line IV levetiracetam 60 mg/kg (max 4.5 g) over 10 min",
+          sub: "NICE NG217: preferred over sodium valproate in women of childbearing potential (MHRA)",
+          keywords: ["levetiracetam", "keppra", "60 mg/kg", "4.5 g", "second line", "phenytoin"],
+          guideline: "NICE NG217 & MHRA Valproate Safety",
+          rationale: "NICE NG217 recommends IV levetiracetam 60 mg/kg (max 4.5 g), IV phenytoin 20 mg/kg (max 2 g) or IV sodium valproate 40 mg/kg (max 3 g) as second-line therapy; in women of childbearing potential, avoid sodium valproate per MHRA/NICE NG217.",
+          run: function (st) {
+            st.flags.secondLineGiven = true;
+            st.obs.hr = 98;
+            st.obs.rr = 16;
+            st.obs.spo2 = st.obs.onOxygen ? 98 : 95;
+            st.obs.sbp = 124;
+            st.obs.dbp = 76;
+            st.obs.acvpu = "V";
+            st.obs.gcs = "10 (E3 V2 M5, post-ictal)";
+            st.measured.hr = true; st.measured.rr = true; st.measured.spo2 = true; st.measured.sbp = true; st.measured.acvpu = true;
+            st.activeChips.asm = "IV Levetiracetam 60 mg/kg";
+            return {
+              tone: "good", title: "Seizure terminated! Patient now post-ictal (SpO2 " + st.obs.spo2 + "%, HR 98/min)",
+              text: "IV levetiracetam 60 mg/kg (3.5 g for ~60 kg, max 4.5 g) infused over 10 minutes. Tonic-clonic activity ceases completely; patient is breathing regularly in the recovery position (post-ictal GCS 10). Keep continuous SpO2 and airway monitoring!"
+            };
+          }
+        },
+        {
+          id: "harm_valproate_wocbp", tab: "D", group: "treat", essential: false, harmful: true,
+          label: "Give IV sodium valproate 40 mg/kg first-choice in a 29-year-old woman",
+          sub: "Select valproate over levetiracetam/phenytoin in childbearing potential",
+          keywords: ["valproate", "epilim", "40 mg/kg", "pregnancy", "teratogenic"],
+          guideline: "NICE NG217 & MHRA Valproate Guidance",
+          rationale: "Under MHRA and NICE NG217 guidance, sodium valproate must be avoided in women of childbearing potential (unless no other effective/tolerated treatment exists) due to high teratogenicity and neurodevelopmental harm.",
+          run: function (st, ctx) {
+            ctx.triggerHarm(st, "Selected IV sodium valproate as first-choice second-line drug in a 29-year-old woman of childbearing potential despite safer NICE NG217 alternatives (levetiracetam or phenytoin).");
+            return {
+              tone: "harm", title: "Clinical harm: avoid sodium valproate in childbearing potential!",
+              text: "MHRA and NICE NG217 strongly warn against sodium valproate in women of childbearing potential when effective alternatives exist. Use IV levetiracetam 60 mg/kg (max 4.5 g) or IV phenytoin 20 mg/kg (max 2 g) instead."
+            };
+          }
+        },
+        {
+          id: "exposure_seizure", tab: "E", group: "assess", essential: true,
+          label: "Exposure: check temp, rash/meningism, injuries & collateral history",
+          sub: "Look for sepsis/meningitis, head injury and medical alert jewellery",
+          keywords: ["exposure", "temp", "rash", "meningitis", "bracelet", "history", "lamotrigine"],
+          guideline: "NICE NG217 & RCUK ABCDE",
+          rationale: "A full exposure check identifies precipitants (fever/meningitis, head trauma, missed antiseizure medication) and secondary seizure injuries.",
+          run: function (st) {
+            st.flags.exposureDone = true;
+            st.measured.temp = true;
+            return {
+              tone: "info", title: "Exposure: epilepsy bracelet, lateral tongue bite, no rash",
+              text: "Temp 37.6 C, no non-blanching rash, no scalp haematoma. Lateral tongue bite noted. Wristband confirms epilepsy (lamotrigine); partner reports 3 days of vomiting and missed tablets."
+            };
+          }
+        },
+        {
+          id: "escalate_seizure", tab: "ESC", group: "escalate", essential: true,
+          label: "Escalate early via SBAR to Senior A&E & Anaesthetics / ICU",
+          sub: "Prepare for refractory status epilepticus (general anaesthesia / RSI)",
+          keywords: ["escalate", "sbar", "anaesthetics", "icu", "refractory", "rsi"],
+          guideline: "NICE NG217 (Epilepsies)",
+          rationale: "Early Anaesthetics and ICU involvement is essential in status epilepticus so rapid sequence induction (RSI) and ICU care can start without delay if second-line therapy fails.",
+          run: function (st, ctx) {
+            st.flags.escalated = true;
+            ctx.openSbar();
+            return {
+              tone: "good", title: "SBAR escalation opened for Senior A&E & Anaesthetics / ICU",
+              text: "Hand over seizure duration, airway protection, BM excluded, lorazepam + levetiracetam given and post-ictal monitoring plan."
+            };
+          }
+        }
+      ],
+      debrief: {
+        takeaways: [
+          "Protect the airway safely: left lateral recovery position, gentle suction and an NPA if needed. NEVER force an OPA or anything else between clenched teeth during a seizure.",
+          "Apply high-flow 15 L/min O2 and check capillary blood glucose immediately in every seizing patient (treat BM < 4.0 mmol/L with IV 10% glucose 150 to 200 mL).",
+          "NICE NG217 first-line: IV lorazepam 4 mg slow IV (repeat once after 5 to 10 min if still seizing), or buccal midazolam 10 mg if no IV access.",
+          "NICE NG217 second-line: IV levetiracetam 60 mg/kg (max 4.5 g) or IV phenytoin 20 mg/kg (max 2 g) over sodium valproate in women of childbearing potential (MHRA teratogenicity warning), with early Anaesthetics/ICU escalation for refractory status."
+        ],
+        references: [
+          "NICE NG217: Epilepsies in children, young people and adults - Treating status epilepticus",
+          "BNF: Status epilepticus treatment summary & MHRA Valproate safety measures",
+          "Resuscitation Council UK: ABCDE Approach & RCP NEWS2 (2017)"
+        ]
+      }
+    },
+
+    /* =====================================================================
+       CASE 12: POST-OPERATIVE LARYNGOSPASM IN RECOVERY
+       ===================================================================== */
+    {
+      id: "postop-laryngospasm",
+      number: 12,
+      title: "Post-Operative Laryngospasm in Recovery",
+      system: "Anaesthetics",
+      difficulty: "Critical",
+      setting: "PACU (Theatre Recovery) · FY2 / CT1",
+      estTime: "10 min",
+      summary: "26-year-old man in PACU 4 minutes after extubation following tonsillectomy; high-pitched inspiratory stridor progressing to silent paradoxical chest-abdomen see-saw movement, SpO2 dropping from 94% to 78%.",
+      handover: "You are called urgently to Bay 1 in Theatre Recovery (PACU): Mr Oliver Grant, 26, was extubated 4 minutes ago after an elective tonsillectomy. He developed loud high-pitched inspiratory stridor which has now gone ominously quiet, with vigorous paradoxical see-saw chest-abdomen movement. His SpO2 has plummeted from 94% to 78% on a 4 L/min Hudson mask. Patent 18G IV cannula in his left hand. No known drug allergies.",
+      initialObs: {
+        rr: 30, spo2: 78, spo2Scale: 1, onOxygen: true, o2Label: "4 L/min Hudson mask",
+        sbp: 146, dbp: 88, hr: 128, rhythm: "sinus-tachy", crt: 2,
+        acvpu: "V", gcs: "11 (E3 V2 M6, agitated)", temp: 36.7
+      },
+      tabs: STD_TABS,
+      deterioration: {
+        afterSec: 120,
+        check: function (st) { return !st.flags.cpapLarson && !st.flags.propofolGiven && !st.flags.suxGiven; },
+        apply: function (st) {
+          st.obs.spo2 = Math.max(66, st.obs.spo2 - 12);
+          st.obs.hr = 46;
+          st.obs.rhythm = "sinus-brady";
+          st.obs.acvpu = "U";
+          return "Severe hypoxic bradycardia (SpO2 " + st.obs.spo2 + "%, HR 46/min): imminent hypoxic cardiac arrest! Apply 100% O2 CPAP + Larson's jaw thrust and give IV propofol / suxamethonium IMMEDIATELY!";
+        }
+      },
+      sbar: {
+        target: "Senior Anaesthetist / Airway Emergency Team & ENT Surgeon",
+        situation: "Mr Oliver Grant, 26, in PACU Bay 1 with complete post-extubation laryngospasm 4 minutes after tonsillectomy (SpO2 dropped to 78%, paradoxical see-saw breathing).",
+        background: "Elective tonsillectomy; brief inspiratory stridor progressed to silent complete upper airway obstruction.",
+        checklist: [
+          "Confirm immediate emergency call for senior anaesthetist and airway/crash trolley",
+          "Confirm 100% O2 via tight-fitting face mask with CPAP (Waters/Mapleson C) + vigorous jaw thrust with Larson's manoeuvre",
+          "Confirm gentle visual suction of oropharyngeal blood/secretions, IV propofol (0.25 to 0.5 mg/kg) and IV suxamethonium if refractory",
+          "Confirm bilateral air entry + capnography restored, monitor for negative-pressure pulmonary oedema (NPPE) and ENT check for tonsillar bleeding"
+        ],
+        gaps: [
+          { flag: "helpCalled", label: "Immediate call for senior anaesthetist & crash trolley" },
+          { flag: "cpapLarson", label: "100% O2 tight-mask CPAP + jaw thrust (Larson's manoeuvre)" },
+          { flag: "suctionDone", label: "Gentle visual oropharyngeal suction" },
+          { flag: "propofolGiven", label: "Deepen anaesthesia with IV propofol (0.25 to 0.5 mg/kg)" },
+          { flag: "suxGiven", label: "IV suxamethonium + BVM ventilation for refractory hypoxia" }
+        ],
+        response: "Consultant Anaesthetist: 'Excellent recognition and textbook QRH 3-6 rescue: calling for help immediately, tight-mask 100% O2 CPAP with Larson's manoeuvre, clearing secretions gently and stepping promptly to IV propofol and suxamethonium. Keep him on 100% O2 with capnography, watch closely for negative-pressure pulmonary oedema and ask ENT to inspect the tonsillar fossa.'"
+      },
+      actions: [
+        {
+          id: "call_anaesthetist_now", tab: "A", group: "escalate", essential: true,
+          label: "Call IMMEDIATELY for senior anaesthetist, airway emergency help & crash trolley",
+          sub: "AoA QRH 3-6: complete laryngospasm is an airway emergency; never manage alone",
+          keywords: ["call", "help", "anaesthetist", "crash", "buzzer", "emergency"],
+          guideline: "AoA QRH 3-6 (Laryngospasm) & NAP4",
+          rationale: "Complete post-extubation laryngospasm can progress to hypoxic cardiac arrest within 1 to 2 minutes; summon the senior anaesthetist and difficult airway trolley immediately while starting rescue.",
+          run: function (st) {
+            st.flags.helpCalled = true;
+            st.activeChips.help = "Senior Anaesthetist summoned";
+            return {
+              tone: "good", title: "Emergency buzzer pulled: Senior Anaesthetist & airway trolley en route",
+              text: "PACU emergency bell activated. Senior anaesthetist, ODP and difficult airway/resuscitation trolley are running to Bay 1 (arriving in seconds)."
+            };
+          }
+        },
+        {
+          id: "cpap_larson_jawthrust", tab: "A", group: "treat", essential: true,
+          label: "Apply 100% O2 via tight-fitting face mask with CPAP (Waters/Mapleson C) + vigorous jaw thrust with Larson's manoeuvre",
+          sub: "AoA QRH 3-6: firm inward pressure at laryngospasm notch behind earlobes + positive airway pressure",
+          keywords: ["cpap", "100%", "waters", "mapleson", "jaw thrust", "larson", "notch", "mask"],
+          guideline: "AoA QRH 3-6 (Laryngospasm & Stridor)",
+          rationale: "A tight-fitting face mask delivering 100% O2 with CPAP (Waters/Mapleson C circuit) combined with vigorous two-handed jaw thrust and Larson's manoeuvre (pressure behind the earlobes between mastoid process and mandibular ramus) opens the supraglottis and helps break laryngospasm.",
+          run: function (st) {
+            st.flags.cpapLarson = true;
+            st.obs.onOxygen = true;
+            st.obs.o2Label = "100% O2 CPAP (Waters circuit)";
+            st.obs.spo2 = Math.min(86, st.obs.spo2 + 6);
+            st.measured.spo2 = true; st.measured.rr = true;
+            st.activeChips.o2 = "100% O2 CPAP + Larson's";
+            return {
+              tone: "good", title: "100% O2 CPAP & Larson's jaw thrust applied (SpO2 " + st.obs.spo2 + "%)",
+              text: "Tight-fitting face mask connected to Waters (Mapleson C) circuit at 15 L/min 100% O2 with APL valve partially closed for gentle CPAP. Vigorous jaw thrust + bilateral pressure at Larson's point applied. Small wisps of air entry return (SpO2 " + st.obs.spo2 + "%), but high-pitched stridor and severe obstruction persist!"
+            };
+          }
+        },
+        {
+          id: "gentle_visual_suction", tab: "A", group: "treat", essential: true,
+          label: "Perform gentle oropharyngeal suction under direct vision (remove blood/secretions)",
+          sub: "Remove glottic trigger (blood/saliva) without blind deep pharyngeal irritation",
+          keywords: ["suction", "secretions", "blood", "clot", "oropharynx", "clear"],
+          guideline: "AoA QRH 3-6 (Laryngospasm & Stridor)",
+          rationale: "Post-tonsillectomy blood or secretions irritating the vocal cords trigger laryngospasm; gentle suction under vision clears the stimulus without provoking further reflex closure.",
+          run: function (st) {
+            st.flags.suctionDone = true;
+            return {
+              tone: "good", title: "Blood-stained secretions cleared gently under direct vision",
+              text: "Small blood-stained mucous clot gently suctioned from the oropharynx with a Yankauer under vision (avoiding blind deep stimulation of the larynx)."
+            };
+          }
+        },
+        {
+          id: "iv_propofol_deepen", tab: "A", group: "treat", essential: true,
+          label: "Deepen anaesthesia with IV propofol (0.25 to 0.5 mg/kg, e.g. 20 to 40 mg)",
+          sub: "AoA QRH 3-6: abolishes reflex glottic closure during light anaesthesia",
+          keywords: ["propofol", "deepen", "0.25", "0.5", "anaesthesia", "iv"],
+          guideline: "AoA QRH 3-6 (Laryngospasm & Stridor)",
+          rationale: "Small boluses of IV propofol (0.25 to 0.5 mg/kg) deepen anaesthesia through the excitatory plane and break reflex laryngospasm in many patients; be ready to support ventilation and escalate immediately to suxamethonium if hypoxia persists.",
+          run: function (st) {
+            st.flags.propofolGiven = true;
+            st.obs.spo2 = Math.min(89, st.obs.spo2 + 4);
+            st.measured.spo2 = true;
+            st.activeChips.propofol = "IV Propofol 30 mg";
+            return {
+              tone: "good", title: "IV propofol 30 mg given: partial easing, but SpO2 still " + st.obs.spo2 + "%",
+              text: "IV propofol 30 mg (~0.4 mg/kg) given with continued 100% O2 CPAP. Tight glottic spasm remains refractory with persistent hypoxia (" + st.obs.spo2 + "%): escalate immediately to IV suxamethonium!"
+            };
+          }
+        },
+        {
+          id: "iv_suxamethonium", tab: "A", group: "treat", essential: true,
+          label: "Give IV suxamethonium (0.5 to 1 mg/kg, or 0.1 to 0.2 mg/kg low-dose per senior) + BVM ventilation",
+          sub: "AoA QRH 3-6: definitive rescue for refractory laryngospasm / severe hypoxia",
+          keywords: ["suxamethonium", "succinylcholine", "sux", "bvm", "ventilate", "paralyse"],
+          guideline: "AoA QRH 3-6 (Laryngospasm & Stridor)",
+          rationale: "When laryngospasm is refractory to CPAP, jaw thrust and propofol, IV suxamethonium (0.5 to 1 mg/kg for full relaxation and intubation readiness, or low-dose 0.1 to 0.2 mg/kg per senior anaesthetist; IM 4 mg/kg if no IV) reliably relaxes the vocal cords within 45 seconds so BVM ventilation with 100% O2 restores oxygenation.",
+          run: function (st) {
+            st.flags.suxGiven = true;
+            st.obs.spo2 = 99;
+            st.obs.rr = 14;
+            st.obs.hr = 88;
+            st.obs.rhythm = "sinus";
+            st.obs.sbp = 122;
+            st.obs.dbp = 74;
+            st.obs.acvpu = "V";
+            st.obs.gcs = "12 (recovering safely)";
+            st.measured.spo2 = true; st.measured.rr = true; st.measured.hr = true; st.measured.sbp = true;
+            st.activeChips.sux = "IV Suxamethonium + BVM 100% O2";
+            return {
+              tone: "good", title: "Vocal cords relaxed! Easy BVM ventilation & SpO2 rapidly 99%",
+              text: "IV suxamethonium administered with senior anaesthetist at head of bed. Within 45 seconds the glottis opens completely: smooth two-handed BVM ventilation with 100% O2, square-wave capnography restored and SpO2 rebounds rapidly to 99%, HR settles to 88/min."
+            };
+          }
+        },
+        {
+          id: "harm_nebuliser_obstructed", tab: "A", group: "treat", essential: false, harmful: true,
+          label: "Give nebulised salbutamol or adrenaline while completely obstructed",
+          sub: "Treat silent see-saw obstruction with a nebuliser",
+          keywords: ["nebuliser", "salbutamol", "adrenaline neb", "bronchodilator"],
+          guideline: "AoA QRH 3-6 (Laryngospasm & Stridor)",
+          rationale: "A nebuliser cannot pass tightly closed vocal cords in complete laryngospasm and wastes vital seconds while SpO2 plunges toward hypoxic cardiac arrest.",
+          run: function (st, ctx) {
+            ctx.triggerHarm(st, "Delayed airway rescue to set up a nebuliser during complete laryngospasm: SpO2 plunged dangerously!");
+            st.obs.spo2 = Math.max(68, st.obs.spo2 - 8);
+            return {
+              tone: "harm", title: "Clinical harm: nebulisers do NOT reach closed vocal cords!",
+              text: "With silent see-saw paradoxical movement, the glottis is completely shut. Never waste seconds on nebulisers: apply 100% O2 CPAP + Larson's jaw thrust and escalate to IV propofol / suxamethonium!"
+            };
+          }
+        },
+        {
+          id: "harm_force_intubation", tab: "A", group: "treat", essential: false, harmful: true,
+          label: "Attempt forceful tracheal intubation without neuromuscular blockade",
+          sub: "Push endotracheal tube through tightly closed vocal cords",
+          keywords: ["force intubate", "intubation", "without sux", "push tube"],
+          guideline: "AoA QRH 3-6 & NAP4",
+          rationale: "Forcing an endotracheal tube against tightly adducted vocal cords without neuromuscular blockade causes severe laryngeal trauma, bleeding, oedema and worsening hypoxia.",
+          run: function (st, ctx) {
+            ctx.triggerHarm(st, "Attempted forceful tracheal intubation against closed vocal cords without suxamethonium: caused glottic trauma and worsened hypoxia!");
+            st.obs.spo2 = Math.max(68, st.obs.spo2 - 8);
+            return {
+              tone: "harm", title: "Clinical harm: glottic trauma from forceful intubation!",
+              text: "Never force a tube through closed vocal cords in laryngospasm. Give IV suxamethonium first to relax the glottis, oxygenate by BVM and intubate cleanly if still required."
+            };
+          }
+        },
+        {
+          id: "check_breathing_nppe", tab: "B", group: "assess", essential: true,
+          label: "Confirm bilateral air entry, waveform capnography (EtCO2) & screen for NPPE",
+          sub: "Watch for negative-pressure pulmonary oedema after forceful inspiration against closed glottis",
+          keywords: ["capnography", "etco2", "nppe", "pulmonary oedema", "auscultate", "chest"],
+          guideline: "AoA QRH 3-6 & NAP4",
+          rationale: "Young muscular adults generating huge negative intrathoracic pressure against a closed glottis can develop post-obstructive negative-pressure pulmonary oedema (pink frothy sputum, crackles, persistent hypoxia).",
+          run: function (st) {
+            st.flags.nppeChecked = true;
+            st.measured.rr = true; st.measured.spo2 = true;
+            return {
+              tone: "info", title: "Bilateral air entry & square-wave EtCO2 confirmed; screen for NPPE",
+              text: "Equal bilateral air entry restored; waveform capnography shows clean square-wave EtCO2 5.4 kPa. Mild transient basal crackles only, no pink frothy sputum yet: continue close SpO2 monitoring in PACU for delayed negative-pressure pulmonary oedema (NPPE)."
+            };
+          }
+        },
+        {
+          id: "cxr_abg_nppe", tab: "B", group: "investigate", essential: false,
+          label: "Order portable CXR & ABG if persistent hypoxia / suspected NPPE",
+          sub: "Confirm clear lung fields or detect post-obstructive pulmonary oedema",
+          keywords: ["cxr", "x-ray", "abg", "nppe", "pulmonary oedema"],
+          guideline: "AoA QRH 3-6 & NAP4",
+          rationale: "If oxygenation fails to normalise or crackles/pink frothy sputum appear after severe laryngospasm, a portable CXR and ABG diagnose negative-pressure pulmonary oedema.",
+          run: function (st, ctx) {
+            ctx.scheduleTest(st, {
+              id: "laryngo_cxr",
+              name: "PACU Portable Chest X-Ray (NPPE Screen)",
+              delaySec: 12,
+              summary: "Clear lung fields with mild transient perihilar haziness only; no overt pulmonary oedema",
+              rows: [
+                { k: "Lung Fields", v: "Well expanded; mild transient perihilar haziness (continue PACU SpO2 monitoring)", abnormal: false },
+                { k: "Pneumothorax / Aspiration", v: "None seen", abnormal: false }
+              ]
+            });
+            return {
+              tone: "info", title: "Portable PACU CXR ordered to screen for NPPE",
+              text: "Portable CXR requested in PACU to exclude negative-pressure pulmonary oedema (result in ~12 s)."
+            };
+          }
+        },
+        {
+          id: "check_circ_iv_atropine", tab: "C", group: "assess", essential: true,
+          label: "Confirm patent IV cannula, continuous ECG/BP & atropine readiness",
+          sub: "Hypoxia can trigger sudden vagal bradycardia (prepare atropine 500 to 600 micrograms)",
+          keywords: ["circulation", "iv", "cannula", "ecg", "atropine", "bradycardia"],
+          guideline: "AoA QRH 3-6 & RCUK ABCDE",
+          rationale: "A patent IV cannula is essential for immediate propofol and suxamethonium; severe hypoxia (and suxamethonium) can precipitate bradycardia requiring IV atropine.",
+          run: function (st) {
+            st.flags.ivAccess = true;
+            st.measured.hr = true; st.measured.sbp = true;
+            st.activeChips.iv = "Patent 18G IV + ECG monitor";
+            return {
+              tone: "info", title: "18G IV cannula patent; ECG & NIBP running",
+              text: "Left hand 18G IV cannula flushes freely. Continuous 3-lead ECG and 1-minute NIBP running (HR " + st.obs.hr + "/min, BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg). Atropine 600 micrograms drawn up on airway trolley."
+            };
+          }
+        },
+        {
+          id: "check_disability_pacu", tab: "D", group: "assess", essential: true,
+          label: "Reassess GCS, airway reflexes & capillary blood glucose once oxygenated",
+          sub: "Confirm smooth emergence & intact protective reflexes before PACU step-down",
+          keywords: ["disability", "gcs", "reflexes", "glucose", "bm", "awake"],
+          guideline: "RCUK ABCDE & AoA Recovery Guidelines",
+          rationale: "Once oxygenation is restored and suxamethonium wears off, confirm full consciousness, return of spontaneous ventilation and normoglycaemia.",
+          run: function (st) {
+            st.flags.glucoseChecked = true;
+            st.measured.acvpu = true;
+            return {
+              tone: "info", title: "Disability: " + st.obs.gcs + ", BM 5.4 mmol/L",
+              text: "Pupils equal and reactive, capillary blood glucose 5.4 mmol/L. Spontaneous breathing and protective cough reflexes returning smoothly."
+            };
+          }
+        },
+        {
+          id: "exposure_tonsillar_bleed", tab: "E", group: "assess", essential: true,
+          label: "Exposure: inspect tonsillar fossa for post-tonsillectomy bleeding & review anaesthetic chart",
+          sub: "Exclude active post-tonsillectomy haemorrhage as ongoing airway trigger",
+          keywords: ["tonsillar", "bleeding", "ent", "haemorrhage", "chart", "exposure"],
+          guideline: "AoA QRH 3-6 & ENT UK",
+          rationale: "Active post-tonsillectomy bleeding into the pharynx is a major trigger for recurrent laryngospasm and aspiration; inspect the throat and arrange ENT review.",
+          run: function (st) {
+            st.flags.exposureDone = true;
+            st.measured.temp = true;
+            return {
+              tone: "info", title: "No active arterial tonsillar bleeding; ENT review requested",
+              text: "Temp 36.7 C. Gentle inspection shows dry tonsillar beds with only tiny old blood-stained secretions (no active arterial bleed). Anaesthetic chart confirms volatile extubation; ENT registrar informed."
+            };
+          }
+        },
+        {
+          id: "escalate_laryngospasm", tab: "ESC", group: "escalate", essential: true,
+          label: "Complete SBAR handover with Senior Anaesthetist & ENT team",
+          sub: "Extended PACU monitoring for NPPE & recurrent obstruction",
+          keywords: ["escalate", "sbar", "anaesthetist", "ent", "pacu", "handover"],
+          guideline: "AoA QRH 3-6 & NAP4",
+          rationale: "Following complete laryngospasm and suxamethonium rescue, structured handover ensures prolonged PACU observation for NPPE, ENT check and documentation on the anaesthetic chart.",
+          run: function (st, ctx) {
+            st.flags.escalated = true;
+            ctx.openSbar();
+            return {
+              tone: "good", title: "SBAR handover opened for Senior Anaesthetist & ENT",
+              text: "Hand over post-tonsillectomy laryngospasm, rescue steps taken, current oxygenation/capnography and NPPE observation plan."
+            };
+          }
+        }
+      ],
+      debrief: {
+        takeaways: [
+          "Recognise laryngospasm early: high-pitched inspiratory stridor progressing to SILENT paradoxical chest-abdomen see-saw movement and rapid desaturation is complete upper airway obstruction.",
+          "AoA QRH 3-6 sequence: call immediately for senior anaesthetist + crash trolley, apply 100% O2 via tight-fitting face mask with CPAP (Waters/Mapleson C circuit) + vigorous jaw thrust with Larson's manoeuvre, and gently suction blood/secretions under vision.",
+          "If laryngospasm does not break immediately: deepen anaesthesia with IV propofol (0.25 to 0.5 mg/kg), and if refractory or severely hypoxic give IV suxamethonium (0.5 to 1 mg/kg, or 0.1 to 0.2 mg/kg low-dose per senior anaesthetist; IM 4 mg/kg if no IV) and ventilate with 100% O2.",
+          "Never waste time on nebulisers or force an endotracheal tube through closed cords; afterwards monitor closely for negative-pressure pulmonary oedema (NPPE) and inspect for post-tonsillectomy bleeding."
+        ],
+        references: [
+          "Association of Anaesthetists (AoA): Quick Reference Handbook (QRH) 3-6 Laryngospasm and Stridor",
+          "RCoA / DAS NAP4: Major Complications of Airway Management in the UK (Recovery / PACU)",
+          "Resuscitation Council UK: ABCDE Approach & AoA Immediate Post-Anaesthesia Recovery Guidelines"
+        ]
+      }
     }
   ];
 
@@ -2400,10 +3595,102 @@
         { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & IV", durationMs: 1800, abnormal: true, summary: "IV morphine PCA running, CRT 2 s, no patches", finding: "Warm peripheries, CRT 2 s. IV morphine PCA pump connected and running into right forearm; separate 18G cannula on left forearm. No fentanyl patches." },
         { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Pupils & GCS", durationMs: 1900, abnormal: true, summary: "GCS 8 (ACVPU: P), bilateral 1 mm pinpoint pupils", finding: "Responds only to painful stimulus (GCS 8: E2 V2 M4). Bilateral 1 mm pinpoint pupils (classic opioid toxicity). Check blood glucose immediately!" }
       ]
+    },
+    "hyperkalaemia-ecg": {
+      stationSec: 600,
+      patientMeta: { name: "Mr Kenneth Walsh", age: "72M", allergies: "NKDA", presentation: "CKD4/AKI on ramipril & spironolactone, K+ 7.1, tented T waves, wide QRS, HR 44" },
+      initialPosture: "upright",
+      optimalPosture: "supine",
+      postureGuideline: "UKKA (2023) & RCUK ABCDE",
+      postureRationale: "Lying flat supine protects cerebral perfusion during severe hyperkalaemic bradycardia (HR 44/min, BP 102/58) and facilitates continuous 12-lead ECG and IV access.",
+      visualCues: { clammy: true },
+      postureEffects: {
+        supine: { tone: "good", msg: "Lying flat supine supports cerebral perfusion during severe bradycardia (HR 44/min) and gives clean access for 12-lead ECG and IV calcium.", obsDelta: { sbp: 4 } },
+        upright: { tone: "warn", msg: "Sitting upright with HR 44/min and BP 102/58 risks pre-syncope and cerebral hypoperfusion if arrhythmia worsens.", obsDelta: { sbp: -4 } },
+        recovery: { tone: "info", msg: "Alert (GCS 15) and protecting airway; flat supine is preferred for continuous 12-lead ECG and urgent IV calcium." }
+      },
+      examZones: [
+        { id: "airway", side: "left", label: "Airway / Mouth", short: "Airway", durationMs: 1600, abnormal: false, summary: "Patent airway, speaking full sentences", finding: "Airway patent and self-maintained, mucous membranes slightly dry." },
+        { id: "neck", side: "left", label: "Neck / JVP / Trachea", short: "Neck & JVP", durationMs: 1600, abnormal: false, summary: "Trachea central, JVP +2 cm", finding: "Trachea central, JVP +2 cm (normal/mildly full in CKD4)." },
+        { id: "chest", side: "left", label: "Chest / Lungs", short: "Chest", durationMs: 1800, abnormal: false, summary: "Clear bilaterally, SpO2 96% on air", finding: "Vesicular breath sounds bilaterally, no crackles or wheeze, RR 20/min, SpO2 96% on room air." },
+        { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 2000, abnormal: true, summary: "Marked bradycardia HR 44/min; urgent ECG!", finding: "Slow regular-to-irregular pulse at 44/min, BP 102/58 mmHg, S1+S2 quiet with no murmur. Urgent 12-lead ECG mandatory!" },
+        { id: "abdomen", side: "right", label: "Abdomen & Bladder", short: "Abdomen", durationMs: 1700, abnormal: false, summary: "Soft, non-tender, bladder impalpable", finding: "Abdomen soft, non-tender, no suprapubic dullness (confirm with bladder scan for AKI)." },
+        { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & IV", durationMs: 1800, abnormal: true, summary: "CRT 3 s, proximal leg weakness (4/5), mild oedema", finding: "Cool peripheries, CRT 3 s, bilateral proximal lower-limb weakness (4/5) from severe hyperkalaemia, mild ankle oedema. Needs large-bore IV access." },
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Pupils & GCS", durationMs: 1700, abnormal: false, summary: "GCS 15, fatigued; check baseline BM", finding: "Alert and oriented (GCS 15), pupils equal and reactive, fatigued. Check baseline capillary blood glucose before insulin-glucose." }
+      ]
+    },
+    "tension-pneumothorax": {
+      stationSec: 600,
+      patientMeta: { name: "Mr Callum Reid", age: "34M", allergies: "NKDA", presentation: "Post right subclavian CVC / chest trauma: SpO2 84%, BP 78/48, absent right breath sounds" },
+      initialPosture: "supine",
+      optimalPosture: "upright",
+      postureGuideline: "ATLS 10th ed & BTS (2023)",
+      postureRationale: "Semi-upright (30 to 45 deg, once decompression is underway or BP allows) eases severe dyspnoea and exposes the right 4th/5th ICS mid-axillary line cleanly; keep flat if severely hypotensive until decompressed.",
+      visualCues: { laboured: true, hypoxic: true, clammy: true },
+      postureEffects: {
+        upright: { tone: "good", msg: "Semi-upright (30 to 45 deg) eases severe dyspnoea and opens the right 4th/5th ICS mid-axillary line for rapid decompression.", obsDelta: { spo2: 2 } },
+        supine: { tone: "info", msg: "Flat supine supports BP during obstructive shock, though semi-upright helps breathing once the chest is decompressed." },
+        recovery: { tone: "warn", msg: "Lateral recovery position makes bilateral chest comparison and right pleural decompression harder!", obsDelta: { spo2: -2 } }
+      },
+      examZones: [
+        { id: "airway", side: "left", label: "Airway / Mouth", short: "Airway", durationMs: 1600, abnormal: false, summary: "Patent airway, gasping single words", finding: "Airway patent; severe air hunger, speaking only single words." },
+        { id: "neck", side: "left", label: "Neck / JVP / Trachea", short: "Neck & JVP", durationMs: 1900, abnormal: true, summary: "Trachea deviated LEFT, engorged neck veins!", finding: "Trachea visibly deviated to the LEFT and bilateral neck veins markedly distended (obstructive shock from right tension pneumothorax)." },
+        { id: "chest", side: "left", label: "Chest / Lungs", short: "Chest", durationMs: 2000, abnormal: true, summary: "RIGHT absent breath sounds & hyper-resonance!", finding: "Right hemithorax: reduced expansion, ABSENT breath sounds and loud hyper-resonance to percussion. Left chest clear. Clinical tension pneumothorax: decompress NOW!" },
+        { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 1800, abnormal: true, summary: "HR 136/min, BP 78/48 (obstructive shock)", finding: "Severe sinus tachycardia (HR 136/min), thready pulse, BP 78/48 mmHg, apex beat displaced laterally to the left." },
+        { id: "abdomen", side: "right", label: "Abdomen & Pelvis", short: "Abdomen", durationMs: 1600, abnormal: false, summary: "Soft, non-tender, pelvis stable", finding: "Abdomen soft and non-tender with no guarding; pelvis stable." },
+        { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & IV", durationMs: 1700, abnormal: true, summary: "Clammy peripheries, CRT 4 s, right subclavian CVC", finding: "Cold clammy peripheries, CRT 4 s. Right subclavian CVC in situ with palpable surgical emphysema around dressing; needs left peripheral IV." },
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Pupils & GCS", durationMs: 1600, abnormal: true, summary: "GCS 14, hypoxic agitation", finding: "Very agitated and frightened from acute hypoxia (GCS 14: E4 V4 M6); pupils equal and reactive." }
+      ]
+    },
+    "status-epilepticus": {
+      stationSec: 600,
+      patientMeta: { name: "Miss Sophie Patel", age: "29F", allergies: "NKDA", presentation: "Active GTC seizure >7 min, cyanosed lips, frothy secretions, jaw clenched" },
+      initialPosture: "supine",
+      optimalPosture: "recovery",
+      postureGuideline: "NICE NG217 & RCUK ABCDE",
+      postureRationale: "Left lateral recovery position protects the airway from aspiration of frothy secretions and prevents tongue obstruction during and after the seizure.",
+      visualCues: { drowsy: true, hypoxic: true },
+      postureEffects: {
+        recovery: { tone: "good", msg: "Left lateral recovery position drains frothy secretions safely and protects the airway without forcing the clenched jaw.", obsDelta: { spo2: 2 } },
+        supine: { tone: "warn", msg: "Flat supine risks aspiration of frothy saliva and tongue airway obstruction during active status epilepticus!", obsDelta: { spo2: -2 } },
+        upright: { tone: "warn", msg: "Cannot sit upright during an active generalised tonic-clonic seizure: high risk of injury and airway obstruction!", obsDelta: { spo2: -3 } }
+      },
+      examZones: [
+        { id: "airway", side: "left", label: "Airway / Mouth", short: "Airway", durationMs: 1800, abnormal: true, summary: "Jaw clenched, frothy saliva, dusky lips", finding: "Jaw tightly clenched with frothy secretions at lips and lateral tongue bite; lips cyanosed. Never force an OPA between teeth!" },
+        { id: "neck", side: "left", label: "Neck / JVP / Trachea", short: "Neck & JVP", durationMs: 1600, abnormal: false, summary: "Trachea central, no neck trauma", finding: "Trachea central, no external neck swelling or deformity." },
+        { id: "chest", side: "left", label: "Chest / Lungs", short: "Chest", durationMs: 1900, abnormal: true, summary: "Irregular laboured breathing, SpO2 87%", finding: "Irregular, laboured respiratory effort during tonic-clonic spasms, SpO2 87% on room air, coarse transmitted upper airway secretions." },
+        { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 1700, abnormal: true, summary: "HR 134/min sinus tachycardia, BP 152/94", finding: "Marked sympathetic sinus tachycardia (HR 134/min) and hypertension (152/94 mmHg) driven by prolonged seizure activity." },
+        { id: "abdomen", side: "right", label: "Abdomen & Pelvis", short: "Abdomen", durationMs: 1600, abnormal: false, summary: "Tense during spasms, no masses", finding: "Abdominal wall taut during convulsion; no obvious trauma or distension. Remember pregnancy test in woman of childbearing potential." },
+        { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & IV", durationMs: 1800, abnormal: true, summary: "Rhythmic GTC jerking, epilepsy wristband, no rash", finding: "Continuous bilateral tonic-clonic limb jerking, CRT 2 s, no non-blanching rash. Medical alert wristband notes epilepsy (lamotrigine)." },
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Pupils & GCS", durationMs: 1800, abnormal: true, summary: "Unresponsive (GCS 3, seizing): check BM!", finding: "Unresponsive in active generalised tonic-clonic status epilepticus (>7 min), eyes deviated upward. Check capillary blood glucose immediately!" }
+      ]
+    },
+    "postop-laryngospasm": {
+      stationSec: 600,
+      patientMeta: { name: "Mr Oliver Grant", age: "26M", allergies: "NKDA", presentation: "PACU 4 min post-tonsillectomy: stridor -> silent see-saw chest, SpO2 78%" },
+      initialPosture: "supine",
+      optimalPosture: "supine",
+      postureGuideline: "AoA QRH 3-6 (Laryngospasm)",
+      postureRationale: "Supine in the sniffing position allows immediate two-handed jaw thrust with Larson's manoeuvre, tight-fitting 100% O2 CPAP mask seal and BVM/intubation access if suxamethonium is needed.",
+      visualCues: { laboured: true, hypoxic: true },
+      postureEffects: {
+        supine: { tone: "good", msg: "Supine sniffing position gives optimal access for two-handed jaw thrust (Larson's manoeuvre), tight CPAP mask seal and emergency BVM ventilation." },
+        upright: { tone: "warn", msg: "Sitting upright makes two-handed jaw thrust, tight Waters CPAP mask seal and emergency airway rescue very difficult!", obsDelta: { spo2: -3 } },
+        recovery: { tone: "warn", msg: "Do NOT roll to recovery until complete laryngospasm is broken: supine access is needed for tight-mask CPAP and BVM ventilation!", obsDelta: { spo2: -2 } }
+      },
+      examZones: [
+        { id: "airway", side: "left", label: "Airway / Mouth", short: "Airway", durationMs: 1900, abnormal: true, summary: "Silent complete obstruction, blood-stained secretions!", finding: "High-pitched inspiratory stridor has progressed to silent complete upper airway obstruction! Small blood-stained secretions visible in oropharynx post-tonsillectomy." },
+        { id: "neck", side: "left", label: "Neck / JVP / Trachea", short: "Neck & JVP", durationMs: 1800, abnormal: true, summary: "Marked tracheal tug & supraclavicular indrawing", finding: "Pronounced tracheal tug and deep supraclavicular indrawing with every inspiratory effort; trachea central, no neck haematoma." },
+        { id: "chest", side: "left", label: "Chest / Lungs", short: "Chest", durationMs: 2000, abnormal: true, summary: "Paradoxical see-saw movement, NO air entry, SpO2 78%!", finding: "Vigorous paradoxical chest-abdomen see-saw movement with virtually absent bilateral air entry! SpO2 78% and falling fast. Complete laryngospasm: 100% O2 CPAP + Larson's NOW!" },
+        { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 1700, abnormal: true, summary: "HR 128/min tachycardia (watch for hypoxic bradycardia)", finding: "Sinus tachycardia at 128/min, BP 146/88 mmHg. If hypoxia is not reversed within seconds, sudden hypoxic bradycardia and arrest will follow." },
+        { id: "abdomen", side: "right", label: "Abdomen", short: "Abdomen", durationMs: 1600, abnormal: true, summary: "Paradoxical outward bulge on inspiration", finding: "Abdomen pushes outward while chest draws inward (classic see-saw paradoxical movement of complete upper airway obstruction)." },
+        { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & IV", durationMs: 1700, abnormal: false, summary: "Patent 18G IV in left hand, CRT 2 s", finding: "Patent 18G IV cannula secured in dorsum of left hand (ready for immediate IV propofol / suxamethonium), CRT 2 s, dusky nailbeds." },
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Pupils & GCS", durationMs: 1700, abnormal: true, summary: "GCS 11, hypoxic agitation / light anaesthesia", finding: "Semi-conscious and agitated (GCS 11: E3 V2 M6) in the light excitatory plane of emergence from anaesthesia." }
+      ]
     }
   };
 
-  // Enrich all 8 cases with CPX profile metadata and default action guidelines/rationales
+  // Enrich all 12 cases with CPX profile metadata and default action guidelines/rationales
   window.A2E_CASES.forEach(function (c) {
     var prof = CPX_PROFILES[c.id];
     if (prof) {
