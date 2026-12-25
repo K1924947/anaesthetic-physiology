@@ -103,19 +103,19 @@ const noPads = await page.evaluate(() => {
   const drawn = () => Array.from(document.querySelectorAll("#scnMonitor .ecg-trace")).some((el) => el.getAttribute("d"));
   s.start("s4");
   const before = { attached: { ...s.sim.attached }, tag: tag(), drawn: drawn(), hr: (document.querySelector(".defib-num-ecg .stat-val") || {}).textContent };
+  s.act("sync");
+  const syncNoPads = last();
   s.act("charge");
-  const charge = last();
-  s.act("shock");
-  const shock = last();
+  const chargeUnindicated = last();
   s.act("pads");
   const pads = last();
   const after = { attached: { ...s.sim.attached }, tag: tag(), drawn: drawn() };
-  return { before, charge, shock, pads, after };
+  return { before, syncNoPads, chargeUnindicated, pads, after };
 });
 check("a monitored patient without pads still shows the ECG from the 3-lead",
   noPads.before.attached.leads && !noPads.before.attached.pads && noPads.before.drawn && noPads.before.hr !== "---", noPads.before);
-check("charge or shock without pads is blocked and prompts the learner to apply pads",
-  noPads.charge.keys.includes("a_noPads") && noPads.shock.keys.includes("a_noPads") && noPads.charge.v === "part", noPads);
+check("synchronised shock without pads prompts for pads, while unindicated charge gives clinical feedback",
+  noPads.syncNoPads.keys.includes("a_noPads") && noPads.syncNoPads.v === "part" && noPads.chargeUnindicated.keys.includes("a_chargePulse") && noPads.chargeUnindicated.v === "bad", noPads);
 check("applying pads then enables the defibrillator and keeps the ECG on the monitor",
   noPads.pads.v === "ok" && noPads.after.attached.pads && noPads.after.drawn, noPads.after);
 
@@ -125,14 +125,14 @@ const bare = await page.evaluate(() => {
   const before = { attached: { ...s.sim.attached }, tag: (document.querySelector("#scnMonitor .mon-tag") || {}).textContent || "", drawn: Array.from(document.querySelectorAll("#scnMonitor .ecg-trace")).some((el) => el.getAttribute("d")), hr: (document.querySelector(".defib-num-ecg .stat-val") || {}).textContent, spo2: (document.querySelector(".defib-num-spo2 .defib-num-unit") || {}).textContent };
   s.act("leads");
   const afterLeads = { attached: { ...s.sim.attached }, drawn: Array.from(document.querySelectorAll("#scnMonitor .ecg-trace")).some((el) => el.getAttribute("d")), hr: (document.querySelector(".defib-num-ecg .stat-val") || {}).textContent, tag: (document.querySelector("#scnMonitor .mon-tag") || {}).textContent || "" };
-  s.act("charge");
-  const charge = (() => { const l = s.sim.log.filter((x) => x.o).slice(-1)[0]; return { v: l.o.v, keys: l.o.keys }; })();
-  return { before, afterLeads, charge };
+  s.act("pace");
+  const paceNoPads = (() => { const l = s.sim.log.filter((x) => x.o).slice(-1)[0]; return { v: l.o.v, keys: l.o.keys }; })();
+  return { before, afterLeads, paceNoPads };
 });
 check("a case with no monitoring starts with --- and No pads, and no ECG trace",
   !bare.before.attached.pads && !bare.before.attached.leads && bare.before.hr === "---" && /No pads/i.test(bare.before.tag) && !bare.before.drawn, bare.before);
-check("applying a 3-lead shows the ECG but is not enough to charge or shock",
-  bare.afterLeads.attached.leads && !bare.afterLeads.attached.pads && bare.afterLeads.drawn && bare.charge.keys.includes("a_noPads"), bare);
+check("applying a 3-lead shows the ECG but is not enough to pace or shock without pads",
+  bare.afterLeads.attached.leads && !bare.afterLeads.attached.pads && bare.afterLeads.drawn && bare.paceNoPads.keys.includes("a_noPads"), bare);
 
 const review = await page.evaluate(() => {
   window.__scn.start("s1");
