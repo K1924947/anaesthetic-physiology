@@ -783,14 +783,14 @@ var RHYTHMS = {
     features: ["Regular narrow complex tachycardia, usually about 150 to 250 /min (this strip 165 to 210)", "P waves usually hidden in the QRS, or a pseudo r' in V1", "Abrupt onset and offset; rate fixed"],
     mechanism: "Re-entry within the AV node using slow and fast pathways (AVNRT). AVRT uses an accessory pathway instead.",
     management: ["Vagal manoeuvres, then adenosine 6 mg, 12 mg, 18 mg rapid IV (RCUK; the BNF lists 6, 12, 12 mg); synchronised shock if unstable."],
-    trap: "SVT versus sinus tachycardia: SVT starts and stops abruptly and does not vary with stimulation or fluid. Never give adenosine for an irregular broad complex tachycardia (possible pre-excited AF).",
+    trap: "SVT versus sinus tachycardia: SVT starts and stops abruptly and does not vary with stimulation or fluid. Never give adenosine for an irregular broad-complex tachycardia (possible pre-excited AF), asthma or COPD with bronchospasm, second- or third-degree AV block, or sick sinus syndrome (unless paced).",
     distract: ["sinus_tachy", "flutter21", "vt", "af"]
   },
   vt: {
     name: "Monomorphic ventricular tachycardia", gen: "vt",
     features: ["Three or more consecutive broad complexes (QRS over 0.12 s) faster than 100 /min (this strip 150 to 190)", "Regular, every complex the same shape", "Supporting signs on a 12-lead: AV dissociation, capture and fusion beats, extreme axis, chest lead concordance"],
     mechanism: "Re-entry around ventricular scar (for example old MI) or abnormal automaticity. May degenerate into VF.",
-    management: ["No pulse: shockable cardiac arrest. Pulse with life-threatening features: synchronised shock, up to 3 attempts. Stable: treat as VT (synchronised shock, or drugs if sedation or anaesthesia risk is too high)."],
+    management: ["No pulse: shockable cardiac arrest. Pulse with life-threatening features: synchronised shock, up to 3 attempts. Stable: treat as VT (synchronised shock, or if sedation/anaesthesia risk is too high, IV procainamide 10 to 15 mg/kg over 20 min, max 1 g, or IV amiodarone 300 mg over 10 to 60 min then 900 mg over 24 h per RCUK 2025)."],
     trap: "Treat any regular broad complex tachycardia as VT unless SVT with aberrant conduction is already known. A normal BP does not exclude VT.",
     distract: ["svt", "torsades", "vf", "lbbb"]
   },
@@ -870,7 +870,7 @@ var RHYTHMS = {
     name: "Wolff-Parkinson-White pattern (pre-excitation)", gen: "wpw",
     features: ["Short PR under 0.12 s", "Delta wave: slurred upstroke at the start of the QRS", "QRS widened (over 0.11 s) with secondary ST-T changes"],
     mechanism: "An accessory pathway (bundle of Kent) bypasses the AV node and pre-excites part of the ventricle. Risk of AVRT and pre-excited AF.",
-    management: ["No algorithm step in sinus rhythm. During a tachycardia, adenosine is only for patients without pre-excitation, and verapamil and digoxin are contraindicated with an accessory pathway."],
+    management: ["No algorithm step in sinus rhythm. In a regular narrow-complex tachycardia (orthodromic AVRT, no pre-excitation seen on the tachycardia ECG), treat as a regular narrow-complex tachycardia (vagal manoeuvres, then adenosine). In pre-excited tachycardias (antidromic AVRT or pre-excited AF), never give adenosine, verapamil, diltiazem, digoxin or IV amiodarone."],
     trap: "WPW pattern is the ECG appearance; WPW syndrome is the pattern plus tachyarrhythmias. The delta wave can be mistaken for bundle branch block.",
     distract: ["lbbb", "first_degree", "junctional", "sinus"]
   },
@@ -878,7 +878,7 @@ var RHYTHMS = {
     name: "Pre-excited AF (AF with an accessory pathway)", gen: "pre_af",
     features: ["Irregularly irregular", "Very fast: rates can exceed 200 to 250 /min, with very short RR intervals", "Broad QRS complexes of varying width and shape (varying degrees of pre-excitation)"],
     mechanism: "AF impulses conduct down an accessory pathway that lacks the AV node's slowing, so the ventricles can be driven fast enough to degenerate into VF.",
-    management: ["Procainamide or cardioversion. Adenosine is only for patients without pre-excitation; verapamil and digoxin are contraindicated with an accessory pathway."],
+    management: ["Synchronised DC cardioversion or IV procainamide (RCUK 2025). Never give AV-nodal blockers (adenosine, verapamil, diltiazem, digoxin) or IV amiodarone, which can accelerate accessory-pathway conduction and precipitate VF."],
     trap: "Looks like 'irregular VT' or AF with bundle branch block. The clues are extreme rate, irregularity and QRS width that changes beat to beat.",
     distract: ["af_bbb", "vt", "torsades", "vf"]
   },
@@ -2286,7 +2286,7 @@ var TXT = {
     nextStep: "After a shock, immediately resume CPR for 2 minutes."
   },
   a_resumeFirst: {
-    full: "After a shock, resume compressions immediately; other tasks happen during the 2-minute cycle.",
+    full: "After a shock, resume compressions immediately; other tasks happen during the 2-minute cycle. (RCUK allows up to three stacked shocks only in a witnessed, monitored VF/pVT arrest with a defibrillator immediately at the bedside, such as in the cath lab or CCU; standard ward arrests use single shocks followed by 2 minutes of CPR.)",
     guideline: "ALS: immediately resume CPR for 2 min",
     src: "als",
     flag: 1,
@@ -3416,7 +3416,7 @@ Object.assign(TXT, {
   h1_assess: T("Asystole: a non-shockable arrest. Confirm the leads, the gain and that this is true asystole, then resume CPR and give adrenaline as soon as possible.", "ALS: non-shockable", "adrNon", { outcome: "Asystole: a non-shockable arrest. Confirm the leads, the gain and that this is true asystole.", nextStep: "Resume CPR and give adrenaline as soon as possible." }),
   h1_cpr: T("CPR 30:2 is under way. In a non-shockable arrest, adrenaline 1 mg is due as soon as possible, and reversible causes should be treated.", "ALS: non-shockable", "adrNon", { outcome: "CPR 30:2 is under way.", nextStep: "In a non-shockable arrest, adrenaline 1 mg is due as soon as possible, and reversible causes should be treated." }),
   h1_shock: T("Do not shock asystole. It is a non-shockable rhythm.", "ALS: non-shockable", "als", { whyWrong: "This is asystole, a non-shockable rhythm, so a shock will not help." }),
-  h1_causes: T("The history (missed dialysis, a very high potassium) points to hyperkalaemia as the reversible cause.", "ALS: identify and treat reversible causes", "causes", { outcome: "The history (missed dialysis, a very high potassium) points to hyperkalaemia as the reversible cause." }),
+  h1_causes: T("The history (missed haemodialysis) points to hyperkalaemia as the reversible cause; confirm with a blood gas.", "ALS: identify and treat reversible causes", "causes", { outcome: "The history (missed haemodialysis) points to hyperkalaemia as the reversible cause; confirm with a blood gas." }),
   h1_calcium: T("Calcium chloride 10 mL of 10% IV given in hyperkalaemic cardiac arrest, to antagonise the membrane effect of high potassium. RCUK 2025 special circumstances: in hyperkalaemic cardiac arrest, administer 10 mL 10% calcium chloride IV and 50 mmol sodium bicarbonate IV, through separate lines or with a flush in between.", "Special circumstances: hyperkalaemic cardiac arrest", "hyperkArrest", { outcome: "Calcium chloride 10 mL of 10% IV given in hyperkalaemic cardiac arrest, to antagonise the membrane effect of high potassium.", nextStep: "Also give sodium bicarbonate 50 mmol IV, through a separate line or with a flush in between. Continue ALS." }),
   h1_calciumEarly: T("Calcium chloride is the right drug if this arrest is caused by hyperkalaemia. Naming the reversible cause first keeps the team aligned, but the dose itself is still indicated.", "Special circumstances: hyperkalaemic cardiac arrest", "hyperkArrest", { outcome: "Calcium chloride given.", whyWrong: "The reversible cause had not yet been named, but calcium is still indicated if hyperkalaemia is the cause." }),
   h1_bicarb: T("Sodium bicarbonate 50 mmol IV is part of the RCUK 2025 special-circumstances treatment of hyperkalaemic cardiac arrest, given through a separate line from calcium or with a flush in between. Calcium chloride is still required. With calcium, this is the hyperkalaemic cardiac arrest line: 10 mL 10% calcium chloride IV and 50 mmol sodium bicarbonate IV, through separate lines or with a flush in between.", "Special circumstances: hyperkalaemic cardiac arrest", "hyperkArrest", { outcome: "Sodium bicarbonate 50 mmol IV given, through a separate line or with a flush.", nextStep: "Make sure calcium chloride 10 mL of 10% IV has been given as well." }),
@@ -3532,7 +3532,7 @@ Object.assign(TXT, {
   h15_causes: T("The sudden collapse after a long-haul flight, with breathlessness, points to thrombosis: pulmonary embolism, one of the 4 Ts.", "ALS: identify and treat reversible causes (thrombosis)", "causes", { outcome: "The sudden collapse after a long-haul flight, with breathlessness, points to thrombosis: pulmonary embolism." }),
   h16_causes: T("After recent cardiac surgery, with rising chest-drain output, cardiac tamponade is the reversible cause, one of the 4 Ts. Emergency re-sternotomy is the Resuscitation Council UK special-circumstances action.", "ALS: identify and treat reversible causes (tamponade); special circumstances: cardiac surgery", "causes", { outcome: "After recent cardiac surgery, with rising chest-drain output, cardiac tamponade is the reversible cause." }),
   h17_causes: T("The history of a difficult intubation, with deep cyanosis and poor chest movement, points to hypoxia, one of the 4 Hs. Confirm the tracheal tube and give 100% oxygen.", "ALS: identify and treat reversible causes (hypoxia)", "causes", { outcome: "The history of a difficult intubation, with deep cyanosis and poor chest movement, points to hypoxia." }),
-  h18_causes: T("High-dose loop and thiazide diuretics with a potassium of 2.1 mmol/L point to hypokalaemia as the reversible cause, one of the 4 Hs.", "ALS: identify and treat reversible causes (hypokalaemia)", "causes", { outcome: "High-dose loop and thiazide diuretics with a potassium of 2.1 mmol/L point to hypokalaemia as the reversible cause." }),
+  h18_causes: T("High-dose loop and thiazide diuretics point to hypokalaemia as the reversible cause (one of the 4 Hs); confirm with a blood gas.", "ALS: identify and treat reversible causes (hypokalaemia)", "causes", { outcome: "High-dose loop and thiazide diuretics with a potassium of 2.1 mmol/L point to hypokalaemia as the reversible cause." }),
   h15_fibrin: T("Use fibrinolytic drugs for cardiac arrest when pulmonary embolism is the suspected cause of cardiac arrest. No named agent or dose is modelled; follow local protocol.", "Special circumstances and ALS: thrombolytic drugs when PE is suspected", "special", { outcome: "Fibrinolytic or thrombolytic drug given, following local protocol." }),
   h15_fibrinEarly: T("Fibrinolytic drugs are the right idea if pulmonary embolism is suspected, but first name the reversible cause and continue ALS.", "Special circumstances: pulmonary embolism", "special", { outcome: "Fibrinolytic or thrombolytic drug given.", whyWrong: "Identify the suspected cause as well." }),
   h15_rosc: T("A pulse has returned after thrombolysis and further CPR. Teaching note: the guideline text is, in select patients with suspected pulmonary embolism, consider CPR for 60-90 min after administration of thrombolytic drugs. This simulation is compressed to a few further cycles, not a literal 60 minutes of play.", "ALS: thrombolytic drugs; immediately after ROSC", "special", { outcome: "A pulse has returned after thrombolysis and further CPR." }),
@@ -3562,6 +3562,14 @@ Object.assign(TXT, {
   h21_procain: T("Procainamide is started for atrial fibrillation with pre-excitation. The rate settles. Not stocked in many UK hospitals; follow local protocol.", "Tachyarrhythmia: AF with pre-excitation, procainamide or cardioversion", "procain", { outcome: "Procainamide started. The rate settles." }),
   h21_sync: T("Synchronised cardioversion is performed for atrial fibrillation with pre-excitation. Sinus rhythm is restored.", "Tachyarrhythmia: AF with pre-excitation, procainamide or cardioversion", "tachy", { outcome: "Synchronised cardioversion restores sinus rhythm." }),
   h21_aden: T("Adenosine is not the treatment for atrial fibrillation with pre-excitation. AV nodal blockade can accelerate conduction down the accessory pathway, risking ventricular fibrillation.", "Tachyarrhythmia: adenosine if no pre-excitation", "tachy", { whyWrong: "Do not give adenosine when pre-excitation is present. AV nodal blockade can accelerate conduction down the accessory pathway, risking VF." }),
+  h21_amio: T("Avoid IV amiodarone in pre-excited atrial fibrillation. Like other AV-nodal blocking agents, IV amiodarone can accelerate conduction down the accessory pathway and precipitate ventricular fibrillation (RCUK 2025 / ESC / NICE). Use synchronised DC cardioversion or IV procainamide instead. (Flagged for senior review.)", "Tachyarrhythmia: pre-excited AF", "tachy", { whyWrong: "Avoid IV amiodarone in pre-excited AF; use synchronised DC cardioversion or IV procainamide." }),
+  h16_adr: T("After recent cardiac surgery, avoid routine 1 mg IV adrenaline boluses because rebound hypertension on ROSC risks severe bleeding and graft disruption. EACTS and RCUK Special Circumstances advise cautious titration in 50 to 100 microgram aliquots under senior guidance, and prioritising immediate emergency re-sternotomy. (Flagged for senior review.)", "Special circumstances: cardiac surgery", "special", { outcome: "Routine 1 mg adrenaline cautioned after recent cardiac surgery; prioritise emergency re-sternotomy.", whyWrong: "Avoid routine 1 mg adrenaline boluses after recent cardiac surgery; titrate 50 to 100 micrograms cautiously under senior guidance." }),
+  h18_kclAgain: T("An arrest potassium bolus has already been given. Do not repeat bolus potassium without rechecking serum K+ and ECG response, as excess potassium risks lethal hyperkalaemia.", "Special circumstances: hypokalaemia", "special", { whyWrong: "An arrest potassium bolus has already been given." }),
+  h18_mgAgain: T("Magnesium 8 mmol (2 g) IV has already been given.", "Special circumstances: hypokalaemia", "special", { outcome: "Magnesium has already been given." }),
+  h1_calciumAgain: T("IV calcium has already been given in this arrest. Reassess the ECG before considering any further dose.", "Special circumstances: hyperkalaemia", "special", { whyWrong: "IV calcium has already been given." }),
+  h1_bicarbAgain: T("Sodium bicarbonate has already been given in this arrest.", "Special circumstances: hyperkalaemia", "special", { whyWrong: "Sodium bicarbonate has already been given." }),
+  h1_insulinAgain: T("Insulin with glucose has already been given.", "Special circumstances: hyperkalaemia", "special", { whyWrong: "Insulin with glucose has already been given." }),
+  h15_fibrinAgain: T("Fibrinolytic therapy has already been given. Continue CPR for at least 60 to 90 minutes before considering stopping resuscitation.", "Special circumstances: thrombosis (PE)", "special", { whyWrong: "A fibrinolytic has already been given." }),
   h21_verap: T("Verapamil is contraindicated in atrial flutter or fibrillation associated with accessory conducting pathways (for example Wolff-Parkinson-White syndrome). AV nodal blockade can accelerate conduction down the accessory pathway, risking ventricular fibrillation.", "BNF: verapamil hydrochloride, contraindications", "tachy", { whyWrong: "Do not give verapamil in pre-excited atrial fibrillation. AV nodal blockade can accelerate conduction down the accessory pathway, risking VF." }),
   h22_assess: T("Regular narrow-complex tachycardia at about 180 /min with no visible P waves, in an alert patient with no adverse features. The tachyarrhythmia algorithm for stable, narrow and regular: vagal manoeuvres; if ineffective, adenosine.", "Tachyarrhythmia: stable, narrow and regular", "narrow", { outcome: "Stable regular narrow-complex tachycardia." }),
   h22_partVT: T("This patient is stable with a regular narrow-complex tachycardia. The RCUK tachyarrhythmia algorithm for stable, narrow and regular is: vagal manoeuvres; if ineffective, adenosine 6 mg, then 12 mg, then 18 mg; if ineffective, verapamil or a beta-blocker; if ineffective, synchronised shock. Amiodarone and procainamide are not on that branch, and a synchronised shock is its last step, not its first.", "Tachyarrhythmia: stable, narrow and regular", "narrow", { outcome: "Treatment given.", whyWrong: "Not first line here. For a stable regular narrow-complex tachycardia, RCUK starts with vagal manoeuvres, then adenosine. Amiodarone and procainamide are not on that branch, and a synchronised shock comes last." })
@@ -3593,7 +3601,7 @@ var HIDDEN_SCENARIOS = [];
 
 HIDDEN_SCENARIOS.push(
   { id: "h1", group: "Cardiac arrest", title: "Asystole from hyperkalaemia",
-    listTitle: "Non-shockable arrest: asystole",
+    listTitle: "Unresponsive haemodialysis patient",
     blurb: "A haemodialysis patient is unresponsive this morning.",
     scene: "A 61-year-old who usually has haemodialysis three times a week missed yesterday's session. The team was called to review them this morning. They are now unresponsive and not breathing normally. CPR 30:2 has been started and pads are on. Compressions are paused for the first rhythm check.",
     start: { rhythm: { gen: "asystole" }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
@@ -3642,6 +3650,7 @@ HIDDEN_SCENARIOS.push(
       }
       if (a === "causes") { st.did.causes = 1; return O("ok", "h1_causes", { phys: "hyperk" }); }
       if (a === "calcium") {
+        if (st.did.calcium) return O("bad", "h1_calciumAgain");
         st.did.calcium = 1;
         var slow = st._act && st._act.opt === "calcium:slow";
         var keys = st.did.causes ? "h1_calcium" : ["h1_calciumEarly", "h1_calcium"];
@@ -3651,8 +3660,8 @@ HIDDEN_SCENARIOS.push(
         }
         return O(st.did.causes ? "ok" : "part", keys, { phys: "hyperk" });
       }
-      if (a === "bicarb") { st.did.bicarb = 1; return O("ok", "h1_bicarb"); }
-      if (a === "insulin") { st.did.insulin = 1; return O("ok", "h1_insulin"); }
+      if (a === "bicarb") { if (st.did.bicarb) return O("bad", "h1_bicarbAgain"); st.did.bicarb = 1; return O("ok", "h1_bicarb"); }
+      if (a === "insulin") { if (st.did.insulin) return O("bad", "h1_insulinAgain"); st.did.insulin = 1; return O("ok", "h1_insulin"); }
       if (a === "expert") return O("ok", "a_expert");
       return null;
     } }
@@ -3660,7 +3669,7 @@ HIDDEN_SCENARIOS.push(
 
 HIDDEN_SCENARIOS.push(
   { id: "h2", group: "Cardiac arrest", title: "PEA from tension pneumothorax",
-    listTitle: "Non-shockable arrest: PEA on the high-dependency unit",
+    listTitle: "Collapse on the high-dependency unit after a procedure",
     blurb: "Unresponsive on the high-dependency unit shortly after a procedure.",
     scene: "A 58-year-old has just had a right internal jugular central line on the high-dependency unit. They suddenly become unresponsive and not breathing normally. The right chest is resonant, with no air entry, and the trachea is deviated to the left. CPR 30:2 is under way and pads are on. Compressions are paused for a rhythm check.",
     start: { rhythm: { gen: "pea", opts: { lo: 100, hi: 120 } }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
@@ -3714,7 +3723,7 @@ HIDDEN_SCENARIOS.push(
 
 HIDDEN_SCENARIOS.push(
   { id: "h3", group: "Cardiac arrest", title: "Refractory VF: a longer shockable arrest",
-    listTitle: "Shockable arrest: a longer VF arrest",
+    listTitle: "Prolonged collapse in the emergency department",
     blurb: "Collapse in the emergency department waiting room. This arrest will not be brief.",
     scene: "A 72-year-old collapses in the emergency department waiting room. Unresponsive and not breathing normally. The resuscitation team is present, CPR 30:2 has been started and defibrillator pads are on. Compressions are paused for the first rhythm check. This arrest will not be brief.",
     start: { rhythm: { gen: "vf" }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
@@ -4241,7 +4250,7 @@ var CAUSE_TACHY = [
 
 /* Per-scenario extras: correct cause ids, dangerous extra actions, labs, ask text, monitor ranges. */
 var SCN_EXTRAS = {
-  s1: { kind: "arrest", causes: [], harm: [], mon: { arrest: true } },
+  s1: { kind: "arrest", causes: [], harm: [], mon: { arrest: true }, labs: { k: 4.3, na: 139, ica: 1.18, hb: 132, lactate: 6.2, ph: 7.21, pco2: 6.4, po2: 8.8, glu: 7.4, temp: 36.7 } },
   s2: { kind: "arrest", causes: ["hypovolaemia"], harm: [], mon: { arrest: true },
         labs: { k: 4.2, na: 138, ica: 1.18, hb: 78, lactate: 8.4, ph: 7.18, pco2: 5.8, po2: 9.5, glu: 6.4, temp: 36.4 },
         ask: {
@@ -4250,7 +4259,7 @@ var SCN_EXTRAS = {
           history: "Theatre notes: major abdominal surgery yesterday with ongoing blood loss into the drains.",
           airway: "Airway patent. High-flow oxygen is on. Chest is moving equally."
         } },
-  s3: { kind: "brady", causes: [], harm: [], mon: { hr: 40, spo2: 94, rr: 18, sys: 78, dia: 44, trend: -1 } },
+  s3: { kind: "brady", causes: [], harm: [], mon: { hr: 40, spo2: 94, rr: 18, sys: 78, dia: 44, trend: -1 }, labs: { k: 4.4, na: 138, ica: 1.18, hb: 124, lactate: 3.4, ph: 7.33, pco2: 4.9, po2: 9.6, glu: 6.8, temp: 36.6 } },
   s4: { kind: "tachy", causes: [], harm: [], mon: { hr: 180, spo2: 98, rr: 18, sys: 128, dia: 78, trend: 0 } },
   s5: { kind: "tachy", causes: ["ischaemia"], harm: ["aden"], mon: { hr: 190, spo2: 93, rr: 24, sys: 76, dia: 40, trend: -1 } },
   s6: { kind: "tachy", causes: ["drugs", "hypokalaemia"], harm: [], mon: { hr: 88, spo2: 97, rr: 16, sys: 104, dia: 62, trend: 0 },
@@ -4265,23 +4274,23 @@ var SCN_EXTRAS = {
           gas: "pH 7.22, PaCO2 4.4 kPa, PaO2 11.2 kPa, lactate 3.6 mmol/L, K+ 7.8 mmol/L, Na+ 132 mmol/L, ionised Ca 1.05 mmol/L, Hb 102 g/L.",
           history: "Usual haemodialysis three times a week. Yesterday's session was missed. No other new medicines."
         } },
-  h2: { kind: "arrest", causes: ["tension"], harm: [], mon: { arrest: true },
+  h2: { kind: "arrest", causes: ["tension"], harm: [], mon: { arrest: true }, labs: { k: 4.3, na: 139, ica: 1.17, hb: 132, lactate: 7.2, ph: 7.15, pco2: 7.4, po2: 6.8, glu: 7.4, temp: 36.6 },
         ask: {
           examine: "Trachea deviated to the left. Right chest is resonant with no air entry. Distended neck veins. Pupils mid-size and reactive.",
           history: "A right internal jugular central line was just being placed.",
           airway: "Airway patent. High-flow oxygen is on. The right chest is not moving well."
         } },
-  h3: { kind: "arrest", causes: [], harm: [], mon: { arrest: true } },
-  h4: { kind: "arrest", causes: [], harm: [], mon: { arrest: true } },
+  h3: { kind: "arrest", causes: [], harm: [], mon: { arrest: true }, labs: { k: 4.5, na: 139, ica: 1.16, hb: 130, lactate: 7.8, ph: 7.16, pco2: 6.8, po2: 8.4, glu: 7.8, temp: 36.6 } },
+  h4: { kind: "arrest", causes: [], harm: [], mon: { arrest: true }, labs: { k: 4.4, na: 139, ica: 1.17, hb: 130, lactate: 6.8, ph: 7.19, pco2: 6.5, po2: 8.6, glu: 7.2, temp: 36.6 } },
   h5: { kind: "tachy", causes: [], harm: [], mon: { hr: 170, spo2: 99, rr: 16, sys: 124, dia: 76, trend: 0 } },
   h6: { kind: "tachy", causes: [], harm: ["aden"], mon: { hr: 160, spo2: 92, rr: 26, sys: 80, dia: 50, trend: -1 } },
   h7: { kind: "tachy", causes: ["ischaemia"], harm: [], mon: { hr: 150, spo2: 97, rr: 16, sys: 126, dia: 80, trend: 0 } },
   h8: { kind: "brady", causes: [], harm: [], mon: { hr: 32, spo2: 95, rr: 16, sys: 110, dia: 68, trend: 0 } },
-  h9: { kind: "arrest", causes: ["hypokalaemia"], harm: [], mon: { arrest: true }, labs: { k: 2.8 } },
+  h9: { kind: "arrest", causes: ["hypokalaemia"], harm: [], mon: { arrest: true }, labs: { k: 2.8, mg: 0.65, na: 136, ica: 1.16, hb: 126, lactate: 5.4, ph: 7.26, pco2: 5.8, po2: 9.4, glu: 6.8, temp: 36.7 } },
   h10: { kind: "tachy", causes: ["ischaemia"], harm: ["aden"], mon: { hr: 180, spo2: 91, rr: 22, sys: 82, dia: 48, trend: -1 } },
   h11: { kind: "brady", causes: [], harm: [], mon: { hr: 38, spo2: 94, rr: 18, sys: 76, dia: 42, trend: -1 } },
   h12: { kind: "brady", causes: [], harm: [], mon: { hr: 36, spo2: 95, rr: 16, sys: 74, dia: 40, trend: -1 } },
-  h13: { kind: "arrest", causes: [], harm: [], mon: { arrest: true } },
+  h13: { kind: "arrest", causes: [], harm: [], mon: { arrest: true }, labs: { k: 4.6, na: 138, ica: 1.15, hb: 128, lactate: 8.4, ph: 7.14, pco2: 7.0, po2: 8.2, glu: 8.1, temp: 36.5 } },
   h14: { kind: "arrest", causes: ["hypovolaemia"], harm: [], mon: { arrest: true },
         labs: { k: 4.1, na: 138, ica: 1.16, hb: 72, lactate: 8.8, ph: 7.16, pco2: 5.9, po2: 9.2, glu: 6.2, temp: 36.3 },
         ask: {
@@ -4290,27 +4299,27 @@ var SCN_EXTRAS = {
           history: "Major abdominal surgery yesterday, with ongoing blood loss into the drains.",
           airway: "Airway patent. High-flow oxygen is on. Chest is moving equally."
         } },
-  h15: { kind: "arrest", causes: ["thrombosis"], harm: [], mon: { arrest: true },
+  h15: { kind: "arrest", causes: ["thrombosis"], harm: [], mon: { arrest: true }, labs: { k: 4.4, na: 138, ica: 1.16, hb: 136, lactate: 8.2, ph: 7.17, pco2: 6.2, po2: 6.1, glu: 7.6, temp: 36.6 },
         ask: {
           history: "Arrived yesterday after a long-haul flight. Sudden breathlessness, then collapse. No known heart or lung disease.",
           examine: "Markedly cyanosed. Neck veins may be full. Chest moving equally. No rash.",
           airway: "Airway patent. High-flow oxygen is on."
         } },
-  h16: { kind: "arrest", causes: ["tamponade"], harm: [], mon: { arrest: true },
+  h16: { kind: "arrest", causes: ["tamponade"], harm: [], mon: { arrest: true }, labs: { k: 4.4, na: 138, ica: 1.14, hb: 92, lactate: 7.6, ph: 7.18, pco2: 6.0, po2: 8.8, glu: 8.4, temp: 36.4 },
         ask: {
           history: "Day 2 after coronary artery bypass grafts. Chest drain output has increased.",
           examine: "The chest is closed with a sternotomy dressing. Drain output is heavy. Neck veins may be full.",
           airway: "Airway patent. High-flow oxygen is on."
         } },
-  h17: { kind: "arrest", causes: ["hypoxia"], harm: [], mon: { arrest: true }, airway: { adv: "ett", oesoph: true },
+  h17: { kind: "arrest", causes: ["hypoxia"], harm: [], mon: { arrest: true }, airway: { adv: "ett", oesoph: true }, labs: { k: 4.5, na: 139, ica: 1.16, hb: 134, lactate: 7.9, ph: 7.06, pco2: 9.8, po2: 4.6, glu: 7.5, temp: 36.7 },
         ask: {
           history: "Difficult intubation on the ward immediately before the arrest.",
           examine: "Deeply cyanosed. Chest movement is poor. Look at the tracheal tube and ETCO2.",
           airway: "The tracheal tube position needs to be confirmed. Waveform capnography shows a flat trace during compressions. Exclude unrecognised oesophageal intubation. Give 100% oxygen."
         } },
-  h18: { kind: "arrest", causes: ["hypokalaemia"], harm: [], mon: { arrest: true }, labs: { k: 2.1, mg: 0.6 },
+  h18: { kind: "arrest", causes: ["hypokalaemia"], harm: [], mon: { arrest: true }, labs: { k: 2.1, mg: 0.6, na: 132, ica: 1.18, hb: 118, lactate: 5.8, ph: 7.44, pco2: 6.0, po2: 9.4 },
         ask: {
-          gas: "pH 7.38, PaCO2 4.8 kPa, PaO2 11.0 kPa, lactate 2.4 mmol/L, K+ 2.1 mmol/L, Na+ 132 mmol/L, ionised Ca 1.18 mmol/L, Hb 118 g/L.",
+          gas: "pH 7.44, PaCO2 6.0 kPa, HCO3- 30 mmol/L (mixed diuretic metabolic alkalosis and arrest lactic acidosis), PaO2 9.4 kPa, lactate 5.8 mmol/L, K+ 2.1 mmol/L, Mg2+ 0.6 mmol/L, Na+ 132 mmol/L, ionised Ca 1.18 mmol/L, Hb 118 g/L.",
           history: "High-dose loop and thiazide diuretics. No other new medicines recorded."
         } },
   h19: { kind: "tachy", causes: ["ischaemia"], harm: [], mon: { hr: 150, spo2: 97, rr: 16, sys: 124, dia: 72, trend: 0 } },
@@ -4445,7 +4454,7 @@ function defaultEvent(a, label, resolved) {
     iso: "Isoprenaline infusion started.",
     observe: "Observe and reassess later chosen.",
     nibp: "NIBP cycled.",
-    pads: "Defibrillator pads applied in the antero-lateral position, with the lateral (apical) pad directly below the armpit in the mid-axillary line. After three failed shocks in a refractory shockable rhythm, consider a fresh set of pads in the antero-posterior position for a defibrillation vector change.",
+    pads: "Defibrillator pads applied in the antero-lateral position, with the lateral (apical) pad directly below the armpit in the mid-axillary line.",
     leads: "3-lead ECG attached.",
     spo2Probe: "SpO2 probe attached.",
     nibpCuff: "NIBP cuff attached.",
@@ -4508,7 +4517,7 @@ Object.assign(TXT, {
   h14_signs: T("Signs of life during CPR: purposeful movement and breathing, together with the other signs shown. Use a combination of clinical and physiological signs of ROSC (consciousness, purposeful movement, an arterial waveform, and an ETCO2 rise) before stopping compressions for rhythm analysis and a pulse check. An ETCO2 rise alone is not a reason to stop compressions, and a low ETCO2 alone is not a reason to stop resuscitation.", "ALS: signs of ROSC during CPR", "capnoRosc", { outcome: "Signs of life appeared during CPR." }),
   h14_roscEarly: T("Compressions stopped for signs of life. The rhythm is organised and there is a pulse: ROSC. Continue ABCDE and the usual post-ROSC targets, and keep treating the bleeding.", "ALS: signs of ROSC during CPR; immediately after ROSC", "capnoRosc", { outcome: "ROSC confirmed at an early check for signs of life." }),
   h14_ffCheck: T("CPR continued to the end of the 2-minute cycle, then the rhythm and pulse check confirmed ROSC. With a combination of signs of life during CPR, it is reasonable to stop and check early instead.", "ALS: rhythm and pulse check at the end of the cycle", "capnoRosc", { outcome: "End of the cycle: rhythm and pulse checked, ROSC confirmed." }),
-  a_pads: T("Defibrillator pads applied in the antero-lateral position, the first-choice position. Place the lateral (apical) pad directly below the armpit in the mid-axillary line. The monitor now shows the ECG from the pads, and a shock can be delivered if indicated.", "ALS: attach defibrillator pads in the antero-lateral position", "pads", { outcome: "Defibrillator pads applied in the antero-lateral position, with the lateral (apical) pad directly below the armpit in the mid-axillary line. After three failed shocks in a refractory shockable rhythm, consider a fresh set of pads in the antero-posterior position for a defibrillation vector change.", nextStep: "If a shockable rhythm persists after three failed shocks, consider a fresh set of pads in the antero-posterior position for a defibrillation vector change." }),
+  a_pads: T("Defibrillator pads applied in the antero-lateral position, the first-choice position. Place the lateral (apical) pad directly below the armpit in the mid-axillary line. The monitor now shows the ECG from the pads, and a shock can be delivered if indicated.", "ALS: attach defibrillator pads in the antero-lateral position", "pads", { outcome: "Defibrillator pads applied in the antero-lateral position, with the lateral (apical) pad directly below the armpit in the mid-axillary line." }),
   a_sgaLeak: T("The SGA is leaking and ventilation is inadequate, so pause compressions for ventilation at 30:2. Continuous compressions at about 10 breaths a minute can resume if a better seal is achieved or a tracheal tube is placed.", "ALS: SGA leak, pause for 30:2", "advAirway", { outcome: "Switched back to 30:2 because of an SGA leak." }),
   a_sgaLeakNoSga: T("Switching back to 30:2 for a leak applies once a supraglottic airway is in place and ventilation is inadequate.", "ALS: SGA leak, pause for 30:2", "advAirway", { outcome: "30:2 considered.", whyWrong: "This step is for an SGA that is already in place and leaking." }),
   a_sgaLeakEtt: T("A tracheal tube should give a sealed airway. If ventilation is inadequate, check the tube, the circuit and waveform ETCO2 rather than switching to 30:2 as for an SGA leak.", "ALS: SGA leak, pause for 30:2", "advAirway", { outcome: "30:2 considered.", whyWrong: "This 30:2 leak step is for a leaking SGA, not a tracheal tube." }),
@@ -4673,7 +4682,7 @@ var DEFIB_NEED_PADS = { shock: 1, sync: 1, charge: 1, clear: 1, padsAP: 1, pace:
 function attachOutcome(a, st) {
   if (!st) return null;
   if (!st.attached) initAttached(st);
-  if (DEFIB_NEED_PADS[a] && !st.attached.pads) return O("part", "a_noPads");
+  if (DEFIB_NEED_PADS[a] && !st.attached.pads && (a === "pace" || a === "sync" || electricalShockIndicated(st))) return O("part", "a_noPads");
   if (a === "nibp" && !st.attached.nibp) return O("info", "a_noCuff");
   if (!ATTACH_ACTS[a]) return null;
   var flag = a === "pads" ? "pads" : a === "leads" ? "leads" : a === "spo2Probe" ? "spo2" : "nibp";
@@ -6454,8 +6463,8 @@ var R_SINUS_ROSC = { gen: "sinus_tachy", opts: { lo: 100, hi: 112 } };
 
 var SCENARIOS = [
   { id: "s1", group: "Cardiac arrest", title: "Shockable arrest: VF to ROSC",
-    listTitle: "Monitored collapse on a medical ward",
-    blurb: "Collapse on a medical ward. Monitored arrest with a shockable rhythm.",
+    listTitle: "Collapse on a medical ward",
+    blurb: "Collapse on a medical ward; CPR is under way and defibrillator pads are on.",
     scene: "A 68-year-old collapses on a medical ward. Unresponsive and not breathing normally. The resuscitation team is present, CPR 30:2 has been started and defibrillator pads are on. Compressions are paused for the first rhythm check.",
     start: { rhythm: { gen: "vf" }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
     req: [["shock", "Shock VF without delay", "shock"], ["cpr", "Resume CPR immediately after each shock", "als"], ["adr", "Adrenaline 1 mg after the third shock", "adrShock"], ["amio300", "Amiodarone 300 mg after the third shock", "amio"]],
@@ -6524,6 +6533,7 @@ var SCENARIOS = [
     } },
 
   { id: "s2", group: "Cardiac arrest", title: "Non-shockable arrest: PEA with a reversible cause",
+    listTitle: "Unresponsive post-operative patient on a surgical ward",
     blurb: "Post-operative patient found unresponsive. Something on the ward explains it.",
     scene: "A 54-year-old on a surgical ward, the day after abdominal surgery, is found unresponsive and not breathing normally. CPR 30:2 is under way and pads are on. The nurse mentions the wound drain has filled with fresh blood over the past hour. Compressions are paused for a rhythm check.",
     start: { rhythm: { gen: "pea", opts: { lo: 110, hi: 125 } }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
@@ -6781,6 +6791,7 @@ HIDDEN_SCENARIOS.push(
       if (st.shocks >= 3 && !st.amio) out.push(dueItem("amio300", "Amiodarone 300 mg after the third shock, or lidocaine 100 mg as an alternative", "Review drug timing after the third shock", "Have you thought about your drugs after the third shock?", "amio", "ALS: amiodarone after 3 shocks"));
       if (st.shocks >= 5 && st.amio && !st.amio150 && !st.did.lido50) out.push(dueItem("amio150", "Amiodarone 150 mg after the fifth shock, or lidocaine 50 mg if lidocaine was used", "Review the further antiarrhythmic dose after the fifth shock", "Have you thought about a further antiarrhythmic dose?", "amio", "ALS: amiodarone after 5 shocks"));
       if (st.shocks >= 3 && !st.did.padsAP) out.push(dueItem("padsAP", "Change pads to the antero-posterior position after a failed third shock", "Review pad position in refractory VF", "Have you thought about pad position?", "alsPriority", "ALS: defibrillation vector change"));
+      if (st.did.adr && st.amio && st.adrT && st.adrT.length && repeatIntervalWindow(st.clock - st.adrT[st.adrT.length - 1]) !== "soon") out.push(dueItem("adrRepeat", "Repeat adrenaline 1 mg every 3 to 5 minutes", "Review drug timing later in the arrest", "Have you thought about whether any drugs are due again?", "adrShock", "ALS: adrenaline every 3 to 5 min"));
       return out;
     },
     step: function (a, st) {
@@ -6981,6 +6992,7 @@ HIDDEN_SCENARIOS.push(
       if (a === "adr") return takeAdr(st, "s2_adr", "s1_adrRepeat", { kind: "non", soonKey: "a_adrSoon", phys: "adr" });
       if (a === "causes") { st.did.causes = 1; return O("ok", "h15_causes"); }
       if (a === "fibrin") {
+        if (st.did.fibrin) return O("bad", "h15_fibrinAgain");
         st.did.fibrin = 1;
         return O(st.did.causes ? "ok" : "part", st.did.causes ? "h15_fibrin" : ["h15_fibrinEarly", "h15_fibrin"]);
       }
@@ -7029,7 +7041,7 @@ HIDDEN_SCENARIOS.push(
         if (st.did.resternotomy) return startOrganisedCheck(st, { gen: "sinus", opts: { rate: 90 } });
         return O("ok", "n_noPulse", { cprStop: true, cycleCheck: true, vit: { pulse: "Absent" } });
       }
-      if (a === "adr") return takeAdr(st, "s2_adr", "s1_adrRepeat", { kind: "non", soonKey: "a_adrSoon", phys: "adr" });
+      if (a === "adr") { st.did.adr = 1; return O("part", "h16_adr", { phys: "adr" }); }
       if (a === "causes") { st.did.causes = 1; return O("ok", "h16_causes"); }
       if (a === "resternotomy") {
         st.did.resternotomy = 1;
@@ -7113,8 +7125,8 @@ HIDDEN_SCENARIOS.push(
       }
       if (a === "oxygen") {
         st.did.oxygen = 1;
-        var oxKeys = st.did.causes ? ["h17_oxygen"] : ["h17_oxygenEarly", "h17_oxygen"];
-        return markPending(O(st.did.causes ? "ok" : "part", oxKeys));
+        var oxKeys = st.did.causes ? ["h17_oxygen"] : ["h17_oxygen", "h17_oxygenEarly"];
+        return markPending(O("ok", oxKeys));
       }
       if (a === "shock") return O("bad", "s2_shock");
       if (a === "sync") return O("bad", "a_sync");
@@ -7122,7 +7134,7 @@ HIDDEN_SCENARIOS.push(
     } },
 
   { id: "h18", group: "Cardiac arrest", title: "Hypokalaemic cardiac arrest treated with a potassium bolus",
-    listTitle: "Non-shockable arrest in a patient on diuretics",
+    listTitle: "Collapse in a patient on high-dose diuretics",
     blurb: "An arrest in a patient on high-dose diuretics, with an organised or flat rhythm and no pulse.",
     scene: "A 74-year-old on high-dose loop and thiazide diuretics is found unresponsive and not breathing normally. CPR 30:2 has been started and pads are on. Compressions are paused for a rhythm check.",
     start: { rhythm: { gen: "asystole" }, pulse: false, vit: { pulse: "Not yet checked", bp: "Not recordable", consc: "Unresponsive, not breathing normally", threats: "Cardiac arrest" } },
@@ -7164,10 +7176,15 @@ HIDDEN_SCENARIOS.push(
       if (a === "adr") return takeAdr(st, "s2_adr", "s1_adrRepeat", { kind: "non", soonKey: "a_adrSoon", phys: "adr" });
       if (a === "causes") { st.did.causes = 1; return O("ok", "h18_causes"); }
       if (a === "kcl") {
+        if (st.did.kcl) return O("bad", "h18_kclAgain");
         st.did.kcl = 1;
         return O(st.did.causes ? "ok" : "part", st.did.causes ? "h18_kcl" : ["h18_kclEarly", "h18_kcl"]);
       }
-      if (a === "mg") { st.did.mg = 1; return O("ok", "s6_mg"); }
+      if (a === "mg") {
+        if (st.did.mg) return O("info", "h18_mgAgain");
+        st.did.mg = 1;
+        return O(st.did.causes ? "ok" : "part", st.did.causes ? "s6_mg" : ["h18_kclEarly", "s6_mg"]);
+      }
       if (a === "shock" || a === "sync") return O("bad", "h1_shock");
       return null;
     } }
@@ -7294,7 +7311,7 @@ HIDDEN_SCENARIOS.push(
       }
       if (a === "aden") return O("bad", "h21_aden");
       if (a === "verap") return O("bad", "h21_verap");
-      if (a === "amio300" || a === "amioInf" || a === "amio1020") return O("part", "h21_aden");
+      if (a === "amio300" || a === "amioInf" || a === "amio1020") return O("bad", "h21_amio");
       if (a === "shock") { st.arrest = true; return O("bad", "s5_unsync", { pulse: false, rhythm: { gen: "vf" }, phys: "ront", vit: { pulse: "Absent", bp: "Not recordable", consc: "Unresponsive", threats: "Cardiac arrest" } }); }
       return null;
     } },
@@ -10045,6 +10062,7 @@ var IDEAL_PATHS = {
     IP("clear", "Stop compressions, all clear", "Do not defibrillate during manual chest compressions. Stop, check all is clear, then shock, and immediately resume CPR.", SRC_ALS),
     IP("shock", "Fifth shock", "If VF persists, continue the shockable algorithm. Repeat adrenaline every 3 to 5 minutes.", SRC_ALS),
     IP("cpr", "Resume CPR after the shock", "Restart compressions immediately after each shock.", SRC_ALS),
+    IP("adr", "Repeat adrenaline 1 mg (every 3 to 5 minutes)", "Repeat adrenaline 1 mg IV every 3 to 5 minutes whilst cardiac arrest continues (RCUK 2025).", SRC_ALS),
     IP("ff", "CPR for 2 minutes", "Continue CPR and then reassess the rhythm and pulse.", SRC_ALS),
     IP("assess", "Check rhythm and pulse", "Look for ROSC after the cycle of CPR.", SRC_ALS_A)
   ],
@@ -10150,6 +10168,7 @@ var IDEAL_PATHS = {
     IP("shock", "Fifth shock", "A further amiodarone 150 mg, or lidocaine 50 mg if lidocaine was used, is given after five shocks.", SRC_ALS),
     IP("cpr", "Resume CPR after the shock", "Restart compressions immediately after each shock.", SRC_ALS),
     IP("amio150", "Amiodarone 150 mg after the fifth shock", "Give a further dose of amiodarone 150 mg IV after a total of five shocks. An additional lidocaine 50 mg bolus can be given after five defibrillation attempts if lidocaine was used.", SRC_ALS, ["lido50"]),
+    IP("adr", "Repeat adrenaline 1 mg (every 3 to 5 minutes)", "Repeat adrenaline 1 mg IV every 3 to 5 minutes whilst cardiac arrest continues (RCUK 2025).", SRC_ALS),
     IP("ff", "CPR for 2 minutes", "Continue CPR and then reassess.", SRC_ALS),
     IP("assess", "Check rhythm and pulse", "Look for ROSC after the cycle of CPR.", SRC_ALS_A)
   ],
@@ -10317,7 +10336,7 @@ var MODEL_ACTS = {
   s6: ["assess","ask:ecg12","ask:gas","mg","cause:hypokalaemia"],
   h1: ["assess","cpr","adr","ask:gas","cause:hyperkalaemia","calcium:arrest","bicarb","insulin","ff","assess"],
   h2: ["assess","cpr","adr","ask:examine","cause:tension","thoracostomy","ff","assess"],
-  h3: ["assess","charge","clear","shock","cpr","charge","ff","clear","shock","cpr","charge","ff","clear","shock","cpr","adr","amio300","charge","ff","clear","shock","cpr","charge","ff","clear","shock","cpr","ff","assess"],
+  h3: ["assess","charge","clear","shock","cpr","charge","ff","clear","shock","cpr","charge","ff","clear","shock","cpr","adr","amio300","charge","ff","clear","shock","cpr","charge","ff","clear","shock","cpr","adr","ff","assess"],
   h4: ["assess","charge","clear","shock","cpr","ff","assess","cpr","adr","ff","assess"],
   h5: ["assess","ask:ecg12","nibp","vagal","aden:6","aden:12","aden:18"],
   h6: ["assess","ask:ecg12","nibp","expert","charge","clear","sync","charge","clear","sync"],
@@ -10327,7 +10346,7 @@ var MODEL_ACTS = {
   h10: ["assess","ask:ecg12","nibp","expert","charge","clear","sync"],
   h11: ["assess","ask:ecg12","nibp","expert","atro"],
   h12: ["assess","ask:ecg12","nibp","expert","atro"],
-  h13: ["assess","charge","clear","shock","cpr","charge","ff","clear","shock","cpr","charge","ff","clear","shock","cpr","adr","amio300","padsAP","charge","ff","clear","shock","cpr","charge","ff","clear","shock","cpr","amio150","ff","assess"],
+  h13: ["assess","charge","clear","shock","cpr","charge","ff","clear","shock","cpr","charge","ff","clear","shock","cpr","adr","amio300","padsAP","charge","ff","clear","shock","cpr","charge","ff","clear","shock","cpr","amio150","adr","ff","assess"],
   h14: ["assess","charge","clear","shock","cpr","ff","assess","cpr","adr","ask:gas","cause:hypovolaemia","blood","assess"],
   h15: ["assess","cpr","adr","ask:history","cause:thrombosis","fibrin","ff","cpr","ff","assess"],
   h16: ["assess","cpr","adr","ask:examine","cause:tamponade","resternotomy","ff","assess"],

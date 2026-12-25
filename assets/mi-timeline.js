@@ -45,10 +45,10 @@
       title: "3 to 7 days: Macrophage softening (peak rupture window)",
       badge: "Stage 4 of 6 · Peak rupture risk",
       gross: "Hyperaemic border with a maximally soft, yellow-tan necrotic centre.",
-      histology: "Macrophage phagocytosis dominates, digesting and clearing dead myocytes while neutrophils decline. Fibrovascular granulation tissue just begins at the edges.",
+      histology: "Extensive necrosis, residual neutrophils, connective-tissue breakdown and rising macrophage phagocytosis (peaking around days 7 to 10) soften the wall. Fibrovascular granulation tissue just begins at the edges.",
       ecg: "Pathological Q waves with symmetric T-wave inversion; ST segments usually near baseline.",
       biomarkers: "hs-Troponin remains elevated (slowly declining). CK-MB is back to baseline unless reinfarction has occurred.",
-      complications: "Peak window for mechanical rupture: LV free wall rupture (cardiac tamponade), interventricular septal rupture (acute VSD with new pansystolic murmur), and papillary muscle rupture (acute severe mitral regurgitation)."
+      complications: "Peak window for mechanical rupture (though rupture can also occur within the first 24 hours): LV free wall rupture (cardiac tamponade), interventricular septal rupture (acute VSD with new pansystolic murmur), and papillary muscle rupture (acute severe mitral regurgitation)."
     },
     {
       id: 4,
@@ -77,7 +77,7 @@
   // Relative heights (0 to 100) at each of the 6 stage centres (x = 0..5)
   var CURVES = {
     neutrophils: { label: "Neutrophils", color: "var(--series-a)", dash: "", shape: "circle", vals: [5, 42, 95, 38, 10, 2] },
-    macrophages: { label: "Macrophages", color: "var(--series-b)", dash: "8 5", shape: "square", vals: [2, 8, 32, 94, 58, 12] },
+    macrophages: { label: "Macrophages", color: "var(--series-b)", dash: "8 5", shape: "square", vals: [2, 8, 28, 76, 94, 18] },
     fibroblasts: { label: "Fibroblasts / collagen", color: "var(--series-d)", dash: "2 4", shape: "triangle", vals: [0, 0, 5, 25, 72, 96] },
     troponin:    { label: "hs-Troponin", color: "var(--series-c)", dash: "", shape: "diamond", vals: [28, 96, 84, 54, 18, 3] },
     ckmb:        { label: "CK-MB", color: "var(--series-e)", dash: "6 4", shape: "none", vals: [12, 88, 36, 4, 2, 2] }

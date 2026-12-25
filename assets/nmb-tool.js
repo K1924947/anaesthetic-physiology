@@ -55,7 +55,7 @@
 
   var STAGES = [
     { id: "base",     label: "Baseline (0%)",       occ: 0 },
-    { id: "safe",     label: "Safe recovery (65%)", occ: 65 },
+    { id: "safe",     label: "Safe recovery (60%)", occ: 60 },
     { id: "shallow",  label: "Shallow fade (78%)",  occ: 78 },
     { id: "moderate", label: "Moderate (85%)",      occ: 85 },
     { id: "deep",     label: "Deep / PTC (95%)",    occ: 95 },

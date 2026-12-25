@@ -65,7 +65,7 @@
     },
     {
       id: "high_vq", label: "High V/Q (~3.0)", vq: "3.0",
-      pao2Room: "11.2 kPa", pao2_100: "70 kPa",
+      pao2Room: "17.5 kPa (unit)", pao2_100: "86 kPa (unit)",
       alveoli: "Well ventilated (V normal)", blood: "Reduced perfusion (low Q)",
       textRoom: "Ventilation exceeds perfusion (e.g. lung apex upright, hypovolaemia, partial pulmonary vascular occlusion). Wasted ventilation increases physiological dead space.",
       text100: "Oxygenation responds easily to supplemental O2, though CO2 elimination requires extra minute ventilation to compensate for wasted breaths."
@@ -90,7 +90,7 @@
         "Hypothermia and stored bank blood"
       ],
       answer: 1,
-      explain: "Acidaemia, hypercapnia, fever/exercise heat and elevated 2,3-BPG all shift the curve right (Bohr effect), promoting O2 release to metabolically active tissues."
+      explain: "Acidaemia and hypercapnia shift the curve right via the Bohr effect; raised temperature and elevated 2,3-BPG also shift it right independently, promoting O2 release to metabolically active tissues."
     },
     {
       preset: "anaemia",

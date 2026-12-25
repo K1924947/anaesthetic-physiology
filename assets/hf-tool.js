@@ -129,7 +129,7 @@
       deltaPreload: 0,
       curveBoost: 0.15,
       title: "Beta-blockers (bisoprolol, carvedilol, nebivolol)",
-      body: "Block chronic sympathetic overstimulation, slowing heart rate (extending diastolic filling time), lowering myocardial oxygen demand, reducing sudden arrhythmic death and promoting reverse remodelling. Start low and titrate slowly once euvolaemic."
+      body: "Block chronic sympathetic overstimulation, slowing heart rate (extending diastolic filling time), lowering myocardial oxygen demand, reducing sudden arrhythmic death and promoting reverse remodelling. Acutely, beta-blockers lower contractility; the upward curve shift shown represents chronic reverse remodelling over months (not seen in a normal LV). Start low and titrate slowly once euvolaemic."
     },
     {
       id: "mra",
@@ -176,7 +176,7 @@
       bullets: [
         "Mildly reduced systolic function; often ischaemic or transitional phenotype",
         "Intermediate downward shift on the Frank-Starling curve",
-        "SGLT2i recommended; loop diuretic for congestion; HFrEF neurohormonal therapies often considered"
+        "NICE NG106: consider all four HFrEF drug classes (ACEi/ARB or ARNI, beta-blocker, MRA, SGLT2i) plus loop diuretic for congestion"
       ]
     },
     {
@@ -185,7 +185,7 @@
       bullets: [
         "Impaired diastolic relaxation and stiff LV; concentric remodelling",
         "High LVEDP for normal volumes; steep sensitivity to fluid overload",
-        "SGLT2i, loop diuretic for congestion, and strict management of hypertension, AF and comorbidities"
+        "SGLT2i and an MRA (NICE NG106 / ESC), loop diuretic for congestion, and strict management of hypertension, AF and comorbidities"
       ]
     }
   ];
@@ -217,7 +217,7 @@
     },
     {
       pheno: "hfmref",
-      prompt: "Under NICE NG106 and ESC guidelines, which LVEF range defines HFmrEF?",
+      prompt: "Under NICE NG106 (UK), which LVEF range defines HFmrEF?",
       options: [
         "≤ 35%",
         "≤ 40%",
@@ -225,7 +225,7 @@
         "≥ 50%"
       ],
       answer: 2,
-      explain: "HFrEF is LVEF ≤40%, HFmrEF (mildly reduced) is 41 to 49%, and HFpEF is ≥50% with evidence of diastolic/structural abnormality."
+      explain: "Under NICE NG106, HFrEF is LVEF ≤40%, HFmrEF (mildly reduced) is 41 to 49%, and HFpEF is ≥50% with evidence of diastolic/structural abnormality. Note that ESC 2026 removed HFmrEF and defines HFrEF as LVEF <50%."
     },
     {
       pheno: "hfref",
@@ -291,7 +291,8 @@
   }
 
   function effectiveSv(pheno, p) {
-    var boost = state.activeModifier ? (1 + state.activeModifier.curveBoost) : 1;
+    var m = state.activeModifier;
+    var boost = (m && !(pheno.id === "normal" && m.kind === "Drug class")) ? (1 + m.curveBoost) : 1;
     return pheno.svFn(p) * boost;
   }
 
@@ -422,7 +423,7 @@
     var pheno = getPheno();
     var p = effectivePreload();
     var sv = Math.round(effectiveSv(pheno, p));
-    var status = p >= 18 ? "Pulmonary congestion" : (p < 7 ? "Low preload" : "Euvolaemic range");
+    var status = p > 18 ? "Pulmonary congestion" : (p < 6 ? "Low filling pressure" : (p <= 12 ? "Normal filling pressure" : "Raised filling pressure"));
     box.innerHTML =
       '<div class="pt-stat"><span class="pt-stat-label">Phenotype</span><span class="pt-stat-val">' + pheno.label.split(" (")[0] + '</span><span class="pt-stat-sub">LVEF ' + pheno.ef + '</span></div>' +
       '<div class="pt-stat"><span class="pt-stat-label">LVEDP</span><span class="pt-stat-val">' + p + ' mmHg</span><span class="pt-stat-sub">' + (state.activeModifier ? 'with ' + state.activeModifier.label : 'baseline') + '</span></div>' +
