@@ -188,11 +188,24 @@
   function tag(o) { return '<span class="ds-tag ds-tag--' + o.tag + '">' + svg(o.icon, 14) + esc(o.label) + "</span>"; }
   function stats() { return window.PhysioProgress ? window.PhysioProgress.stats() : { attempts: 0, completed: 0, tried: 0, days: 0, streak: 0, last: null }; }
 
-  function toolCard(slug, extra) {
+  function toolCategory(slug) {
     var p = PAGES[slug];
+    if (!p) return "Learn";
+    if (p.parent === "cardiac") return "Cardiac";
+    if (p.parent === "respiratory") return "Respiratory";
+    if (p.parent === "anaesthetics") return "Anaesthetics";
+    if (p.section === "resus") return "Resus";
+    if (p.parent === "practise" || p.section === "practise") return "Practise";
+    if (/^(ECG_|Cardiac_|PV_Loop)/.test(slug)) return "Cardiac";
+    return "Learn";
+  }
+  function toolCard(slug, extra, opts) {
+    var p = PAGES[slug];
+    if (!p) return "";
+    var cat = opts && opts.showCat ? '<span class="app-saved-cat">' + esc(toolCategory(slug)) + "</span>" : "";
     return '<a class="ds-card ds-card--row' + (extra ? " " + extra : "") + '" href="' + href(slug) + '">' +
       '<span class="ds-card__icon">' + svg(p.icon || "learn", 24) + "</span>" +
-      '<span class="ds-card__body"><span class="ds-card__title">' + esc(p.title) + "</span>" +
+      '<span class="ds-card__body">' + cat + '<span class="ds-card__title">' + esc(p.title) + "</span>" +
       (p.desc ? '<span class="ds-card__desc">' + esc(p.desc) + "</span>" : "") + "</span>" +
       '<span class="ds-card__go">' + svg("arrow", 20) + "</span></a>";
   }
@@ -334,21 +347,52 @@
   /* ---------- Learn and Saved lists ---------- */
   function buildSavedLists() {
     var favHost = $("appSavedList"), recHost = $("appRecentList");
+    var countEl = $("appSavedCount"), filterEl = $("appSavedFilters");
     if (!favHost && !recHost) return;
+    var activeSavedCat = "All";
     function paint() {
       var fav = saved();
+      if (countEl) {
+        countEl.hidden = !fav.length;
+        countEl.textContent = fav.length + (fav.length === 1 ? " saved" : " saved");
+      }
+      if (filterEl) {
+        var cats = [];
+        fav.forEach(function (s) {
+          var c = toolCategory(s);
+          if (cats.indexOf(c) === -1) cats.push(c);
+        });
+        if (cats.length > 1) {
+          if (activeSavedCat !== "All" && cats.indexOf(activeSavedCat) === -1) activeSavedCat = "All";
+          var allCats = ["All"].concat(cats);
+          filterEl.hidden = false;
+          filterEl.innerHTML = allCats.map(function (c) {
+            return '<button type="button" class="app-saved-chip" data-saved-cat="' + esc(c) + '" aria-pressed="' + (activeSavedCat === c ? "true" : "false") + '">' + esc(c) + "</button>";
+          }).join("");
+        } else {
+          activeSavedCat = "All";
+          filterEl.hidden = true;
+          filterEl.innerHTML = "";
+        }
+      }
+      var visibleFav = activeSavedCat === "All" ? fav : fav.filter(function (s) { return toolCategory(s) === activeSavedCat; });
       if (favHost) {
-        favHost.innerHTML = fav.length
-          ? '<ul class="ds-grid ds-grid--2" role="list" style="list-style:none;margin:0;padding:0">' + fav.map(function (s) {
-              return '<li style="display:flex;gap:8px;min-width:0">' + toolCard(s) +
+        favHost.innerHTML = visibleFav.length
+          ? '<ul class="ds-grid ds-grid--2" role="list" style="list-style:none;margin:0;padding:0">' + visibleFav.map(function (s) {
+              return '<li class="app-saved-row">' + toolCard(s, "", { showCat: true }) +
                 '<button type="button" class="ds-btn app-remove" data-remove="' + esc(s) + '" aria-label="Remove ' + esc(PAGES[s].title) + ' from saved">' + svg("cross", 18) + "<span>Remove</span></button></li>";
             }).join("") + "</ul>"
-          : '<p class="app-empty">Nothing saved yet. On any tool, tap the star at the top to add it here.</p>';
+          : '<div class="app-empty-box"><p class="app-empty">Nothing saved yet. On any tool, tap the star in the top bar to bookmark it here.</p>' +
+            '<div class="app-saved-empty-actions">' +
+            '<a class="ds-btn" href="learn">Browse Learn hubs</a>' +
+            '<a class="ds-btn" href="practise">Browse Practise</a>' +
+            '<button type="button" class="ds-btn" data-open-search="1">Quick Search</button>' +
+            "</div></div>";
       }
       var rec = recent();
       if (recHost) {
         recHost.innerHTML = rec.length
-          ? '<ul class="ds-grid ds-grid--2" role="list" style="list-style:none;margin:0;padding:0">' + rec.slice(0, recHost.hasAttribute("data-max") ? Number(recHost.getAttribute("data-max")) : 8).map(function (r) { return "<li>" + toolCard(r.slug) + "</li>"; }).join("") + "</ul>"
+          ? '<ul class="ds-grid ds-grid--2" role="list" style="list-style:none;margin:0;padding:0">' + rec.slice(0, recHost.hasAttribute("data-max") ? Number(recHost.getAttribute("data-max")) : 8).map(function (r) { return "<li>" + toolCard(r.slug, "", { showCat: true }) + "</li>"; }).join("") + "</ul>"
           : '<p class="app-empty">Tools you open will appear here.</p>';
       }
       var clr = $("appClearRecent");
@@ -357,6 +401,14 @@
     paint();
     if (S) { S.subscribe("tools.saved", paint); S.subscribe("tools.recent", paint); }
     document.addEventListener("click", function (e) {
+      var chip = e.target.closest && e.target.closest("[data-saved-cat]");
+      if (chip) {
+        activeSavedCat = chip.getAttribute("data-saved-cat") || "All";
+        paint();
+        return;
+      }
+      var openS = e.target.closest && e.target.closest("[data-open-search]");
+      if (openS) { openQuickSearchFn(); return; }
       var rm = e.target.closest && e.target.closest("[data-remove]");
       if (rm) { toggleSaved(rm.getAttribute("data-remove")); var h = $("appSavedTitle"); if (h) h.focus(); }
       if (e.target.closest && e.target.closest("#appClearRecent")) set("tools.recent", []);
@@ -1179,35 +1231,35 @@
     { title: "ECG Rhythm Quiz", sub: "Name the rhythm on the strip with timed challenge mode", href: "ECG_Rhythm_Quiz", cat: "Resus", badge: "Practise", kw: "ecg rhythm quiz strip arrhythmia af flutter svt wpw heart block torsades vt vf" },
 
     /* All 12 A to E Scenarios */
-    { title: "A to E: Red-Flag Sepsis (Urosepsis)", sub: "NEWS2 Scale 1, Sepsis Six, NICE NG51 / NG253", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "urosepsis sepsis red flag news2 sepsis six nice ng51 ng253 lactate antibiotics fluids" },
-    { title: "A to E: Acute Life-Threatening Asthma", sub: "Silent chest, salbutamol, ipratropium, IV magnesium, BTS/SIGN", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "asthma silent chest wheeze salbutamol ipratropium magnesium hydrocortisone bts sign" },
-    { title: "A to E: Hypercapnic COPD Exacerbation (Scale 2)", sub: "NEWS2 Scale 2, 88-92% Venturi target, NIV, NICE NG115", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "copd scale 2 88 92 venturi type 2 respiratory failure niv bipap hypercapnia nice ng115" },
-    { title: "A to E: Anaphylaxis (Post-IV Antibiotic)", sub: "IM adrenaline 500 micrograms, airway, RCUK anaphylaxis", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "anaphylaxis im adrenaline 500 micrograms stridor urticaria wheeze rcuk allergy" },
-    { title: "A to E: Diabetic Ketoacidosis (DKA)", sub: "Ketones, FRIII insulin, potassium replacement, JBDS-IP", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "dka diabetic ketoacidosis ketones friii insulin potassium jbds fluids acidosis" },
-    { title: "A to E: Acute Cardiogenic Pulmonary Oedema", sub: "Sit upright, oxygen, furosemide, nitrates/CPAP, NICE CG187", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "apo acute pulmonary oedema heart failure cpap furosemide gtn nitrates nice cg187" },
-    { title: "A to E: Acute Upper GI Bleed (Hypovolaemic Shock)", sub: "Major haemorrhage, IV access, transfusion, NICE CG141 / BSG", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "ugib upper gi bleed haematemesis melaena hypovolaemic shock transfusion nice cg141 bsg" },
-    { title: "A to E: Acute Opioid Toxicity (Reduced GCS)", sub: "Pinpoint pupils, respiratory depression, naloxone 400 micrograms", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "opioid toxicity overdose morphine pinpoint pupils respiratory depression naloxone 400 micrograms bnf toxbase gcs" },
-    { title: "A to E: Severe Hyperkalaemia with ECG Changes", sub: "30 mL 10% calcium gluconate, insulin-glucose, salbutamol, UKKA 2023", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "hyperkalaemia potassium ecg peaked t waves calcium gluconate 30 ml insulin glucose salbutamol ukka 2023 mhra" },
-    { title: "A to E: Tension Pneumothorax (Obstructive Shock)", sub: "Immediate needle decompression without delaying for CXR, chest drain, ATLS / BTS", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "tension pneumothorax obstructive shock tracheal deviation needle decompression thoracostomy chest drain atls bts 2023" },
-    { title: "A to E: Convulsive Status Epilepticus", sub: "Recovery position, BM check, IV lorazepam, IV levetiracetam, NICE NG217", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "status epilepticus seizure fit lorazepam levetiracetam recovery position bm glucose nice ng217 mhra valproate" },
-    { title: "A to E: Post-Operative Laryngospasm in Recovery", sub: "Senior anaesthetist call, 100% O2 CPAP, Larson's manoeuvre, propofol/suxamethonium, AoA QRH", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "laryngospasm post-operative recovery airway obstruction cpap larson manoeuvre propofol suxamethonium aoa qrh nap4" },
+    { title: "A to E: Red-Flag Sepsis (Urosepsis)", sub: "NEWS2 Scale 1, Sepsis Six, NICE NG51 / NG253", href: "A_to_E_Scenarios#case=urosepsis", cat: "A to E", badge: "A to E", kw: "urosepsis sepsis red flag news2 sepsis six nice ng51 ng253 lactate antibiotics fluids" },
+    { title: "A to E: Acute Life-Threatening Asthma", sub: "Silent chest, salbutamol, ipratropium, IV magnesium, BTS/SIGN", href: "A_to_E_Scenarios#case=acute-asthma", cat: "A to E", badge: "A to E", kw: "asthma silent chest wheeze salbutamol ipratropium magnesium hydrocortisone bts sign" },
+    { title: "A to E: Hypercapnic COPD Exacerbation (Scale 2)", sub: "NEWS2 Scale 2, 88-92% Venturi target, NIV, NICE NG115", href: "A_to_E_Scenarios#case=copd-scale2", cat: "A to E", badge: "A to E", kw: "copd scale 2 88 92 venturi type 2 respiratory failure niv bipap hypercapnia nice ng115" },
+    { title: "A to E: Anaphylaxis (Post-IV Antibiotic)", sub: "IM adrenaline 500 micrograms, airway, RCUK anaphylaxis", href: "A_to_E_Scenarios#case=anaphylaxis", cat: "A to E", badge: "A to E", kw: "anaphylaxis im adrenaline 500 micrograms stridor urticaria wheeze rcuk allergy" },
+    { title: "A to E: Diabetic Ketoacidosis (DKA)", sub: "Ketones, FRIII insulin, potassium replacement, JBDS-IP", href: "A_to_E_Scenarios#case=dka", cat: "A to E", badge: "A to E", kw: "dka diabetic ketoacidosis ketones friii insulin potassium jbds fluids acidosis" },
+    { title: "A to E: Acute Cardiogenic Pulmonary Oedema", sub: "Sit upright, oxygen, furosemide, nitrates/CPAP, NICE CG187", href: "A_to_E_Scenarios#case=pulmonary-oedema", cat: "A to E", badge: "A to E", kw: "apo acute pulmonary oedema heart failure cpap furosemide gtn nitrates nice cg187" },
+    { title: "A to E: Acute Upper GI Bleed (Hypovolaemic Shock)", sub: "Major haemorrhage, IV access, transfusion, NICE CG141 / BSG", href: "A_to_E_Scenarios#case=ugib-shock", cat: "A to E", badge: "A to E", kw: "ugib upper gi bleed haematemesis melaena hypovolaemic shock transfusion nice cg141 bsg" },
+    { title: "A to E: Acute Opioid Toxicity (Reduced GCS)", sub: "Pinpoint pupils, respiratory depression, naloxone 400 micrograms", href: "A_to_E_Scenarios#case=opioid-toxicity", cat: "A to E", badge: "A to E", kw: "opioid toxicity overdose morphine pinpoint pupils respiratory depression naloxone 400 micrograms bnf toxbase gcs" },
+    { title: "A to E: Severe Hyperkalaemia with ECG Changes", sub: "30 mL 10% calcium gluconate, insulin-glucose, salbutamol, UKKA 2023", href: "A_to_E_Scenarios#case=hyperkalaemia-ecg", cat: "A to E", badge: "A to E", kw: "hyperkalaemia potassium ecg peaked t waves calcium gluconate 30 ml insulin glucose salbutamol ukka 2023 mhra" },
+    { title: "A to E: Tension Pneumothorax (Obstructive Shock)", sub: "Immediate needle decompression without delaying for CXR, chest drain, ATLS / BTS", href: "A_to_E_Scenarios#case=tension-pneumothorax", cat: "A to E", badge: "A to E", kw: "tension pneumothorax obstructive shock tracheal deviation needle decompression thoracostomy chest drain atls bts 2023" },
+    { title: "A to E: Convulsive Status Epilepticus", sub: "Recovery position, BM check, IV lorazepam, IV levetiracetam, NICE NG217", href: "A_to_E_Scenarios#case=status-epilepticus", cat: "A to E", badge: "A to E", kw: "status epilepticus seizure fit lorazepam levetiracetam recovery position bm glucose nice ng217 mhra valproate" },
+    { title: "A to E: Post-Operative Laryngospasm in Recovery", sub: "Senior anaesthetist call, 100% O2 CPAP, Larson's manoeuvre, propofol/suxamethonium, AoA QRH", href: "A_to_E_Scenarios#case=postop-laryngospasm", cat: "A to E", badge: "A to E", kw: "laryngospasm post-operative recovery airway obstruction cpap larson manoeuvre propofol suxamethonium aoa qrh nap4" },
 
     /* All 15 OSCE Stations */
-    { title: "OSCE: Acute Chest Pain (ACS / NSTEMI)", sub: "SOCRATES, cardiac red flags, troponin, NICE NG185", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "chest pain acs nstemi socrates troponin nice ng185 angina" },
-    { title: "OSCE: Shortness of Breath and Wheeze (Asthma)", sub: "Control review, inhaler technique, peak flow, BTS/SIGN / NG245", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "shortness of breath wheeze asthma inhaler technique peak flow feno nice ng245" },
-    { title: "OSCE: Acute Severe Headache (Thunderclap / SAH)", sub: "Subarachnoid haemorrhage red flags, meningism, NICE NG228", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "headache thunderclap sah subarachnoid haemorrhage meningism red flags nice ng228" },
-    { title: "OSCE: Pre-Operative Anaesthetic Assessment", sub: "Laparoscopic cholecystectomy, airway, fasting, CPOC / AoA", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "pre-op preoperative anaesthetic assessment airway mallampati fasting asa cpoc aoa" },
-    { title: "OSCE: Palpitations and Weight Loss (Thyrotoxicosis / AF)", sub: "Hyperthyroidism, atrial fibrillation, NICE NG145 / NG196", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "palpitations weight loss thyrotoxicosis hyperthyroidism af atrial fibrillation nice ng145 ng196" },
-    { title: "OSCE: Spinal Anaesthesia Consent (Elective C-Section)", sub: "Risks, benefits, PDPH, hypotension, Montgomery consent, OAA", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "spinal anaesthesia consent elective caesarean c-section obstetric regional pdph hypotension montgomery oaa" },
-    { title: "OSCE: Delirium Collateral History", sub: "Acute confusion, 4AT, PINCHME causes, NICE CG103", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "delirium collateral history confusion 4at dementia elderly pinchme nice cg103" },
-    { title: "OSCE: Breaking Bad News (Heart Failure, SPIKES)", sub: "Delivering a new heart failure diagnosis with empathy", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "breaking bad news spikes heart failure diagnosis communication empathy prognosis" },
-    { title: "OSCE: Post-Op DVT and Pulmonary Embolism (PE)", sub: "Wells score, calf swelling, pleuritic pain, VTE, NICE NG158", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "post-op dvt pe pulmonary embolism wells score calf swelling pleuritic vte nice ng158" },
-    { title: "OSCE: Acute Abdominal Pain (Ectopic Pregnancy Red Flag)", sub: "Early pregnancy red flags, beta-hCG, NICE NG126", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "abdominal pain ectopic pregnancy red flag beta hcg pregnancy test gynaecology nice ng126" },
-    { title: "OSCE: Difficult Airway and GA Pre-Op Plan", sub: "DAS 2020 Awake Tracheal Intubation, STOP-BANG, AoA fasting", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "difficult airway pre-op preoperative awake tracheal intubation ati das 2020 mallampati stop-bang osa fasting aoa" },
-    { title: "OSCE: Acute Back Pain and Cauda Equina Red Flags", sub: "Saddle sensation, urinary retention, DRE, bladder scan, GIRFT 2023 / NICE NG59", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "cauda equina back pain saddle anaesthesia urinary retention dre bladder scan mri girft 2023 nice ng59" },
-    { title: "OSCE: Paediatric Fever and Non-Blanching Rash", sub: "Worried parent, NICE NG143 traffic-light red flags, meningococcal sepsis, NICE NG240", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "paediatric fever non-blanching rash meningococcal sepsis meningitis tumbler test worried parent nice ng143 ng240" },
-    { title: "OSCE: ReSPECT and DNACPR Discussion", sub: "Ceilings of care, CPR outcomes, mental capacity, RCUK ReSPECT / GMC", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "respect dnacpr resuscitation ceilings of care cpr mental capacity escalation rcuk gmc" },
-    { title: "OSCE: Medication Error and Duty of Candour", sub: "Open apology, clinical safety, incident reporting, GMC / CQC Reg 20", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "duty of candour medication error apology honest open datix incident cqc reg 20 gmc" }
+    { title: "OSCE: Acute Chest Pain (ACS / NSTEMI)", sub: "SOCRATES, cardiac red flags, troponin, NICE NG185", href: "OSCE_Stations#station=chest-pain-acs", cat: "OSCE", badge: "OSCE", kw: "chest pain acs nstemi socrates troponin nice ng185 angina" },
+    { title: "OSCE: Shortness of Breath and Wheeze (Asthma)", sub: "Control review, inhaler technique, peak flow, BTS/SIGN / NG245", href: "OSCE_Stations#station=asthma-review", cat: "OSCE", badge: "OSCE", kw: "shortness of breath wheeze asthma inhaler technique peak flow feno nice ng245" },
+    { title: "OSCE: Acute Severe Headache (Thunderclap / SAH)", sub: "Subarachnoid haemorrhage red flags, meningism, NICE NG228", href: "OSCE_Stations#station=thunderclap-headache", cat: "OSCE", badge: "OSCE", kw: "headache thunderclap sah subarachnoid haemorrhage meningism red flags nice ng228" },
+    { title: "OSCE: Pre-Operative Anaesthetic Assessment", sub: "Laparoscopic cholecystectomy, airway, fasting, CPOC / AoA", href: "OSCE_Stations#station=preop-assessment", cat: "OSCE", badge: "OSCE", kw: "pre-op preoperative anaesthetic assessment airway mallampati fasting asa cpoc aoa" },
+    { title: "OSCE: Palpitations and Weight Loss (Thyrotoxicosis / AF)", sub: "Hyperthyroidism, atrial fibrillation, NICE NG145 / NG196", href: "OSCE_Stations#station=palpitations-thyroid", cat: "OSCE", badge: "OSCE", kw: "palpitations weight loss thyrotoxicosis hyperthyroidism af atrial fibrillation nice ng145 ng196" },
+    { title: "OSCE: Spinal Anaesthesia Consent (Elective C-Section)", sub: "Risks, benefits, PDPH, hypotension, Montgomery consent, OAA", href: "OSCE_Stations#station=spinal-consent-cs", cat: "OSCE", badge: "OSCE", kw: "spinal anaesthesia consent elective caesarean c-section obstetric regional pdph hypotension montgomery oaa" },
+    { title: "OSCE: Delirium Collateral History", sub: "Acute confusion, 4AT, PINCHME causes, NICE CG103", href: "OSCE_Stations#station=delirium-collateral", cat: "OSCE", badge: "OSCE", kw: "delirium collateral history confusion 4at dementia elderly pinchme nice cg103" },
+    { title: "OSCE: Breaking Bad News (Heart Failure, SPIKES)", sub: "Delivering a new heart failure diagnosis with empathy", href: "OSCE_Stations#station=heart-failure-spikes", cat: "OSCE", badge: "OSCE", kw: "breaking bad news spikes heart failure diagnosis communication empathy prognosis" },
+    { title: "OSCE: Post-Op DVT and Pulmonary Embolism (PE)", sub: "Wells score, calf swelling, pleuritic pain, VTE, NICE NG158", href: "OSCE_Stations#station=postop-dvt-pe", cat: "OSCE", badge: "OSCE", kw: "post-op dvt pe pulmonary embolism wells score calf swelling pleuritic vte nice ng158" },
+    { title: "OSCE: Acute Abdominal Pain (Ectopic Pregnancy Red Flag)", sub: "Early pregnancy red flags, beta-hCG, NICE NG126", href: "OSCE_Stations#station=ectopic-pregnancy", cat: "OSCE", badge: "OSCE", kw: "abdominal pain ectopic pregnancy red flag beta hcg pregnancy test gynaecology nice ng126" },
+    { title: "OSCE: Difficult Airway and GA Pre-Op Plan", sub: "DAS 2020 Awake Tracheal Intubation, STOP-BANG, AoA fasting", href: "OSCE_Stations#station=difficult-airway-preop", cat: "OSCE", badge: "OSCE", kw: "difficult airway pre-op preoperative awake tracheal intubation ati das 2020 mallampati stop-bang osa fasting aoa" },
+    { title: "OSCE: Acute Back Pain and Cauda Equina Red Flags", sub: "Saddle sensation, urinary retention, DRE, bladder scan, GIRFT 2023 / NICE NG59", href: "OSCE_Stations#station=cauda-equina", cat: "OSCE", badge: "OSCE", kw: "cauda equina back pain saddle anaesthesia urinary retention dre bladder scan mri girft 2023 nice ng59" },
+    { title: "OSCE: Paediatric Fever and Non-Blanching Rash", sub: "Worried parent, NICE NG143 traffic-light red flags, meningococcal sepsis, NICE NG240", href: "OSCE_Stations#station=paeds-fever-rash", cat: "OSCE", badge: "OSCE", kw: "paediatric fever non-blanching rash meningococcal sepsis meningitis tumbler test worried parent nice ng143 ng240" },
+    { title: "OSCE: ReSPECT and DNACPR Discussion", sub: "Ceilings of care, CPR outcomes, mental capacity, RCUK ReSPECT / GMC", href: "OSCE_Stations#station=respect-dnacpr", cat: "OSCE", badge: "OSCE", kw: "respect dnacpr resuscitation ceilings of care cpr mental capacity escalation rcuk gmc" },
+    { title: "OSCE: Medication Error and Duty of Candour", sub: "Open apology, clinical safety, incident reporting, GMC / CQC Reg 20", href: "OSCE_Stations#station=duty-of-candour", cat: "OSCE", badge: "OSCE", kw: "duty of candour medication error apology honest open datix incident cqc reg 20 gmc" }
   ];
 
   var openQuickSearchFn = function () {};
@@ -1356,14 +1408,37 @@
       else if (e.key === "ArrowUp") { e.preventDefault(); setActive(activeIdx - 1); }
       else if (e.key === "Enter" && currentMatches[activeIdx]) {
         e.preventDefault();
-        location.href = currentMatches[activeIdx].href;
+        navigateSearchHref(currentMatches[activeIdx].href);
       } else if (e.key === "Escape") {
         e.preventDefault();
         closeSearch(true);
       }
     });
 
+    function navigateSearchHref(targetHref) {
+      closeSearch(false);
+      try {
+        var resolved = new URL(targetHref, location.href);
+        var norm = function (p) { return p.replace(/\.html$/i, "").replace(/\/$/, ""); };
+        if (resolved.origin === location.origin && norm(resolved.pathname) === norm(location.pathname)) {
+          if (resolved.hash !== location.hash) {
+            location.hash = resolved.hash;
+          } else if (resolved.hash) {
+            window.dispatchEvent(new Event("hashchange"));
+          }
+          return;
+        }
+      } catch (e) {}
+      location.href = targetHref;
+    }
+
     modal.addEventListener("click", function (e) {
+      var link = e.target.closest && e.target.closest(".app-search-item");
+      if (link) {
+        e.preventDefault();
+        navigateSearchHref(link.getAttribute("href"));
+        return;
+      }
       var chip = e.target.closest && e.target.closest(".app-search-chip");
       if (chip) {
         activeCat = chip.getAttribute("data-cat") || "All";
