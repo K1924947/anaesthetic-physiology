@@ -7,12 +7,12 @@
    - Only same-origin GET requests are handled. Everything else, including the
      waitlist POST to Supabase, goes straight to the network and is never cached.
    Bump CACHE_VERSION whenever you want old caches thrown away. */
-var CACHE_VERSION = "20261225-2";
+var CACHE_VERSION = "20261225-3";
 var CACHE = "physiolab-" + CACHE_VERSION;
 
 var PAGES = [
   "./", "cardiac", "respiratory", "anaesthetics", "privacy", "ECG_Basics", "ECG_Conduction", "ECG_3D",
-  "ECG_Rhythm_Quiz", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Heart_Sounds", "Resus_Scenarios", "A_to_E_Scenarios", "saved",
+  "ECG_Rhythm_Quiz", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Heart_Sounds", "Resus_Scenarios", "A_to_E_Scenarios", "OSCE_Stations", "saved",
   "learn", "practise", "progress", "profile", "Arterial_Waveform", "HF_Notes", "MI_Timeline", "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery", "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade", "404"
 ];
 var ASSETS = [
@@ -26,7 +26,7 @@ var ASSETS = [
   "assets/graph-tween.js", "assets/murmurs.css", "assets/murmurs.js",
   "assets/heart-sounds.css", "assets/heart-sounds.js", "assets/heart-sounds-sync.js",
   "assets/pv-core.css", "assets/pv-tool.css", "assets/pv-tool.js",
-  "assets/a2e.css", "assets/a2e-cases.js", "assets/a2e-engine.js",
+  "assets/a2e.css", "assets/osce.css", "assets/osce-cases.js", "assets/osce-engine.js", "assets/a2e-cases.js", "assets/a2e-engine.js",
   "assets/physio-tool.css", "assets/physio-tool.js", "assets/arterial-waveform.js",
   "assets/mi-timeline.js", "assets/hf-tool.js", "assets/abg-tool.js",
   "assets/spirometry-tool.js", "assets/vq-o2-tool.js",
