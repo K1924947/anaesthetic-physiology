@@ -146,7 +146,7 @@
           id: "open_q",
           checklistId: "open_q",
           tag: "Open question",
-          patterns: ["brings you in", "what happened", "what has been happening", "tell me more", "how can i help", "what's going on", "whats going on"],
+          patterns: ["brings you in", "what happened", "what has been happening", "tell me more", "how can i help", "what's going on", "whats going on", "been going on", "what is going on", "what brings you", "what can i do for you"],
           reply: "I was at work checking pallets about an hour and a half ago when this heavy, tight pain started right in the middle of my chest. I sat down hoping it would pass, but it just stayed there and made me feel sweaty and sick.",
           expression: "pain"
         },
@@ -154,7 +154,7 @@
           id: "site_rad",
           checklistId: "hpc_site_rad",
           tag: "Site & Radiation",
-          patterns: ["where is the pain", "where exactly", "point to", "radiat", "spread", "go anywhere", "jaw", "left arm", "shoulder", "move anywhere", "travel anywhere"],
+          patterns: ["where is the pain", "where exactly", "point to", "radiat", "spread", "go anywhere", "jaw", "left arm", "shoulder", "move anywhere", "travel anywhere", "where it hurts", "where does it hurt", "show me where", "whereabouts", "into your neck", "down your arm", "down the arm"],
           reply: "It is right in the centre of my chest, behind my breastbone. It has been creeping up into my jaw and down the inside of my left arm.",
           expression: "pain"
         },
@@ -162,7 +162,7 @@
           id: "onset_timing",
           checklistId: "hpc_onset",
           tag: "Onset & Timing",
-          patterns: ["when did it start", "how long", "sudden", "gradual", "come and go", "constant", "started", "before", "come on", "came on", "began"],
+          patterns: ["when did it start", "how long", "sudden", "gradual", "come and go", "constant", "started", "before", "come on", "came on", "began", "kick off", "kicked off", "first come on"],
           reply: "It came on fairly quickly about 90 minutes ago while I was walking around the warehouse. It has been constant since then. Looking back, I have had a milder tightness walking uphill over the last month that went away when I rested.",
           expression: "pain"
         },
@@ -170,7 +170,7 @@
           id: "char_sev",
           checklistId: "hpc_char_sev",
           tag: "Character & Severity",
-          patterns: ["feel like", "describe the pain", "crushing", "sharp", "dull", "heavy", "tight", "out of 10", "out of ten", "severity", "how bad", "scale"],
+          patterns: ["feel like", "describe the pain", "crushing", "sharp", "dull", "heavy", "tight", "out of 10", "out of ten", "severity", "how bad", "scale", "feels like", "describe what"],
           reply: "It feels like a heavy crushing band squeezing my chest, like someone sitting on me. Right now it is about 8 out of 10.",
           expression: "pain"
         },
@@ -202,7 +202,7 @@
           id: "rf_pe",
           checklistId: "rf_pe",
           tag: "Red flag: PE / Pleuritic",
-          patterns: ["breathe in", "pleuritic", "coughing up blood", "haemoptysis", "calf", "leg swelling", "long flight", "surgery recently", "clot"],
+          patterns: ["breathe in", "pleuritic", "coughing up blood", "haemoptysis", "calf", "leg swelling", "long flight", "surgery recently", "clot", "calves", "swollen legs", "swelling in your legs"],
           reply: "No, taking a deep breath does not make it sharper. No coughing up blood, no swollen calves, and no recent flights or operations.",
           expression: "pain"
         },
@@ -234,7 +234,7 @@
           id: "pmh",
           checklistId: "bg_pmh",
           tag: "Past medical history",
-          patterns: ["medical condition", "past medical", "pmh", "health problems", "high blood pressure", "diabetes", "cholesterol", "heart problems before", "operations", "surgery", "see your gp", "long term", "regularly"],
+          patterns: ["medical condition", "past medical", "pmh", "health problems", "high blood pressure", "diabetes", "cholesterol", "heart problems before", "operations", "surgery", "see your gp", "long term", "regularly", "medical problems", "medical problem", "health issues"],
           reply: "I have high blood pressure and slightly high cholesterol, both diagnosed about four years ago. No diabetes, no asthma, and no stomach ulcers or bleeding problems.",
           expression: "calm"
         },
@@ -242,7 +242,7 @@
           id: "dhx_allergy",
           checklistId: "bg_dhx_allergy",
           tag: "Medications & Allergies",
-          patterns: ["medication", "tablets", "drugs", "prescribed", "dhx", "allerg", "nkda", "react to any", "over the counter", "aspirin"],
+          patterns: ["medication", "tablets", "drugs", "prescribed", "dhx", "allerg", "nkda", "react to any", "over the counter", "aspirin", "meds", "regular meds"],
           reply: "I take amlodipine 5 mg and atorvastatin 20 mg every day. No over-the-counter or herbal medicines, and I have no known drug allergies.",
           expression: "calm"
         },
@@ -258,7 +258,7 @@
           id: "shx",
           checklistId: "bg_shx",
           tag: "Social history",
-          patterns: ["smoke", "cigarettes", "vape", "alcohol", "drink", "job", "work", "occupation", "live with", "home", "driving", "shx"],
+          patterns: ["smoke", "cigarettes", "vape", "alcohol", "drink", "job", "work", "occupation", "live with", "home", "driving", "shx", "for a living", "do for work"],
           reply: "I smoke about 15 cigarettes a day and have done since my early twenties. I have a few pints at the weekend, maybe 10 units a week. I live with my wife and work as a warehouse supervisor.",
           expression: "calm"
         },
@@ -282,7 +282,7 @@
           id: "plan_safety",
           checklistId: "plan_safety",
           tag: "Safety-netting & Check",
-          patterns: ["tell a nurse", "let us know", "pain gets worse", "worse", "feel faint", "safety net", "does that make sense", "any questions", "understand"],
+          patterns: ["tell a nurse", "let us know", "pain gets worse", "worse", "feel faint", "safety net", "does that make sense", "any questions", "understand", "let a nurse know", "tell the nurse", "press your buzzer", "buzz us", "call us if"],
           reply: "Yes, that makes sense, doctor. I will press the buzzer straight away if the pain gets any worse or I feel faint. Could someone let my wife know I am being kept in?",
           expression: "reassured"
         }
@@ -440,7 +440,7 @@
           id: "open_q",
           checklistId: "open_q",
           tag: "Open question",
-          patterns: ["brings you in", "how your breathing", "tell me more", "what has been happening", "how can i help", "how have things been", "how are things"],
+          patterns: ["brings you in", "how your breathing", "tell me more", "what has been happening", "how can i help", "how have things been", "how are things", "how's your breathing", "how is your breathing", "breathing been"],
           reply: "Over the last six weeks my chest has felt tight most mornings and when I walk briskly to the station. I have been coughing and wheezing at night too.",
           expression: "breathless"
         },
@@ -464,7 +464,7 @@
           id: "triggers",
           checklistId: "hpc_triggers",
           tag: "Triggers",
-          patterns: ["trigger", "pet", "cat", "dog", "dust", "pollen", "cold air", "mould", "hay fever", "eczema", "atopy"],
+          patterns: ["trigger", "pet", "cat", "dog", "dust", "pollen", "cold air", "mould", "hay fever", "eczema", "atopy", "cold weather", "sets it off", "set it off"],
           reply: "Actually, my flatmate and I adopted a cat about two months ago. Cold mornings seem to set it off too, and I get mild hay fever in spring.",
           expression: "calm"
         },
@@ -472,7 +472,7 @@
           id: "rf_prev_adm",
           checklistId: "rf_admissions",
           tag: "Red flag: Prior admissions / ICU",
-          patterns: ["hospital", "a&e", "admission", "admitted", "intensive care", "icu", "itu", "intubat", "oral steroids", "prednisolone", "attack"],
+          patterns: ["hospital", "a&e", "admission", "admitted", "intensive care", "icu", "itu", "intubat", "oral steroids", "prednisolone", "attack", "steroid tablets", "steroids tablets", "needed steroids"],
           reply: "I went to A&E once about two years ago after a bad viral chest infection and had a short course of prednisolone tablets. Never intensive care, thankfully.",
           expression: "calm"
         },
@@ -480,7 +480,7 @@
           id: "rf_other",
           checklistId: "rf_other",
           tag: "Red flag: Infection / Malignancy",
-          patterns: ["fever", "temperature", "blood", "haemoptysis", "weight loss", "chest pain", "sputum", "phlegm", "calf"],
+          patterns: ["fever", "temperature", "blood", "haemoptysis", "weight loss", "chest pain", "sputum", "phlegm", "calf", "coughing anything up", "coughing up", "cough anything up"],
           reply: "No fever, no chest pain, no weight loss, and I have not coughed up any blood or coloured phlegm.",
           expression: "calm"
         },
@@ -738,7 +738,7 @@
           id: "rf_inf_trauma",
           checklistId: "rf_inf_trauma",
           tag: "Red flag: Fever / Rash / Trauma",
-          patterns: ["fever", "temperature", "rash", "head injury", "hit your head", "trauma", "fall", "migraine before"],
+          patterns: ["fever", "temperature", "rash", "head injury", "hit your head", "trauma", "fall", "migraine before", "banged your head", "bang your head", "knocked your head", "bumped your head"],
           reply: "No fever, no rash, and I definitely did not bang my head. I have never had migraines like this before.",
           expression: "pain"
         },
@@ -972,7 +972,7 @@
           id: "osa",
           checklistId: "hpc_osa",
           tag: "OSA / Sleep Apnoea Screen",
-          patterns: ["snore", "snoring", "sleep apnoea", "osa", "stop breathing", "daytime sleepiness", "tired during the day", "stop-bang", "stop bang"],
+          patterns: ["snore", "snoring", "sleep apnoea", "osa", "stop breathing", "daytime sleepiness", "tired during the day", "stop-bang", "stop bang", "sleepy during the day"],
           reply: "My wife says I snore very loudly and sometimes gasp or pause breathing in my sleep. I do often nod off in my armchair in the afternoon.",
           expression: "calm"
         },
@@ -1036,7 +1036,7 @@
           id: "dhx",
           checklistId: "bg_dhx",
           tag: "Drug History",
-          patterns: ["medication", "tablets", "drugs", "dhx", "metformin", "ramipril", "blood thinner", "anticoagulant", "insulin"],
+          patterns: ["medication", "tablets", "drugs", "dhx", "metformin", "ramipril", "blood thinner", "anticoagulant", "insulin", "medicines", "medicine"],
           reply: "I take metformin 1 g twice a day, ramipril 10 mg in the morning, and atorvastatin 20 mg at night. No insulin and no blood thinners.",
           expression: "calm"
         },
@@ -1060,7 +1060,7 @@
           id: "plan_fasting",
           checklistId: "plan_fasting",
           tag: "Fasting Rules (6h / 2h)",
-          patterns: ["fast", "nil by mouth", "6 hours", "six hours", "2 hours", "two hours", "clear fluid", "stop eating", "water"],
+          patterns: ["fast", "nil by mouth", "6 hours", "six hours", "2 hours", "two hours", "clear fluid", "stop eating", "clear water", "sips of water", "drink water", "water up to", "have water", "sip water"],
           reply: "Six hours for food and milk, and clear water up to two hours before. That is easy to remember, thank you.",
           expression: "reassured"
         },
@@ -1239,7 +1239,7 @@
           id: "palp_char",
           checklistId: "hpc_palp",
           tag: "Palpitation Character",
-          patterns: ["regular", "irregular", "tap it out", "how fast", "how long", "start", "stop", "pattern"],
+          patterns: ["regular", "irregular", "tap it out", "how fast", "how long", "start", "stop", "pattern", "tap out", "tap the rhythm"],
           reply: "It feels fast and all over the place, definitely irregular, like a bird fluttering. Sometimes it lasts a few hours and today it feels like it has been going all morning.",
           expression: "anxious"
         },
@@ -1247,7 +1247,7 @@
           id: "thyroid_sx",
           checklistId: "hpc_thyroid",
           tag: "Thyrotoxic Symptoms",
-          patterns: ["weight loss", "lost weight", "appetite", "eating", "hot", "heat", "sweat", "shaky", "tremor", "hands"],
+          patterns: ["weight loss", "lost weight", "appetite", "eating", "hot", "heat", "sweat", "shaky", "tremor", "hands", "lost any weight", "lose any weight", "losing weight"],
           reply: "Actually yes, I have lost about five kilos over two months even though I am eating more than usual. I feel boiling hot when my colleagues are in jumpers, and my hands have a slight shake when I hold my mug.",
           expression: "calm"
         },
@@ -1479,7 +1479,7 @@
           id: "procedure_steps",
           checklistId: "hpc_procedure",
           tag: "How spinal works",
-          patterns: ["how the spinal is done", "sitting up", "curl your back", "local anaesthetic", "cold spray", "thin needle", "lower back", "before we start", "check the block"],
+          patterns: ["how the spinal is done", "sitting up", "curl your back", "local anaesthetic", "cold spray", "thin needle", "lower back", "before we start", "check the block", "numb the skin", "some local", "freeze the skin"],
           reply: "Okay, so I sit on the edge of the bed, you numb the skin first, and you test the numbness carefully with cold spray before the surgeons start. That sounds much more controlled than I pictured.",
           expression: "calm"
         },
@@ -1487,7 +1487,7 @@
           id: "sensation_tugging",
           checklistId: "hpc_sensation",
           tag: "Pressure vs pain",
-          patterns: ["pressure", "tugging", "pushing", "pulling", "rummaging", "sharp pain", "feel heavy", "warmth", "numb"],
+          patterns: ["tugging", "pushing", "pulling", "rummaging", "sharp pain", "feel heavy", "warmth", "numb", "feel pressure", "feeling of pressure", "pressure but", "some pressure", "pressure sensation"],
           reply: "Knowing I might feel pushing and tugging but not sharp pain really helps. If I did feel anything sharp, would you stop straight away?",
           expression: "calm"
         },
@@ -1511,7 +1511,7 @@
           id: "common_risks",
           checklistId: "rf_common_risks",
           tag: "Common side effects",
-          patterns: ["low blood pressure", "hypotension", "1 in 5", "shiver", "itch", "nausea", "sick", "dizzy", "catheter", "common side effect"],
+          patterns: ["low blood pressure", "hypotension", "1 in 5", "shiver", "itch", "nausea", "sick", "dizzy", "catheter", "common side effect", "blood pressure can drop", "blood pressure may drop", "drop in blood pressure", "blood pressure drop", "one in five"],
           reply: "I am glad you told me about feeling dizzy or shivery beforehand so I do not panic in theatre. And you give medicine through the drip straight away for the blood pressure?",
           expression: "calm"
         },
@@ -1543,7 +1543,7 @@
           id: "bg_prev_anaes_fast",
           checklistId: "bg_prev_fasting",
           tag: "Previous anaesthetics & Fasting",
-          patterns: ["previous anaesthetic", "had an operation", "surgery before", "fast", "eat or drink", "nil by mouth", "omeprazole", "antacid", "reflux", "6 hours", "2 hours", "no food", "clear water", "sips of water", "anaesthetic before"],
+          patterns: ["previous anaesthetic", "had an operation", "surgery before", "fast", "eat or drink", "nil by mouth", "omeprazole", "antacid", "reflux", "6 hours", "2 hours", "no food", "clear water", "sips of water", "anaesthetic before", "spinal or an epidural before", "epidural before", "spinal before", "had a spinal", "had an epidural"],
           reply: "I had my wisdom teeth out under general anaesthetic years ago with no problems. The midwife gave me omeprazole tablets for tonight and tomorrow morning, and said no food for 6 hours and only clear water up to 2 hours before.",
           expression: "calm"
         },
@@ -1690,7 +1690,7 @@
           id: "onset_course",
           checklistId: "hpc_onset",
           tag: "Acute onset & fluctuation",
-          patterns: ["when did", "how long", "sudden", "gradual", "started", "fluctuat", "come and go", "worse at night"],
+          patterns: ["when did", "how long", "sudden", "gradual", "started", "fluctuat", "come and go", "worse at night", "better at some times", "worse at others", "times of day", "good days and bad"],
           reply: "It came on completely out of the blue yesterday evening, about 24 hours ago. He was fine on Monday, then last night he got restless, muddled and tried to climb out of bed. This morning he had ten minutes where he knew me, then drifted off again.",
           expression: "anxious"
         },
@@ -1698,7 +1698,7 @@
           id: "baseline_func",
           checklistId: "hpc_baseline",
           tag: "Baseline function & cognition",
-          patterns: ["normally like", "baseline", "memory before", "live alone", "independent", "manage at home", "day to day", "dementia before", "crossword"],
+          patterns: ["normally like", "baseline", "memory before", "live alone", "independent", "manage at home", "day to day", "dementia before", "crossword", "shopping and cooking", "manage her own", "manage his own", "memory okay", "memory ok", "memory been", "normally like at home"],
           reply: "Normally he is sharp as a tack! He lives independently in his bungalow, cooks for himself, manages his own bills and does the cryptic crossword every morning. He has never had memory problems before.",
           expression: "calm"
         },
@@ -1706,7 +1706,7 @@
           id: "meds_oxybutynin",
           checklistId: "hpc_meds_pinch",
           tag: "New medication (Anticholinergic)",
-          patterns: ["new medication", "changed any", "tablets", "drug history", "medications", "gp give", "oxybutynin", "anticholinergic", "started recently", "prescriptions", "chemist", "over the counter"],
+          patterns: ["new medication", "changed any", "tablets", "drug history", "medications", "gp give", "oxybutynin", "anticholinergic", "started recently", "prescriptions", "chemist", "over the counter", "anything new", "started her on", "started him on", "new tablets"],
           reply: "Actually yes! Four days ago his GP started a new tablet called oxybutynin 5 mg twice a day because he was getting up to pee at night. Aside from that he only takes amlodipine 5 mg and atorvastatin 20 mg, and has no allergies.",
           expression: "anxious"
         },
@@ -1738,7 +1738,7 @@
           id: "ice_dementia",
           checklistId: "ice_concerns",
           tag: "ICE / Dementia fear",
-          patterns: ["worries you most", "dementia", "scared", "frightened", "expecting", "hoping", "think is happening"],
+          patterns: ["worries you most", "dementia", "scared", "frightened", "expecting", "hoping", "think is happening", "going on with", "think is going on", "what do you think"],
           reply: "My mum had Alzheimer's and it was heartbreaking. Seeing Dad like this overnight made me terrified he would never go back to his bungalow again.",
           expression: "anxious"
         },
@@ -1900,7 +1900,7 @@
           id: "perception",
           checklistId: "hpc_perception",
           tag: "SPIKES: Perception",
-          patterns: ["what have you been told", "what do you understand", "what were you expecting", "know so far", "thought might be", "told you so far", "your understanding"],
+          patterns: ["what have you been told", "what do you understand", "what were you expecting", "know so far", "thought might be", "told you so far", "your understanding", "doctors tell you", "did the doctors tell", "told you yet"],
           reply: "My GP said my blood test for the heart was high, so he arranged the ultrasound scan. I was hoping it was just getting older or a bit of fluid, to be honest.",
           expression: "anxious"
         },
@@ -1908,7 +1908,7 @@
           id: "invitation",
           checklistId: "hpc_invitation",
           tag: "SPIKES: Invitation",
-          patterns: ["how much detail", "would you like me to", "ready to hear", "go through the results", "tell you what it showed", "talk through the results", "go through the scan", "results in detail"],
+          patterns: ["how much detail", "would you like me to", "ready to hear", "go through the results", "tell you what it showed", "talk through the results", "go through the scan", "results in detail", "how much would you like to know", "how much do you want to know", "how much you would like to know"],
           reply: "Yes please, doctor. I would rather know the truth straight up so I know what I am dealing with.",
           expression: "anxious"
         },
@@ -1932,7 +1932,7 @@
           id: "empathy",
           checklistId: "ice_empathy",
           tag: "SPIKES: Empathy",
-          patterns: ["understandable", "shock", "frightening", "scary", "take your time", "a lot to take in", "going through your mind", "sorry to give", "sorry to tell you", "take a moment"],
+          patterns: ["understandable", "shock", "frightening", "scary", "take your time", "a lot to take in", "going through your mind", "sorry to give", "sorry to tell you", "take a moment", "sorry to have to tell", "sorry to have to say"],
           reply: "Thank you for being so kind about it, doctor. I just want to stay well enough to walk my granddaughter to school and stay independent.",
           expression: "reassured"
         },
@@ -1940,7 +1940,7 @@
           id: "symptoms_check",
           checklistId: "hpc_symptoms",
           tag: "Current symptoms",
-          patterns: ["breathless", "pillows", "orthopnoea", "ankle swelling", "swollen", "lying flat", "chest pain", "how have you been"],
+          patterns: ["breathless", "pillows", "orthopnoea", "ankle swelling", "swollen", "lying flat", "chest pain", "how have you been", "ankles been swelling", "ankles swelling", "ankles swell", "swelling up"],
           reply: "I get puffed out walking up one flight of stairs, I have been sleeping propped up on three pillows, and my ankles are puffy by evening. No chest pain or fainting though.",
           expression: "calm"
         },
@@ -1972,7 +1972,7 @@
           id: "plan_safetynet_summary",
           checklistId: "rf_safetynet",
           tag: "Red-flag safety-netting & Summary",
-          patterns: ["urgent", "999", "a&e", "worsening breathlessness", "chest pain", "faint", "weight gain", "2 kg", "written information", "leaflet", "questions", "make sense", "weight jumps", "breathing worsens", "breathing gets worse", "written info", "ankles swell"],
+          patterns: ["urgent", "999", "a&e", "worsening breathlessness", "chest pain", "faint", "weight gain", "2 kg", "written information", "leaflet", "questions", "make sense", "weight jumps", "breathing worsens", "breathing gets worse", "written info", "ankles swell", "weight goes up", "two kilos", "kilos", "weight increases"],
           reply: "So I call for help straight away if I get sudden worse breathlessness, chest pain, fainting, or put on 2 kilos of fluid in a few days. A leaflet to read with my wife tonight would be really helpful. Thank you, doctor.",
           expression: "reassured"
         }
@@ -2107,7 +2107,7 @@
           id: "chest_pain_pleuritic",
           checklistId: "hpc_chest",
           tag: "Pleuritic chest pain",
-          patterns: ["chest pain", "sharp", "breathe in", "breathing", "pleuritic", "when did", "how bad", "worse when"],
+          patterns: ["chest pain", "sharp", "breathe in", "breathing", "pleuritic", "when did", "how bad", "worse when", "pain in your chest", "pain in the chest"],
           reply: "The chest pain started about three hours ago. It is a sharp, stabbing pain on the right side, about 7 out of 10 whenever I take a deep breath or cough, and I feel a bit short of breath.",
           expression: "pain"
         },
@@ -2115,7 +2115,7 @@
           id: "calf_swelling",
           checklistId: "hpc_calf",
           tag: "Unilateral calf symptoms",
-          patterns: ["calf", "leg", "swollen", "swelling", "tender", "warm", "red", "other leg"],
+          patterns: ["calf", "leg", "swollen", "swelling", "tender", "red", "other leg", "warmth", "feels warm", "warm to", "warm and", "calf warm", "leg warm", "warm leg", "warm calf"],
           reply: "My right calf has been getting tighter, hotter and more swollen over the last 48 hours. The left leg looks completely normal.",
           expression: "pain"
         },
@@ -2131,7 +2131,7 @@
           id: "pe_red_flags",
           checklistId: "rf_pe_flags",
           tag: "PE red flags",
-          patterns: ["coughing up blood", "coughed up blood", "haemoptysis", "faint", "dizzy", "lightheaded", "syncope", "collapse", "short of breath", "breathless"],
+          patterns: ["coughing up blood", "coughed up blood", "haemoptysis", "faint", "dizzy", "lightheaded", "syncope", "collapse", "short of breath", "breathless", "coughed up any blood", "cough up any blood", "coughing up any blood", "cough up blood"],
           reply: "I have not coughed up any blood and I have not fainted, though I felt slightly lightheaded walking to the bathroom this morning and I am definitely puffing more than usual.",
           expression: "breathless"
         },
@@ -2155,7 +2155,7 @@
           id: "bg_meds_fhx",
           checklistId: "bg_meds_fhx",
           tag: "PMH, Meds, Allergies & Clot Hx",
-          patterns: ["medication", "tablets", "allerg", "past medical", "clot before", "family history", "cancer", "smoke"],
+          patterns: ["medication", "tablets", "allerg", "past medical", "clot before", "family history", "cancer", "smoke", "clot in your leg", "clot in your lung", "had a clot", "previous clot", "get clots", "had clots", "clots before"],
           reply: "I take bendroflumethiazide for blood pressure and paracetamol for my knee. No allergies. No previous clots, no cancer, and I do not smoke.",
           expression: "calm"
         },
@@ -2307,7 +2307,7 @@
           id: "pain_socrates",
           checklistId: "hpc_pain",
           tag: "Pain SOCRATES",
-          patterns: ["where is the pain", "where exactly", "how severe", "out of 10", "sharp", "cramping", "when did it start", "worse"],
+          patterns: ["where is the pain", "where exactly", "how severe", "out of 10", "sharp", "cramping", "when did it start", "worse", "whereabouts", "when did the pain start", "when did it begin"],
           reply: "It is low down on the right side of my tummy. It started as a dull ache 18 hours ago, but over the last three hours it turned into a constant sharp 8 out of 10 pain.",
           expression: "pain"
         },
@@ -2315,7 +2315,7 @@
           id: "lmp_pregnancy",
           checklistId: "hpc_lmp",
           tag: "LMP & Pregnancy possibility",
-          patterns: ["last menstrual period", "last period", "missed period", "periods regular", "could you be pregnant", "pregnancy test", "sexually active", "contraception", "periods late", "period late", "late period"],
+          patterns: ["last menstrual period", "last period", "missed period", "periods regular", "could you be pregnant", "pregnancy test", "sexually active", "contraception", "periods late", "period late", "late period", "periods usually regular", "periods normally regular", "chance you could be pregnant", "chance you are pregnant", "chance of being pregnant"],
           reply: "My periods are normally like clockwork every 28 days, and my last period was seven weeks ago. My partner and I stopped using condoms a couple of months ago, so I suppose I could be pregnant, though I have not done a test yet.",
           expression: "anxious"
         },
@@ -2323,7 +2323,7 @@
           id: "vaginal_bleeding",
           checklistId: "hpc_bleeding",
           tag: "Vaginal spotting / bleeding",
-          patterns: ["vaginal bleeding", "spotting", "discharge", "clots", "pads", "blood"],
+          patterns: ["vaginal bleeding", "spotting", "discharge", "clots", "pads", "blood", "bleeding down below", "down below", "bleeding from down below"],
           reply: "I noticed dark brown spotting on the tissue since yesterday morning, much lighter than a normal period, with no big clots.",
           expression: "pain"
         },
@@ -2331,7 +2331,7 @@
           id: "rupture_red_flags",
           checklistId: "rf_rupture",
           tag: "Rupture red flags (Dizzy & Shoulder-tip)",
-          patterns: ["dizzy", "lightheaded", "faint", "standing up", "shoulder", "shoulder tip", "shoulder-tip", "collapse", "pale", "clammy"],
+          patterns: ["dizzy", "lightheaded", "faint", "standing up", "shoulder", "shoulder tip", "shoulder-tip", "collapse", "pale", "clammy", "passed out", "pass out"],
           reply: "Yes! When I stood up in the waiting room I felt really lightheaded like I might black out, and I have this weird dull ache right at the tip of my right shoulder.",
           expression: "pain"
         },
@@ -2347,7 +2347,7 @@
           id: "ectopic_risk_factors",
           checklistId: "bg_ectopic_risks",
           tag: "Ectopic risk factors",
-          patterns: ["pelvic infection", "pelvic inflammatory", "chlamydia", "sti", "ectopic before", "coil", "intrauterine", "surgery", "tubal", "ivf", "previous pregnanc", "smoke"],
+          patterns: ["pelvic infection", "pelvic inflammatory", "chlamydia", "sti", "ectopic before", "coil", "intrauterine", "surgery", "tubal", "ivf", "previous pregnanc", "smoke", "ectopic pregnancy before", "an ectopic pregnancy"],
           reply: "I have never been pregnant before and never had surgery or a coil. I did have a chlamydia infection with pelvic pain about three years ago that needed antibiotics. I do not smoke.",
           expression: "anxious"
         },
@@ -2513,7 +2513,7 @@
           id: "prev_airway_hx",
           checklistId: "hpc_airway_hx",
           tag: "Previous anaesthetic & alert card",
-          patterns: ["alert card", "previous operation", "appendix", "appendicectomy", "what happened", "last anaesthetic", "difficult intubation", "breathing tube before", "cormack", "bougie"],
+          patterns: ["alert card", "previous operation", "appendix", "appendicectomy", "what happened", "last anaesthetic", "difficult intubation", "breathing tube before", "cormack", "bougie", "breathing tube last", "trouble with your breathing tube", "tube last time", "problems with the tube"],
           reply: "Three years ago I had my appendix out. Afterwards the anaesthetist came to see me and said it was quite tricky to get the breathing tube in because my throat was tight and hard to see, so they needed a special guide rod called a bougie and gave me this red card.",
           expression: "anxious"
         },
@@ -2529,7 +2529,7 @@
           id: "reflux_neck_teeth",
           checklistId: "rf_reflux_teeth",
           tag: "Reflux, neck mobility & dentition",
-          patterns: ["reflux", "heartburn", "indigestion", "acid", "neck", "stiff", "loose teeth", "dental", "dentures", "crowns", "caps", "mouth opening"],
+          patterns: ["reflux", "heartburn", "indigestion", "acid", "neck", "stiff", "loose teeth", "dental", "dentures", "crowns", "caps", "mouth opening", "open your mouth", "mouth wide"],
           reply: "I get mild heartburn if I eat late at night, so I take omeprazole occasionally. My neck has been stiff for years from an old rugby injury, and all my teeth are my own with no loose ones or dentures.",
           expression: "calm"
         },
@@ -2561,7 +2561,7 @@
           id: "plan_topical_sedation",
           checklistId: "plan_topical_sedation",
           tag: "Topicalisation, mild sedation & choking reassurance",
-          patterns: ["numbing spray", "local anaesthetic", "lidocaine", "topical", "sedation", "calming", "relax", "gag reflex", "not choke", "won't choke", "will not choke", "oxygen", "pause", "stop"],
+          patterns: ["numbing spray", "local anaesthetic", "lidocaine", "topical", "sedation", "calming", "relax", "gag reflex", "not choke", "won't choke", "will not choke", "oxygen", "pause", "stop", "numb the back", "throat with a spray", "numbing", "spray your throat", "spray the back"],
           reply: "Oh, hearing that the numbing spray switches off the gag reflex and that I can have gentle calming medicine while breathing oxygen makes me feel so much less frightened. Thank you for explaining it so calmly.",
           expression: "reassured"
         },
@@ -2711,7 +2711,7 @@
           id: "pain_bilat_sciatica",
           checklistId: "hpc_pain",
           tag: "Back pain & bilateral sciatica",
-          patterns: ["where is the pain", "back pain", "when did it start", "both legs", "radiat", "shooting", "sciatica", "how severe", "out of 10", "lifting"],
+          patterns: ["where is the pain", "back pain", "when did it start", "both legs", "radiat", "shooting", "sciatica", "how severe", "out of 10", "lifting", "shoot down", "shoots down", "shooting down", "go down your legs", "going down your legs"],
           reply: "It started 24 hours ago after lifting heavy cement bags on site. It is a constant 9 out of 10 pain in my lower back shooting right down the backs of both thighs and calves into my feet.",
           expression: "pain"
         },
@@ -2727,7 +2727,7 @@
           id: "rf_bladder",
           checklistId: "rf_bladder",
           tag: "Bladder dysfunction / retention",
-          patterns: ["urine", "bladder", "passing water", "pee", "wee", "dribbl", "leaking", "incontinen", "retention", "empty your bladder", "stream"],
+          patterns: ["urine", "bladder", "passing water", "pee", "wee", "dribbl", "leaking", "incontinen", "retention", "empty your bladder", "stream", "not emptying", "emptying properly", "empty properly", "emptying your bladder"],
           reply: "Since last night I have struggled to start passing urine. I do not really feel when my bladder is full, and an hour ago a bit just dribbled out into my trousers without me realising.",
           expression: "anxious"
         },
@@ -2916,7 +2916,7 @@
           id: "rf_rash_perfusion",
           checklistId: "rf_rash_perfusion",
           tag: "Non-blanching rash & perfusion",
-          patterns: ["rash", "spots", "glass", "tumbler", "fade", "blanch", "cold hands", "cold feet", "mottled", "pale", "colour", "color"],
+          patterns: ["rash", "spots", "tumbler", "fade", "blanch", "cold hands", "cold feet", "mottled", "pale", "colour", "color", "glass test", "under a glass", "glass against", "glass on", "press a glass", "pressed a glass", "pressing a glass", "a glass on", "a glass over", "a glass to", "hands and feet been cold", "hands and feet cold", "hands or feet cold", "hands and feet are cold"],
           reply: "I spotted three or four dark purple spots on his tummy half an hour ago and there are more already. They stayed dark under a drinking glass, and his hands and feet feel freezing cold and blotchy.",
           expression: "anxious"
         },
@@ -3087,7 +3087,7 @@
           id: "understanding_copd",
           checklistId: "hpc_understanding",
           tag: "Check understanding of severe COPD",
-          patterns: ["how you feel", "past year", "understanding", "lungs", "copd", "breathing", "admissions", "getting worse", "four times"],
+          patterns: ["how you feel", "past year", "understanding", "lungs", "copd", "breathing", "admissions", "getting worse", "four times", "feeling in yourself", "how have you been feeling", "how have things been"],
           reply: "I know my lungs are badly worn out. Walking five yards to the kettle leaves me gasping even with my home oxygen, and every chest infection knocks me back further.",
           expression: "calm"
         },
@@ -3103,7 +3103,7 @@
           id: "explain_cpr",
           checklistId: "plan_cpr_honest",
           tag: "Plain-English explanation of CPR & low likelihood of success",
-          patterns: ["chest compression", "press", "hard on the chest", "electric shock", "breathing tube", "ventilator", "intensive care", "icu", "very low", "unlikely", "chance", "broken ribs", "harm", "cpr involves", "what cpr", "break ribs", "pushing on the chest", "rarely works"],
+          patterns: ["chest compression", "press", "hard on the chest", "electric shock", "breathing tube", "ventilator", "intensive care", "icu", "very low", "unlikely", "chance", "broken ribs", "harm", "cpr involves", "what cpr", "break ribs", "pushing on the chest", "rarely works", "cpr", "heart stopped", "heart were to stop", "heart stops", "restart it", "restart your heart"],
           reply: "I am glad you explained that plainly. Pushing hard on my ribs and being put on a breathing machine in intensive care when my lungs are already this fragile sounds awful, especially if it is very unlikely to bring me back properly.",
           expression: "calm"
         },
@@ -3269,7 +3269,7 @@
           id: "sincere_apology",
           checklistId: "plan_apology",
           tag: "Sincere apology without blaming colleagues",
-          patterns: ["sorry", "apolog", "should not have happened", "shouldn't have happened", "responsibility", "as a team", "our fault", "let you down"],
+          patterns: ["apolog", "should not have happened", "shouldn't have happened", "responsibility", "as a team", "our fault", "let you down", "really sorry", "i am sorry", "so sorry", "truly sorry", "very sorry", "sorry this", "sorry about", "sorry we", "sorry for", "sorry that", "sorry it"],
           reply: "Thank you for saying sorry straight away and coming to tell me yourself instead of brushing it under the carpet. I really appreciate you being straight with me.",
           expression: "reassured"
         },
@@ -3277,7 +3277,7 @@
           id: "clinical_plan",
           checklistId: "plan_clinical_safety",
           tag: "Clinical safety plan (rest, hold doses, obs, fluids, U&Es)",
-          patterns: ["stay in bed", "buzzer", "call bell", "ask for help", "hold", "withhold", "skip", "observations", "monitor", "blood pressure", "fluids", "drip", "drink", "kidney", "u&e", "blood test", "fixed your chart", "drug chart"],
+          patterns: ["stay in bed", "buzzer", "call bell", "ask for help", "hold", "withhold", "skip", "monitor", "blood pressure", "fluids", "drip", "drink", "kidney", "u&e", "blood test", "fixed your chart", "drug chart", "check your observations closely", "monitor your observations", "observations closely", "regular observations", "keep an eye on you", "keep a close eye"],
           reply: "That is reassuring to hear. I will definitely stay in bed and buzz the nurses before getting up, and drink plenty of water while you keep an eye on my blood pressure.",
           expression: "reassured"
         },
@@ -3293,7 +3293,7 @@
           id: "written_pals_family",
           checklistId: "plan_written_pals",
           tag: "Written follow-up, family & PALS",
-          patterns: ["written", "letter", "summary", "duty of candour", "pals", "complaint", "raise concerns", "family", "husband", "son", "daughter", "inform"],
+          patterns: ["written", "letter", "summary", "duty of candour", "pals", "complaint", "raise concerns", "family", "husband", "son", "daughter", "inform", "in writing", "put this in writing"],
           reply: "Yes please, a written summary would be helpful, and could you let my husband know when he visits at two? I do not want to make a formal complaint because you have handled it so honestly.",
           expression: "reassured"
         },
