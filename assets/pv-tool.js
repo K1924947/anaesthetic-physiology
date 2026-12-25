@@ -344,6 +344,9 @@ let quizComplete = false;
 let sessionCorrect = 0;
 let sessionAsked = 0;
 let scoredPending = null;
+let predictRecords = {}; // map scenarioId -> { choices, got, total, perfect }
+let activeOrder = null;
+let summaryFilter = "all";
 
 function setInfo(id) {
   activeInfo = id;
@@ -359,6 +362,46 @@ function setInfo(id) {
 }
 
 const SCENARIO_ORDER = SCENARIO_GROUPS.flatMap(g => g.ids).filter(id => id !== "normal");
+activeOrder = SCENARIO_ORDER.slice();
+
+function recomputePvSession() {
+  let asked = 0, corr = 0;
+  activeOrder.forEach(id => {
+    const r = predictRecords[id];
+    if (r) { asked += r.total; corr += r.got; }
+  });
+  sessionAsked = asked;
+  sessionCorrect = corr;
+}
+
+function firstUnansweredPv() {
+  for (let i = 0; i < activeOrder.length; i++) {
+    if (!predictRecords[activeOrder[i]]) return activeOrder[i];
+  }
+  return null;
+}
+
+function openPvQuizScenario(id) {
+  if (!id || !SCENARIOS[id] || !SCENARIOS[id].predict) return;
+  pendingId = id;
+  quizComplete = false;
+  activePhase = null;
+  activeInfo = "predict";
+  const rec = predictRecords[id];
+  if (rec) {
+    predictChoices = Object.assign({}, rec.choices);
+    predictRevealed = true;
+    predictLoopShown = true;
+    if (modifier !== id) triggerAnim(id);
+  } else {
+    predictChoices = {};
+    predictRevealed = false;
+    predictLoopShown = false;
+    snapToNormal();
+  }
+  syncTestBanner();
+  renderAll();
+}
 
 function snapToNormal() {
   if (animRAF) cancelAnimationFrame(animRAF);
@@ -372,19 +415,7 @@ function snapToNormal() {
 
 function requestScenario(id) {
   if (predictOn && id !== "normal" && SCENARIOS[id] && SCENARIOS[id].predict) {
-    if (pendingId === id && modifier === "normal" && !predictLoopShown) {
-      activeInfo = "predict";
-      renderAll();
-      return;
-    }
-    pendingId = id;
-    predictChoices = {};
-    predictRevealed = false;
-    predictLoopShown = false;
-    activePhase = null;
-    activeInfo = "predict";
-    snapToNormal();
-    renderAll();
+    openPvQuizScenario(id);
     return;
   }
   pendingId = null;
@@ -416,10 +447,10 @@ function showPredictLoop() {
 }
 
 function nextScenarioId(fromId) {
-  const i = SCENARIO_ORDER.indexOf(fromId);
-  if (i < 0) return SCENARIO_ORDER[0] || null;
-  if (i >= SCENARIO_ORDER.length - 1) return null;
-  return SCENARIO_ORDER[i + 1];
+  const i = activeOrder.indexOf(fromId);
+  if (i < 0) return activeOrder[0] || null;
+  if (i >= activeOrder.length - 1) return null;
+  return activeOrder[i + 1];
 }
 
 function goNextScenario() {
@@ -430,29 +461,29 @@ function goNextScenario() {
     pendingId = null;
     predictLoopShown = false;
     activeInfo = "predict";
+    syncTestBanner();
     renderAll();
     return;
   }
-  pendingId = next;
-  predictChoices = {};
-  predictRevealed = false;
-  predictLoopShown = false;
-  quizComplete = false;
-  activePhase = null;
-  activeInfo = "predict";
-  snapToNormal();
-  renderAll();
+  openPvQuizScenario(next);
 }
 
 function scoreCurrentIfNeeded() {
-  if (!pendingId || scoredPending === pendingId) return;
+  if (!pendingId || predictRecords[pendingId]) return;
   const s = SCENARIOS[pendingId];
   if (!s || !s.predict) return;
+  let got = 0;
   s.predict.forEach((item, i) => {
-    sessionAsked += 1;
-    if (predictChoices[i] === item.answer) sessionCorrect += 1;
+    if (predictChoices[i] === item.answer) got += 1;
   });
+  predictRecords[pendingId] = {
+    choices: Object.assign({}, predictChoices),
+    got: got,
+    total: s.predict.length,
+    perfect: got === s.predict.length
+  };
   scoredPending = pendingId;
+  recomputePvSession();
 }
 
 
@@ -957,21 +988,83 @@ function blockHTML(title, kicker, loop, why, haem) {
   return html;
 }
 
+function renderPvNavHTML() {
+  const allDone = activeOrder.every(id => !!predictRecords[id]);
+  let h = '<div class="qr-nav" role="navigation" aria-label="Quiz scenarios">';
+  activeOrder.forEach((id, i) => {
+    const rec = predictRecords[id];
+    const isCur = !quizComplete && pendingId === id;
+    let cls = "qr-pill";
+    let mark = "";
+    let st = "Unanswered";
+    if (rec) {
+      if (rec.perfect) { cls += " is-correct"; mark = " \u2713"; st = "All correct"; }
+      else { cls += " is-wrong"; mark = " \u2715"; st = rec.got + " of " + rec.total + " correct"; }
+    }
+    if (isCur) cls += " is-current";
+    h += '<button type="button" class="' + cls + '" data-pv-jump="' + id + '"' + (isCur ? ' aria-current="step"' : "") + ' aria-label="Scenario ' + (i + 1) + ' (' + SCENARIOS[id].label + '): ' + st + '">' + (i + 1) + mark + "</button>";
+  });
+  if (allDone) {
+    h += '<button type="button" class="qr-pill qr-pill-summary' + (quizComplete ? " is-current" : "") + '" id="pvJumpSummary"' + (quizComplete ? ' aria-current="step"' : "") + ">Summary</button>";
+  }
+  h += "</div>";
+  return h;
+}
+
 function renderPredictHTML() {
   if (quizComplete) {
-    let html = '<p class="explain-kicker">Test yourself!</p><h2 class="explain-title">You have finished every scenario</h2>';
-    html += '<p class="predict-score">Session score: ' + sessionCorrect + " of " + sessionAsked + ".</p>";
-    html += '<div class="predict-actions"><button type="button" id="predictRestart">Start again</button></div>';
+    const pct = sessionAsked ? Math.round((sessionCorrect / sessionAsked) * 100) : 0;
+    const missedIds = activeOrder.filter(id => predictRecords[id] && !predictRecords[id].perfect);
+    let html = '<p class="explain-kicker">Test yourself! \u00b7 Summary</p><h2 class="explain-title">Quiz summary</h2>';
+    html += renderPvNavHTML();
+    html += '<p class="predict-score">Score: ' + sessionCorrect + " / " + sessionAsked + " \u00b7 " + pct + "%</p>";
+    html += '<div class="qr-bar-wrap"><div class="qr-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><div class="qr-bar-fill" style="width:' + pct + '%"></div></div><div class="qr-bar-meta">\u2713 ' + sessionCorrect + " correct \u00b7 \u2715 " + (sessionAsked - sessionCorrect) + " missed</div></div>";
+    html += '<div class="predict-actions">';
+    if (missedIds.length) html += '<button type="button" id="predictRetryMissed">Retry missed only (' + missedIds.length + ")</button>";
+    html += '<button type="button" id="predictRestart"' + (missedIds.length ? ' class="secondary"' : "") + ">Restart all</button>";
+    html += '<button type="button" class="secondary" id="predictReviewQ1">Review from Q1</button>';
+    html += "</div>";
+    html += '<div class="qr-filters" role="group" aria-label="Filter review">';
+    html += '<button type="button" class="qr-filter-btn" data-pv-filter="all" aria-pressed="' + (summaryFilter === "all") + '">All (' + activeOrder.length + ")</button>";
+    html += '<button type="button" class="qr-filter-btn" data-pv-filter="missed" aria-pressed="' + (summaryFilter === "missed") + '">Missed only (' + missedIds.length + ")</button>";
+    html += "</div><div class='qr-rev-list'>";
+    let shown = 0;
+    activeOrder.forEach((id, i) => {
+      const rec = predictRecords[id];
+      if (!rec) return;
+      if (summaryFilter === "missed" && rec.perfect) return;
+      shown += 1;
+      const s = SCENARIOS[id];
+      html += '<details class="qr-rev-item ' + (rec.perfect ? "is-correct" : "is-wrong") + '"' + (rec.perfect ? "" : " open") + ">";
+      html += '<summary class="qr-rev-sum"><span class="qr-badge ' + (rec.perfect ? "is-correct" : "is-wrong") + '">' + (rec.perfect ? "\u2713 " : "\u2715 ") + "Q" + (i + 1) + " (" + rec.got + "/" + rec.total + ")</span><span>" + s.label + "</span></summary>";
+      html += '<div class="qr-rev-body">';
+      s.predict.forEach((item, qi) => {
+        const chosen = rec.choices[qi];
+        const ok = chosen === item.answer;
+        html += "<p><strong>" + (qi + 1) + ". " + item.q + "</strong><br>Your answer: " + (chosen !== undefined ? item.options[chosen] : "Skipped") + (ok ? ' <span class="qr-badge is-correct">\u2713 Correct</span>' : ' <span class="qr-badge is-wrong">\u2715 Missed</span><br><strong>Correct answer:</strong> ' + item.options[item.answer]) + "</p>";
+      });
+      if (s.loop) html += "<p><strong>What changes:</strong> " + s.loop + "</p>";
+      if (s.why) html += "<p><strong>Why:</strong> " + s.why + "</p>";
+      html += '<div class="predict-actions"><button type="button" class="secondary" data-pv-inspect="' + id + '">Inspect on loop</button></div>';
+      html += "</div></details>";
+    });
+    if (!shown) html += "<p>No missed scenarios in this round.</p>";
+    html += "</div>";
     return html;
   }
   const s = SCENARIOS[pendingId];
-  let html = '<p class="explain-kicker">Test yourself!</p><h2 class="explain-title">' + s.label + "</h2>";
+  const curIdx = activeOrder.indexOf(pendingId);
+  const allDone = activeOrder.every(id => !!predictRecords[id]);
+  const nextUnans = firstUnansweredPv();
+  let html = '<p class="explain-kicker">Test yourself! \u00b7 Scenario ' + (curIdx + 1) + " of " + activeOrder.length + (activeOrder.length < SCENARIO_ORDER.length ? " (Missed only)" : "") + "</p>";
+  html += renderPvNavHTML();
+  html += '<h2 class="explain-title">' + s.label + "</h2>";
   if (!predictLoopShown) {
     html += '<p class="predict-status">The graph shows the normal loop. Reveal or skip to see ' + s.label.toLowerCase() + ".</p>";
   } else {
     html += '<p class="predict-status">Showing ' + s.label.toLowerCase() + ".</p>";
   }
-  html += "<p>Guess how the loop changes, then reveal. The questions use only the same teaching points as the explanation.</p>";
+  html += "<p>Guess how the loop changes, then reveal. Click any numbered pill above to revisit an answered scenario.</p>";
   s.predict.forEach((item, i) => {
     html += '<div class="predict-q" data-q="' + i + '"><p>' + (i + 1) + ". " + item.q + "</p><div class='predict-opts'>";
     item.options.forEach((opt, j) => {
@@ -983,21 +1076,22 @@ function renderPredictHTML() {
       if (predictRevealed) {
         if (j === item.answer) {
           cls = " is-correct";
-          mark = '<span class="predict-mark" aria-hidden="true">✓</span>';
+          mark = '<span class="predict-mark" aria-hidden="true">\u2713</span>';
           if (pressed) {
-            verdict = '<span class="predict-verdict">Correct</span>';
-            aria = opt + " (Correct)";
+            verdict = '<span class="qr-badge is-correct">\u2713 Your answer</span>';
+            aria = opt + " (Your answer, correct)";
           } else {
+            verdict = '<span class="qr-badge is-correct">\u2713 Correct answer</span>';
             aria = opt + " (Correct answer)";
           }
         } else if (pressed) {
           cls = " is-wrong";
-          mark = '<span class="predict-mark" aria-hidden="true">✗</span>';
-          verdict = '<span class="predict-verdict">Not quite</span>';
-          aria = opt + " (Not quite)";
+          mark = '<span class="predict-mark" aria-hidden="true">\u2715</span>';
+          verdict = '<span class="qr-badge is-wrong">\u2715 Your answer</span>';
+          aria = opt + " (Your answer, incorrect)";
         }
       }
-      html += '<button type="button" data-q="' + i + '" data-opt="' + j + '" aria-pressed="' + (pressed ? "true" : "false") + '" aria-label="' + aria.replace(/"/g, "&quot;") + '" class="' + cls + '">' + mark + '<span class="predict-opt-text">' + opt + verdict + "</span></button>";
+      html += '<button type="button" data-q="' + i + '" data-opt="' + j + '" aria-pressed="' + (pressed ? "true" : "false") + '" aria-label="' + aria.replace(/"/g, "&quot;") + '" class="' + cls + '"' + (predictRevealed ? " disabled" : "") + ">" + mark + '<span class="predict-opt-text">' + opt + verdict + "</span></button>";
     });
     html += "</div></div>";
   });
@@ -1005,13 +1099,24 @@ function renderPredictHTML() {
     const qn = s.predict.length;
     const got = s.predict.filter((item, i) => predictChoices[i] === item.answer).length;
     html += '<p class="predict-score" aria-live="polite">Score: ' + got + " of " + qn;
-    if (sessionAsked) html += " · Session: " + sessionCorrect + " of " + sessionAsked;
+    if (sessionAsked) html += " \u00b7 Session: " + sessionCorrect + " of " + sessionAsked;
     html += "</p>";
+    html += '<div class="qr-rev-exp"><h3>Explanation</h3>';
+    if (s.loop) html += "<p><strong>What changes:</strong> " + s.loop + "</p>";
+    if (s.why) html += "<p><strong>Why:</strong> " + s.why + "</p>";
+    if (s.haem) html += "<p><strong>Consequence:</strong> " + s.haem + "</p>";
+    html += "</div>";
   }
   html += '<div class="predict-actions">';
+  if (curIdx > 0) html += '<button type="button" class="secondary" id="predictPrev">\u2190 Previous</button>';
   if (predictRevealed) {
     if (!predictLoopShown) html += '<button type="button" id="predictReveal">Show the loop</button>';
-    html += '<button type="button" id="predictNext">Next scenario</button>';
+    if (curIdx < activeOrder.length - 1) html += '<button type="button" id="predictNext">Next \u2192</button>';
+    else if (allDone) html += '<button type="button" id="pvGoSummary">View summary</button>';
+    if (nextUnans && nextUnans !== pendingId && nextUnans !== activeOrder[curIdx + 1]) {
+      html += '<button type="button" class="secondary" id="pvBackUnans">Back to Q' + (activeOrder.indexOf(nextUnans) + 1) + " (unanswered)</button>";
+    }
+    if (allDone && curIdx < activeOrder.length - 1) html += '<button type="button" class="secondary" id="pvGoSummary">View summary</button>';
   } else {
     html += '<button type="button" id="predictReveal">Reveal answers</button>';
     html += '<button type="button" class="secondary" id="predictSkip">Skip and run</button>';
@@ -1028,10 +1133,40 @@ function wirePredict() {
       renderPanel();
     });
   });
+  document.querySelectorAll("[data-pv-jump]").forEach(btn => {
+    btn.addEventListener("click", () => openPvQuizScenario(btn.getAttribute("data-pv-jump")));
+  });
+  document.querySelectorAll("[data-pv-inspect]").forEach(btn => {
+    btn.addEventListener("click", () => openPvQuizScenario(btn.getAttribute("data-pv-inspect")));
+  });
+  document.querySelectorAll("[data-pv-filter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      summaryFilter = btn.getAttribute("data-pv-filter");
+      renderPanel();
+    });
+  });
+  const jumpSum = document.getElementById("pvJumpSummary") || document.getElementById("pvGoSummary");
+  if (jumpSum) jumpSum.addEventListener("click", () => {
+    quizComplete = true;
+    pendingId = null;
+    renderPanel();
+  });
+  const prev = document.getElementById("predictPrev");
+  if (prev) prev.addEventListener("click", () => {
+    const i = activeOrder.indexOf(pendingId);
+    if (i > 0) openPvQuizScenario(activeOrder[i - 1]);
+  });
+  const backUnans = document.getElementById("pvBackUnans");
+  if (backUnans) backUnans.addEventListener("click", () => {
+    const u = firstUnansweredPv();
+    if (u) openPvQuizScenario(u);
+  });
   const reveal = document.getElementById("predictReveal");
   const skip = document.getElementById("predictSkip");
   const next = document.getElementById("predictNext");
   const restart = document.getElementById("predictRestart");
+  const retryMissed = document.getElementById("predictRetryMissed");
+  const reviewQ1 = document.getElementById("predictReviewQ1");
   if (reveal) reveal.addEventListener("click", () => {
     if (!predictRevealed) {
       predictRevealed = true;
@@ -1048,18 +1183,24 @@ function wirePredict() {
     showPredictLoop();
   });
   if (next) next.addEventListener("click", goNextScenario);
+  if (retryMissed) retryMissed.addEventListener("click", () => {
+    const missed = activeOrder.filter(id => predictRecords[id] && !predictRecords[id].perfect);
+    if (!missed.length) return;
+    activeOrder = missed;
+    missed.forEach(id => { delete predictRecords[id]; });
+    recomputePvSession();
+    summaryFilter = "all";
+    openPvQuizScenario(activeOrder[0]);
+  });
+  if (reviewQ1) reviewQ1.addEventListener("click", () => openPvQuizScenario(activeOrder[0]));
   if (restart) restart.addEventListener("click", () => {
+    activeOrder = SCENARIO_ORDER.slice();
+    predictRecords = {};
     sessionCorrect = 0;
     sessionAsked = 0;
     scoredPending = null;
-    quizComplete = false;
-    pendingId = SCENARIO_ORDER[0];
-    predictChoices = {};
-    predictRevealed = false;
-    predictLoopShown = false;
-    activeInfo = "predict";
-    snapToNormal();
-    renderAll();
+    summaryFilter = "all";
+    openPvQuizScenario(activeOrder[0]);
   });
 }
 
@@ -1177,6 +1318,9 @@ function wireChrome() {
       predictChoices = {};
       predictLoopShown = false;
       activeInfo = "scenario";
+    } else if (!pendingId && !quizComplete) {
+      const target = firstUnansweredPv() || activeOrder[0];
+      if (target) { openPvQuizScenario(target); return; }
     }
     syncTestBanner();
     renderAll();

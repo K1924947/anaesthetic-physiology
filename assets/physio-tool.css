@@ -508,3 +508,201 @@
 @media (prefers-reduced-motion: reduce) {
   .pt-btn, .pt-chip, .pt-quiz-opt { transition: none; }
 }
+
+/* Upgraded quiz review, navigator pills, summary & spoiler hiding */
+.pt-quiz-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.pt-quiz-pill {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.pt-quiz-pill:hover { border-color: var(--primary); }
+.pt-quiz-pill.is-correct {
+  background: var(--chip-bg);
+  border-color: var(--primary);
+  color: var(--text);
+}
+.pt-quiz-pill.is-wrong {
+  background: var(--surface);
+  border-color: var(--ds-magenta, var(--series-c));
+  border-style: dashed;
+  border-width: 2px;
+  color: var(--text);
+}
+.pt-quiz-pill.is-current {
+  background: var(--primary);
+  border-color: var(--primary);
+  border-style: solid;
+  border-width: 2px;
+  color: var(--on-primary);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary);
+}
+.pt-quiz-pill-summary { padding: 6px 14px; }
+
+.pt-quiz-opt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pt-quiz-opt-text { flex: 1 1 auto; }
+.pt-quiz-opt.is-wrong {
+  border-color: var(--ds-magenta, var(--series-c));
+}
+.pt-quiz-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pt-quiz-badge.is-correct {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.pt-quiz-badge.is-wrong {
+  background: var(--ds-magenta, var(--series-c));
+  color: #FFFFFF;
+}
+html[data-scheme="dark"] .pt-quiz-badge.is-wrong {
+  color: #160912;
+}
+.pt-quiz-fb.is-wrong {
+  border-left-color: var(--ds-magenta, var(--series-c));
+}
+.pt-quiz-takeaway {
+  margin: 8px 0 0;
+  font-weight: 600;
+  color: var(--text);
+}
+.pt-quiz-kbd-hint {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* Summary progress bar and review accordion */
+.pt-quiz-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pt-quiz-bar {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.pt-quiz-bar-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+}
+.pt-quiz-bar-meta {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.pt-quiz-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pt-quiz-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pt-quiz-rev-item {
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.pt-quiz-rev-item.is-correct {
+  border-left: 4px solid var(--primary);
+}
+.pt-quiz-rev-item.is-wrong {
+  border-left: 4px solid var(--ds-magenta, var(--series-c));
+}
+.pt-quiz-rev-sum {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  min-height: 44px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.pt-quiz-rev-sum::-webkit-details-marker { display: none; }
+.pt-quiz-rev-q { flex: 1 1 200px; line-height: 1.35; }
+.pt-quiz-rev-body {
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.pt-quiz-rev-row,
+.pt-quiz-rev-exp {
+  margin: 0;
+}
+.pt-quiz-rev-row.is-correct {
+  color: var(--primary);
+}
+.pt-quiz-rev-body .pt-btn {
+  align-self: flex-start;
+}
+
+/* QA S-170: Hide preset active highlight spoilers while a quiz question is unanswered */
+body.pt-quiz-hide-spoilers .pt-preset-grid .pt-btn.is-active,
+body.pt-quiz-hide-spoilers .pt-preset-grid .pt-btn[aria-pressed="true"],
+body.pt-quiz-hide-spoilers .pt-stage-bar .pt-btn.is-active,
+body.pt-quiz-hide-spoilers .pt-stage-bar .pt-btn[aria-pressed="true"],
+body.pt-quiz-hide-spoilers .pt-preset-grid .pt-chip.is-active,
+body.pt-quiz-hide-spoilers .pt-preset-grid .pt-chip[aria-pressed="true"] {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text);
+}
+body.pt-quiz-hide-spoilers .pt-compare-card.is-selected {
+  border-color: var(--border);
+  border-width: 1.5px;
+  background: var(--surface);
+}
