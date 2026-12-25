@@ -323,6 +323,12 @@
 
     appState.view = "active";
     appState.caseObj = c;
+    try {
+      var targetHash = "#case=" + encodeURIComponent(c.id);
+      if (window.location.hash !== targetHash && window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search + targetHash);
+      }
+    } catch (e) {}
     appState.obs = JSON.parse(JSON.stringify(c.initialObs));
     appState.measured = { rr: true, spo2: true, sbp: true, hr: true, acvpu: true, temp: true };
     appState.flags = {};
@@ -1751,6 +1757,11 @@
       } else if (btn.dataset.backChooser) {
         clearTimers();
         appState.view = "chooser";
+        try {
+          if (/^#case=/i.test(window.location.hash) && window.history && window.history.replaceState) {
+            window.history.replaceState(null, "", window.location.pathname + window.location.search);
+          }
+        } catch (e) {}
         render();
       } else if (btn.dataset.toggleBriefing) {
         appState.briefingOpen = !appState.briefingOpen;
@@ -1823,13 +1834,62 @@
     });
   }
 
+  function getDeepLinkCaseId() {
+    try {
+      var h = (window.location.hash || "").replace(/^#/, "");
+      var m = /(?:^|&)case=([^&]+)/i.exec(h);
+      if (m && m[1]) return decodeURIComponent(m[1]);
+      if (window.URLSearchParams) {
+        var q = new URLSearchParams(window.location.search).get("case");
+        if (q) return q;
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function findCaseById(caseId) {
+    if (!caseId) return null;
+    var cases = getCases();
+    for (var i = 0; i < cases.length; i++) {
+      if (cases[i].id === caseId) return cases[i];
+    }
+    return null;
+  }
+
+  function applyDeepLink() {
+    var id = getDeepLinkCaseId();
+    if (!id) {
+      if (appState.view !== "chooser") {
+        clearTimers();
+        appState.view = "chooser";
+        render();
+      }
+      return false;
+    }
+    var match = findCaseById(id);
+    if (!match) {
+      if (appState.view !== "chooser") {
+        clearTimers();
+        appState.view = "chooser";
+      }
+      render();
+      return false;
+    }
+    if (appState.view === "active" && appState.caseObj && appState.caseObj.id === match.id) {
+      return true;
+    }
+    startCase(match.id);
+    return true;
+  }
+
   function init() {
     rootEl = document.getElementById("a2eApp");
     toastEl = document.getElementById("a2eToast");
     liveEl = document.getElementById("a2eLive");
     if (!rootEl) return;
     bindEvents();
-    render();
+    window.addEventListener("hashchange", applyDeepLink);
+    if (!applyDeepLink()) render();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

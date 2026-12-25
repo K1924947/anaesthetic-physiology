@@ -667,6 +667,12 @@
     stopSpeaking();
     state.station = found;
     state.view = "station";
+    try {
+      var targetHash = "#station=" + encodeURIComponent(found.id);
+      if (global.location.hash !== targetHash && global.history && global.history.replaceState) {
+        global.history.replaceState(null, "", global.location.pathname + global.location.search + targetHash);
+      }
+    } catch (e) {}
     state.tab = "talk";
     state.briefOpen = false;
     state.hintsOpen = state.mode === "practice";
@@ -740,6 +746,11 @@
     clearTimer();
     state.view = "lobby";
     state.station = null;
+    try {
+      if (/^#station=/i.test(global.location.hash) && global.history && global.history.replaceState) {
+        global.history.replaceState(null, "", global.location.pathname + global.location.search);
+      }
+    } catch (e) {}
     render();
   }
 
@@ -1374,6 +1385,60 @@
     }
   }
 
+  function getDeepLinkStationId() {
+    try {
+      var h = (global.location.hash || "").replace(/^#/, "");
+      var m = /(?:^|&)station=([^&]+)/i.exec(h);
+      if (m && m[1]) return decodeURIComponent(m[1]);
+      if (global.URLSearchParams) {
+        var q = new URLSearchParams(global.location.search).get("station");
+        if (q) return q;
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function findStationById(stationId) {
+    if (!stationId || !global.OSCE_CASES || !global.OSCE_CASES.STATIONS) return null;
+    var list = global.OSCE_CASES.STATIONS;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === stationId) return list[i];
+    }
+    return null;
+  }
+
+  function applyDeepLink() {
+    var id = getDeepLinkStationId();
+    if (!id) {
+      if (state.view !== "lobby") {
+        stopListening();
+        stopSpeaking();
+        clearTimer();
+        state.view = "lobby";
+        state.station = null;
+        render();
+      }
+      return false;
+    }
+    var match = findStationById(id);
+    if (!match) {
+      if (state.view !== "lobby") {
+        stopListening();
+        stopSpeaking();
+        clearTimer();
+        state.view = "lobby";
+        state.station = null;
+      }
+      render();
+      return false;
+    }
+    if (state.view === "station" && state.station && state.station.id === match.id) {
+      return true;
+    }
+    startStation(match.id);
+    return true;
+  }
+
   function init() {
     initSpeechRecognition();
     var root = document.getElementById("osceApp");
@@ -1384,7 +1449,8 @@
         global.speechSynthesis.getVoices();
       }
     } catch (e) {}
-    render();
+    global.addEventListener("hashchange", applyDeepLink);
+    if (!applyDeepLink()) render();
   }
 
   if (document.readyState === "loading") {
