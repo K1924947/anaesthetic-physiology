@@ -37,6 +37,9 @@
   --ds-orange: #B34700;
   --ds-magenta: #B01070;
   --ds-grey: #5E6670;
+  /* Light-mode flag colours (orange family) for warnings, timers and missed items; dark mode overrides them below. */
+  --flag-bg: #FFF1E6;
+  --flag-text: #8A3700;
   --ds-focus: var(--focus);
   --ds-shadow: var(--shadow);
   --ds-frame-bg: rgba(255, 255, 255, 0.92);
