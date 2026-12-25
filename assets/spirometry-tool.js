@@ -12,7 +12,7 @@
       id: "normal",
       label: "Normal",
       fev1: 4.0, fvc: 5.0, pef: 9.2, tlc: 6.2, rv: 1.2,
-      bdFev1: 4.1, bdFvc: 5.0, bdPef: 9.3,
+      bdFev1: 4.1, bdFvc: 5.0, bdPef: 9.3, bdRv: 1.2,
       badge: "Normal spirometry",
       summary: "Rapid rise to peak expiratory flow (PEF), straight or gently convex descending expiratory limb, and a semicircular inspiratory limb. FEV1/FVC is 0.80.",
       points: [
@@ -30,7 +30,7 @@
       id: "asthma",
       label: "Obstructive: Asthma",
       fev1: 2.3, fvc: 4.4, pef: 5.6, tlc: 6.4, rv: 2.0,
-      bdFev1: 3.1, bdFvc: 4.8, bdPef: 7.8,
+      bdFev1: 3.1, bdFvc: 4.8, bdPef: 7.8, bdRv: 1.5,
       badge: "Reversible airflow obstruction",
       summary: "Reduced FEV1/FVC (0.52) with concave expiratory 'scooping'. Toggle bronchodilator above to see a positive reversibility response (+800 mL / +35% in FEV1).",
       points: [
@@ -49,7 +49,7 @@
       id: "copd",
       label: "Obstructive: COPD",
       fev1: 1.5, fvc: 3.6, pef: 3.9, tlc: 7.2, rv: 3.6,
-      bdFev1: 1.58, bdFvc: 3.65, bdPef: 4.1,
+      bdFev1: 1.58, bdFvc: 3.65, bdPef: 4.1, bdRv: 3.55,
       badge: "Persistent airflow obstruction + hyperinflation",
       summary: "Severely reduced FEV1/FVC (0.42), marked expiratory scooping ('dog-leg' curve), and leftward shift due to hyperinflation (raised TLC and RV). Minimal bronchodilator response.",
       points: [
@@ -67,7 +67,7 @@
       id: "restrictive",
       label: "Restrictive (fibrosis)",
       fev1: 2.5, fvc: 2.8, pef: 7.2, tlc: 3.8, rv: 1.0,
-      bdFev1: 2.52, bdFvc: 2.82, bdPef: 7.2,
+      bdFev1: 2.52, bdFvc: 2.82, bdPef: 7.2, bdRv: 0.98,
       badge: "Restrictive defect · Narrow loop",
       summary: "Both FEV1 (2.5 L) and FVC (2.8 L) are reduced in proportion, giving a high FEV1/FVC ratio (0.89). The flow-volume loop is a tall, narrow 'witch's hat' shifted right (low TLC).",
       points: [
@@ -200,7 +200,7 @@
 
   function buildLoopPoints(pat, bd, xOf, yOf) {
     var fvc = bd ? pat.bdFvc : pat.fvc;
-    var rv = pat.rv;
+    var rv = (bd && pat.bdRv != null) ? pat.bdRv : pat.rv;
     var tlc = rv + fvc;
     var pts = [];
     // Expiratory limb: from TLC (u=0) to RV (u=1)
@@ -345,6 +345,8 @@
     var fev1 = state.bd ? pat.bdFev1 : pat.fev1;
     var fvc = state.bd ? pat.bdFvc : pat.fvc;
     var pef = state.bd ? pat.bdPef : pat.pef;
+    var rv = (state.bd && pat.bdRv != null) ? pat.bdRv : pat.rv;
+    var tlc = rv + fvc;
     var ratio = fev1 / fvc;
 
     renderFvSvg();
@@ -354,7 +356,7 @@
     if (rBox) {
       rBox.innerHTML =
         '<div class="pt-stat"><span class="pt-stat-label">FEV1</span><span class="pt-stat-val">' + fev1.toFixed(2) + ' L</span><span class="pt-stat-sub">' + (state.bd ? 'post-BD' : 'baseline') + '</span></div>' +
-        '<div class="pt-stat"><span class="pt-stat-label">FVC</span><span class="pt-stat-val">' + fvc.toFixed(2) + ' L</span><span class="pt-stat-sub">norm ~5.0 L</span></div>' +
+        '<div class="pt-stat"><span class="pt-stat-label">FVC</span><span class="pt-stat-val">' + fvc.toFixed(2) + ' L</span><span class="pt-stat-sub">RV ' + rv.toFixed(2) + ' · TLC ' + tlc.toFixed(2) + ' L</span></div>' +
         '<div class="pt-stat"><span class="pt-stat-label">FEV1 / FVC</span><span class="pt-stat-val">' + ratio.toFixed(2) + '</span><span class="pt-stat-sub">' + (ratio < 0.7 ? 'Obstructive (<0.70)' : 'Preserved (≥0.70)') + '</span></div>' +
         '<div class="pt-stat"><span class="pt-stat-label">PEF</span><span class="pt-stat-val">' + pef.toFixed(1) + ' L/s</span><span class="pt-stat-sub">' + Math.round(pef * 60) + ' L/min</span></div>';
     }
@@ -366,8 +368,12 @@
         var diffMl = Math.round((pat.bdFev1 - pat.fev1) * 1000);
         var diffPct = Math.round(((pat.bdFev1 - pat.fev1) / pat.fev1) * 100);
         var pos = diffPct >= 12 && diffMl >= 200;
+        var baseTlc = pat.rv + pat.fvc;
+        var volNote = (pat.bdRv != null && pat.bdRv < pat.rv - 0.1)
+          ? ' Reversing bronchospasm relieves gas trapping: RV falls (' + pat.rv.toFixed(2) + ' to ' + rv.toFixed(2) + ' L) and FVC rises while TLC stays stable or slightly lower (' + baseTlc.toFixed(2) + ' to ' + tlc.toFixed(2) + ' L).'
+          : ' Lung volumes: RV ' + rv.toFixed(2) + ' L, TLC ' + tlc.toFixed(2) + ' L.';
         bdNote = '<div class="pt-callout"><strong>Post-bronchodilator change:</strong> FEV1 changed by +' + diffMl + ' mL (+' + diffPct + '%). ' +
-          (pos ? 'Meets adult reversibility criteria (≥12% and ≥200 mL), supporting asthma.' : 'Does not meet reversibility criteria (<12% or <200 mL).') + '</div>';
+          (pos ? 'Meets adult reversibility criteria (≥12% and ≥200 mL), supporting asthma.' : 'Does not meet reversibility criteria (<12% or <200 mL).') + volNote + '</div>';
       }
       eBox.innerHTML =
         '<span class="pt-badge">' + pat.badge + '</span>' +
