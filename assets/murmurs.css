@@ -298,3 +298,145 @@ details.mm-note ul { margin: 0 0 8px; padding-left: 1.2em; font-size: 14px; line
 @media (max-width: 699px) {
   .mm-volume { width: 100%; flex: 1 1 100%; }
 }
+
+/* Upgraded revisitable quiz UI (navigator pills, badges, summary & review) */
+.qr-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 0 0 12px;
+}
+.qr-pill {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.qr-pill:hover { border-color: var(--primary); }
+.qr-pill.is-correct {
+  background: var(--chip-bg);
+  border-color: var(--primary);
+  color: var(--text);
+}
+.qr-pill.is-wrong {
+  background: var(--surface);
+  border-color: var(--ds-magenta, var(--series-c, #B01070));
+  border-style: dashed;
+  border-width: 2px;
+  color: var(--text);
+}
+.qr-pill.is-current {
+  background: var(--primary);
+  border-color: var(--primary);
+  border-style: solid;
+  border-width: 2px;
+  color: var(--on-primary);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary);
+}
+.qr-pill-summary { padding: 6px 14px; }
+.qr-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  margin-left: 6px;
+}
+.qr-badge.is-correct {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.qr-badge.is-wrong {
+  background: var(--ds-magenta, var(--series-c, #B01070));
+  color: #FFFFFF;
+}
+html[data-scheme="dark"] .qr-badge.is-wrong { color: #160912; }
+.qr-bar-wrap { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 12px; }
+.qr-bar {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.qr-bar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
+.qr-bar-meta { font-family: var(--font-sans); font-size: 13.5px; font-weight: 700; color: var(--text); }
+.qr-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.qr-filter-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.qr-filter-btn[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.qr-rev-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.qr-rev-item {
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.qr-rev-item.is-correct { border-left: 4px solid var(--primary); }
+.qr-rev-item.is-wrong { border-left: 4px solid var(--ds-magenta, var(--series-c, #B01070)); }
+.qr-rev-sum {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  min-height: 44px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.qr-rev-sum::-webkit-details-marker { display: none; }
+.qr-rev-body {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.qr-rev-body p { margin: 0; }
+.qr-rev-exp {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+}
+.qr-rev-exp h3 { margin: 0 0 6px; font-size: 14px; font-family: var(--font-sans); }
+.qr-rev-exp p { margin: 4px 0; font-size: 13.5px; line-height: 1.45; }

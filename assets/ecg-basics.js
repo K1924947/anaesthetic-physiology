@@ -846,7 +846,9 @@
     calB: 0.24,
     focus: "A",
     dragging: null,
-    hover: null
+    hover: null,
+    records: {},
+    summaryFilter: "all"
   };
   var QG = { x0: 12, y0: 0, u: 10, tStart: -0.08, tEnd: 1.2, gy: 8, gh: 0, paperBottom: 0 };
 
@@ -2118,14 +2120,70 @@
     if (item && item.type === "axis") item.guess = item.startGuess;
   }
 
+  function recomputeEbScore() {
+    var s = 0;
+    Object.keys(QZ.records).forEach(function (k) { if (QZ.records[k] && QZ.records[k].ok) s += 1; });
+    QZ.score = s;
+  }
+
+  function ebAnsweredCount() {
+    return Object.keys(QZ.records).length;
+  }
+
+  function firstUnansweredEb() {
+    for (var k = 0; k < QZ.items.length; k++) {
+      if (!QZ.records[k]) return k;
+    }
+    return -1;
+  }
+
+  function saveCurrentEbRecord(item) {
+    if (QZ.records[QZ.i]) return;
+    QZ.records[QZ.i] = {
+      ok: !!QZ.ok,
+      pick: QZ.pick,
+      classify: QZ.classify,
+      rateInput: QZ.rateInput,
+      calA: QZ.calA,
+      calB: QZ.calB,
+      guess: item && item.type === "axis" ? item.guess : null,
+      marks: item && item.type === "rate" && item.marks ? item.marks.slice() : null
+    };
+    recomputeEbScore();
+  }
+
+  function loadEbDrill(idx) {
+    QZ.i = idx;
+    if (idx < QZ.items.length) {
+      var item = QZ.items[idx];
+      resetInteraction(item);
+      var rec = QZ.records[idx];
+      if (rec) {
+        QZ.answered = true;
+        QZ.ok = rec.ok;
+        QZ.pick = rec.pick;
+        QZ.classify = rec.classify;
+        QZ.rateInput = rec.rateInput || "";
+        QZ.calA = rec.calA;
+        QZ.calB = rec.calB;
+        if (item.type === "axis" && rec.guess != null) item.guess = rec.guess;
+        if (item.type === "rate" && rec.marks) item.marks = rec.marks.slice();
+      }
+    }
+    setScore();
+    renderQuiz();
+    var q = $("quizQ");
+    if (q) q.focus();
+  }
+
   function submitClick(key) {
     var item = currentItem();
-    if (!item || QZ.answered) return;
+    if (!item || QZ.answered || QZ.records[QZ.i]) return;
     if (item.type !== "click" && item.type !== "spot") return;
     QZ.pick = key;
     QZ.answered = true;
     QZ.ok = clickMatches(item, key);
-    if (QZ.ok) QZ.score += 1;
+    saveCurrentEbRecord(item);
     setScore();
     renderQuiz();
     speakQuiz((QZ.ok ? "Correct. " : "Not quite. ") + (item.type === "spot" ? item.why : ("The answer is the " + item.targetName + ".")));
@@ -2133,7 +2191,7 @@
 
   function submitCheck() {
     var item = currentItem();
-    if (!item || QZ.answered) return;
+    if (!item || QZ.answered || QZ.records[QZ.i]) return;
     if (item.type === "calipers") {
       if (!QZ.classify) {
         speakQuiz("Say whether the interval is normal before checking.");
@@ -2161,27 +2219,24 @@
       return;
     }
     QZ.answered = true;
-    if (QZ.ok) QZ.score += 1;
+    saveCurrentEbRecord(item);
     setScore();
     renderQuiz();
     speakQuiz(QZ.ok ? "Correct." : "Not quite.");
   }
 
   function nextDrill() {
-    QZ.i += 1;
-    if (QZ.i < QZ.items.length) resetInteraction(QZ.items[QZ.i]);
-    renderQuiz();
-    var q = $("quizQ");
-    if (q) q.focus();
+    loadEbDrill(QZ.i + 1);
   }
 
   function startRound(forcedItems) {
     QZ.items = forcedItems && forcedItems.length ? forcedItems : buildRound();
     QZ.i = 0;
     QZ.score = 0;
+    QZ.records = {};
+    QZ.summaryFilter = "all";
     resetInteraction(QZ.items[0]);
   }
-
 
   function renderQuizAxis() {
     var item = currentItem();
@@ -2219,24 +2274,91 @@
     if (plus) plus.addEventListener("click", function () { setQuizAxisGuess((currentItem() || {}).guess + 15); });
   }
 
+  function ebNavHTML() {
+    var allDone = ebAnsweredCount() === QZ.items.length;
+    var h = "<div class='qr-nav' role='navigation' aria-label='Quiz drills'>";
+    QZ.items.forEach(function (_, idx) {
+      var rec = QZ.records[idx];
+      var isCur = QZ.i === idx;
+      var cls = "qr-pill", mark = "", st = "Unanswered";
+      if (rec) {
+        if (rec.ok) { cls += " is-correct"; mark = " \u2713"; st = "Correct"; }
+        else { cls += " is-wrong"; mark = " \u2715"; st = "Incorrect"; }
+      }
+      if (isCur) cls += " is-current";
+      h += "<button type='button' class='" + cls + "' data-eb-jump='" + idx + "'" + (isCur ? " aria-current='step'" : "") + " aria-label='Drill " + (idx + 1) + ": " + st + "'>" + (idx + 1) + mark + "</button>";
+    });
+    if (allDone) {
+      var isSum = QZ.i >= QZ.items.length;
+      h += "<button type='button' class='qr-pill qr-pill-summary" + (isSum ? " is-current" : "") + "' id='ebJumpSummary'" + (isSum ? " aria-current='step'" : "") + ">Summary</button>";
+    }
+    h += "</div>";
+    return h;
+  }
+
   function renderQuiz() {
     var root = $("quizBody");
     if (!root) return;
     if (QZ.i >= QZ.items.length) {
-      root.innerHTML =
-        "<p class='quiz-end'><strong>Finished.</strong> You scored " + QZ.score + " out of " + QZ.items.length + ".</p>" +
-        actionRow(secondaryBtn('quizAgain', 'Try again'));
-      var again = $("quizAgain");
-      if (again) again.addEventListener("click", function () {
-        startRound();
-        setScore();
-        renderQuiz();
+      var total = QZ.items.length;
+      var pct = total ? Math.round((QZ.score / total) * 100) : 0;
+      var missedItems = [];
+      for (var mi = 0; mi < total; mi++) {
+        if (QZ.records[mi] && !QZ.records[mi].ok) missedItems.push(QZ.items[mi]);
+      }
+      var sh = ebNavHTML();
+      sh += "<p class='quiz-end'><strong>Quiz summary.</strong> You scored " + QZ.score + " / " + total + " (" + pct + "%).</p>";
+      sh += "<div class='qr-bar-wrap'><div class='qr-bar' role='progressbar' aria-valuenow='" + pct + "' aria-valuemin='0' aria-valuemax='100'><div class='qr-bar-fill' style='width:" + pct + "%'></div></div><div class='qr-bar-meta'>\u2713 " + QZ.score + " correct \u00b7 \u2715 " + missedItems.length + " missed</div></div>";
+      var act = "";
+      if (missedItems.length) act += primaryBtn("quizRetryMissed", "Retry missed only (" + missedItems.length + ")");
+      act += (missedItems.length ? secondaryBtn("quizAgain", "Try again") : primaryBtn("quizAgain", "Try again"));
+      act += secondaryBtn("quizReviewQ1", "Review from Q1");
+      sh += actionRow(act);
+      sh += "<div class='qr-filters' role='group' aria-label='Filter review'>";
+      sh += "<button type='button' class='qr-filter-btn' data-eb-filter='all' aria-pressed='" + (QZ.summaryFilter === "all") + "'>All (" + total + ")</button>";
+      sh += "<button type='button' class='qr-filter-btn' data-eb-filter='missed' aria-pressed='" + (QZ.summaryFilter === "missed") + "'>Missed only (" + missedItems.length + ")</button>";
+      sh += "</div><div class='qr-rev-list'>";
+      var shown = 0;
+      QZ.items.forEach(function (it, idx) {
+        var rec = QZ.records[idx];
+        if (!rec) return;
+        if (QZ.summaryFilter === "missed" && rec.ok) return;
+        shown += 1;
+        sh += "<details class='qr-rev-item " + (rec.ok ? "is-correct" : "is-wrong") + "'" + (rec.ok ? "" : " open") + ">";
+        sh += "<summary class='qr-rev-sum'><span class='qr-badge " + (rec.ok ? "is-correct" : "is-wrong") + "'>" + (rec.ok ? "\u2713 Q" + (idx + 1) + " Correct" : "\u2715 Q" + (idx + 1) + " Missed") + "</span><span>" + esc(it.q) + "</span></summary>";
+        sh += "<div class='qr-rev-body'>";
+        if (it.why) sh += "<p>" + esc(it.why) + "</p>";
+        else if (it.targetName) sh += "<p><strong>Correct answer:</strong> " + esc(it.targetName) + "</p>";
+        else if (it.rate) sh += "<p><strong>Rate:</strong> " + esc(String(it.rate)) + " /min</p>";
+        else if (it.trueAxis != null) sh += "<p><strong>Axis:</strong> " + esc(String(it.trueAxis)) + "\u00b0 (" + esc(it.category || "") + ")</p>";
+        sh += "<div class='action-row'>" + secondaryBtn("ebInspect" + idx, "Inspect drill") + "</div>";
+        sh += "</div></details>";
       });
+      if (!shown) sh += "<p>No missed drills in this round.</p>";
+      sh += "</div>";
+      root.innerHTML = sh;
+      root.querySelectorAll("[data-eb-jump]").forEach(function (b) {
+        b.addEventListener("click", function () { loadEbDrill(parseInt(b.getAttribute("data-eb-jump"), 10)); });
+      });
+      root.querySelectorAll("[data-eb-filter]").forEach(function (b) {
+        b.addEventListener("click", function () { QZ.summaryFilter = b.getAttribute("data-eb-filter"); renderQuiz(); });
+      });
+      QZ.items.forEach(function (_, idx) {
+        var ib = $("ebInspect" + idx);
+        if (ib) ib.addEventListener("click", function () { loadEbDrill(idx); });
+      });
+      var rm = $("quizRetryMissed");
+      if (rm) rm.addEventListener("click", function () { startRound(missedItems); setScore(); renderQuiz(); });
+      var rq1 = $("quizReviewQ1");
+      if (rq1) rq1.addEventListener("click", function () { loadEbDrill(0); });
+      var again = $("quizAgain");
+      if (again) again.addEventListener("click", function () { startRound(); setScore(); renderQuiz(); });
       return;
     }
     var item = currentItem();
     var typeLab = (item.skipMeasure || item.machineQtc) ? "QTc" : TYPE_LABEL[item.type];
-    var html = "<p class='quiz-progress'><span class='quiz-type'>" + esc(typeLab) + "</span> · Drill " + (QZ.i + 1) + " of " + QZ.items.length + "</p>";
+    var html = ebNavHTML();
+    html += "<p class='quiz-progress'><span class='quiz-type'>" + esc(typeLab) + "</span> · Drill " + (QZ.i + 1) + " of " + QZ.items.length + "</p>";
     html += "<h3 class='quiz-q' id='quizQ' tabindex='-1'>" + esc(item.q) + "</h3>";
     html += "<p class='quiz-help'>" + esc(item.help) + "</p>";
     if (item.type === "rate") html += "<p class='strip-indicator'>10 s strip</p>";
@@ -2291,11 +2413,21 @@
       html += "</div>";
     }
     if (!QZ.answered && (item.type === "calipers" || item.type === "rate" || item.type === "axis")) {
-      html += actionRow(primaryBtn("quizCheck", "Check"));
+      html += actionRow((QZ.i > 0 ? secondaryBtn("quizPrev", "\u2190 Previous") : "") + primaryBtn("quizCheck", "Check"));
+    } else if (!QZ.answered && QZ.i > 0) {
+      html += actionRow(secondaryBtn("quizPrev", "\u2190 Previous"));
     }
     if (QZ.answered) {
       html += feedbackHtml(item);
-      html += actionRow(primaryBtn("quizNext", QZ.i === QZ.items.length - 1 ? "See score" : "Next drill"));
+      var navBtns = "";
+      if (QZ.i > 0) navBtns += secondaryBtn("quizPrev", "\u2190 Previous");
+      var allDone = ebAnsweredCount() === QZ.items.length;
+      if (QZ.i < QZ.items.length - 1) navBtns += primaryBtn("quizNext", "Next \u2192");
+      else if (allDone) navBtns += primaryBtn("quizGoSummary", "View summary");
+      var nu = firstUnansweredEb();
+      if (nu !== -1 && nu !== QZ.i && nu !== QZ.i + 1) navBtns += secondaryBtn("quizBackUnans", "Back to Q" + (nu + 1) + " (unanswered)");
+      if (allDone && QZ.i < QZ.items.length - 1) navBtns += secondaryBtn("quizGoSummary", "View summary");
+      html += actionRow(navBtns);
     }
     root.innerHTML = html;
     drawQuizTrace();
@@ -2308,6 +2440,15 @@
       bindQuizAxis();
       flashStrip($("quizAxisLeadsSvg"));
     }
+    root.querySelectorAll("[data-eb-jump]").forEach(function (b) {
+      b.addEventListener("click", function () { loadEbDrill(parseInt(b.getAttribute("data-eb-jump"), 10)); });
+    });
+    var jSum = $("ebJumpSummary") || $("quizGoSummary");
+    if (jSum) jSum.addEventListener("click", function () { loadEbDrill(QZ.items.length); });
+    var prevB = $("quizPrev");
+    if (prevB) prevB.addEventListener("click", function () { if (QZ.i > 0) loadEbDrill(QZ.i - 1); });
+    var backU = $("quizBackUnans");
+    if (backU) backU.addEventListener("click", function () { var u = firstUnansweredEb(); if (u !== -1) loadEbDrill(u); });
     root.querySelectorAll(".quiz-controls .t-btn").forEach(function (b) {
       b.addEventListener("click", function () {
         moveCaliper(b.getAttribute("data-cal"), parseInt(b.getAttribute("data-dir"), 10));
@@ -2337,7 +2478,7 @@
 
   function setTest(on, forcedItems) {
     QZ.on = on;
-    if (on) startRound(forcedItems);
+    if (on && (!QZ.items.length || forcedItems)) startRound(forcedItems);
     var banner = $("testBanner");
     var top = $("topTestBanner");
     var panel = $("quizPanel");

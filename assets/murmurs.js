@@ -1285,24 +1285,63 @@
     }
     return M[key] ? M[key].name : key;
   }
-  function newQuestion() {
-    var q = S.test, item = q.order[q.i];
+  function recomputeMurTest() {
+    var q = S.test; if (!q) return;
+    var done = 0, score = 0;
+    for (var k = 0; k < q.order.length; k++) {
+      var r = q.records[k];
+      if (r) { done += 1; if (r.ok) score += 1; }
+    }
+    q.done = done;
+    q.score = score;
+  }
+  function firstUnansweredMur() {
+    var q = S.test; if (!q) return -1;
+    for (var k = 0; k < q.order.length; k++) {
+      if (!q.records[k]) return k;
+    }
+    return -1;
+  }
+  function loadMurQuestion(idx) {
+    if (window.__heartSounds && window.__heartSounds.stopViewer) window.__heartSounds.stopViewer();
+    var q = S.test;
+    q.i = idx;
+    if (idx >= q.order.length) {
+      q.item = null;
+      return;
+    }
+    var item = q.order[idx];
     q.item = item;
     q.mode = item.type;
     q.clip = item.clip;
     q.id = item.id;
-    q.opts = optionSet(item);
-    q.answered = false;
-    q.choice = null;
-    q.submitted = false;
+    if (!q.optCache[idx]) q.optCache[idx] = optionSet(item);
+    q.opts = q.optCache[idx];
+    var rec = q.records[idx];
+    if (rec) {
+      q.answered = true;
+      q.submitted = true;
+      q.choice = rec.choice;
+    } else {
+      q.answered = false;
+      q.submitted = false;
+      q.choice = null;
+    }
     if (item.type === "audio-clip") S.id = "normal";
     else S.id = item.id;
     S.man = "rest";
   }
-  function startTest() {
+  function newQuestion() {
+    loadMurQuestion(S.test.i);
+  }
+  function startTest(forcedOrder) {
     if (window.__heartSounds && typeof window.__heartSounds.stop === "function") window.__heartSounds.stop();
-    S.test = { order: buildRound(), i: 0, score: 0, done: 0 };
-    newQuestion();
+    S.test = {
+      order: forcedOrder && forcedOrder.length ? forcedOrder : buildRound(),
+      i: 0, score: 0, done: 0,
+      records: {}, optCache: {}, summaryFilter: "all"
+    };
+    loadMurQuestion(0);
     $("testBanner").classList.add("is-on");
     var b = $("testToggle"); b.setAttribute("aria-pressed", "true"); b.querySelector(".test-cta-label").textContent = "Stop"; b.setAttribute("aria-label", "Stop Test yourself");
     $("toolControls").classList.add("is-testing");
@@ -1321,22 +1360,87 @@
   function updateScore() {
     var s = $("testBannerScore");
     s.hidden = !S.test;
-    if (S.test) s.textContent = S.test.done ? ("Score " + S.test.score + " / " + S.test.done) : ("Question " + (S.test.i + 1) + " of " + S.test.order.length);
+    if (S.test) s.textContent = S.test.done ? ("Score " + S.test.score + " / " + S.test.order.length) : ("Question " + (Math.min(S.test.i + 1, S.test.order.length)) + " of " + S.test.order.length);
+  }
+  function murNavHTML() {
+    var q = S.test;
+    var allDone = q.done === q.order.length;
+    var h = '<div class="qr-nav" role="navigation" aria-label="Quiz questions">';
+    q.order.forEach(function (_, idx) {
+      var rec = q.records[idx];
+      var isCur = q.i === idx;
+      var cls = "qr-pill", mark = "", st = "Unanswered";
+      if (rec) {
+        if (rec.ok) { cls += " is-correct"; mark = " \u2713"; st = "Correct"; }
+        else { cls += " is-wrong"; mark = " \u2715"; st = "Incorrect"; }
+      }
+      if (isCur) cls += " is-current";
+      h += '<button type="button" class="' + cls + '" data-mq-jump="' + idx + '"' + (isCur ? ' aria-current="step"' : "") + ' aria-label="Question ' + (idx + 1) + ": " + st + '">' + (idx + 1) + mark + "</button>";
+    });
+    if (allDone) {
+      var isSum = q.i >= q.order.length;
+      h += '<button type="button" class="qr-pill qr-pill-summary' + (isSum ? " is-current" : "") + '" id="mqJumpSummary"' + (isSum ? ' aria-current="step"' : "") + ">Summary</button>";
+    }
+    h += "</div>";
+    return h;
   }
   function testHTML() {
     var q = S.test, item = q.item || q.order[q.i];
     if (q.i >= q.order.length) {
-      return '<p class="explain-kicker">Test yourself!</p><h2 class="explain-title">Finished</h2><p class="predict-score">You scored ' + q.score + " out of " + q.order.length + '.</p><div class="predict-actions"><button type="button" id="tqRestart">Try again</button><button type="button" class="secondary" id="tqExit">Back to exploring</button></div>';
+      var pct = q.order.length ? Math.round((q.score / q.order.length) * 100) : 0;
+      var missedItems = [];
+      for (var mi = 0; mi < q.order.length; mi++) {
+        if (q.records[mi] && !q.records[mi].ok) missedItems.push(q.order[mi]);
+      }
+      var sh = '<p class="explain-kicker">Test yourself! \u00b7 Summary</p><h2 class="explain-title">Quiz summary</h2>';
+      sh += murNavHTML();
+      sh += '<p class="predict-score">You scored ' + q.score + " / " + q.order.length + " \u00b7 " + pct + "%</p>";
+      sh += '<div class="qr-bar-wrap"><div class="qr-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><div class="qr-bar-fill" style="width:' + pct + '%"></div></div><div class="qr-bar-meta">\u2713 ' + q.score + " correct \u00b7 \u2715 " + missedItems.length + " missed</div></div>";
+      sh += '<div class="predict-actions">';
+      if (missedItems.length) sh += '<button type="button" id="tqRetryMissed">Retry missed only (' + missedItems.length + ")</button>";
+      sh += '<button type="button" id="tqRestart"' + (missedItems.length ? ' class="secondary"' : "") + ">Try again</button>";
+      sh += '<button type="button" class="secondary" id="tqReviewQ1">Review from Q1</button>';
+      sh += '<button type="button" class="secondary" id="tqExit">Back to exploring</button></div>';
+      sh += '<div class="qr-filters" role="group" aria-label="Filter review">';
+      sh += '<button type="button" class="qr-filter-btn" data-mq-filter="all" aria-pressed="' + (q.summaryFilter === "all") + '">All (' + q.order.length + ")</button>";
+      sh += '<button type="button" class="qr-filter-btn" data-mq-filter="missed" aria-pressed="' + (q.summaryFilter === "missed") + '">Missed only (' + missedItems.length + ")</button>";
+      sh += "</div><div class='qr-rev-list'>";
+      var shown = 0;
+      q.order.forEach(function (it, idx) {
+        var rec = q.records[idx];
+        if (!rec) return;
+        if (q.summaryFilter === "missed" && rec.ok) return;
+        shown += 1;
+        var corrKey = (it.type === "audio-clip") ? it.clip : it.id;
+        var corrTitle = optionLabel(it, corrKey);
+        var userTitle = optionLabel(it, rec.choice);
+        sh += '<details class="qr-rev-item ' + (rec.ok ? "is-correct" : "is-wrong") + '"' + (rec.ok ? "" : " open") + ">";
+        sh += '<summary class="qr-rev-sum"><span class="qr-badge ' + (rec.ok ? "is-correct" : "is-wrong") + '">' + (rec.ok ? "\u2713 Q" + (idx + 1) + " Correct" : "\u2715 Q" + (idx + 1) + " Missed") + "</span><span>" + esc(corrTitle) + "</span></summary>";
+        sh += '<div class="qr-rev-body"><p><strong>Your answer:</strong> ' + esc(userTitle) + "</p>";
+        if (!rec.ok) sh += "<p><strong>Correct answer:</strong> " + esc(corrTitle) + "</p>";
+        if (it.type === "diagram" || it.type === "audio-lesion") {
+          var mm2 = M[it.id];
+          if (mm2) sh += "<p><strong>" + esc(mm2.timing) + ".</strong> " + esc(mm2.why) + "</p>";
+        } else {
+          var rec3 = clipRecord(it.clip);
+          if (rec3) sh += "<p>" + esc(rec3.timing) + "</p>";
+        }
+        sh += '<div class="predict-actions"><button type="button" class="secondary" data-mq-jump="' + idx + '">Inspect on diagram</button></div>';
+        sh += "</div></details>";
+      });
+      if (!shown) sh += "<p>No missed questions in this round.</p>";
+      sh += "</div>";
+      return sh;
     }
-    var h = '<p class="explain-kicker">Test yourself! Question ' + (q.i + 1) + " of " + q.order.length + "</p>";
+    var h = '<p class="explain-kicker">Test yourself! \u00b7 Question ' + (q.i + 1) + " of " + q.order.length + "</p>";
+    h += murNavHTML();
     if (item.type === "audio-clip") {
       h += '<h2 class="explain-title">Which recording is this?</h2>';
     } else {
       h += '<h2 class="explain-title">Which murmur is this?</h2>';
     }
-    h += '<p class="predict-score">' + (q.done ? ("Score " + q.score + " / " + q.done) : "Choose an answer, then Submit") + "</p>";
+    h += '<p class="predict-score">' + (q.done ? ("Score " + q.score + " / " + q.order.length + " (" + q.done + " answered)") : "Choose an answer, then Submit") + "</p>";
     if (item.type === "audio-lesion" || item.type === "audio-clip") {
-      var rec = clipRecord(item.clip);
       h += '<div class="mm-test-player" id="mmTestPlayer">';
       h += '<button type="button" class="ds-btn ds-btn--primary" id="tqPlay">Play</button>';
       h += '<p class="mm-test-player-note">A University of Michigan library recording. The strip shows only S1 and S2, timed to the sound, as the pulse would mark S1 in an exam.</p>';
@@ -1354,21 +1458,33 @@
       var selected = q.choice === o;
       if (q.answered) {
         var correct = (item.type === "audio-clip") ? item.clip : item.id;
-        if (o === correct) { cls = "is-correct"; mark = "\u2713"; verdict = '<span class="predict-verdict">' + (q.choice === o ? "Correct" : "Correct answer") + "</span>"; aria += q.choice === o ? " (Correct)" : " (Correct answer)"; }
-        else if (o === q.choice) { cls = "is-wrong"; mark = "\u2717"; verdict = '<span class="predict-verdict">Not this one</span>'; aria += " (Not this one)"; }
+        if (o === correct) {
+          cls = "is-correct"; mark = "\u2713";
+          verdict = '<span class="qr-badge is-correct">' + (q.choice === o ? "\u2713 Your answer" : "\u2713 Correct answer") + "</span>";
+          aria += q.choice === o ? " (Your answer, correct)" : " (Correct answer)";
+        } else if (o === q.choice) {
+          cls = "is-wrong"; mark = "\u2715";
+          verdict = '<span class="qr-badge is-wrong">\u2715 Your answer</span>';
+          aria += " (Your answer, incorrect)";
+        }
       } else if (selected) {
         cls = "is-selected"; mark = "\u2713"; verdict = '<span class="predict-verdict">Selected</span>'; aria += " (Selected)";
       }
-      h += '<button type="button" class="' + cls + '" data-opt="' + o + '" aria-pressed="' + (selected ? "true" : "false") + '"' + (q.answered ? ' aria-disabled="true"' : "") + ' aria-label="' + esc(aria) + '"><span class="predict-mark" aria-hidden="true">' + mark + '</span><span class="predict-opt-text">' + esc(label) + verdict + "</span></button>";
+      h += '<button type="button" class="' + cls + '" data-opt="' + o + '" aria-pressed="' + (selected ? "true" : "false") + '"' + (q.answered ? " disabled" : "") + ' aria-label="' + esc(aria) + '"><span class="predict-mark" aria-hidden="true">' + mark + '</span><span class="predict-opt-text">' + esc(label) + verdict + "</span></button>";
     });
     h += "</div></div>";
+    var nextUnans = firstUnansweredMur();
+    var allDone = q.done === q.order.length;
     if (!q.answered) {
-      h += '<div class="predict-actions"><button type="button" id="tqSubmit"' + (q.choice ? "" : " disabled") + '>Submit</button></div>';
+      h += '<div class="predict-actions">';
+      if (q.i > 0) h += '<button type="button" class="secondary" id="tqPrev">\u2190 Previous</button>';
+      h += '<button type="button" id="tqSubmit"' + (q.choice ? "" : " disabled") + ">Submit</button>";
+      h += "</div>";
     } else {
       var correct = (item.type === "audio-clip") ? item.clip : item.id;
       var ok = q.choice === correct;
       var title = optionLabel(item, correct);
-      h += '<div class="panel-block"><h3>' + (ok ? "Correct" : "Not quite: it is " + esc(title)) + "</h3>";
+      h += '<div class="panel-block"><h3>' + (ok ? "\u2713 Correct" : "\u2715 Not quite: it is " + esc(title)) + "</h3>";
       if (item.type === "diagram" || item.type === "audio-lesion") {
         var mm = M[item.id];
         if (mm) h += "<p><strong>" + esc(mm.timing) + ".</strong> " + esc(mm.why) + "</p>";
@@ -1377,7 +1493,15 @@
         if (rec2) h += "<p>" + esc(rec2.timing) + "</p>";
       }
       h += "</div>";
-      h += '<div class="predict-actions"><button type="button" id="tqNext">' + (q.i + 1 < q.order.length ? "Next" : "See score") + '</button><button type="button" class="secondary" id="tqExit">Stop</button></div>';
+      h += '<div class="predict-actions">';
+      if (q.i > 0) h += '<button type="button" class="secondary" id="tqPrev">\u2190 Previous</button>';
+      if (q.i + 1 < q.order.length) h += '<button type="button" id="tqNext">Next \u2192</button>';
+      else if (allDone) h += '<button type="button" id="tqSummary">View summary</button>';
+      if (nextUnans !== -1 && nextUnans !== q.i && nextUnans !== q.i + 1) {
+        h += '<button type="button" class="secondary" id="tqBackUnans">Back to Q' + (nextUnans + 1) + " (unanswered)</button>";
+      }
+      if (allDone && q.i + 1 < q.order.length) h += '<button type="button" class="secondary" id="tqSummary">View summary</button>';
+      h += '<button type="button" class="secondary" id="tqExit">Stop</button></div>';
     }
     return h;
   }
@@ -1402,6 +1526,11 @@
     });
     syncPlay();
   }
+  function jumpMurQuestion(idx) {
+    loadMurQuestion(idx);
+    updateScore();
+    refresh();
+  }
   function bindTest() {
     var p = $("explainPanel");
     p.querySelectorAll("[data-opt]").forEach(function (b) {
@@ -1412,31 +1541,51 @@
         var s = $("tqSubmit"); if (s) { s.disabled = false; s.focus(); }
       });
     });
+    p.querySelectorAll("[data-mq-jump]").forEach(function (b) {
+      b.addEventListener("click", function () { jumpMurQuestion(Number(b.getAttribute("data-mq-jump"))); });
+    });
+    p.querySelectorAll("[data-mq-filter]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        S.test.summaryFilter = b.getAttribute("data-mq-filter");
+        renderExplain();
+      });
+    });
+    var jSum = $("mqJumpSummary") || $("tqSummary");
+    if (jSum) jSum.addEventListener("click", function () { jumpMurQuestion(S.test.order.length); });
+    var prev = $("tqPrev");
+    if (prev) prev.addEventListener("click", function () { if (S.test.i > 0) jumpMurQuestion(S.test.i - 1); });
+    var backU = $("tqBackUnans");
+    if (backU) backU.addEventListener("click", function () { var u = firstUnansweredMur(); if (u !== -1) jumpMurQuestion(u); });
     var sub = $("tqSubmit");
     if (sub) sub.addEventListener("click", function () {
-      var q = S.test; if (!q || q.answered || !q.choice) return;
+      var q = S.test; if (!q || q.answered || !q.choice || q.records[q.i]) return;
       var item = q.item, correct = (item.type === "audio-clip") ? item.clip : item.id;
-      q.answered = true; q.submitted = true; q.done++;
-      if (q.choice === correct) q.score++;
+      var ok = q.choice === correct;
+      q.records[q.i] = { choice: q.choice, ok: ok, correct: correct };
+      q.answered = true; q.submitted = true;
+      recomputeMurTest();
       if (window.__heartSounds && window.__heartSounds.pauseViewer) window.__heartSounds.pauseViewer();
       updateScore(); render(); renderExplain(); status("");
-      var n = $("tqNext"); if (n) n.focus();
+      var n = $("tqNext") || $("tqSummary"); if (n) n.focus();
     });
     var nx = $("tqNext");
     if (nx) nx.addEventListener("click", function () {
-      S.test.i++;
-      if (S.test.i < S.test.order.length) {
-        newQuestion();
-        status(testAudioMode()
-          ? "Test yourself: listen to the recording. S1 and S2 are marked. Choose an answer, then Submit."
-          : "Test yourself: the pressure traces are hidden until you submit. Choose an answer, then Submit.");
-      }
-      refresh();
+      jumpMurQuestion(S.test.i + 1);
       var f = p.querySelector("[data-opt]") || $("tqRestart");
       if (f) f.focus();
     });
+    var rm = $("tqRetryMissed");
+    if (rm) rm.addEventListener("click", function () {
+      var missed = [];
+      for (var k = 0; k < S.test.order.length; k++) {
+        if (S.test.records[k] && !S.test.records[k].ok) missed.push(S.test.order[k]);
+      }
+      if (missed.length) startTest(missed);
+    });
+    var rq1 = $("tqReviewQ1");
+    if (rq1) rq1.addEventListener("click", function () { jumpMurQuestion(0); });
     var ex = $("tqExit"); if (ex) ex.addEventListener("click", stopTest);
-    var rs = $("tqRestart"); if (rs) rs.addEventListener("click", startTest);
+    var rs = $("tqRestart"); if (rs) rs.addEventListener("click", function () { startTest(); });
     bindTestPlayer();
   }
 

@@ -330,7 +330,7 @@
   audio.preload = "none";
   var current = null;
   var looping = {};
-  var quiz = { on: false, clip: null, answered: false, score: 0, total: 0 };
+  var quiz = { on: false, clip: null, answered: false, score: 0, total: 0, order: [], i: 0, records: {}, optCache: {}, summaryFilter: "all", view: "question" };
 
   var SOUND_ICON = {
     play: '<path d="M3 10v4h4l5 4V6L7 10H3z"></path><path d="M16 9.5a4 4 0 0 1 0 5"></path><path d="M18.5 7a7 7 0 0 1 0 10"></path>',
@@ -872,27 +872,198 @@
     return opts;
   }
 
-  function showQuizClip(clip) {
+  function buildHsRound() {
+    var pool = CLIPS.slice();
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+    return pool.slice(0, Math.min(6, pool.length));
+  }
+
+  function recomputeHsScore() {
+    var done = 0, sc = 0;
+    for (var k = 0; k < quiz.order.length; k++) {
+      if (quiz.records[k]) { done += 1; if (quiz.records[k].ok) sc += 1; }
+    }
+    quiz.total = done;
+    quiz.score = sc;
+  }
+
+  function firstUnansweredHs() {
+    for (var k = 0; k < quiz.order.length; k++) {
+      if (!quiz.records[k]) return k;
+    }
+    return -1;
+  }
+
+  function ensureHsExtras(box) {
+    var nav = document.getElementById("hsQuizNav");
+    if (!nav) {
+      nav = document.createElement("div");
+      nav.id = "hsQuizNav";
+      nav.className = "qr-nav";
+      nav.setAttribute("role", "navigation");
+      nav.setAttribute("aria-label", "Quiz clips");
+      box.insertBefore(nav, box.firstChild);
+    }
+    var sum = document.getElementById("hsQuizSummary");
+    if (!sum) {
+      sum = document.createElement("div");
+      sum.id = "hsQuizSummary";
+      sum.hidden = true;
+      box.appendChild(sum);
+    }
+    var prev = document.getElementById("hsQuizPrev");
+    var next = document.getElementById("hsQuizNext");
+    if (!prev && next && next.parentNode) {
+      prev = document.createElement("button");
+      prev.type = "button";
+      prev.id = "hsQuizPrev";
+      prev.className = "ds-btn";
+      prev.textContent = "\u2190 Previous";
+      prev.addEventListener("click", function () {
+        if (quiz.i > 0) loadHsQuestion(quiz.i - 1, false);
+      });
+      next.parentNode.insertBefore(prev, next);
+    }
+    return { nav: nav, sum: sum, prev: prev };
+  }
+
+  function renderHsNav(nav) {
+    var allDone = quiz.order.length > 0 && quiz.total === quiz.order.length;
+    nav.innerHTML = "";
+    quiz.order.forEach(function (_, idx) {
+      var rec = quiz.records[idx];
+      var isCur = quiz.view === "question" && quiz.i === idx;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "qr-pill" + (rec ? (rec.ok ? " is-correct" : " is-wrong") : "") + (isCur ? " is-current" : "");
+      if (isCur) b.setAttribute("aria-current", "step");
+      b.textContent = String(idx + 1) + (rec ? (rec.ok ? " \u2713" : " \u2715") : "");
+      b.setAttribute("aria-label", "Clip " + (idx + 1) + ": " + (rec ? (rec.ok ? "Correct" : "Incorrect") : "Unanswered"));
+      b.addEventListener("click", function () { loadHsQuestion(idx, false); });
+      nav.appendChild(b);
+    });
+    if (allDone) {
+      var sb = document.createElement("button");
+      sb.type = "button";
+      sb.className = "qr-pill qr-pill-summary" + (quiz.view === "summary" ? " is-current" : "");
+      if (quiz.view === "summary") sb.setAttribute("aria-current", "step");
+      sb.textContent = "Summary";
+      sb.addEventListener("click", function () { showHsSummary(); });
+      nav.appendChild(sb);
+    }
+  }
+
+  function setHsQuestionVisibility(box, showQuestion) {
+    Array.prototype.forEach.call(box.children, function (ch) {
+      if (ch.id === "hsQuizNav") { ch.hidden = false; return; }
+      if (ch.id === "hsQuizSummary") { ch.hidden = showQuestion; return; }
+      if (ch.id === "hsQuizReveal") { return; }
+      ch.hidden = !showQuestion;
+    });
+  }
+
+  function showHsSummary() {
+    stop();
+    quiz.view = "summary";
+    var box = document.getElementById("hsQuiz");
+    if (!box) return;
+    var extras = ensureHsExtras(box);
+    renderHsNav(extras.nav);
+    setHsQuestionVisibility(box, false);
+    var reveal = document.getElementById("hsQuizReveal");
+    if (reveal) reveal.hidden = true;
+    var total = quiz.order.length;
+    var pct = total ? Math.round((quiz.score / total) * 100) : 0;
+    var missedClips = [];
+    for (var k = 0; k < total; k++) {
+      if (quiz.records[k] && !quiz.records[k].ok) missedClips.push(quiz.order[k]);
+    }
+    var h = '<p class="hs-quiz-score">Quiz summary: ' + quiz.score + " / " + total + " \u00b7 " + pct + "%</p>";
+    h += '<div class="qr-bar-wrap"><div class="qr-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><div class="qr-bar-fill" style="width:' + pct + '%"></div></div><div class="qr-bar-meta">\u2713 ' + quiz.score + " correct \u00b7 \u2715 " + missedClips.length + " missed</div></div>";
+    h += '<div class="predict-actions">';
+    if (missedClips.length) h += '<button type="button" class="ds-btn ds-btn--primary" id="hsRetryMissed">Retry missed only (' + missedClips.length + ")</button>";
+    h += '<button type="button" class="ds-btn" id="hsNewRound">New round</button>';
+    h += '<button type="button" class="ds-btn" id="hsReviewQ1">Review from Q1</button>';
+    h += "</div>";
+    h += '<div class="qr-filters" role="group" aria-label="Filter review">';
+    h += '<button type="button" class="qr-filter-btn" data-hs-filter="all" aria-pressed="' + (quiz.summaryFilter === "all") + '">All (' + total + ")</button>";
+    h += '<button type="button" class="qr-filter-btn" data-hs-filter="missed" aria-pressed="' + (quiz.summaryFilter === "missed") + '">Missed only (' + missedClips.length + ")</button>";
+    h += "</div><div class='qr-rev-list'>";
+    var shown = 0;
+    quiz.order.forEach(function (c, idx) {
+      var rec = quiz.records[idx];
+      if (!rec) return;
+      if (quiz.summaryFilter === "missed" && rec.ok) return;
+      shown += 1;
+      var chosenClip = CLIPS.filter(function (x) { return x.id === rec.choice; })[0];
+      h += '<details class="qr-rev-item ' + (rec.ok ? "is-correct" : "is-wrong") + '"' + (rec.ok ? "" : " open") + ">";
+      h += '<summary class="qr-rev-sum"><span class="qr-badge ' + (rec.ok ? "is-correct" : "is-wrong") + '">' + (rec.ok ? "\u2713 Q" + (idx + 1) + " Correct" : "\u2715 Q" + (idx + 1) + " Missed") + "</span><span>" + esc(c.title) + "</span></summary>";
+      h += '<div class="qr-rev-body"><p><strong>Your answer:</strong> ' + esc(chosenClip ? chosenClip.title : rec.choice) + "</p>";
+      if (!rec.ok) h += "<p><strong>Correct answer:</strong> " + esc(c.title) + "</p>";
+      if (c.timing) h += "<p>" + esc(c.timing) + "</p>";
+      h += '<div class="predict-actions"><button type="button" class="ds-btn" data-hs-inspect="' + idx + '">Inspect clip</button></div>';
+      h += "</div></details>";
+    });
+    if (!shown) h += "<p>No missed clips in this round.</p>";
+    h += "</div>";
+    extras.sum.innerHTML = h;
+    extras.sum.hidden = false;
+    extras.sum.querySelectorAll("[data-hs-filter]").forEach(function (b) {
+      b.addEventListener("click", function () { quiz.summaryFilter = b.getAttribute("data-hs-filter"); showHsSummary(); });
+    });
+    extras.sum.querySelectorAll("[data-hs-inspect]").forEach(function (b) {
+      b.addEventListener("click", function () { loadHsQuestion(parseInt(b.getAttribute("data-hs-inspect"), 10), false); });
+    });
+    var rm = document.getElementById("hsRetryMissed");
+    if (rm) rm.addEventListener("click", function () { startQuiz(missedClips); });
+    var nr = document.getElementById("hsNewRound");
+    if (nr) nr.addEventListener("click", function () { startQuiz(); });
+    var rq1 = document.getElementById("hsReviewQ1");
+    if (rq1) rq1.addEventListener("click", function () { loadHsQuestion(0, false); });
+  }
+
+  function loadHsQuestion(idx, autoPlay) {
+    if (idx >= quiz.order.length) { showHsSummary(); return; }
+    quiz.i = idx;
+    quiz.view = "question";
+    var clip = quiz.order[idx];
     quiz.clip = clip;
-    quiz.answered = false;
+    var rec = quiz.records[idx] || null;
+    quiz.answered = !!rec;
     var root = quizRoot();
     root.classList.add("hs-is-quizing");
-    root.classList.remove("hs-quiz-answered");
+    root.classList.toggle("hs-quiz-answered", !!rec);
     document.body.classList.add("hs-is-quizing");
-    document.body.classList.remove("hs-quiz-answered");
+    document.body.classList.toggle("hs-quiz-answered", !!rec);
     document.querySelectorAll(".hs-card").forEach(function (el) {
       el.classList.remove("is-quiz-target", "is-playing");
     });
     var box = document.getElementById("hsQuiz");
     box.hidden = false;
+    var extras = ensureHsExtras(box);
+    setHsQuestionVisibility(box, true);
+    renderHsNav(extras.nav);
+    if (extras.prev) extras.prev.hidden = (idx === 0);
+
     var reveal = document.getElementById("hsQuizReveal");
     if (reveal) {
-      reveal.hidden = true;
-      reveal.innerHTML = "";
+      if (rec) {
+        reveal.innerHTML = '<p class="hs-card-title">' + esc(clip.title) + "</p>" + (clip.timing ? "<p>" + esc(clip.timing) + "</p>" : "") + figureFor(clip);
+        reveal.hidden = false;
+      } else {
+        reveal.hidden = true;
+        reveal.innerHTML = "";
+      }
     }
-    $("#hsQuizScore").textContent = "Score " + quiz.score + " of " + quiz.total;
-    $("#hsQuizFeedback").textContent = "";
-    var opts = pickOptions(clip);
+    $("#hsQuizScore").textContent = "Clip " + (idx + 1) + " of " + quiz.order.length + " \u00b7 Score " + quiz.score + " / " + quiz.order.length;
+    $("#hsQuizFeedback").textContent = rec
+      ? (rec.ok ? "\u2713 Correct: " + clip.title + "." : "\u2715 Not quite: that was " + clip.title + ".")
+      : "";
+    if (!quiz.optCache[idx]) quiz.optCache[idx] = pickOptions(clip);
+    var opts = quiz.optCache[idx];
     var mount = $("#hsQuizOpts");
     mount.innerHTML = "";
     opts.forEach(function (c) {
@@ -900,24 +1071,50 @@
       b.type = "button";
       b.className = "ds-btn hs-quiz-opt";
       b.setAttribute("data-answer", c.id);
-      b.textContent = c.title;
+      if (rec) {
+        b.disabled = true;
+        if (c.id === clip.id) {
+          b.classList.add("is-correct");
+          b.innerHTML = esc(c.title) + ' <span class="qr-badge is-correct">' + (rec.choice === c.id ? "\u2713 Your answer" : "\u2713 Correct answer") + "</span>";
+        } else if (c.id === rec.choice) {
+          b.classList.add("is-wrong");
+          b.innerHTML = esc(c.title) + ' <span class="qr-badge is-wrong">\u2715 Your answer</span>';
+        } else {
+          b.textContent = c.title;
+        }
+      } else {
+        b.textContent = c.title;
+      }
       mount.appendChild(b);
     });
-    $("#hsQuizNext").hidden = true;
+    var nextBtn = $("#hsQuizNext");
+    if (nextBtn) {
+      var allDone = quiz.total === quiz.order.length;
+      nextBtn.hidden = !rec;
+      nextBtn.textContent = (idx + 1 < quiz.order.length) ? "Next \u2192" : (allDone ? "View summary" : "Next \u2192");
+    }
+    if (rec) {
+      var card = document.getElementById("hs-card-" + clip.id);
+      if (card) card.classList.add("is-quiz-target");
+    }
     syncButtons();
-    play(clip.id, true);
+    if (autoPlay && !rec) play(clip.id, true);
     if (box.scrollIntoView) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  function startQuiz() {
+  function startQuiz(forcedOrder) {
     stop();
     quiz.on = true;
-    quiz.score = 0;
-    quiz.total = 0;
+    quiz.order = forcedOrder && forcedOrder.length ? forcedOrder.slice() : buildHsRound();
+    quiz.i = 0;
+    quiz.records = {};
+    quiz.optCache = {};
+    quiz.summaryFilter = "all";
+    quiz.view = "question";
+    recomputeHsScore();
     document.getElementById("hsQuizStart").setAttribute("aria-pressed", "true");
     document.getElementById("hsQuizStart").textContent = "Stop quiz";
-    var first = CLIPS[Math.floor(Math.random() * CLIPS.length)];
-    showQuizClip(first);
+    loadHsQuestion(0, true);
   }
 
   function stopQuiz() {
@@ -937,33 +1134,11 @@
   }
 
   function answerQuiz(id) {
-    if (!quiz.on || quiz.answered || !quiz.clip) return;
-    quiz.answered = true;
-    quiz.total += 1;
+    if (!quiz.on || quiz.answered || !quiz.clip || quiz.records[quiz.i]) return;
     var ok = id === quiz.clip.id;
-    if (ok) quiz.score += 1;
-    $("#hsQuizScore").textContent = "Score " + quiz.score + " of " + quiz.total;
-    $("#hsQuizFeedback").textContent = ok
-      ? "Yes, that is " + quiz.clip.title + "."
-      : "That was " + quiz.clip.title + ".";
-    document.querySelectorAll(".hs-quiz-opt").forEach(function (b) {
-      var aid = b.getAttribute("data-answer");
-      if (aid === quiz.clip.id) b.classList.add("is-correct");
-      else if (aid === id && !ok) b.classList.add("is-wrong");
-      b.disabled = true;
-    });
-    $("#hsQuizNext").hidden = false;
-    var root = quizRoot();
-    root.classList.add("hs-quiz-answered");
-    document.body.classList.add("hs-quiz-answered");
-    var reveal = document.getElementById("hsQuizReveal");
-    if (reveal) {
-      reveal.innerHTML = '<p class="hs-card-title">' + esc(quiz.clip.title) + "</p>" + figureFor(quiz.clip);
-      reveal.hidden = false;
-    }
-    var card = document.getElementById("hs-card-" + quiz.clip.id);
-    if (card) card.classList.add("is-quiz-target");
-    syncButtons();
+    quiz.records[quiz.i] = { choice: id, ok: ok };
+    recomputeHsScore();
+    loadHsQuestion(quiz.i, false);
   }
 
   var bound = false;
@@ -1007,15 +1182,8 @@
     var next = document.getElementById("hsQuizNext");
     if (next) next.addEventListener("click", function () {
       if (!quiz.on) return;
-      var nxt = CLIPS[Math.floor(Math.random() * CLIPS.length)];
-      if (CLIPS.length > 1) {
-        var guard = 0;
-        while (quiz.clip && nxt.id === quiz.clip.id && guard < 8) {
-          nxt = CLIPS[Math.floor(Math.random() * CLIPS.length)];
-          guard += 1;
-        }
-      }
-      showQuizClip(nxt);
+      if (quiz.i + 1 < quiz.order.length) loadHsQuestion(quiz.i + 1, true);
+      else showHsSummary();
     });
   }
 
