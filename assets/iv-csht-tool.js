@@ -423,8 +423,8 @@
       dSvg.innerHTML = "";
       /* S-181: phone text ~12 px or larger once the 360-unit viewBox is scaled to a 360 px screen */
       var dCompact = window.innerWidth <= 540;
-      dSvg.setAttribute("viewBox", dCompact ? "0 0 360 264" : "0 0 360 250");
-      var fsBox = dCompact ? "16.5" : "12", fsSub = dCompact ? "16" : "10", fsArrow = dCompact ? "16" : "10", fsCap = dCompact ? "16" : "11";
+      dSvg.setAttribute("viewBox", dCompact ? "0 0 360 286" : "0 0 360 250");
+      var fsBox = dCompact ? "13.5" : "12", fsSub = dCompact ? "12" : "10", fsArrow = dCompact ? "13" : "10", fsCap = dCompact ? "14" : "11";
       function box(x, y, w, h, title, sub, strokeCol) {
         var r = document.createElementNS(ns, "rect");
         r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", w); r.setAttribute("height", h);
@@ -432,19 +432,19 @@
         r.setAttribute("stroke", strokeCol); r.setAttribute("stroke-width", "2");
         dSvg.appendChild(r);
         var t1 = document.createElementNS(ns, "text");
-        t1.setAttribute("x", x + w / 2); t1.setAttribute("y", y + 22);
+        t1.setAttribute("x", x + w / 2); t1.setAttribute("y", y + (dCompact ? 22 : 22));
         t1.setAttribute("text-anchor", "middle"); t1.setAttribute("font-size", fsBox);
         t1.setAttribute("font-weight", "700"); t1.setAttribute("fill", strokeCol);
         t1.textContent = title;
         dSvg.appendChild(t1);
         var t2 = document.createElementNS(ns, "text");
-        t2.setAttribute("x", x + w / 2); t2.setAttribute("y", y + 38);
+        t2.setAttribute("x", x + w / 2); t2.setAttribute("y", y + (dCompact ? 44 : 38));
         t2.setAttribute("text-anchor", "middle"); t2.setAttribute("font-size", fsSub);
         t2.setAttribute("fill", muted);
         t2.textContent = sub;
         dSvg.appendChild(t2);
       }
-      function arrow(x1, y1, x2, y2, col, label, lx, ly, dashed) {
+      function arrow(x1, y1, x2, y2, col, label, lx, ly, dashed, anchor) {
         var l = document.createElementNS(ns, "line");
         l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
         l.setAttribute("stroke", col); l.setAttribute("stroke-width", "2");
@@ -452,7 +452,7 @@
         dSvg.appendChild(l);
         var t = document.createElementNS(ns, "text");
         t.setAttribute("x", lx); t.setAttribute("y", ly);
-        t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", fsArrow);
+        t.setAttribute("text-anchor", anchor || "middle"); t.setAttribute("font-size", fsArrow);
         t.setAttribute("font-weight", "600"); t.setAttribute("fill", col);
         t.textContent = label;
         dSvg.appendChild(t);
@@ -463,22 +463,25 @@
       var bx1 = dCompact ? 128 : 134, bw1 = dCompact ? 104 : 92;
       var bx3 = dCompact ? 260 : 256, bw3 = dCompact ? 94 : 92;
       var bcx = bx1 + bw1 / 2;
-      box(bx2, 92, bw2, 54, "V2 (Fast)", "Vessel-rich", slate);
-      box(bx1, 92, bw1, 54, "V1 (Central)", "Plasma (Cp)", blue);
-      box(bx3, 92, bw3, 54, "V3 (Slow)", "Fat / muscle", mag);
-      box(bx1, 14, bw1, 48, "Ce (Brain)", "Effect site", orange);
+      var rowY = dCompact ? 106 : 92, rowH = dCompact ? 58 : 54;
+      var ceY = dCompact ? 8 : 14, ceH = dCompact ? 56 : 48;
+      box(bx2, rowY, bw2, rowH, "V2 (Fast)", "Vessel-rich", slate);
+      box(bx1, rowY, bw1, rowH, "V1 (Central)", "Plasma (Cp)", blue);
+      box(bx3, rowY, bw3, rowH, "V3 (Slow)", "Fat / muscle", mag);
+      box(bx1, ceY, bw1, ceH, "Ce (Brain)", "Effect site", orange);
 
       /* Connectors */
       var g1 = (bx2 + bw2 + bx1) / 2, g2 = (bx1 + bw1 + bx3) / 2;
-      arrow(bx2 + bw2, 112, bx1, 112, slate, "k21", g1, dCompact ? 88 : 106, false);
-      arrow(bx2 + bw2, 128, bx1, 128, slate, "k12", g1, dCompact ? 161 : 142, true);
-      arrow(bx1 + bw1, 112, bx3, 112, mag, "k13", g2, dCompact ? 88 : 106, false);
-      arrow(bx1 + bw1, 128, bx3, 128, mag, "k31", g2, dCompact ? 161 : 142, true);
-      arrow(bcx, 92, bcx, 62, orange, "ke0 " + drug.ke0, bcx + 32, dCompact ? 75 : 81, false);
-      arrow(bcx, 146, bcx, 198, blue, "k10 elimination", bcx, 216, false);
+      var a1Y = rowY + 20, a2Y = rowY + 38;
+      arrow(bx2 + bw2, a1Y, bx1, a1Y, slate, "k21", g1, dCompact ? rowY - 6 : 106, false);
+      arrow(bx2 + bw2, a2Y, bx1, a2Y, slate, "k12", g1, dCompact ? rowY + rowH + 16 : 142, true);
+      arrow(bx1 + bw1, a1Y, bx3, a1Y, mag, "k13", g2 + (dCompact ? 4 : 0), dCompact ? rowY - 6 : 106, false);
+      arrow(bx1 + bw1, a2Y, bx3, a2Y, mag, "k31", g2, dCompact ? rowY + rowH + 16 : 142, true);
+      arrow(bcx, rowY, bcx, ceY + ceH, orange, "ke0 " + drug.ke0, dCompact ? bcx + 6 : bcx + 32, dCompact ? ceY + ceH + 18 : 81, false, dCompact ? "start" : "middle");
+      arrow(bcx, rowY + rowH, bcx, dCompact ? 214 : 198, blue, "k10 elimination", bcx, dCompact ? 232 : 216, false);
 
       var cap = document.createElementNS(ns, "text");
-      cap.setAttribute("x", 180); cap.setAttribute("y", 238);
+      cap.setAttribute("x", 180); cap.setAttribute("y", dCompact ? 256 : 238);
       cap.setAttribute("text-anchor", "middle"); cap.setAttribute("font-size", fsCap);
       cap.setAttribute("font-weight", "600"); cap.setAttribute("fill", slate);
       var capText = state.compMode === "bolus"
@@ -588,7 +591,7 @@
       cSvg.appendChild(leg1);
 
       var leg2 = document.createElementNS(ns, "text");
-      leg2.setAttribute("x", pL + pw - 2); leg2.setAttribute("y", pT + 26);
+      leg2.setAttribute("x", pL + pw - 2); leg2.setAttribute("y", pT + (cCompact ? 34 : 26));
       leg2.setAttribute("text-anchor", "end"); leg2.setAttribute("font-size", fsLeg);
       leg2.setAttribute("font-weight", "700"); leg2.setAttribute("fill", orange);
       leg2.textContent = "Dashed: Effect site (Ce)";

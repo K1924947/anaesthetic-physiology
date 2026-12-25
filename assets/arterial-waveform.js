@@ -497,6 +497,10 @@
       var isSel = state.landmarkId === lm.id;
       var g = el("g", { class: "clickable", tabindex: "0", role: "button", "aria-label": lm.label });
       g.appendChild(el("circle", {
+        cx: cx, cy: cy, r: 28,
+        fill: "transparent", stroke: "none"
+      }));
+      g.appendChild(el("circle", {
         cx: cx, cy: cy, r: isSel ? 8 : 6,
         fill: isSel ? "var(--series-c)" : "var(--surface)",
         stroke: isSel ? "var(--surface)" : "var(--series-a)",

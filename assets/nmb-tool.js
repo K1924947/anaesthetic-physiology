@@ -252,7 +252,7 @@
     var mag = dark ? "#e879f9" : "#a21caf";
 
     var compact = window.innerWidth <= 540;
-    var W = compact ? 340 : 680, H = compact ? 448 : 340; /* S-213: extra room for the two-line tetanus caption on phones */
+    var W = compact ? 340 : 680, H = compact ? 476 : 340; /* S-213: extra room for the two-line tetanus caption on phones */
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     var fsSm = compact ? "14.5" : "10.5";
     var fsMd = compact ? "15" : "11.5";
@@ -299,7 +299,7 @@
     svg.appendChild(stTxt);
 
     /* Twitch panel */
-    var pL = compact ? 48 : 56, pT = compact ? 58 : 72, pW = compact ? 276 : 360, pH = compact ? 132 : 168;
+    var pL = compact ? 48 : 56, pT = compact ? 60 : 72, pW = compact ? 276 : 360, pH = compact ? 152 : 168;
     var baseY = pT + pH;
 
     /* 100% and 90% reference lines */
@@ -314,7 +314,7 @@
       svg.appendChild(l);
 
       var lb = document.createElementNS(ns, "text");
-      lb.setAttribute("x", pL - 6); lb.setAttribute("y", y + 4.5);
+      lb.setAttribute("x", pL - 6); lb.setAttribute("y", compact && pct === 100 ? y + 1 : (compact && pct === 90 ? y + 8 : y + 4.5));
       lb.setAttribute("text-anchor", "end"); lb.setAttribute("font-size", fsSm);
       lb.setAttribute("fill", pct === 90 ? blue : muted);
       lb.textContent = pct + "%";
@@ -474,9 +474,9 @@
     }
 
     /* Receptor Occupancy "Iceberg" Gauge (right on desktop, stacked below on phone) */
-    var gx = compact ? 36 : 468, gy = compact ? 288 : 72, gw = compact ? 42 : 44, gh = compact ? 112 : 186;
+    var gx = compact ? 36 : 468, gy = compact ? 306 : 72, gw = compact ? 42 : 44, gh = compact ? 112 : 186;
     var gTitle = document.createElementNS(ns, "text");
-    gTitle.setAttribute("x", compact ? 170 : 554); gTitle.setAttribute("y", compact ? 276 : 66);
+    gTitle.setAttribute("x", compact ? 170 : 554); gTitle.setAttribute("y", compact ? 294 : 66);
     gTitle.setAttribute("text-anchor", "middle"); gTitle.setAttribute("font-size", fsMd);
     gTitle.setAttribute("font-weight", "700"); gTitle.setAttribute("fill", textCol);
     gTitle.textContent = "nAChR Occupancy (" + state.occ + "%)";
@@ -540,7 +540,7 @@
     svg.appendChild(occTxt);
 
     var iceNote = document.createElementNS(ns, "text");
-    iceNote.setAttribute("x", compact ? 170 : 554); iceNote.setAttribute("y", compact ? gy + gh + 36 : gy + gh + 40);
+    iceNote.setAttribute("x", compact ? 170 : 554); iceNote.setAttribute("y", compact ? gy + gh + 44 : gy + gh + 40);
     iceNote.setAttribute("text-anchor", "middle"); iceNote.setAttribute("font-size", fsSm);
     iceNote.setAttribute("fill", muted);
     iceNote.textContent = "Iceberg: 70%+ blocked before T1 falls";

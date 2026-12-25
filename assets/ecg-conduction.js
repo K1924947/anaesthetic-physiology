@@ -906,7 +906,7 @@
       focusAxLine.setAttribute("x2", (LC.x + LR * ux).toFixed(1)); focusAxLine.setAttribute("y2", (LC.y + LR * uy).toFixed(1));
       focusAxPlus.setAttribute("cx", (LC.x + LR * ux).toFixed(1)); focusAxPlus.setAttribute("cy", (LC.y + LR * uy).toFixed(1));
       // Label runs along the axis near its positive end, kept upright.
-      var lx = LC.x + .76 * LR * ux, ly = LC.y + .76 * LR * uy, rot = FRONTAL_AX[FL], up = rot > 90 || rot < -90;
+      var lx = LC.x + .95 * LR * ux, ly = LC.y + .95 * LR * uy, rot = FRONTAL_AX[FL], up = rot > 90 || rot < -90;
       if (up) rot += 180;
       var rr2 = rot * Math.PI / 180;
       lx -= 13 * Math.sin(rr2); ly += 13 * Math.cos(rr2); // just below the line

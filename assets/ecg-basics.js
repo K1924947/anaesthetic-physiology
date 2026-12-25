@@ -1243,7 +1243,7 @@
     else return;
     el("text", {
       x: quizTtoX(mid), y: QG.gy + 14, "text-anchor": "middle",
-      fill: tok.text, "font-family": fontSans(), class: "lab-small"
+      fill: cssVar("--ecg-ink") || "#111", "font-family": fontSans(), class: "lab-small"
     }, g, name);
   }
 
@@ -3593,9 +3593,9 @@
         "data-lead": ld.name
       }, g);
       var sign = leadSign(axisDeg, ld.deg);
-      el("text", { x: 6, y: ld.gy + 14, "text-anchor": "start", fill: tok.text, "font-family": fam, class: "lab-int" }, g, ld.name);
+      el("text", { x: 6, y: ld.gy + 20, "text-anchor": "start", fill: ink, "font-family": fam, class: "lab-int" }, g, ld.name);
       if (opts.showSigns) {
-        el("text", { x: 6, y: ld.gy + 30, "text-anchor": "start", fill: tok.muted, "font-family": fam, class: "lab-small", "data-lead-sign": ld.name }, g, sign);
+        el("text", { x: 6, y: ld.gy + 52, "text-anchor": "start", fill: "#4E5968", "font-family": fam, class: "lab-small", "data-lead-sign": ld.name }, g, sign);
       }
       fit.push({ name: ld.name, gy: ld.gy, gh: gh, y0: y0, sy: sy, min: mn, max: mx, peak: scale.peak, top: ld.gy + margin, bot: ld.gy + gh - margin });
     });

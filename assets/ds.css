@@ -933,3 +933,6 @@ html[data-scheme="dark"] .home-feature--osce .home-feature-badge {
   background: rgba(244, 114, 182, 0.14);
   border-color: rgba(244, 114, 182, 0.30);
 }
+
+/* Ensure Resus Sources button meets 44 px mobile touch target */
+html.app-frame .scn-sources-btn { min-height: 44px; padding: 8px 14px; display: inline-flex; align-items: center; }

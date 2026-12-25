@@ -966,6 +966,9 @@
 html[data-theme="colour-blind"] {
   --btn-secondary: #B34700;
 }
+html[data-scheme="dark"] {
+  --btn-primary-on: #0E1116;
+}
 .t-btn-primary,
 .t-btn-secondary {
   display: inline-flex;
