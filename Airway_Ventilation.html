@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-ds="app">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Airway, Pre-Oxygenation and Ventilation · The Physio Lab</title>
+<meta name="description" content="Interactive pre-oxygenation and safe apnoea time simulator across five patient phenotypes, plus VCV and PCV mechanical ventilation waveforms with compliance, resistance and PEEP controls.">
+<link rel="canonical" href="https://thephysiolab.co.uk/Airway_Ventilation">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Airway, Pre-Oxygenation and Ventilation · The Physio Lab">
+<meta property="og:description" content="Safe apnoea time curves across patient phenotypes, THRIVE apnoeic oxygenation, and interactive VCV vs PCV ventilation waveforms.">
+<meta property="og:url" content="https://thephysiolab.co.uk/Airway_Ventilation">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Airway, Pre-Oxygenation and Ventilation · The Physio Lab">
+<meta name="twitter:description" content="Safe apnoea time curves across patient phenotypes, THRIVE apnoeic oxygenation, and interactive VCV vs PCV ventilation waveforms.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/site.css?v=20261202-1">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/pv-core.css?v=20261118">
+<link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
+<link rel="stylesheet" href="assets/physio-tool.css?v=20261218-3">
+<link rel="stylesheet" href="assets/ds.css?v=20261215-1">
+<style>
+.aw-mode-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.aw-mode-tabs .pt-btn {
+  flex: 1 1 200px;
+  min-height: 44px;
+}
+@media (max-width: 480px) {
+  .nums-table { font-size: 13px; }
+  .nums-table th, .nums-table td { padding: 8px 5px; }
+}
+</style>
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<script src="assets/store.js?v=20261129a" defer></script>
+<script src="assets/app.js?v=20261218-6" defer></script>
+<script src="assets/physio-tool.js?v=20261218-3" defer></script>
+<script src="assets/airway-vent-tool.js?v=20261225-1" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to tool</a>
+<div class="page">
+  <header class="site-header">
+    <div class="site-header-top">
+      <a class="site-mark" href="./">
+        <img class="site-logo" src="assets/logo.svg?v=20261118" width="20" height="20" alt="">
+        <span class="site-mark-name">The Physio Lab</span>
+      </a>
+      <div class="header-actions">
+        <a class="header-link" href="./#about">About</a>
+        <button type="button" id="colour-blind-toggle" class="cb-toggle" aria-pressed="false">
+          <span class="cb-switch" aria-hidden="true"></span>
+          <span class="cb-toggle-text">Colour-blind mode</span>
+        </button>
+      </div>
+    </div>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="./">Home</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a href="anaesthetics">Anaesthetics</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">Airway, Pre-Oxygenation and Ventilation</span>
+    </nav>
+
+    <h1>Airway, Pre-Oxygenation and Ventilation</h1>
+    <p class="subtitle">Explore how FRC oxygen reserve and metabolic demand govern safe apnoea time across patient groups, then switch to live VCV and PCV ventilator waveforms to separate airway resistance from lung compliance.</p>
+  </header>
+
+  <main class="pt-main">
+    <section id="tool" aria-label="Interactive airway pre-oxygenation and mechanical ventilation simulator">
+      <div class="test-banner" id="testBanner">
+        <span class="test-banner-icon" aria-hidden="true">?</span>
+        <div class="test-banner-copy">
+          <h2 class="test-banner-title" id="predict-label">Test yourself!</h2>
+          <p class="test-banner-tag">Answer 6 FRCA and acute care questions on pre-oxygenation, DAS plans and ventilator waveforms.</p>
+        </div>
+        <p class="test-banner-score" id="testBannerScore" hidden></p>
+        <button type="button" class="test-banner-cta" id="predictToggle" role="switch" aria-checked="false" aria-pressed="false" aria-label="Start Test yourself">
+          <span class="test-cta-label">Start</span>
+        </button>
+      </div>
+
+      <div id="quizBox" class="pt-quiz" hidden></div>
+
+      <div class="aw-mode-tabs" role="tablist" aria-label="Simulator mode" style="margin-top:12px;">
+        <button type="button" role="tab" id="awTabApnoea" class="pt-btn is-active" aria-selected="true" aria-controls="awPanelApnoea">1. Pre-Oxygenation and Safe Apnoea</button>
+        <button type="button" role="tab" id="awTabVent" class="pt-btn" aria-selected="false" aria-controls="awPanelVent">2. Mechanical Ventilation (VCV vs PCV)</button>
+      </div>
+
+      <div id="awPanelApnoea" role="tabpanel" aria-labelledby="awTabApnoea">
+        <div class="pt-controls-card">
+          <h2 class="pt-controls-title" id="awPatientHeading">Patient phenotype</h2>
+          <div class="pt-preset-grid" id="awPatientPresets" role="group" aria-labelledby="awPatientHeading"></div>
+          <h2 class="pt-controls-title" id="awPreoxHeading" style="margin-top:12px;">Pre-oxygenation strategy</h2>
+          <div class="pt-chip-row" id="awPreoxModes" role="group" aria-labelledby="awPreoxHeading"></div>
+        </div>
+
+        <div class="tool-hero" style="margin-top:12px;">
+          <div class="tool-stage">
+            <div class="graph-card">
+              <div class="pt-controls-head" style="margin-bottom:8px;">
+                <h2 class="pt-controls-title" style="margin:0;">Oxyhaemoglobin desaturation curve (SpO2 vs apnoea time)</h2>
+              </div>
+              <div class="pt-svg-box">
+                <svg id="apnoeaSvg" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="apnoea-title apnoea-desc"></svg>
+                <p id="apnoea-title" class="visually-hidden">SpO2 percentage versus apnoea time from 0 to 10 minutes</p>
+                <p id="apnoea-desc" class="visually-hidden">Interactive desaturation curve comparing selected patient phenotype and pre-oxygenation strategy against the 90 percent SpO2 threshold.</p>
+              </div>
+              <div class="pt-legend" id="apnoeaLegend" aria-label="Desaturation curve legend"></div>
+              <div class="pt-readout" id="apnoeaReadout" aria-label="Apnoea reserve metrics"></div>
+            </div>
+          </div>
+
+          <aside class="tool-rail">
+            <div class="card explain-panel pt-explain" id="apnoeaExplain" aria-live="polite"></div>
+          </aside>
+        </div>
+      </div>
+
+      <div id="awPanelVent" role="tabpanel" aria-labelledby="awTabVent" hidden>
+        <div class="pt-controls-card">
+          <div class="pt-controls-head" style="margin-bottom:8px;">
+            <h2 class="pt-controls-title" style="margin:0;" id="ventModeHeading">Ventilator mode and lung presets</h2>
+          </div>
+          <div class="pt-chip-row" id="ventModeChips" role="group" aria-label="Ventilator mode" style="margin-bottom:10px;"></div>
+          <div class="pt-preset-grid" id="ventPresets" role="group" aria-labelledby="ventModeHeading"></div>
+        </div>
+
+        <div class="tool-hero" style="margin-top:12px;">
+          <div class="tool-stage">
+            <div class="graph-card">
+              <div class="pt-controls-head" style="margin-bottom:8px;">
+                <h2 class="pt-controls-title" style="margin:0;">Airway pressure and flow waveforms (one breath cycle)</h2>
+              </div>
+              <div class="pt-svg-box">
+                <svg id="ventSvg" viewBox="0 0 680 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="vent-title vent-desc"></svg>
+                <p id="vent-title" class="visually-hidden">Airway pressure and airway flow waveforms over time</p>
+                <p id="vent-desc" class="visually-hidden">Stacked pressure-time and flow-time mechanical ventilation waveforms showing peak pressure, plateau pressure, PEEP and flow profile.</p>
+              </div>
+              <div class="pt-legend" id="ventLegend" aria-label="Ventilator waveform legend"></div>
+              <div class="pt-readout" id="ventReadout" aria-label="Ventilation metrics"></div>
+            </div>
+
+            <div class="pt-controls-card">
+              <h2 class="pt-controls-title">Lung mechanics and PEEP</h2>
+              <div class="pt-slider-grid pt-slider-grid--3" id="ventSliders"></div>
+            </div>
+          </div>
+
+          <aside class="tool-rail">
+            <div class="card explain-panel pt-explain" id="ventExplain" aria-live="polite"></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="revise-section" aria-labelledby="revise-heading">
+      <h2 id="revise-heading" class="revise-title">Revise this topic</h2>
+      <div class="revise-tabs" role="tablist" aria-label="Revision sections">
+        <button type="button" role="tab" id="tab-preox" aria-selected="true" aria-controls="panel-preox" tabindex="0">Pre-Oxygenation &amp; Safe Apnoea</button>
+        <button type="button" role="tab" id="tab-vent" aria-selected="false" aria-controls="panel-vent" tabindex="-1">Ventilation &amp; Key Numbers</button>
+        <button type="button" role="tab" id="tab-viva" aria-selected="false" aria-controls="panel-viva" tabindex="-1">High-Yield Viva Q&amp;A</button>
+      </div>
+
+      <div class="revise-panels">
+        <div id="panel-preox" class="revise-panel" role="tabpanel" aria-labelledby="tab-preox">
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Denitrogenation of the FRC</div>
+              <ul>
+                <li>Breathing room air (21% O2) leaves alveolar O2 around 13 to 14% (~320 mL of O2 in a 2.4 L FRC), with roughly 80% nitrogen.</li>
+                <li>Pre-oxygenating with 100% O2 via a tight-fitting facemask for 3 minutes (or 8 vital capacity breaths over 60 seconds) washes nitrogen out of the FRC, targeting an <strong>end-tidal O2 (EtO2) above 85%</strong> (ideally &gt; 90%).</li>
+                <li>This expands the alveolar O2 store to roughly 2,000 mL in a healthy 70 kg adult, extending safe apnoea time (time to SpO2 90%) from ~1 minute to ~7 to 8 minutes.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Why some patients desaturate rapidly</div>
+              <ul>
+                <li><strong>Reduced FRC:</strong> obesity, term pregnancy, supine positioning, ascites, pneumoperitoneum and pulmonary oedema shrink the alveolar O2 reservoir.</li>
+                <li><strong>Increased VO2:</strong> sepsis, fever, pregnancy, shivering and paediatric patients (high metabolic rate per kg) consume the store far faster.</li>
+                <li><strong>Head-up (20 to 30 deg) or ramped positioning</strong> restores FRC in obese and pregnant patients; gentle CPAP/PEEP during pre-oxygenation helps limit atelectasis.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Apnoeic oxygenation and THRIVE</div>
+              <ul>
+                <li>During apnoea, alveolar O2 uptake (~250 mL/min) vastly exceeds CO2 excretion into the alveoli (~10 to 20 mL/min, as CO2 is buffered in blood and tissues), creating a sub-atmospheric alveolar pressure gradient.</li>
+                <li>If the upper airway is kept patent and flooded with 100% O2 (standard nasal cannula at 15 L/min or high-flow nasal oxygen, THRIVE, up to 70 L/min), O2 is drawn into the alveoli by <strong>aventilatory mass flow</strong>.</li>
+                <li>Safe apnoea can be prolonged markedly, but <strong>PaCO2 still rises</strong> (typically ~0.4 to 0.6 kPa/min after the initial 1 to 1.5 kPa/min jump in minute 1), so capnography and arterial blood gas vigilance remain essential.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">DAS Plan A to D summary (Adults)</div>
+              <ul>
+                <li><strong>Plan A:</strong> Facemask ventilation and tracheal intubation (optimise position, pre-oxygenation, neuromuscular blockade, videolaryngoscopy, max 3 + 1 attempts).</li>
+                <li><strong>Plan B:</strong> Maintaining oxygenation via a second-generation supraglottic airway device (SAD), max 3 attempts; then stop and think (wake up, intubate via SAD, proceed, or eFONA).</li>
+                <li><strong>Plan C:</strong> Final attempt at facemask ventilation (two-person, adjuncts, ensure full paralysis). If oxygenation fails, declare CICO (Can't Intubate, Can't Oxygenate).</li>
+                <li><strong>Plan D:</strong> Emergency front-of-neck airway (eFONA) via scalpel-bougie-tube cricothyroidotomy.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-vent" class="revise-panel" role="tabpanel" aria-labelledby="tab-vent" hidden>
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Ppeak vs Pplat in VCV</div>
+              <ul>
+                <li><strong>Ppeak</strong> (peak inspiratory pressure) reflects both airway resistance and lung-chest wall compliance: <code>Ppeak = (Flow x Raw) + (VT / Crs) + PEEP</code>.</li>
+                <li><strong>Pplat</strong> (plateau pressure, measured during a 0.3 to 0.5 s end-inspiratory pause at zero flow) reflects static alveolar compliance alone: <code>Pplat = (VT / Crs) + PEEP</code>.</li>
+                <li><strong>High Ppeak with normal Pplat</strong> (widened Ppeak minus Pplat &gt; 5 cmH2O) indicates raised <strong>airway resistance</strong>: bronchospasm, secretions, kinked ETT or biting the tube.</li>
+                <li><strong>High Ppeak AND high Pplat</strong> (normal gradient) indicates reduced <strong>compliance</strong>: ARDS, pulmonary oedema, pneumothorax, endobronchial intubation or abdominal distension.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">VCV vs PCV at a glance</div>
+              <ul>
+                <li><strong>VCV:</strong> delivers a guaranteed tidal volume (VT) with constant (square) inspiratory flow; airway pressure varies if compliance or resistance changes.</li>
+                <li><strong>PCV:</strong> delivers a fixed inspiratory pressure (square pressure wave) with decelerating exponential flow; lower peak pressures, but delivered VT falls immediately if resistance rises or compliance worsens.</li>
+                <li><strong>Lung-protective ventilation (ARDSNet):</strong> target VT 6 mL/kg predicted body weight, <strong>Pplat &lt; 30 cmH2O</strong>, driving pressure (Pplat minus PEEP) &lt; 15 cmH2O, and titrated PEEP.</li>
+              </ul>
+            </article>
+            <article class="card summary-card" style="min-width:0;grid-column:1 / -1;">
+              <div class="card-title">Key numbers: FRC, VO2 and safe apnoea estimates</div>
+              <div class="nums-table-wrap" style="overflow-x:auto;max-width:100%;">
+                <table class="nums-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Patient group</th>
+                      <th scope="col">Typical FRC (mL)</th>
+                      <th scope="col">Typical VO2 (mL/min)</th>
+                      <th scope="col">Time to SpO2 90% (Room air)</th>
+                      <th scope="col">Time to SpO2 90% (100% O2 pre-ox)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><th scope="row">Healthy 70 kg adult</th><td>2,400</td><td>250</td><td>~1.2 min</td><td>~7.8 min</td></tr>
+                    <tr><th scope="row">Obese (BMI 40)</th><td>1,400</td><td>320</td><td>~0.6 min</td><td>~3.0 min</td></tr>
+                    <tr><th scope="row">Term pregnancy</th><td>1,700</td><td>310</td><td>~0.8 min</td><td>~3.7 min</td></tr>
+                    <tr><th scope="row">Critically ill / Sepsis</th><td>1,600</td><td>380</td><td>~0.5 min</td><td>~2.3 min</td></tr>
+                    <tr><th scope="row">Child (10 kg)</th><td>300</td><td>75</td><td>~0.5 min</td><td>~2.7 min</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-viva" class="revise-panel" role="tabpanel" aria-labelledby="tab-viva" hidden>
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Q1: Why does SpO2 stay near 100% for minutes and then plummet suddenly?</div>
+              <p>Because of the sigmoid shape of the oxyhaemoglobin dissociation curve. While PaO2 falls from ~60 kPa down to ~10 kPa, haemoglobin stays &gt; 94% saturated on the flat upper plateau. Once PaO2 drops below ~8 kPa (SpO2 ~90%), the curve enters its steep portion and SpO2 falls precipitously.</p>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Q2: Why is EtO2 a better endpoint of pre-oxygenation than a fixed clock time?</div>
+              <p>Even with a 3-minute timer, a small facemask leak entrains room air (nitrogen) and prevents complete denitrogenation. Measuring <strong>EtO2 &gt; 85%</strong> (ideally &gt; 90%) directly confirms that the FRC has been washed out with oxygen.</p>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Q3: During VCV, Ppeak jumps from 22 to 38 cmH2O, but Pplat stays 18 cmH2O. What is happening?</div>
+              <p>The resistive gradient (Ppeak minus Pplat) has widened from 4 to 20 cmH2O while static compliance is unchanged. This points to an <strong>airway resistance</strong> problem: acute bronchospasm, mucus plugging, a kinked endotracheal tube, or the patient biting the tube.</p>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Q4: What is the main hazard of switching a bronchospastic patient to PCV without watching minute ventilation?</div>
+              <p>In PCV, inspiratory pressure is capped, so a rise in airway resistance slows inspiratory flow and can sharply reduce delivered tidal volume (VT) and cause occult hypoventilation, hypercapnia and breath-stacking (auto-PEEP).</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="pt-sources" aria-label="Sources">
+      <h3>Sources</h3>
+      <ul>
+        <li>Difficult Airway Society (DAS). <em>2015 and 2025 Guidelines for Management of Unanticipated Difficult Tracheal Intubation in Adults</em> (British Journal of Anaesthesia).</li>
+        <li>Lumb AB. <em>Nunn's Applied Respiratory Physiology</em>, 9th ed. (FRC, pre-oxygenation, apnoeic oxygenation and respiratory mechanics).</li>
+        <li>Benumof JL, Dagg R, Benumof R. Critical hemoglobin desaturation will occur before return to an unparalyzed state following 1 mg/kg intravenous succinylcholine. <em>Anesthesiology</em> 1997; 87(4): 979 to 982.</li>
+        <li>ARDSNet. Ventilation with lower tidal volumes as compared with traditional tidal volumes for acute lung injury and ARDS. <em>NEJM</em> 2000; 342: 1301 to 1308.</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-copy">© 2026 Edward Kim. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>
