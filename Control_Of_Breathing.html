@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-ds="app">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Control of Breathing and Drive · The Physio Lab</title>
+<meta name="description" content="Interactive hypercapnic and hypoxic ventilatory response curves showing central and peripheral chemoreceptors, opioids, volatile anaesthetics and COPD.">
+<link rel="canonical" href="https://thephysiolab.co.uk/Control_Of_Breathing">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Control of Breathing and Drive · The Physio Lab">
+<meta property="og:description" content="Interactive hypercapnic and hypoxic ventilatory response curves showing central and peripheral chemoreceptors, opioids, volatile anaesthetics and COPD.">
+<meta property="og:url" content="https://thephysiolab.co.uk/Control_Of_Breathing">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Control of Breathing and Drive · The Physio Lab">
+<meta name="twitter:description" content="Interactive hypercapnic and hypoxic ventilatory response curves showing central and peripheral chemoreceptors, opioids, volatile anaesthetics and COPD.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=20261202-1">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/pv-core.css?v=20261118">
+<link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
+<link rel="stylesheet" href="assets/physio-tool.css?v=20261225-1">
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<link rel="stylesheet" href="assets/ds.css?v=20261215-1">
+<script src="assets/store.js?v=20261129a" defer></script>
+<script src="assets/app.js?v=20261129h" defer></script>
+<script src="assets/physio-tool.js?v=20261225-1" defer></script>
+<script src="assets/breathing-control-tool.js?v=20261225-1" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to the control of breathing tool</a>
+<div class="page page-wide page-tool">
+  <header class="site-header tool-view-header">
+    <div class="site-header-top">
+      <a class="site-mark" href="./">
+        <img class="site-logo" src="assets/logo.svg?v=20261118" width="20" height="20" alt="">
+        <span class="site-mark-name">The Physio Lab</span>
+      </a>
+      <div class="header-actions">
+        <a class="header-link" href="./#about">About</a>
+        <button type="button" id="colour-blind-toggle" class="cb-toggle" aria-pressed="false">
+          <span class="cb-switch" aria-hidden="true"></span>
+          <span class="cb-toggle-text">Colour-blind mode</span>
+        </button>
+      </div>
+    </div>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="./">Home</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a href="respiratory">Respiratory</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">Control of Breathing and Drive</span>
+    </nav>
+
+    <h1>Control of Breathing and Drive</h1>
+    <p class="subtitle">Explore central hypercapnic drive, peripheral carotid body hypoxic drive, apnoeic thresholds, and how opioids and volatile anaesthetics blunt ventilation.</p>
+  </header>
+
+  <main class="pt-main">
+    <section id="tool" aria-label="Interactive hypercapnic and hypoxic ventilatory drive explorer">
+      <div class="test-banner" id="testBanner">
+        <span class="test-banner-icon" aria-hidden="true">?</span>
+        <div class="test-banner-copy">
+          <h2 class="test-banner-title" id="predict-label">Test yourself!</h2>
+          <p class="test-banner-tag">Check central vs peripheral chemoreceptors, CSF buffering, opioids and 0.1 MAC volatile blunting.</p>
+        </div>
+        <p class="test-banner-score" id="testBannerScore" hidden></p>
+        <button type="button" class="test-banner-cta" id="predictToggle" role="switch" aria-checked="false" aria-pressed="false" aria-label="Start Test yourself">
+          <span class="test-cta-label">Start</span>
+        </button>
+      </div>
+
+      <div id="quizBox" class="pt-quiz" hidden></div>
+
+      <div class="pt-controls-card" style="margin-top:12px;">
+        <h2 class="pt-controls-title" id="co2PresetHeading">Part A: Hypercapnic ventilatory response (VE vs PaCO2)</h2>
+        <div class="pt-preset-grid" id="co2Presets" role="group" aria-labelledby="co2PresetHeading"></div>
+      </div>
+
+      <div class="tool-hero" style="margin-top:12px;">
+        <div class="tool-stage">
+          <div class="graph-card">
+            <div class="pt-svg-box">
+              <svg id="co2Svg" viewBox="0 0 640 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="co2-title co2-desc"></svg>
+              <p id="co2-title" class="visually-hidden">Hypercapnic ventilatory response curve</p>
+              <p id="co2-desc" class="visually-hidden">Minute ventilation in litres per minute plotted against arterial PaCO2 in kPa, comparing the active clinical state against a dashed normal awake reference line and marking the apnoeic threshold.</p>
+            </div>
+            <div class="pt-legend" aria-label="Hypercapnic curve key">
+              <span class="pt-legend-item"><span class="pt-swatch" style="border-top-color:var(--series-a);"></span>Active drive curve (solid)</span>
+              <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dashed" style="border-top-color:var(--series-e);"></span>Normal awake reference (dashed)</span>
+              <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dotted" style="border-top-color:var(--series-c);"></span>Apnoeic threshold</span>
+            </div>
+            <div class="pt-readout" id="co2Readout" aria-label="Live hypercapnic drive values"></div>
+          </div>
+
+          <div class="pt-controls-card">
+            <div class="pt-slider-grid" id="co2Sliders"></div>
+          </div>
+        </div>
+
+        <aside class="tool-side">
+          <div class="card explain-panel pt-explain" id="co2Explain" aria-live="polite"></div>
+        </aside>
+      </div>
+
+      <div class="pt-controls-card" style="margin-top:14px;">
+        <div class="pt-controls-head">
+          <h2 class="pt-controls-title" id="o2Heading">Part B: Hypoxic ventilatory response (VE vs PaO2)</h2>
+        </div>
+        <div class="pt-preset-grid" id="o2Presets" role="group" aria-labelledby="o2Heading"></div>
+        <div class="pt-slider-grid" id="o2Sliders"></div>
+
+        <div class="tool-hero" style="margin-top:8px;">
+          <div class="tool-stage">
+            <div class="graph-card">
+              <div class="pt-svg-box">
+                <svg id="o2Svg" viewBox="0 0 640 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="o2-title o2-desc"></svg>
+                <p id="o2-title" class="visually-hidden">Hypoxic ventilatory response curve</p>
+                <p id="o2-desc" class="visually-hidden">Hyperbolic carotid body ventilatory response showing minute ventilation against arterial PaO2 in kPa for normal PaCO2, hypercapnia and 0.1 MAC volatile anaesthesia.</p>
+              </div>
+              <div class="pt-legend" aria-label="Hypoxic curve key">
+                <span class="pt-legend-item"><span class="pt-swatch" style="border-top-color:var(--series-a);"></span>Normal PaCO2 (solid)</span>
+                <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dashed" style="border-top-color:var(--series-b);"></span>Hypercapnia 6.5 kPa (dashed)</span>
+                <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dotted" style="border-top-color:var(--series-c);"></span>Volatile 0.1 MAC (dotted)</span>
+              </div>
+              <div class="pt-readout" id="o2Readout" aria-label="Live hypoxic drive values"></div>
+            </div>
+          </div>
+
+          <aside class="tool-side">
+            <div class="card explain-panel pt-explain" id="o2Explain" aria-live="polite"></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="revise-section" aria-labelledby="revise-heading">
+      <h2 id="revise-heading" class="revise-title">Revise this topic</h2>
+      <div class="revise-tabs" role="tablist" aria-label="Revision sections">
+        <button type="button" role="tab" id="tab-summary" aria-selected="true" aria-controls="panel-summary" tabindex="0">One-screen summary</button>
+        <button type="button" role="tab" id="tab-viva" aria-selected="false" aria-controls="panel-viva" tabindex="-1">Viva questions</button>
+        <button type="button" role="tab" id="tab-numbers" aria-selected="false" aria-controls="panel-numbers" tabindex="-1">Key numbers</button>
+      </div>
+      <div class="revise-panels">
+        <div id="panel-summary" class="revise-panel" role="tabpanel" aria-labelledby="tab-summary">
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Central chemoreceptors (CO2 drive)</div>
+              <ul>
+                <li>Located near the <strong>ventrolateral surface of the medulla</strong>; account for ~70 to 80% of the ventilatory response to hypercapnia</li>
+                <li>Respond to <strong>CSF H+ concentration</strong>, NOT directly to blood H+ (H+ and HCO3- cross the blood-brain barrier slowly, whereas dissolved CO2 diffuses freely)</li>
+                <li>CSF has minimal protein buffering, so a small rise in PaCO2 causes a brisk fall in CSF pH; normal linear slope is <strong>~15 to 20 L/min per kPa</strong></li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Peripheral chemoreceptors (O2 drive)</div>
+              <ul>
+                <li><strong>Carotid bodies</strong> (at carotid bifurcation, afferent via glossopharyngeal nerve CN IX) mediate nearly all human hypoxic ventilatory drive; aortic bodies (vagus CN X) play a minor role</li>
+                <li>Response is <strong>hyperbolic</strong>: flat above PaO2 ~8 kPa (60 mmHg), then surges steeply as PaO2 falls below 8 kPa</li>
+                <li>Sense <strong>PaO2</strong> (dissolved O2 tension), not CaO2: because carotid body blood flow is enormous (~2,000 mL/100 g/min), anaemia and CO poisoning do not strongly trigger hypoxic drive</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Anaesthetic drugs and ventilation</div>
+              <ul>
+                <li><strong>Opioids:</strong> shift the CO2 response curve <strong>right</strong>, reduce its slope, and raise the apnoeic threshold (reduced respiratory rate with preserved or slightly larger tidal volume initially)</li>
+                <li><strong>Volatile anaesthetics and propofol:</strong> dose-dependent marked flattening and right shift of the CO2 curve (rapid shallow breathing with volatiles)</li>
+                <li><strong>0.1 MAC volatile</strong> severely blunts the peripheral carotid body hypoxic ventilatory response (~50 to 70% reduction), creating a major hazard in recovery (PACU)</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Chronic hypercapnia and Haldane effect</div>
+              <ul>
+                <li>In chronic hypercapnic COPD, renal and choroid plexus HCO3- retention restores CSF pH towards normal (~7.32), blunting central CO2 sensitivity</li>
+                <li>Excessive O2 in chronic CO2 retainers raises PaCO2 chiefly through <strong>loss of hypoxic pulmonary vasoconstriction (worsened V/Q dead space)</strong> and the <strong>Haldane effect</strong> (oxygenated Hb binds less CO2 and H+, unloading CO2 into plasma), with reduced hypoxic drive playing a smaller role</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-viva" class="revise-panel" role="tabpanel" aria-labelledby="tab-viva" hidden>
+          <details class="hy-details">
+            <summary><span class="viva-q">1. Why do central chemoreceptors respond rapidly to changes in PaCO2 but slowly to arterial metabolic acidaemia?</span></summary>
+            <div class="details-body viva-a">The blood-brain barrier is impermeable to H+ and HCO3- ions in the short term, but freely permeable to lipid-soluble dissolved CO2. Dissolved CO2 enters the CSF and hydrates to H2CO3, liberating H+ ions. Because CSF contains very little protein buffer compared with blood, small PaCO2 increases produce immediate drops in CSF pH that stimulate medullary chemoreceptors. In acute metabolic acidosis, peripheral carotid bodies respond first to blood H+.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">2. Why does 0.1 MAC of a volatile anaesthetic remain clinically dangerous in the recovery room (PACU)?</span></summary>
+            <div class="details-body viva-a">Even trace sub-anaesthetic concentrations (0.1 MAC) of volatile agents (sevoflurane, isoflurane, desflurane) selectively depress carotid body glomus cell signalling and blunt the hypoxic ventilatory response by roughly 50 to 70%. An awake-looking patient in recovery who develops airway obstruction or hypoxaemia may fail to mount a protective hyperventilatory surge, especially when combined with residual opioids.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">3. Why do severe anaemia and carbon monoxide poisoning fail to produce a strong carotid body hypoxic ventilatory response?</span></summary>
+            <div class="details-body viva-a">Carotid bodies have an extraordinarily high blood flow per unit mass (~2,000 mL/100 g/min), so their arteriovenous oxygen extraction is tiny and glomus cell tissue PO2 closely tracks arterial PaO2 rather than total oxygen content (CaO2). In anaemia and CO poisoning, PaO2 remains normal, so carotid body firing stays low until severe tissue lactic acidosis develops.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">4. What mechanisms explain why uncontrolled high-flow oxygen can worsen hypercapnia in acute exacerbations of COPD?</span></summary>
+            <div class="details-body viva-a">Three mechanisms contribute, in order of importance: (1) reversal of hypoxic pulmonary vasoconstriction (HPV) in poorly ventilated alveoli, increasing alveolar dead space and worsening V/Q matching; (2) the Haldane effect, whereby higher SaO2 reduces haemoglobin's affinity for CO2 and H+, shifting bound CO2 into dissolved PaCO2; and (3) a smaller reduction in residual peripheral hypoxic ventilatory drive. Target SpO2 88 to 92% per BTS guidance.</div>
+          </details>
+          <details class="hy-details">
+            <summary><span class="viva-q">5. How do the ventilatory patterns of opioid overdose and volatile anaesthesia differ?</span></summary>
+            <div class="details-body viva-a">Opioids act on mu receptors in the pre-Botzinger complex and brainstem to shift the CO2 response curve right and reduce its slope, classically causing slow, deep bradypnoea progressing to apnoea. Volatile anaesthetics also flatten and right-shift the CO2 curve, but classically produce rapid, shallow breathing (reduced tidal volume with higher respiratory rate) that increases dead-space fraction.</div>
+          </details>
+        </div>
+
+        <div id="panel-numbers" class="revise-panel" role="tabpanel" aria-labelledby="tab-numbers" hidden>
+          <div class="pt-table-wrap">
+            <table class="pt-table">
+              <thead>
+                <tr><th>Parameter</th><th>Typical adult value</th><th>Clinical anchor</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Normal resting PaCO2</td><td>4.7 to 6.0 kPa (35 to 45 mmHg)</td><td>Set-point ~5.3 kPa (40 mmHg)</td></tr>
+                <tr><td>Normal CO2 response slope</td><td>15 to 20 L/min per kPa</td><td>~2 to 3 L/min per mmHg rise in PaCO2</td></tr>
+                <tr><td>Central vs peripheral CO2 share</td><td>~70 to 80% central / ~20 to 30% peripheral</td><td>Peripheral responds faster; central dominates steady state</td></tr>
+                <tr><td>Normal CSF pH</td><td>~7.32 (HCO3- ~24 mmol/L)</td><td>Lower protein buffering than blood (pH 7.40)</td></tr>
+                <tr><td>Hypoxic drive threshold</td><td>PaO2 &lt; ~8.0 kPa (~60 mmHg)</td><td>Flat above 8 kPa; steep hyperbolic surge below 8 kPa</td></tr>
+                <tr><td>Carotid body blood flow</td><td>~2,000 mL / 100 g / min</td><td>Highest per-gram flow in body; senses PaO2, not CaO2</td></tr>
+                <tr><td>Volatile effect on hypoxic drive</td><td>0.1 MAC blunts 50 to 70%; 1 MAC abolishes</td><td>Classic FRCA Primary recovery-room hazard</td></tr>
+                <tr><td>Apnoeic threshold (anaesthetised)</td><td>~4.5 to 5.0 kPa (shifts right with opioids)</td><td>Awake behavioural drive prevents apnoea during normal wakefulness</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="pt-sources" aria-label="Sources">
+      <h3>Sources</h3>
+      <ul>
+        <li>West JB, Luks AM. <em>West's Respiratory Physiology: The Essentials</em>, 11th ed. (Control of ventilation).</li>
+        <li>Lumb AB, Thomas CR. <em>Nunn and Lumb's Applied Respiratory Physiology</em>, 9th ed. (Control of breathing and effects of anaesthesia).</li>
+        <li>Power I, Kam P. <em>Principles of Physiology for the Anaesthetist</em>, 4th ed. (Control of ventilation, chemoreceptors and opioids/volatiles).</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-copy">© 2026 Edward Kim. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>
