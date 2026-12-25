@@ -484,6 +484,7 @@ function scoreCurrentIfNeeded() {
   };
   scoredPending = pendingId;
   recomputePvSession();
+  maybeRecordPvBest();
 }
 
 
@@ -1188,6 +1189,7 @@ function wirePredict() {
     if (!missed.length) return;
     activeOrder = missed;
     missed.forEach(id => { delete predictRecords[id]; });
+    pvBestRecorded = false;
     recomputePvSession();
     summaryFilter = "all";
     openPvQuizScenario(activeOrder[0]);
@@ -1196,6 +1198,7 @@ function wirePredict() {
   if (restart) restart.addEventListener("click", () => {
     activeOrder = SCENARIO_ORDER.slice();
     predictRecords = {};
+    pvBestRecorded = false;
     sessionCorrect = 0;
     sessionAsked = 0;
     scoredPending = null;
@@ -1379,3 +1382,62 @@ applySeriesColors();
 renderAll();
 wireChrome();
 wireReviseTabs();
+
+  /* Best quiz score for the Progress page, same shape and rules as
+     recordBest in assets/physio-tool.js: physiolab:v1:study.quizzes is
+     { Slug: { best, bestPct, total, attempts, lastPct, title, at, completed } }
+     and an existing higher best is never lowered. */
+  function recordStudyQuizBest(slug, right, total, title) {
+    if (!total) return;
+    var KEY = "study.quizzes", map = null;
+    try {
+      if (window.PhysioStore) map = window.PhysioStore.get(KEY, null);
+      else { var raw = localStorage.getItem("physiolab:v1:" + KEY); map = raw ? JSON.parse(raw) : null; }
+    } catch (e) { map = null; }
+    if (!map || typeof map !== "object" || Array.isArray(map)) map = {};
+    var prev = map[slug] && typeof map[slug] === "object" ? map[slug] : null;
+    var prevPct = null;
+    if (prev) {
+      if (typeof prev.bestPct === "number") prevPct = prev.bestPct;
+      else if (typeof prev.pct === "number") prevPct = prev.pct;
+      else if (prev.total) prevPct = Math.round((prev.best || prev.score || 0) / prev.total * 100);
+    }
+    var pct = Math.round(right / total * 100);
+    var entry = prev ? Object.assign({}, prev) : {};
+    entry.attempts = (Number(entry.attempts) || 0) + 1;
+    entry.lastPct = pct;
+    entry.title = title || entry.title || slug;
+    entry.at = Date.now();
+    if (prevPct == null || pct > prevPct) {
+      entry.best = right;
+      entry.bestPct = pct;
+      entry.total = total;
+    } else {
+      entry.bestPct = prevPct;
+      if (typeof entry.best !== "number" && prev.total) entry.best = Math.round(prevPct / 100 * prev.total);
+      if (!entry.total) entry.total = total;
+    }
+    entry.completed = true;
+    map[slug] = entry;
+    try {
+      if (window.PhysioStore) window.PhysioStore.set(KEY, map);
+      else localStorage.setItem("physiolab:v1:" + KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
+
+/* A full run is complete once every scenario in the full set has a record.
+   "Retry missed only" refills the gaps, so the improved full score can raise the best. */
+let pvBestRecorded = false;
+function maybeRecordPvBest() {
+  if (pvBestRecorded) return;
+  let asked = 0, corr = 0;
+  for (const id of SCENARIO_ORDER) {
+    const r = predictRecords[id];
+    if (!r) return;
+    asked += r.total;
+    corr += r.got;
+  }
+  if (!asked) return;
+  pvBestRecorded = true;
+  recordStudyQuizBest("PV_Loop", corr, asked, "Pressure-Volume Loop");
+}

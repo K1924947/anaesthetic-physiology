@@ -2152,6 +2152,30 @@
       marks: item && item.type === "rate" && item.marks ? item.marks.slice() : null
     };
     recomputeEbScore();
+    rememberEbFullRecord(item);
+  }
+
+  /* Full-round tracking for the Progress page. Retry missed only rebuilds the
+     round from the missed items (same objects), so results are merged back by item. */
+  var ebFullItems = null;
+  var ebFullRecords = {};
+  var ebBestRecorded = false;
+  function rememberEbFullRecord(item) {
+    if (!ebFullItems) ebFullItems = QZ.items;
+    var idx = ebFullItems.indexOf(item || QZ.items[QZ.i]);
+    if (idx < 0) return;
+    ebFullRecords[idx] = { ok: !!QZ.ok };
+    maybeRecordEbBest();
+  }
+  function maybeRecordEbBest() {
+    if (ebBestRecorded || !ebFullItems || !ebFullItems.length) return;
+    var right = 0;
+    for (var i = 0; i < ebFullItems.length; i++) {
+      if (!ebFullRecords[i]) return;
+      if (ebFullRecords[i].ok) right += 1;
+    }
+    ebBestRecorded = true;
+    recordStudyQuizBest("ECG_Basics", right, ebFullItems.length, "ECG Basics");
   }
 
   function loadEbDrill(idx) {
@@ -2233,6 +2257,14 @@
 
   function startRound(forcedItems) {
     QZ.items = forcedItems && forcedItems.length ? forcedItems : buildRound();
+    if (forcedItems && forcedItems.length && ebFullItems) {
+      /* Retry missed only: keep the full round so its score can be updated. */
+      ebBestRecorded = false;
+    } else {
+      ebFullItems = QZ.items;
+      ebFullRecords = {};
+      ebBestRecorded = false;
+    }
     QZ.i = 0;
     QZ.score = 0;
     QZ.records = {};
@@ -4116,4 +4148,45 @@
     window.addEventListener("themechange", redraw);
     window.addEventListener("resize", redraw);
   });
+  /* Best quiz score for the Progress page, same shape and rules as
+     recordBest in assets/physio-tool.js: physiolab:v1:study.quizzes is
+     { Slug: { best, bestPct, total, attempts, lastPct, title, at, completed } }
+     and an existing higher best is never lowered. */
+  function recordStudyQuizBest(slug, right, total, title) {
+    if (!total) return;
+    var KEY = "study.quizzes", map = null;
+    try {
+      if (window.PhysioStore) map = window.PhysioStore.get(KEY, null);
+      else { var raw = localStorage.getItem("physiolab:v1:" + KEY); map = raw ? JSON.parse(raw) : null; }
+    } catch (e) { map = null; }
+    if (!map || typeof map !== "object" || Array.isArray(map)) map = {};
+    var prev = map[slug] && typeof map[slug] === "object" ? map[slug] : null;
+    var prevPct = null;
+    if (prev) {
+      if (typeof prev.bestPct === "number") prevPct = prev.bestPct;
+      else if (typeof prev.pct === "number") prevPct = prev.pct;
+      else if (prev.total) prevPct = Math.round((prev.best || prev.score || 0) / prev.total * 100);
+    }
+    var pct = Math.round(right / total * 100);
+    var entry = prev ? Object.assign({}, prev) : {};
+    entry.attempts = (Number(entry.attempts) || 0) + 1;
+    entry.lastPct = pct;
+    entry.title = title || entry.title || slug;
+    entry.at = Date.now();
+    if (prevPct == null || pct > prevPct) {
+      entry.best = right;
+      entry.bestPct = pct;
+      entry.total = total;
+    } else {
+      entry.bestPct = prevPct;
+      if (typeof entry.best !== "number" && prev.total) entry.best = Math.round(prevPct / 100 * prev.total);
+      if (!entry.total) entry.total = total;
+    }
+    entry.completed = true;
+    map[slug] = entry;
+    try {
+      if (window.PhysioStore) window.PhysioStore.set(KEY, map);
+      else localStorage.setItem("physiolab:v1:" + KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
 })();

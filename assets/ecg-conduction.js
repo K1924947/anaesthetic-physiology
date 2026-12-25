@@ -1684,11 +1684,26 @@
     T.quiz.forEach(function (k, i) {
       var li = hel("li"), id = "ecgcQuizA-" + i, b = hel("button", "ecgc-btn ecgc-reveal", "Show answer"), a = hel("span", "ecgc-quiz-a", k[1]);
       b.type = "button"; b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", id); a.id = id; a.hidden = true; a.appendChild(src(k[2]));
-      b.addEventListener("click", function () { var open = a.hidden; a.hidden = !open; b.setAttribute("aria-expanded", open ? "true" : "false"); b.textContent = open ? "Hide answer" : "Show answer"; });
+      b.addEventListener("click", function () { var open = a.hidden; if (open) noteEcgcQuizReveal(i); a.hidden = !open; b.setAttribute("aria-expanded", open ? "true" : "false"); b.textContent = open ? "Hide answer" : "Show answer"; });
       li.appendChild(hel("span", "ecgc-quiz-q", k[0] + " ")); li.appendChild(b); li.appendChild(a); ul.appendChild(li);
     });
     pane.appendChild(ul);
   }
+  /* The Quiz tab is a reveal-the-answer self-check with no marked answers, so the
+     Progress page records it as completed (all answers shown across every condition). */
+  var ecgcQuizSeen = {};
+  var ecgcBestRecorded = false;
+  function noteEcgcQuizReveal(i) {
+    ecgcQuizSeen[state.cond + ":" + i] = true;
+    if (ecgcBestRecorded) return;
+    var total = 0, seen = 0;
+    Object.keys(TEACH).forEach(function (c) { total += (TEACH[c].quiz || []).length; });
+    seen = Object.keys(ecgcQuizSeen).length;
+    if (!total || seen < total) return;
+    ecgcBestRecorded = true;
+    recordStudyQuizBest("ECG_Conduction", total, total, "ECG Conduction");
+  }
+
   function setTab(id, focus) {
     if (TAB_IDS.indexOf(id) < 0) return;
     state.tab = id;
@@ -1774,4 +1789,45 @@
     model: function (c) { var M = MODEL[c]; return { qon: M.qon, qend: M.qend, fracSlow: M.fracSlow, points: M.pts.length, slowPoints: M.pts.filter(function (p) { return p.slow; }).length }; },
     qrsWidth: function () { var q = seg(state.cond, "QRS"); return q[2] - q[1]; }
   };
+  /* Best quiz score for the Progress page, same shape and rules as
+     recordBest in assets/physio-tool.js: physiolab:v1:study.quizzes is
+     { Slug: { best, bestPct, total, attempts, lastPct, title, at, completed } }
+     and an existing higher best is never lowered. */
+  function recordStudyQuizBest(slug, right, total, title) {
+    if (!total) return;
+    var KEY = "study.quizzes", map = null;
+    try {
+      if (window.PhysioStore) map = window.PhysioStore.get(KEY, null);
+      else { var raw = localStorage.getItem("physiolab:v1:" + KEY); map = raw ? JSON.parse(raw) : null; }
+    } catch (e) { map = null; }
+    if (!map || typeof map !== "object" || Array.isArray(map)) map = {};
+    var prev = map[slug] && typeof map[slug] === "object" ? map[slug] : null;
+    var prevPct = null;
+    if (prev) {
+      if (typeof prev.bestPct === "number") prevPct = prev.bestPct;
+      else if (typeof prev.pct === "number") prevPct = prev.pct;
+      else if (prev.total) prevPct = Math.round((prev.best || prev.score || 0) / prev.total * 100);
+    }
+    var pct = Math.round(right / total * 100);
+    var entry = prev ? Object.assign({}, prev) : {};
+    entry.attempts = (Number(entry.attempts) || 0) + 1;
+    entry.lastPct = pct;
+    entry.title = title || entry.title || slug;
+    entry.at = Date.now();
+    if (prevPct == null || pct > prevPct) {
+      entry.best = right;
+      entry.bestPct = pct;
+      entry.total = total;
+    } else {
+      entry.bestPct = prevPct;
+      if (typeof entry.best !== "number" && prev.total) entry.best = Math.round(prevPct / 100 * prev.total);
+      if (!entry.total) entry.total = total;
+    }
+    entry.completed = true;
+    map[slug] = entry;
+    try {
+      if (window.PhysioStore) window.PhysioStore.set(KEY, map);
+      else localStorage.setItem("physiolab:v1:" + KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
 })();
