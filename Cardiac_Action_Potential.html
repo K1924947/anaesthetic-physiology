@@ -2357,6 +2357,8 @@ renderAll(true);
     if (!asked) return;
     capBestRecorded = true;
     recordStudyQuizBest("Cardiac_Action_Potential", corr, asked, "Cardiac Action Potential");
+    /* Home streak and heatmap: one study activity per completed full quiz run. */
+    if (window.PhysioStore && typeof window.PhysioStore.logActivity === "function") window.PhysioStore.logActivity("quiz");
   }
 </script>
 </body>
