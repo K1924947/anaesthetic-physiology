@@ -236,6 +236,10 @@
   top: auto;
   max-height: none;
 }
+/* S-247: on short landscape phones the expanded monitor is not pinned, so case actions stay reachable by scrolling. */
+@media (max-height: 500px) {
+  .a2e-monitor.is-expanded { position: static; }
+}
 .a2e-monitor {
   position: sticky;
   top: calc(var(--ds-topbar-h, 58px) + 6px);

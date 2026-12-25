@@ -1153,3 +1153,11 @@ html[data-theme="colour-blind"] {
   opacity: 1;
 }
 .page-ecg-basics .next-link-soon:hover { text-decoration: none; }
+
+/* S-243: the labelled beat sits on cream ECG paper, so its letters, brackets and
+   annotations keep the light-theme dark ink in dark theme. */
+html[data-scheme="dark"] #beatSvg text.lab-wave,
+html[data-scheme="dark"] #beatSvg text.lab-int { fill: #1A2330; }
+html[data-scheme="dark"] #beatSvg text.lab-small { fill: #4E5968; }
+html[data-scheme="dark"] #beatSvg path[stroke="#EEF1F5"] { stroke: #1A2330; }
+html[data-scheme="dark"] #beatSvg circle[fill="#EEF1F5"] { fill: #1A2330; }

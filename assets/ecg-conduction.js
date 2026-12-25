@@ -248,7 +248,8 @@
     "M300,148 Q304,174 320,182 Q312,166 313,147 Z", "M385,142 Q381,168 365,176 Q373,160 371,143 Z"
   ].forEach(function (d) { el("path", { d: d, fill: "#fff", stroke: GREY, "stroke-width": 1.5, "stroke-linejoin": "round" }, gRegions); });
   [["RA", 198, 108], ["LA", 345, 104], ["RV", 195, 235], ["LV", 345, 322]].forEach(function (c) {
-    el("text", { x: c[1], y: c[2], "text-anchor": "middle", "font-size": 18, "font-weight": 700, fill: INK, "font-family": "var(--font-sans)" }, gRegions).textContent = c[0];
+    /* S-244: chamber names sit on white cavities, so keep dark ink in dark theme too. */
+    el("text", { x: c[1], y: c[2], "text-anchor": "middle", "font-size": 18, "font-weight": 700, fill: "#111111", "font-family": "var(--font-sans)" }, gRegions).textContent = c[0];
   });
 
   // Only the focus lead's axis is drawn across the heart (faint, labelled at its positive end); the full limb-lead

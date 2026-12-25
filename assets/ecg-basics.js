@@ -3395,7 +3395,11 @@
     }
     [{ deg: 0, lab: "0°" }, { deg: 90, lab: "+90°" }, { deg: 180, lab: "180°" }, { deg: -90, lab: "-90°" }].forEach(function (tk) {
       var p = polar(tk.deg, r - 22);
-      el("text", { x: p[0], y: p[1] + 4, "text-anchor": "middle", fill: tok.text, "font-family": fam, class: "lab-small" }, g, tk.lab);
+      /* S-242: keep the +90/-90 labels clear of the vertical boundary line, and the 0 label
+         clear of the T marker when the true axis is 0 (the first practice strip). */
+      var dx = (tk.deg === 90 || tk.deg === -90) ? 30 : 0;
+      var dy = tk.deg === 0 ? -24 : 0;
+      el("text", { x: p[0] + dx, y: p[1] + 4 + dy, "text-anchor": "middle", fill: tok.text, "font-family": fam, class: "lab-small" }, g, tk.lab);
     });
     var trueDeg = opts.showTrue && opts.trueAxis != null ? wrapAxis(opts.trueAxis) : null;
     var close = trueDeg != null && axisDelta(axis, trueDeg) < 40;

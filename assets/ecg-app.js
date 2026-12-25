@@ -2748,7 +2748,7 @@ var TXT = {
     nextStep: "Repeat adrenaline every 3 to 5 minutes."
   },
   s2_causes: {
-    full: "Reversible cause identified: hypovolaemia, one of the 4 Hs. The drain has filled with fresh blood after surgery, so give IV fluid.",
+    full: "Reversible cause identified: hypovolaemia, one of the 4 Hs. The drain has filled with fresh blood after surgery, so activate the massive haemorrhage protocol and give blood products.",
     guideline: "ALS: identify and treat reversible causes (hypovolaemia)",
     src: "causes",
     flag: 1,
@@ -4246,8 +4246,8 @@ var SCN_EXTRAS = {
         labs: { k: 4.2, na: 138, ica: 1.18, hb: 78, lactate: 8.4, ph: 7.18, pco2: 5.8, po2: 9.5, glu: 6.4, temp: 36.4 },
         ask: {
           gas: "pH 7.18, PaCO2 5.8 kPa, PaO2 9.5 kPa, lactate 8.4 mmol/L, K+ 4.2 mmol/L, Na+ 138 mmol/L, ionised Ca 1.18 mmol/L, Hb 78 g/L.",
-          examine: "Cool, mottled peripheries. Abdomen tense and distended. Weak femoral pulses. Pupils mid-size and reactive.",
-          history: "Theatre notes: major abdominal surgery today with ongoing blood loss into the drains.",
+          examine: "Cool, mottled peripheries. Abdomen tense and distended. Central and peripheral pulses absent. Pupils mid-size and reactive.",
+          history: "Theatre notes: major abdominal surgery yesterday with ongoing blood loss into the drains.",
           airway: "Airway patent. High-flow oxygen is on. Chest is moving equally."
         } },
   s3: { kind: "brady", causes: [], harm: [], mon: { hr: 40, spo2: 94, rr: 18, sys: 78, dia: 44, trend: -1 } },
@@ -4267,7 +4267,7 @@ var SCN_EXTRAS = {
         } },
   h2: { kind: "arrest", causes: ["tension"], harm: [], mon: { arrest: true },
         ask: {
-          examine: "Trachea deviated to the left. Right chest is resonant with reduced air entry. Distended neck veins. Pupils mid-size and reactive.",
+          examine: "Trachea deviated to the left. Right chest is resonant with no air entry. Distended neck veins. Pupils mid-size and reactive.",
           history: "A right internal jugular central line was just being placed.",
           airway: "Airway patent. High-flow oxygen is on. The right chest is not moving well."
         } },
@@ -4286,7 +4286,7 @@ var SCN_EXTRAS = {
         labs: { k: 4.1, na: 138, ica: 1.16, hb: 72, lactate: 8.8, ph: 7.16, pco2: 5.9, po2: 9.2, glu: 6.2, temp: 36.3 },
         ask: {
           gas: "pH 7.16, PaCO2 5.9 kPa, PaO2 9.2 kPa, lactate 8.8 mmol/L, K+ 4.1 mmol/L, Na+ 138 mmol/L, ionised Ca 1.16 mmol/L, Hb 72 g/L.",
-          examine: "Cool, mottled peripheries. The abdominal drain has filled with fresh blood. Weak femoral pulses.",
+          examine: "Cool, mottled peripheries. The abdominal drain has filled with fresh blood. Central and peripheral pulses absent.",
           history: "Major abdominal surgery yesterday, with ongoing blood loss into the drains.",
           airway: "Airway patent. High-flow oxygen is on. Chest is moving equally."
         } },
@@ -6816,13 +6816,16 @@ HIDDEN_SCENARIOS.push(
       }
       if (a === "cpr") {
         if (st.cpr) return O("info", "a_cprRunning");
+        st.justShocked = false; st.did.cpr = 1;
         return O("ok", "s1_cpr", { cprStart: true });
       }
       if (a === "shock") {
         if (st.cpr) return O("bad", "a_shockMid");
-        st.shocks = (st.shocks || 0) + 1; st.justShocked = true;
-        return O("ok", "s1_shock", { phys: "shockVF" });
+        if (st.justShocked) return O("bad", "a_shockTwice");
+        st.shocks = (st.shocks || 0) + 1; st.justShocked = true; st.did.shock = 1;
+        return O("ok", st.shocks === 1 ? "s1_shock1" : st.shocks === 3 ? "s1_shock3" : "s1_shockN", { phys: st.shocks === 1 ? "shockVF" : "vfPersists" });
       }
+      if (st.justShocked && a !== "expert" && a !== "causes" && a !== "oxygen" && a !== "airwayCheck") return O("bad", "a_resumeFirst");
       if (a === "adr") {
         if (st.shocks < 3) return O("bad", "s1_adrEarly");
         return takeAdr(st, "s1_adr", "s1_adrRepeat", { kind: "post3", soonKey: "a_adrSoon", phys: "adr" });
@@ -6874,6 +6877,7 @@ HIDDEN_SCENARIOS.push(
       }
       if (a === "cpr") {
         if (st.cpr) return O("info", "a_cprRunning");
+        st.justShocked = false; st.did.cpr = 1;
         var co = O("ok", "s1_cpr", { cprStart: true });
         if (st.roscPending) { co.signsOfLife = signsOfLifeText(st); co.keys = co.keys.concat("h14_signs"); }
         return co;
@@ -6908,15 +6912,18 @@ HIDDEN_SCENARIOS.push(
         }
         return O("ok", "n_noPulse", { cprStop: true, cycleCheck: true, vit: { pulse: "Absent" } });
       }
+      if (st.justShocked && a !== "shock" && a !== "expert" && a !== "causes" && a !== "oxygen" && a !== "airwayCheck") return O("bad", "a_resumeFirst");
       if (a === "shock") {
         if (st.becamePea) return O("bad", "h14_shockPea");
         if (st.cpr) return O("bad", "a_shockMid");
-        st.shocks = (st.shocks || 0) + 1;
-        return O("ok", "s1_shock", { phys: "shockVF" });
+        if (st.justShocked) return O("bad", "a_shockTwice");
+        st.shocks = (st.shocks || 0) + 1; st.justShocked = true; st.did.shock = 1;
+        return O("ok", st.shocks === 1 ? "s1_shock1" : st.shocks === 3 ? "s1_shock3" : "s1_shockN", { phys: st.shocks === 1 ? "shockVF" : "vfPersists" });
       }
       if (a === "adr") {
         if (!st.becamePea && (st.shocks || 0) < 3) return O("bad", "s1_adrEarly");
-        return takeAdr(st, "s1_adr", "s1_adrRepeat", { kind: st.becamePea ? "non" : "post3", soonKey: "a_adrSoon", phys: "adr" });
+        if (st.becamePea) return takeAdr(st, "s2_adr", "s2_adrRepeat", { kind: "nonshock", soonKey: "s2_adrSoon", phys: "adr" });
+        return takeAdr(st, "s1_adr", "s1_adrRepeat", { kind: "post3", soonKey: "a_adrSoon", phys: "adr" });
       }
       if (a === "causes") { st.did.causes = 1; return markPending(O("ok", "s2_causes")); }
       if (a === "blood") { st.fluid = true; st.did.fluid = 1; st.did.blood = 1; return markPending(O(st.did.causes ? "ok" : "part", st.did.causes ? "s2_blood" : ["s2_bloodEarly", "s2_blood"])); }
@@ -6943,7 +6950,7 @@ HIDDEN_SCENARIOS.push(
       var ready = function () { return st.did.fibrin && (st.cyclesAfterFibrin || 0) >= 2; };
       var pending = handleOrganisedOrPending(st, a, "h15_rosc", { vit: roscVit, phys: "rosc", rhythm: { gen: "sinus", opts: { rate: 110 } } });
       if (pending) return pending;
-      if (a === "cpr") { if (st.cpr) return O("info", "a_cprRunning"); return O("ok", "s1_cpr", { cprStart: true }); }
+      if (a === "cpr") { if (st.cpr) return O("info", "a_cprRunning"); return O("ok", "s2_cpr", { cprStart: true }); }
       if (a === "ff") {
         if (!st.cpr) {
           if (st.did.fibrin) st.cyclesAfterFibrin = (st.cyclesAfterFibrin || 0) + 1;
@@ -6999,7 +7006,7 @@ HIDDEN_SCENARIOS.push(
       var roscVit = { pulse: "Present, weak", bp: "90/56 mmHg", consc: "Unresponsive but breathing", threats: "Immediately post-ROSC, in theatre" };
       var pending = handleOrganisedOrPending(st, a, "h16_rosc", { vit: roscVit, phys: "rosc", rhythm: { gen: "sinus", opts: { rate: 90 } } });
       if (pending) return pending;
-      if (a === "cpr") { if (st.cpr) return O("info", "a_cprRunning"); return O("ok", "s1_cpr", { cprStart: true }); }
+      if (a === "cpr") { if (st.cpr) return O("info", "a_cprRunning"); return O("ok", "s2_cpr", { cprStart: true }); }
       if (a === "ff") {
         if (!st.cpr) return O("info", "a_ffNoCPR");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;
@@ -7066,7 +7073,7 @@ HIDDEN_SCENARIOS.push(
       }
       if (a === "cpr") {
         if (st.cpr) return O("info", "a_cprRunning");
-        var co = O("ok", "s1_cpr", { cprStart: true });
+        var co = O("ok", "s2_cpr", { cprStart: true });
         if (st.roscPending) { co.signsOfLife = signsOfLifeText(st); co.keys = co.keys.concat("h17_signs"); }
         return co;
       }
@@ -7131,7 +7138,7 @@ HIDDEN_SCENARIOS.push(
       var roscVit = { pulse: "Present, weak", bp: "88/54 mmHg", consc: "Unresponsive but breathing", threats: "Immediately post-ROSC" };
       var pending = handleOrganisedOrPending(st, a, "h18_rosc", { vit: roscVit, phys: "rosc", rhythm: { gen: "sinus", opts: { rate: 80 } } });
       if (pending) return pending;
-      if (a === "cpr") { if (st.cpr) return O("info", "a_cprRunning"); return O("ok", "s1_cpr", { cprStart: true }); }
+      if (a === "cpr") { if (st.cpr) return O("info", "a_cprRunning"); return O("ok", "s2_cpr", { cprStart: true }); }
       if (a === "ff") {
         if (!st.cpr) return O("info", "a_ffNoCPR");
         st.cycles = (st.cycles || 0) + 1; st.monitorReady = true;

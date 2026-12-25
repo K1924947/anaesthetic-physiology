@@ -295,7 +295,7 @@
     appState.activeTab = "A";
     appState.searchQuery = "";
     appState.elapsedSec = 0;
-    appState.monitorExpanded = window.innerWidth > 640;
+    appState.monitorExpanded = window.innerWidth > 640 && window.innerHeight > 500; /* S-247: compact on short landscape phones */
     appState.showNewsDrawer = false;
     appState.showTrendPanel = false;
     appState.showTestsPanel = false;

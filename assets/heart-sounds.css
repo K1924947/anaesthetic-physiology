@@ -229,3 +229,7 @@ body.hs-is-quizing:not(.hs-quiz-answered) .hs-card .hs-controls {
 
 .mm-listen .hs-toolbar { margin-top: 8px; }
 .mm-listen .hs-credit { margin-top: 1.25rem; }
+
+/* S-246: figures sit on cream cards, so timing diagrams and captions keep dark ink in dark theme. */
+html[data-scheme="dark"] .hs-figure { color: #111111; }
+html[data-scheme="dark"] .hs-figure .hs-caption { color: #4E5968; }
