@@ -4,20 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Anaesthetics · The Physio Lab</title>
-<meta name="description" content="Interactive anaesthetic pharmacology and physiology tools: inhalational uptake and MAC, IV kinetics and context-sensitive half-time, and neuromuscular blockade and TOF monitoring.">
+<meta name="description" content="Six interactive anaesthetic pharmacology and physiology tools: inhalational uptake and MAC, IV kinetics and CSHT, neuromuscular blockade, airway pre-oxygenation and ventilation, local anaesthetics and LAST, and capnography.">
 <link rel="canonical" href="https://thephysiolab.co.uk/anaesthetics">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="The Physio Lab">
 <meta property="og:locale" content="en_GB">
 <meta property="og:title" content="Anaesthetics · The Physio Lab">
-<meta property="og:description" content="Interactive anaesthetic pharmacology and physiology tools: inhalational uptake and MAC, IV kinetics and context-sensitive half-time, and neuromuscular blockade and TOF monitoring.">
+<meta property="og:description" content="Six interactive anaesthetic pharmacology and physiology tools with live curves, calculators and revisitable Test yourself quizzes.">
 <meta property="og:url" content="https://thephysiolab.co.uk/anaesthetics">
 <meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Anaesthetics · The Physio Lab">
-<meta name="twitter:description" content="Interactive anaesthetic pharmacology and physiology tools: inhalational uptake and MAC, IV kinetics and context-sensitive half-time, and neuromuscular blockade and TOF monitoring.">
+<meta name="twitter:description" content="Six interactive anaesthetic pharmacology and physiology tools with live curves, calculators and revisitable Test yourself quizzes.">
 <meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
 
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
@@ -101,7 +101,7 @@
   </header>
 
   <main id="main">
-    <p class="hub-intro">Three interactive anaesthetic pharmacology and physiology tools are live: Inhalational Uptake and MAC, IV Kinetics and Context-Sensitive Half-Time, and Neuromuscular Blockade and TOF Monitor. Each includes live models, Test yourself! questions and revision notes.</p>
+    <p class="hub-intro">Six interactive anaesthetic pharmacology and physiology tools are live: Inhalational Uptake and MAC, IV Kinetics and Context-Sensitive Half-Time, Neuromuscular Blockade and TOF Monitor, Airway Pre-Oxygenation and Ventilation, Local Anaesthetics pKa and LAST, and Capnography and Monitoring. Each includes live models, revisitable Test yourself! questions and revision notes.</p>
 
     <nav class="order-list hub-contents" aria-label="Tools on this page">
       <h2 class="hub-group-title" id="contents-anaes"><span class="hub-group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/><path d="m14 4 6 6"/></svg></span> Anaesthetic pharmacology and physiology</h2>
@@ -109,6 +109,9 @@
         <li><a href="Inhalational_MAC">Inhalational Uptake and MAC</a> <span>FA/FI wash-in curves, blood:gas solubility, cardiac output and MAC modifiers</span></li>
         <li><a href="IV_Kinetics_CSHT">IV Kinetics and Context-Sensitive Half-Time</a> <span>CSHT curves over 8 hours, 3-compartment model, ke0 hysteresis and TCI</span></li>
         <li><a href="Neuromuscular_Blockade">Neuromuscular Blockade and TOF Monitor</a> <span>Quantitative TOF, PTC, receptor occupancy margin of safety and reversal</span></li>
+        <li><a href="Airway_Ventilation">Airway, Pre-Oxygenation and Ventilation</a> <span>Safe apnoea time curves across patient phenotypes, THRIVE, and VCV vs PCV waveforms</span></li>
+        <li><a href="Local_Anaesthetics">Local Anaesthetics, pKa and LAST</a> <span>Henderson-Hasselbalch unionised fraction, UK max-dose calculator and AoA 2023 Intralipid rescue</span></li>
+        <li><a href="Capnography_Monitoring">Capnography and Monitoring</a> <span>Live kPa waveforms across 9 clinical patterns, PaCO2 minus EtCO2 gradient and Spot the Trace quiz</span></li>
       </ol>
     </nav>
 
@@ -124,18 +127,42 @@
         </a>
 
         <a class="jcard" href="IV_Kinetics_CSHT">
-          <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 38V10"/><path d="M8 38h32"/><path d="M10 34h28"/><path d="M10 33c10-1 18-7 28-21"/><path d="M10 34c10-2 18-4 28-6" stroke-dasharray="5 3"/></svg></span>
+          <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 38V10"/><path d="M8 38h32"/><path d="M10 34h28"/><path d="M10 34c8-2 16-6 28-20" stroke-dasharray="5 3"/><path d="M10 34c10-1 18-3 28-8"/></svg></span>
           <h3 class="jcard-title">IV Kinetics and Context-Sensitive Half-Time</h3>
-          <p class="jcard-desc">Explore 0 to 8 hour CSHT curves for remifentanil, propofol, fentanyl, alfentanil, sufentanil, midazolam and thiopental alongside a 3-compartment model and Cp vs Ce hysteresis simulator.</p>
+          <p class="jcard-desc">Explore CSHT curves over 8 hours for remifentanil, propofol, alfentanil, midazolam and fentanyl alongside a 3-compartment equilibration view, ke0 plasma-effect hysteresis and TCI models.</p>
           <ul class="chips" aria-label="What you can do"><li class="chip">Interactive</li><li class="chip">3-compartment</li><li class="chip">Test yourself</li></ul>
           <span class="jcard-open">Open tool <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
         </a>
 
         <a class="jcard" href="Neuromuscular_Blockade">
-          <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 38h32"/><rect x="11" y="14" width="5" height="24" rx="1"/><rect x="19" y="19" width="5" height="19" rx="1"/><rect x="27" y="25" width="5" height="13" rx="1"/><rect x="35" y="30" width="5" height="8" rx="1"/></svg></span>
+          <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 38h32"/><rect x="11" y="14" width="5" height="24" rx="1.5"/><rect x="19" y="18" width="5" height="20" rx="1.5"/><rect x="27" y="23" width="5" height="15" rx="1.5"/><rect x="35" y="28" width="5" height="10" rx="1.5"/></svg></span>
           <h3 class="jcard-title">Neuromuscular Blockade and TOF Monitor</h3>
           <p class="jcard-desc">Quantitative peripheral nerve stimulator with animated T1 to T4 bars, TOF ratio, PTC, DBS, nicotinic receptor occupancy margin of safety, suxamethonium Phase I/II and sugammadex vs neostigmine reversal.</p>
           <ul class="chips" aria-label="What you can do"><li class="chip">Interactive</li><li class="chip">TOF &amp; PTC</li><li class="chip">Test yourself</li></ul>
+          <span class="jcard-open">Open tool <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
+        </a>
+
+        <a class="jcard" href="Airway_Ventilation">
+          <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 38V10"/><path d="M8 38h32"/><path d="M10 15h14c6 0 9 7 14 21"/><path d="M10 22h28" stroke-dasharray="4 3"/></svg></span>
+          <h3 class="jcard-title">Airway, Pre-Oxygenation and Ventilation</h3>
+          <p class="jcard-desc">Compare safe apnoea desaturation curves across healthy, obese, pregnant, septic and paediatric patients with THRIVE, then switch to interactive VCV and PCV pressure-flow waveforms.</p>
+          <ul class="chips" aria-label="What you can do"><li class="chip">Safe apnoea</li><li class="chip">VCV vs PCV</li><li class="chip">Test yourself</li></ul>
+          <span class="jcard-open">Open tool <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
+        </a>
+
+        <a class="jcard" href="Local_Anaesthetics">
+          <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 38V10"/><path d="M8 38h32"/><path d="M10 36c8-1 14-4 28-22"/><path d="M24 10v28" stroke-dasharray="4 3"/></svg></span>
+          <h3 class="jcard-title">Local Anaesthetics, pKa and LAST</h3>
+          <p class="jcard-desc">Explore Henderson-Hasselbalch unionised fraction across normal and infected tissue pH, calculate safe maximum doses in mg and mL, and practise weight-based AoA 2023 20% Intralipid LAST rescue.</p>
+          <ul class="chips" aria-label="What you can do"><li class="chip">pKa &amp; pH</li><li class="chip">Max dose &amp; LAST</li><li class="chip">Test yourself</li></ul>
+          <span class="jcard-open">Open tool <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
+        </a>
+
+        <a class="jcard" href="Capnography_Monitoring">
+          <span class="jcard-icon"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 36h6l2-18h10l2 18h6l2-18h4"/><path d="M8 36h32" stroke-dasharray="3 3"/></svg></span>
+          <h3 class="jcard-title">Capnography and Monitoring</h3>
+          <p class="jcard-desc">Live kPa capnograph across 9 classic patterns (normal, bronchospasm shark fin, oesophageal intubation, rebreathing, curare cleft, ROSC, MH and PE) with dead-space gradient and Spot the Trace quiz.</p>
+          <ul class="chips" aria-label="What you can do"><li class="chip">9 waveforms</li><li class="chip">Dead space</li><li class="chip">Spot the Trace</li></ul>
           <span class="jcard-open">Open tool <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
         </a>
       </div>

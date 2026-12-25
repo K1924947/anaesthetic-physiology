@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-ds="app">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Local Anaesthetics, pKa and LAST · The Physio Lab</title>
+<meta name="description" content="Interactive Henderson-Hasselbalch unionised fraction curve across tissue pH, UK BNF safe maximum local anaesthetic dose calculator, and AoA 2023 LAST 20% Intralipid rescue dosing.">
+<link rel="canonical" href="https://thephysiolab.co.uk/Local_Anaesthetics">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Local Anaesthetics, pKa and LAST · The Physio Lab">
+<meta property="og:description" content="Henderson-Hasselbalch pKa and tissue pH curve, safe max dose calculator in mg and mL, and AoA 2023 20% Intralipid LAST rescue strip.">
+<meta property="og:url" content="https://thephysiolab.co.uk/Local_Anaesthetics">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Local Anaesthetics, pKa and LAST · The Physio Lab">
+<meta name="twitter:description" content="Henderson-Hasselbalch pKa and tissue pH curve, safe max dose calculator in mg and mL, and AoA 2023 20% Intralipid LAST rescue strip.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/site.css?v=20261202-1">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/pv-core.css?v=20261118">
+<link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
+<link rel="stylesheet" href="assets/physio-tool.css?v=20261218-3">
+<link rel="stylesheet" href="assets/ds.css?v=20261215-1">
+<style>
+.la-last-strip {
+  border-left: 4px solid #c2410c;
+  background: var(--surface, #fff);
+}
+html[data-scheme="dark"] .la-last-strip {
+  border-left-color: #fb923c;
+}
+.la-last-rules {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.la-last-rules li { margin-bottom: 4px; }
+@media (max-width: 480px) {
+  .nums-table { font-size: 13px; }
+  .nums-table th, .nums-table td { padding: 8px 4px; }
+}
+</style>
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<script src="assets/store.js?v=20261129a" defer></script>
+<script src="assets/app.js?v=20261218-6" defer></script>
+<script src="assets/physio-tool.js?v=20261218-3" defer></script>
+<script src="assets/local-anaesthetics-tool.js?v=20261225-1" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to tool</a>
+<div class="page">
+  <header class="site-header">
+    <div class="site-header-top">
+      <a class="site-mark" href="./">
+        <img class="site-logo" src="assets/logo.svg?v=20261118" width="20" height="20" alt="">
+        <span class="site-mark-name">The Physio Lab</span>
+      </a>
+      <div class="header-actions">
+        <a class="header-link" href="./#about">About</a>
+        <button type="button" id="colour-blind-toggle" class="cb-toggle" aria-pressed="false">
+          <span class="cb-switch" aria-hidden="true"></span>
+          <span class="cb-toggle-text">Colour-blind mode</span>
+        </button>
+      </div>
+    </div>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="./">Home</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a href="anaesthetics">Anaesthetics</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">Local Anaesthetics, pKa and LAST</span>
+    </nav>
+
+    <h1>Local Anaesthetics, pKa and LAST</h1>
+    <p class="subtitle">See how tissue pH and pKa govern the lipid-soluble unionised fraction and block onset, calculate safe maximum doses in mg and mL, and practise weight-based AoA 2023 Intralipid rescue for LAST.</p>
+  </header>
+
+  <main class="pt-main">
+    <section id="tool" aria-label="Interactive local anaesthetic pKa, safe dose and LAST rescue simulator">
+      <div class="test-banner" id="testBanner">
+        <span class="test-banner-icon" aria-hidden="true">?</span>
+        <div class="test-banner-copy">
+          <h2 class="test-banner-title" id="predict-label">Test yourself!</h2>
+          <p class="test-banner-tag">Answer 6 FRCA and acute care questions on pKa, infected tissue, max doses and LAST rescue.</p>
+        </div>
+        <p class="test-banner-score" id="testBannerScore" hidden></p>
+        <button type="button" class="test-banner-cta" id="predictToggle" role="switch" aria-checked="false" aria-pressed="false" aria-label="Start Test yourself">
+          <span class="test-cta-label">Start</span>
+        </button>
+      </div>
+
+      <div id="quizBox" class="pt-quiz" hidden></div>
+
+      <div class="pt-controls-card" style="margin-top:12px;">
+        <h2 class="pt-controls-title" id="laPhHeading">Tissue pH scenario</h2>
+        <div class="pt-preset-grid" id="laPhPresets" role="group" aria-labelledby="laPhHeading"></div>
+        <div class="pt-slider-grid" style="margin-top:10px;">
+          <div class="pt-slider-row">
+            <div class="pt-slider-head">
+              <label class="pt-slider-label" for="sl_ph">Tissue pH</label>
+              <span class="pt-slider-val" id="vl_ph">7.40</span>
+            </div>
+            <input type="range" id="sl_ph" min="6.40" max="7.80" step="0.05" value="7.40">
+            <div class="pt-slider-hint">Normal tissue 7.40; infected/acidic abscess ~6.80; bicarbonate-alkalinised ~7.65</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tool-hero" style="margin-top:12px;">
+        <div class="tool-stage">
+          <div class="graph-card">
+            <div class="pt-controls-head" style="margin-bottom:8px;">
+              <h2 class="pt-controls-title" style="margin:0;">Henderson-Hasselbalch: % unionised (lipid-soluble) vs tissue pH</h2>
+            </div>
+            <div class="pt-svg-box">
+              <svg id="laSvg" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="la-title la-desc"></svg>
+              <p id="la-title" class="visually-hidden">Percentage of unionised local anaesthetic versus tissue pH from 6.4 to 7.8</p>
+              <p id="la-desc" class="visually-hidden">Interactive Henderson-Hasselbalch curves for lidocaine, prilocaine, bupivacaine, levobupivacaine, ropivacaine and procaine showing the active tissue pH line.</p>
+            </div>
+            <div class="pt-legend" id="laLegend" aria-label="Local anaesthetic curve legend"></div>
+            <div class="pt-compare-grid" id="laCards" style="margin-top:10px;" aria-label="Agent physicochemical comparison"></div>
+          </div>
+
+          <div class="pt-controls-card">
+            <h2 class="pt-controls-title">Safe maximum dose calculator (UK BNF / AoA teaching guide)</h2>
+            <div class="pt-slider-grid" style="margin-bottom:10px;">
+              <div class="pt-slider-row">
+                <div class="pt-slider-head">
+                  <label class="pt-slider-label" for="sl_weight">Patient weight (use lean body weight in obesity)</label>
+                  <span class="pt-slider-val" id="vl_weight">70 kg</span>
+                </div>
+                <input type="range" id="sl_weight" min="30" max="120" step="1" value="70">
+                <div class="pt-slider-hint">Local anaesthetic toxicity scales with lean body mass, not adipose tissue</div>
+              </div>
+            </div>
+            <div class="pt-chip-row" id="laDrugChips" role="group" aria-label="Select local anaesthetic" style="margin-bottom:10px;"></div>
+            <div class="pt-chip-row" id="laConcChips" role="group" aria-label="Select solution concentration and adrenaline" style="margin-bottom:10px;"></div>
+            <div class="pt-readout" id="laDoseReadout" aria-label="Calculated safe maximum dose"></div>
+            <div id="laDoseNote" style="margin-top:8px;"></div>
+          </div>
+
+          <div class="pt-controls-card la-last-strip" aria-labelledby="lastHeading">
+            <h2 class="pt-controls-title" id="lastHeading">AoA 2023 LAST rescue: 20% Intralipid dosing (weight-calculated)</h2>
+            <div class="pt-readout" id="laLastReadout" aria-label="Calculated 20 percent Intralipid rescue doses"></div>
+            <ul class="la-last-rules">
+              <li><strong>Stop injecting immediately</strong>, call for help, secure airway with 100% O2 and prevent hypoxia/acidosis (which worsen LAST).</li>
+              <li><strong>20% Intralipid bolus:</strong> 1.5 mL/kg IV over 1 min; start infusion at 15 mL/kg/h. Repeat bolus up to twice (5 min apart) and double infusion to 30 mL/kg/h if circulation is not restored.</li>
+              <li><strong>Adrenaline modification:</strong> use smaller IV boluses (&lt;= 1 microgram/kg, e.g. 50 to 100 micrograms) rather than routine 1 mg boluses.</li>
+              <li><strong>Avoid:</strong> vasopressin, calcium channel blockers, beta-blockers and lidocaine as an antiarrhythmic. Never substitute propofol for 20% Intralipid.</li>
+            </ul>
+          </div>
+        </div>
+
+        <aside class="tool-rail">
+          <div class="card explain-panel pt-explain" id="laExplain" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="revise-section" aria-labelledby="revise-heading">
+      <h2 id="revise-heading" class="revise-title">Revise this topic</h2>
+      <div class="revise-tabs" role="tablist" aria-label="Revision sections">
+        <button type="button" role="tab" id="tab-mech" aria-selected="true" aria-controls="panel-mech" tabindex="0">Mechanism &amp; pKa</button>
+        <button type="button" role="tab" id="tab-doses" aria-selected="false" aria-controls="panel-doses" tabindex="-1">Max Doses &amp; Key Numbers</button>
+        <button type="button" role="tab" id="tab-viva" aria-selected="false" aria-controls="panel-viva" tabindex="-1">High-Yield Viva Q&amp;A</button>
+      </div>
+
+      <div class="revise-panels">
+        <div id="panel-mech" class="revise-panel" role="tabpanel" aria-labelledby="tab-mech">
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">How local anaesthetics block conduction</div>
+              <ul>
+                <li>All clinical local anaesthetics are <strong>weak bases</strong> (pKa 7.6 to 8.9) that exist in equilibrium between an uncharged unionised base (B) and a charged ionised cation (BH+).</li>
+                <li>Only the <strong>lipid-soluble unionised form (B)</strong> diffuses across the phospholipid axonal membrane into the axoplasm.</li>
+                <li>Inside the slightly more acidic axoplasm (~pH 7.1), the drug re-ionises to <strong>BH+</strong>, which binds the intracellular side of voltage-gated Na+ channels (inactivated/open state) to halt action potential propagation.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Structure-activity triad</div>
+              <ul>
+                <li><strong>pKa governs onset speed:</strong> closer pKa to physiological pH (7.4) means a higher unionised fraction and faster onset (e.g. lidocaine pKa 7.9 ~24% unionised vs procaine pKa 8.9 ~3% unionised).</li>
+                <li><strong>Lipid solubility governs potency:</strong> higher lipophilicity penetrates membranes better (bupivacaine &gt; ropivacaine &gt; lidocaine).</li>
+                <li><strong>Protein binding governs duration:</strong> higher binding to alpha-1-acid glycoprotein and channel sites prolongs block (bupivacaine ~95% vs lidocaine ~65%).</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Amides vs Esters</div>
+              <ul>
+                <li><strong>Amides (two "i"s in the name):</strong> lidocaine, prilocaine, bupivacaine, levobupivacaine, ropivacaine. Metabolised by hepatic cytochrome P450; very rare true allergy.</li>
+                <li><strong>Esters (one "i"):</strong> procaine, chloroprocaine, tetracaine, cocaine. Rapidly hydrolysed by plasma esterases to para-aminobenzoic acid (PABA), which carries a higher allergy risk.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Recognising LAST early</div>
+              <ul>
+                <li><strong>CNS excitation (often first):</strong> perioral tingling, metallic taste, tinnitus, visual disturbance, agitation, slurred speech, progressing to tonic-clonic seizures and coma.</li>
+                <li><strong>Cardiovascular collapse:</strong> bradycardia, conduction block, QRS widening, refractory ventricular arrhythmias or asystole (especially with racemic bupivacaine, which binds cardiac Na+ channels avidly in systole and dissociates slowly in diastole).</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-doses" class="revise-panel" role="tabpanel" aria-labelledby="tab-doses" hidden>
+          <div class="summary-grid">
+            <article class="card summary-card" style="min-width:0;grid-column:1 / -1;">
+              <div class="card-title">Key numbers: Local anaesthetic pKa, protein binding and UK max doses</div>
+              <div class="nums-table-wrap" style="overflow-x:auto;max-width:100%;">
+                <table class="nums-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Agent (Class)</th>
+                      <th scope="col">pKa</th>
+                      <th scope="col">% Unionised (pH 7.4)</th>
+                      <th scope="col">Protein binding</th>
+                      <th scope="col">Max dose (plain)</th>
+                      <th scope="col">Max dose (+ adrenaline)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><th scope="row">Lidocaine (Amide)</th><td>7.9</td><td>24%</td><td>65%</td><td>3 mg/kg (max 200 mg)</td><td>7 mg/kg (max 500 mg)</td></tr>
+                    <tr><th scope="row">Prilocaine (Amide)</th><td>7.9</td><td>24%</td><td>55%</td><td>6 mg/kg (max 400 mg)</td><td>8 mg/kg (max 600 mg)</td></tr>
+                    <tr><th scope="row">Bupivacaine (Amide)</th><td>8.1</td><td>17%</td><td>95%</td><td>2 mg/kg</td><td>2 mg/kg</td></tr>
+                    <tr><th scope="row">Levobupivacaine (Amide)</th><td>8.1</td><td>17%</td><td>97%</td><td>2 mg/kg</td><td>2 mg/kg</td></tr>
+                    <tr><th scope="row">Ropivacaine (Amide)</th><td>8.1</td><td>17%</td><td>94%</td><td>3 mg/kg</td><td>3 mg/kg</td></tr>
+                    <tr><th scope="row">Procaine (Ester)</th><td>8.9</td><td>3%</td><td>6%</td><td>12 mg/kg (rarely used UK)</td><td>12 mg/kg</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p style="margin-top:8px;font-size:13px;color:var(--muted);"><em>Concentration rule: 1% solution = 10 mg/mL (so 0.5% = 5 mg/mL, 0.25% = 2.5 mg/mL, 2% = 20 mg/mL). Doses are additive if combining agents; calculate using lean body weight and flag site-specific limits for senior review.</em></p>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-viva" class="revise-panel" role="tabpanel" aria-labelledby="tab-viva" hidden>
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Q1: Why do local anaesthetics work poorly when infiltrated into an infected abscess?</div>
+              <p>Infected tissue is acidic (pH ~6.5 to 6.8). Because local anaesthetics are weak bases, lowering pH shifts equilibrium toward the ionised form (BH+), which cannot cross the lipid nerve membrane (for lidocaine, unionised fraction drops from 24% at pH 7.4 to ~7% at pH 6.8).</p>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Q2: Why does prilocaine carry a risk of methaemoglobinaemia at high doses?</div>
+              <p>Hepatic metabolism of prilocaine produces <strong>o-toluidine</strong>, which oxidises haemoglobin iron from Fe2+ to Fe3+ (methaemoglobin). Methaemoglobin cannot bind O2 and shifts the remaining curve left, causing refractory cyanosis (SpO2 ~85%) treated with IV methylthioninium chloride (methylene blue, 1 to 2 mg/kg).</p>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Q3: Why is bupivacaine far more cardiotoxic than lidocaine?</div>
+              <p>Bupivacaine exhibits "fast-in, slow-out" binding to cardiac voltage-gated Na+ channels, prolonging conduction block across diastole and precipitating refractory re-entrant arrhythmias. Levobupivacaine (pure S-enantiomer) and ropivacaine have wider cardiovascular safety margins.</p>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Q4: How does 20% Intralipid rescue LAST?</div>
+              <p>Two main mechanisms: a <strong>lipid shuttle / sink</strong> (binding lipophilic local anaesthetic away from heart and brain toward liver/muscle for clearance) plus direct <strong>cardiotonic / metabolic effects</strong> improving myocardial contractility and ATP production.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="pt-sources" aria-label="Sources">
+      <h3>Sources</h3>
+      <ul>
+        <li>Association of Anaesthetists (AoA). <em>Management of Severe Local Anaesthetic Toxicity</em> (Quick Reference Handbook 3-10, June 2023).</li>
+        <li>British National Formulary (BNF) / NICE. <em>Anaesthesia (local) treatment summary and drug monographs</em> (lidocaine, prilocaine, bupivacaine, levobupivacaine, ropivacaine).</li>
+        <li>Peck TE, Harris B. <em>Pharmacology for Anaesthesia and Intensive Care</em>, 5th ed. (Local anaesthetics: physicochemistry, kinetics and toxicity).</li>
+        <li>Cross ME, Plunkett EVE. <em>Physics, Pharmacology and Physiology for Anaesthetists</em>, 2nd ed.</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-copy">© 2026 Edward Kim. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>

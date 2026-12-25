@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-ds="app">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Capnography and Monitoring · The Physio Lab</title>
+<meta name="description" content="Interactive time-based capnography simulator across 9 clinical waveforms including bronchospasm shark fin, oesophageal intubation, curare cleft, rebreathing, cardiac arrest ROSC, malignant hyperthermia and massive PE.">
+<link rel="canonical" href="https://thephysiolab.co.uk/Capnography_Monitoring">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Capnography and Monitoring · The Physio Lab">
+<meta property="og:description" content="Interactive time-based capnograph in kPa with 9 clinical presets, PaCO2 minus EtCO2 alveolar dead-space gradient readout, and Spot the Trace quiz.">
+<meta property="og:url" content="https://thephysiolab.co.uk/Capnography_Monitoring">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Capnography and Monitoring · The Physio Lab">
+<meta name="twitter:description" content="Interactive time-based capnograph in kPa with 9 clinical presets, PaCO2 minus EtCO2 alveolar dead-space gradient readout, and Spot the Trace quiz.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20261128d"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="assets/site.css?v=20261202-1">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/pv-core.css?v=20261118">
+<link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
+<link rel="stylesheet" href="assets/physio-tool.css?v=20261218-3">
+<link rel="stylesheet" href="assets/ds.css?v=20261215-1">
+<style>
+/* Hide preset spoiler text in the side rail while a Spot the Trace quiz question is unanswered */
+body.pt-quiz-hide-spoilers #capnoExplain .capno-spoiler-body {
+  display: none;
+}
+body.pt-quiz-hide-spoilers #capnoExplain .capno-spoiler-mask {
+  display: block;
+}
+.capno-spoiler-mask {
+  display: none;
+}
+@media (max-width: 480px) {
+  .nums-table { font-size: 13px; }
+  .nums-table th, .nums-table td { padding: 8px 4px; }
+}
+</style>
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<script src="assets/store.js?v=20261129a" defer></script>
+<script src="assets/app.js?v=20261218-6" defer></script>
+<script src="assets/physio-tool.js?v=20261218-3" defer></script>
+<script src="assets/capnography-tool.js?v=20261225-1" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to tool</a>
+<div class="page">
+  <header class="site-header">
+    <div class="site-header-top">
+      <a class="site-mark" href="./">
+        <img class="site-logo" src="assets/logo.svg?v=20261118" width="20" height="20" alt="">
+        <span class="site-mark-name">The Physio Lab</span>
+      </a>
+      <div class="header-actions">
+        <a class="header-link" href="./#about">About</a>
+        <button type="button" id="colour-blind-toggle" class="cb-toggle" aria-pressed="false">
+          <span class="cb-switch" aria-hidden="true"></span>
+          <span class="cb-toggle-text">Colour-blind mode</span>
+        </button>
+      </div>
+    </div>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="./">Home</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a href="anaesthetics">Anaesthetics</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">Capnography and Monitoring</span>
+    </nav>
+
+    <h1>Capnography and Monitoring</h1>
+    <p class="subtitle">Inspect nine classic anaesthetic and resuscitation capnograms in kPa, track the PaCO2 minus EtCO2 alveolar dead-space gradient, and sharpen pattern recognition with a Spot the Trace quiz.</p>
+  </header>
+
+  <main class="pt-main">
+    <section id="tool" aria-label="Interactive time-based capnography simulator">
+      <div class="test-banner" id="testBanner">
+        <span class="test-banner-icon" aria-hidden="true">?</span>
+        <div class="test-banner-copy">
+          <h2 class="test-banner-title" id="predict-label">Test yourself: Spot the Trace!</h2>
+          <p class="test-banner-tag">6 interactive capnogram recognition questions. Each question loads a live trace onto the monitor below.</p>
+        </div>
+        <p class="test-banner-score" id="testBannerScore" hidden></p>
+        <button type="button" class="test-banner-cta" id="predictToggle" role="switch" aria-checked="false" aria-pressed="false" aria-label="Start Spot the Trace quiz">
+          <span class="test-cta-label">Start</span>
+        </button>
+      </div>
+
+      <div id="quizBox" class="pt-quiz" hidden></div>
+
+      <div class="pt-controls-card" style="margin-top:12px;">
+        <div class="pt-controls-head" style="margin-bottom:8px;">
+          <h2 class="pt-controls-title" id="capnoPresetHeading" style="margin:0;">Clinical waveform presets</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="pt-btn pt-btn--secondary" id="capnoPhaseToggle" aria-pressed="true">Phase labels: On</button>
+            <button type="button" class="pt-btn pt-btn--secondary" id="capnoSweepToggle" aria-pressed="true">Live sweep: On</button>
+          </div>
+        </div>
+        <div class="pt-preset-grid" id="capnoPresets" role="group" aria-labelledby="capnoPresetHeading"></div>
+      </div>
+
+      <div class="tool-hero" style="margin-top:12px;">
+        <div class="tool-stage">
+          <div class="graph-card">
+            <div class="pt-controls-head" style="margin-bottom:8px;">
+              <h2 class="pt-controls-title" style="margin:0;">Time-based capnograph (CO2 in kPa, 0 to 8 kPa)</h2>
+            </div>
+            <div class="pt-svg-box">
+              <svg id="capnoSvg" viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="capno-title capno-desc"></svg>
+              <p id="capno-title" class="visually-hidden">Time-based capnograph showing CO2 in kilopascals from 0 to 8 kPa over 16 seconds</p>
+              <p id="capno-desc" class="visually-hidden">Interactive capnography monitor displaying Phase I baseline, Phase II expiratory upstroke, Phase III alveolar plateau and Phase IV inspiratory downstroke across nine clinical scenarios.</p>
+            </div>
+            <div class="pt-legend" id="capnoLegend" aria-label="Capnograph legend"></div>
+            <div class="pt-readout" id="capnoReadout" aria-label="EtCO2 and alveolar dead-space gradient metrics"></div>
+          </div>
+
+          <div class="pt-controls-card">
+            <h2 class="pt-controls-title">Alveolar dead-space explorer (PaCO2 vs EtCO2)</h2>
+            <div class="pt-slider-grid">
+              <div class="pt-slider-row">
+                <div class="pt-slider-head">
+                  <label class="pt-slider-label" for="sl_paco2">Arterial PaCO2 (from ABG)</label>
+                  <span class="pt-slider-val" id="vl_paco2">5.3 kPa</span>
+                </div>
+                <input type="range" id="sl_paco2" min="3.0" max="9.0" step="0.1" value="5.3">
+                <div class="pt-slider-hint">Normal PaCO2 minus EtCO2 gradient is 0.3 to 0.7 kPa (2 to 5 mmHg); widens with alveolar dead space (PE, low cardiac output, COPD)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="tool-rail">
+          <div class="card explain-panel pt-explain" id="capnoExplain" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="revise-section" aria-labelledby="revise-heading">
+      <h2 id="revise-heading" class="revise-title">Revise this topic</h2>
+      <div class="revise-tabs" role="tablist" aria-label="Revision sections">
+        <button type="button" role="tab" id="tab-phases" aria-selected="true" aria-controls="panel-phases" tabindex="0">Phases &amp; Physics</button>
+        <button type="button" role="tab" id="tab-patterns" aria-selected="false" aria-controls="panel-patterns" tabindex="-1">Dead Space &amp; Key Numbers</button>
+        <button type="button" role="tab" id="tab-viva" aria-selected="false" aria-controls="panel-viva" tabindex="-1">High-Yield Viva Q&amp;A</button>
+      </div>
+
+      <div class="revise-panels">
+        <div id="panel-phases" class="revise-panel" role="tabpanel" aria-labelledby="tab-phases">
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">The four phases of a normal capnogram</div>
+              <ul>
+                <li><strong>Phase I (Inspiratory baseline):</strong> normally 0.0 kPa; represents inspiration and early expiration of CO2-free anatomical dead space.</li>
+                <li><strong>Phase II (Expiratory upstroke):</strong> rapid S-shaped rise as alveolar gas mixes with dead-space gas.</li>
+                <li><strong>Phase III (Alveolar plateau):</strong> gently upward-sloping plateau as alveoli empty asynchronously; ends at the highest point, <strong>EtCO2</strong> (normal 4.5 to 5.5 kPa).</li>
+                <li><strong>Phase IV / Phase 0 (Inspiratory downstroke):</strong> steep fall back to zero as fresh CO2-free gas is inspired.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Alpha and beta angles</div>
+              <ul>
+                <li><strong>Alpha angle (between Phase II and Phase III):</strong> normally ~100 to 110 deg. Widens (&gt; 110 deg, "shark fin") in airway obstruction (bronchospasm, COPD, partial ETT kink) due to slow, uneven emptying of lung units with long time constants.</li>
+                <li><strong>Beta angle (between Phase III and Phase IV):</strong> normally ~90 deg. Widens in rebreathing or prolonged inspiratory valve incompetence.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Infrared capnography physics</div>
+              <ul>
+                <li>CO2 is an asymmetric triatomic molecule that strongly absorbs infrared light at <strong>4.26 micrometres</strong> (Beer-Lambert law).</li>
+                <li><strong>Sidestream analysers</strong> aspirate gas (50 to 200 mL/min) via narrow tubing: light at the airway, ~1 to 3 s transit delay, vulnerable to water/secretions.</li>
+                <li><strong>Mainstream analysers</strong> place the cuvette directly in the circuit: instant response with no transit lag, but heavier and adds circuit dead space.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">NAP4 and AoA 2021: "No trace = wrong place"</div>
+              <ul>
+                <li>Continuous waveform capnography is mandatory whenever an artificial airway is in place (theatre, ICU, ED, recovery, transfers and CPR).</li>
+                <li>In the absence of a sustained exhaled CO2 waveform after intubation, <strong>assume oesophageal intubation</strong> until proven otherwise, even if breath sounds seem present.</li>
+                <li>During cardiac arrest with effective CPR, a small attenuated capnogram (typically 1.3 to 2.5 kPa) is still present; a completely flat trace during CPR demands immediate airway check.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-patterns" class="revise-panel" role="tabpanel" aria-labelledby="tab-patterns" hidden>
+          <div class="summary-grid">
+            <article class="card summary-card" style="min-width:0;grid-column:1 / -1;">
+              <div class="card-title">Key numbers: 9 classic capnography patterns</div>
+              <div class="nums-table-wrap" style="overflow-x:auto;max-width:100%;">
+                <table class="nums-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Pattern</th>
+                      <th scope="col">Typical EtCO2</th>
+                      <th scope="col">Baseline (Phase I)</th>
+                      <th scope="col">Hallmark waveform feature</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><th scope="row">Normal</th><td>4.5 to 5.5 kPa</td><td>0.0 kPa</td><td>Crisp square wave; PaCO2 minus EtCO2 gradient 0.3 to 0.7 kPa</td></tr>
+                    <tr><th scope="row">Bronchospasm / COPD</th><td>Normal or high</td><td>0.0 kPa</td><td>Sloped Phase II/III ("shark fin"), widened alpha angle</td></tr>
+                    <tr><th scope="row">Oesophageal intubation</th><td>0.0 kPa</td><td>0.0 kPa</td><td>Flatline (or 1 to 2 tiny diminishing gastric CO2 blips)</td></tr>
+                    <tr><th scope="row">Circuit disconnection</th><td>Drops to 0.0 kPa</td><td>0.0 kPa</td><td>Abrupt loss of waveform from previously normal trace</td></tr>
+                    <tr><th scope="row">Rebreathing / soda lime</th><td>Rising</td><td>&gt; 0.0 kPa (elevated)</td><td>Phase I fails to return to zero; progressive CO2 climb</td></tr>
+                    <tr><th scope="row">Curare cleft</th><td>Normal</td><td>0.0 kPa</td><td>Sharp downward notch in late Phase III from spontaneous effort</td></tr>
+                    <tr><th scope="row">Cardiac arrest / ROSC</th><td>1.3 to 2.5 kPa -&gt; jump</td><td>0.0 kPa</td><td>Low attenuated CPR trace then sudden sharp rise at ROSC</td></tr>
+                    <tr><th scope="row">Malignant hyperthermia</th><td>Rapidly climbing (&gt;7 kPa)</td><td>0.0 kPa</td><td>Steeply rising EtCO2 despite normal/increased minute ventilation</td></tr>
+                    <tr><th scope="row">Massive PE / air embolism</th><td>Sudden drop (&lt;2.5 kPa)</td><td>0.0 kPa</td><td>Abrupt EtCO2 fall with hugely widened PaCO2 minus EtCO2 gradient</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-viva" class="revise-panel" role="tabpanel" aria-labelledby="tab-viva" hidden>
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Q1: Why does a massive pulmonary embolism abruptly drop EtCO2 while arterial PaCO2 rises?</div>
+              <p>A massive PE blocks pulmonary capillary blood flow to ventilated alveoli, creating huge <strong>alveolar dead space</strong> (V/Q = infinity). CO2-free gas from unperfused alveoli dilutes exhaled CO2, dropping EtCO2 sharply while CO2 accumulates in arterial blood, markedly widening the PaCO2 minus EtCO2 gradient.</p>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Q2: Why can EtCO2 briefly appear after an oesophageal intubation?</div>
+              <p>Swallowed air or prior facemask ventilation (or carbonated drinks) can leave a small amount of CO2 in the stomach. This produces 1 to 2 small, rapidly diminishing blips that flatten within 3 to 6 breaths, never a sustained normal plateau.</p>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Q3: What is the earliest reliable intraoperative sign of malignant hyperthermia?</div>
+              <p>An unexplained, steeply rising <strong>EtCO2</strong> (despite adequate or increased minute ventilation) accompanied by tachycardia and muscle rigidity. Hyperthermia is a late sign.</p>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Q4: Why does a sudden jump in EtCO2 during CPR signal ROSC?</div>
+              <p>During cardiac arrest, pulmonary blood flow (cardiac output) is the rate-limiting step for CO2 delivery to the lungs. When spontaneous circulation returns, pulmonary perfusion surges, flushing accumulated tissue CO2 into the alveoli and causing an immediate EtCO2 jump.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="pt-sources" aria-label="Sources">
+      <h3>Sources</h3>
+      <ul>
+        <li>Association of Anaesthetists (AoA). <em>Recommendations for Standards of Monitoring during Anaesthesia and Recovery 2021</em> (Anaesthesia 2021; 76: 1212 to 1223).</li>
+        <li>Royal College of Anaesthetists (RCoA). <em>NAP4: Major Complications of Airway Management in the UK</em> ("No trace = wrong place").</li>
+        <li>Resuscitation Council UK (RCUK). <em>Adult Advanced Life Support Guidelines 2025</em> (Waveform capnography during CPR and ROSC).</li>
+        <li>Lumb AB. <em>Nunn's Applied Respiratory Physiology</em>, 9th ed. (Dead space, V/Q mismatch and capnography).</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-copy">© 2026 Edward Kim. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>
