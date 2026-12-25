@@ -556,12 +556,14 @@
     var base = phTop + phH / 2 + 6, amp = phH / 2 - 14;
     el("line", { x1: L, x2: W - R, y1: base, y2: base, stroke: c.border, "stroke-width": 1 }, svg);
     el("text", { x: 4, y: phTop + 10, "font-size": fs - 1, fill: c.muted, "class": "mm-sans" }, svg, "Sound");
-    var note = "S1 and S2 only, timed to the recording. Use S1 as you would the pulse.";
-    if (map && !map.s2Present) note = "S2 is not heard on this recording. S1 is marked, as the pulse would be.";
+    var revealed = !!(S.test && S.test.answered);
+    var note = "S1 is marked, timed to the recording, as the pulse would be. Listen for S2 and added sounds.";
+    if (revealed && map && !map.s2Present) note = "S2 is not heard on this recording. S1 is marked, as the pulse would be.";
+    else if (revealed) note = "S1 and S2 timed to this recording. See the phonocardiogram in the explanation panel.";
     if (!map || !map.s1 || !map.period) return;
     var period = map.period, beats = 3, inner = W - L - R, beatW = inner / beats;
     var s2off = null;
-    if (map.s2Present && map.sysFrac != null) s2off = map.sysFrac * period;
+    if (revealed && map.s2Present && map.sysFrac != null) s2off = map.sysFrac * period;
     function xBeat(bi, dt) { return L + bi * beatW + (dt / period) * beatW; }
     var b;
     for (b = 0; b < beats; b++) {
@@ -577,9 +579,11 @@
     var ay = phTop + phH + 4;
     el("line", { x1: L, x2: W - R, y1: ay, y2: ay, stroke: c.muted, "stroke-width": 1 }, svg);
     if (W < 420) {
-      var noteLines = (map && !map.s2Present)
+      var noteLines = (revealed && map && !map.s2Present)
         ? ["S2 is not heard on this recording.", "S1 is marked, as the pulse would be."]
-        : ["S1 and S2 only, timed to the recording.", "Use S1 as you would the pulse."];
+        : (revealed
+          ? ["S1 and S2 timed to this recording.", "See the explanation panel below."]
+          : ["S1 is marked, timed to the recording.", "Listen for S2 and added sounds."]);
       var nt = el("text", { x: (L + W - R) / 2, y: ay + 15, "text-anchor": "middle", "font-size": fs - 1, "font-weight": 600, fill: c.text, "class": "mm-sans" }, svg);
       noteLines.forEach(function (ln, li) { el("tspan", { x: (L + W - R) / 2, dy: li ? "14" : "0" }, nt, ln); });
     } else {
@@ -635,7 +639,7 @@
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.setAttribute("width", W); svg.setAttribute("height", H);
     svg.innerHTML = "";
-    var m = md.m, quizStrip = testAudioMode() && !S.test.answered;
+    var m = md.m, quizStrip = testAudioMode() && (!S.test.answered || S.test.mode === "audio-clip");
     var masked = S.test && (S.test.mode === "audio-clip" || !S.test.answered);
     var fs = narrow ? 12 : 13;
     var x = function (t) { return L + (t / T) * (W - L - R); };
@@ -716,7 +720,12 @@
 
     if (masked) {
       el("rect", { x: L + 1, y: pTop + 1, width: W - L - R - 2, height: pH - 2, fill: c.surface, "fill-opacity": "0.92" }, svg);
-      el("text", { x: (L + W - R) / 2, y: pTop + pH / 2, "text-anchor": "middle", "font-size": fs + 1, "font-weight": 700, fill: c.text, "class": "mm-sans" }, svg, "Pressure traces hidden until you answer");
+      var maskMsg = "Pressure traces hidden until you answer";
+      if (S.test && S.test.mode === "audio-clip" && S.test.answered) {
+        var recDone = clipRecord(S.test.clip);
+        maskMsg = recDone ? ("Library recording: " + recDone.title) : "Library recording identified";
+      }
+      el("text", { x: (L + W - R) / 2, y: pTop + pH / 2, "text-anchor": "middle", "font-size": fs + 1, "font-weight": 700, fill: c.text, "class": "mm-sans" }, svg, maskMsg);
     } else {
       /* gradient fill */
       if (m.pair && md.tr[m.pair[0]] && md.tr[m.pair[1]]) {
@@ -894,8 +903,10 @@
     var s = (masked ? "Mystery murmur" : m.name) + ", " + man.toLowerCase() + ". ";
     if (testAudioMode() && !S.test.answered) {
       var qm = testClipMap();
-      return s + "Pressure traces hidden until you answer. Sound strip: " + (qm && !qm.s2Present ? "S1 only. S2 is not heard on this recording." : "S1 and S2 only, timed to the recording. The murmur is not shown.");
+      if (S.test.mode === "audio-clip" && S.test.answered) return s + "Library recording identified. Sound strip timed to the recording.";
+      return s + "Pressure traces hidden until you answer. Sound strip: S1 is marked, timed to the recording.";
     }
+    if (S.test && S.test.mode === "audio-clip" && S.test.answered) return s + "Library recording identified. Sound strip timed to the recording.";
     if (masked) return s + "Pressure traces and valve labels hidden until you answer. Phonocardiogram shown below.";
     if (!masked) s += "Pressure traces: " + m.traces.map(function (p) { return STY[p[0]].label; }).join(", ") + ". ";
     if (m.pair && !masked) s += "Shaded gradient: " + m.pairText + ". ";
@@ -1223,7 +1234,7 @@
     updatePlayhead();
     updateQuizPlayhead();
     var hs = window.__heartSounds;
-    var need = hs && hs.viewerIsPlaying && hs.viewerIsPlaying() && (showPlayhead() || (testAudioMode() && !S.test.answered));
+    var need = hs && hs.viewerIsPlaying && hs.viewerIsPlaying() && (showPlayhead() || (testAudioMode() && (!S.test.answered || S.test.mode === "audio-clip")));
     if (!need) return;
     (function step() {
       updatePlayhead();
@@ -1275,7 +1286,11 @@
       var pick = shuffle(ids).slice(0, 3).concat([item.clip]);
       return shuffle(pick);
     }
-    var opts = shuffle(POOL.filter(function (x) { return x !== item.id; })).slice(0, 3).concat([item.id]);
+    var opts = shuffle(POOL.filter(function (x) {
+      if (x === item.id) return false;
+      if (item.type === "audio-lesion" && item.id === "mr" && (x === "vsd" || x === "tr")) return false;
+      return true;
+    })).slice(0, 3).concat([item.id]);
     return shuffle(opts);
   }
   function optionLabel(item, key) {
@@ -1347,7 +1362,7 @@
     $("toolControls").classList.add("is-testing");
     updateScore(); refresh();
     status(testAudioMode()
-      ? "Test yourself: listen to the recording. S1 and S2 are marked. Choose an answer, then Submit."
+      ? "Test yourself: listen to the recording. S1 is marked as a timing reference. Choose an answer, then Submit."
       : "Test yourself: the pressure traces are hidden until you submit. Choose an answer, then Submit.");
     var p = $("explainPanel"); p.setAttribute("tabindex", "-1"); p.focus({ preventScroll: false });
   }
@@ -1443,7 +1458,8 @@
     if (item.type === "audio-lesion" || item.type === "audio-clip") {
       h += '<div class="mm-test-player" id="mmTestPlayer">';
       h += '<button type="button" class="ds-btn ds-btn--primary" id="tqPlay">Play</button>';
-      h += '<p class="mm-test-player-note">A University of Michigan library recording. The strip shows only S1 and S2, timed to the sound, as the pulse would mark S1 in an exam.</p>';
+      var siteNote = (item.type === "audio-lesion" && item.id === "mr") ? " Recorded at the apex (supine, bell)." : "";
+      h += '<p class="mm-test-player-note">A University of Michigan library recording.' + siteNote + ' The strip marks S1, timed to the sound, as the pulse would in an exam. Listen for S2 and any added sounds.</p>';
       h += "</div>";
     } else {
       var m = M[item.id], cm = CLUE[item.id], ce = m.eff[cm], cl = MANS.filter(function (x) { return x.id === cm; })[0].label;
@@ -1488,9 +1504,16 @@
       if (item.type === "diagram" || item.type === "audio-lesion") {
         var mm = M[item.id];
         if (mm) h += "<p><strong>" + esc(mm.timing) + ".</strong> " + esc(mm.why) + "</p>";
+        var qmPost = testClipMap();
+        if (qmPost && !qmPost.s2Present) h += "<p><strong>Recording note:</strong> S2 is not heard on this recording, a classic sign of severe aortic stenosis.</p>";
       } else {
         var rec2 = clipRecord(item.clip);
-        if (rec2) h += "<p>" + esc(rec2.timing) + "</p>";
+        if (rec2) {
+          h += "<p>" + esc(rec2.timing) + "</p>";
+          if (window.__heartSounds && typeof window.__heartSounds.figureFor === "function") {
+            h += '<div class="hs-quiz-reveal">' + window.__heartSounds.figureFor(rec2) + "</div>";
+          }
+        }
       }
       h += "</div>";
       h += '<div class="predict-actions">';

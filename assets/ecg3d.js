@@ -408,6 +408,7 @@ let PHASES = [], STEPS = [];
 function buildPhases() {
   const M = MODEL, C = CONDUCTION; const r = Math.round;
   const qrsOn = M.vMin, qrsOff = M.vMax + 6, tOn = M.recMin - 40, tOff = Math.min(BEAT_MS - 20, M.recMax + 50);
+  const sepStart = Math.max(M.tHis + 10, qrsOn - 13), sepEnd = qrsOn + 4;
   // Guided steps: each phase with a `step` is a chip; `at` is the moment the step jumps to. Text: one or two sentences.
   const hisMid = (M.seg.his.start + M.seg.his.end) / 2;
   PHASES = [
@@ -419,13 +420,13 @@ function buildPhases() {
     { key: 'avd', step: 'AV node delay', at: Math.round((M.atrialEnd + 8 + M.tHis) / 2), from: M.atrialEnd + 8, to: M.tHis,
       title: 'PR segment: AV node delay',
       text: `The AV node, low in the interatrial septum near the opening of the coronary sinus, holds the impulse for about ${r(M.tHis - M.tAV)} ms (the filling ring). The line is flat while the atria finish contracting.` },
-    { key: 'his', step: 'His and bundles', at: Math.round(hisMid), from: M.tHis, to: qrsOn,
+    { key: 'his', step: 'His and bundles', at: Math.round(hisMid), from: M.tHis, to: sepStart,
       title: 'PR segment: His bundle and bundle branches',
-      text: 'The fast route: a blue streak with a white head runs along the His bundle, the only way through the fibrous AV ring, then down the bundle branches on each side of the septum. These fibres are too small to show on the ECG, so the line is still flat.' },
-    { key: 'sep', step: 'Septum', at: Math.round(qrsOn + 8), from: qrsOn, to: qrsOn + 16,
+      text: 'The fast route: a blue streak with a white head runs along the His bundle, the only way through the fibrous AV ring, then down the bundle branches on each side of the septum. These fibres are too small to show on the ECG, so the line stays flat until septal muscle starts to depolarise.' },
+    { key: 'sep', step: 'Septum', at: Math.round(qrsOn - 6), from: sepStart, to: sepEnd,
       title: 'Start of QRS: the septum',
       text: 'The septum depolarises first, from left to right, so the small early arrow points right. Left-sided leads such as I and V6 show a small q wave.' },
-    { key: 'main', step: 'Ventricles (QRS)', at: Math.round(qrsOn + 40), from: qrsOn + 16, to: qrsOff,
+    { key: 'main', step: 'Ventricles (QRS)', at: Math.round(qrsOn + 40), from: sepEnd, to: qrsOff,
       title: 'QRS: the ventricles depolarise',
       text: 'Purkinje fibres (blue) carry the impulse fast over the inner walls; the muscle then depolarises slowly, cell to cell, from the inner wall outwards (orange hatching). The big arrow points down and left, towards II, and its shadow on the lead (striped bar) is long, so II shows a tall R wave.' },
     { key: 'ST', step: 'ST segment', at: Math.round((qrsOff + tOn) / 2), from: qrsOff, to: tOn,
@@ -446,7 +447,7 @@ function buildPhases() {
   });
   // timeline bands
   const strip = $('phaseStrip'); strip.innerHTML = '';
-  for (const [a, b, l] of [[C.saTime, M.atrialEnd + 8, 'P'], [M.tHis, M.tHis + 0.01, ''], [qrsOn, qrsOff, 'QRS'], [tOn, tOff, 'T']]) {
+  for (const [a, b, l] of [[C.saTime, M.atrialEnd + 8, 'P'], [M.tHis, M.tHis + 0.01, ''], [sepStart, qrsOff, 'QRS'], [tOn, tOff, 'T']]) {
     if (!l) continue; const s = document.createElement('span'); s.className = 'ps-seg';
     s.style.left = (a / 8) + '%'; s.style.width = ((b - a) / 8) + '%'; s.textContent = l; strip.appendChild(s);
   }

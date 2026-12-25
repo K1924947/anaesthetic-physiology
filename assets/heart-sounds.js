@@ -178,7 +178,7 @@
     { id: "17", group: "diastolic", file: "17_aortic_sys__dias_mur_sitting_bell.mp3",
       title: "Systolic and diastolic murmurs, aortic area",
       where: "Aortic area, patient sitting, bell of the stethoscope.",
-      timing: "A murmur in systole after S1, then a murmur in diastole after S2.",
+      timing: "A murmur in systole after S1, then a softer murmur in diastole. The library diagram marks S2, but S2 is not clearly heard on this recording.",
       image: "aortic-systolic_and_diastolic_murmurs.png",
       imageTitle: "Systolic and Diastolic Murmurs",
       label: "Combined Aortic Stenosis and Regurgitation" ,
@@ -201,35 +201,37 @@
   function timingSvg(kind) {
     var hatch = '<pattern id="hsHatch-' + kind + '" patternUnits="userSpaceOnUse" width="6" height="6"><path d="M0 6L6 0" stroke="currentColor" stroke-width="1.4"/></pattern>';
     if (kind === "split-transient") {
-      return '<svg class="hs-diagram" viewBox="0 0 280 188" role="img" aria-label="Timing diagram: S1, then a split S2 that comes and goes.">' +
+      return '<svg class="hs-diagram" viewBox="0 0 280 218" role="img" aria-label="Timing diagram: S1, then a split S2 that comes and goes.">' +
         "<defs>" + hatch + "</defs>" +
-        '<text x="10" y="20" font-size="16" font-weight="700" fill="currentColor">Transient split S2</text>' +
-        '<rect x="10" y="34" width="260" height="66" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
-        '<rect x="28" y="50" width="12" height="38" fill="currentColor"/>' +
-        '<text x="34" y="120" font-size="15" text-anchor="middle" fill="currentColor">S1</text>' +
-        '<rect x="172" y="56" width="9" height="32" fill="currentColor"/>' +
-        '<rect x="185" y="64" width="9" height="24" fill="currentColor"/>' +
-        '<text x="183" y="120" font-size="15" text-anchor="middle" fill="currentColor">Split S2</text>' +
-        '<text x="10" y="148" font-size="15" fill="currentColor">The split comes and goes with</text>' +
-        '<text x="10" y="171" font-size="15" fill="currentColor">breathing. No murmur on this clip.</text>' +
+        '<text x="10" y="22" font-size="18" font-weight="700" fill="currentColor">Transient split S2</text>' +
+        '<rect x="10" y="36" width="260" height="66" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
+        '<rect x="28" y="52" width="12" height="38" fill="currentColor"/>' +
+        '<text x="34" y="124" font-size="17" text-anchor="middle" fill="currentColor">S1</text>' +
+        '<rect x="172" y="58" width="9" height="32" fill="currentColor"/>' +
+        '<rect x="185" y="66" width="9" height="24" fill="currentColor"/>' +
+        '<text x="183" y="124" font-size="17" text-anchor="middle" fill="currentColor">Split S2</text>' +
+        '<text x="10" y="156" font-size="17" fill="currentColor">The split comes and goes</text>' +
+        '<text x="10" y="180" font-size="17" fill="currentColor">with breathing. No murmur</text>' +
+        '<text x="10" y="204" font-size="17" fill="currentColor">on this clip.</text>' +
         "</svg>";
     }
     if (kind === "esm-split-transient") {
-      return '<svg class="hs-diagram" viewBox="0 0 280 242" role="img" aria-label="Timing diagram: S1, a hatched systolic murmur, then a transient split S2.">' +
+      return '<svg class="hs-diagram" viewBox="0 0 280 276" role="img" aria-label="Timing diagram: S1, a hatched systolic murmur, then a transient split S2.">' +
         "<defs>" + hatch + "</defs>" +
-        '<text x="10" y="20" font-size="16" font-weight="700" fill="currentColor">Ejection systolic murmur,</text>' +
-        '<text x="10" y="43" font-size="16" font-weight="700" fill="currentColor">transient split S2</text>' +
-        '<rect x="10" y="56" width="260" height="72" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
-        '<rect x="24" y="72" width="11" height="32" fill="currentColor"/>' +
-        '<text x="30" y="148" font-size="15" text-anchor="middle" fill="currentColor">S1</text>' +
-        '<polygon points="44,104 112,66 180,104" fill="url(#hsHatch-' + kind + ')" stroke="currentColor" stroke-width="1.4"/>' +
-        '<text x="112" y="122" font-size="15" text-anchor="middle" fill="currentColor">Murmur</text>' +
-        '<rect x="196" y="72" width="9" height="32" fill="currentColor"/>' +
-        '<rect x="209" y="80" width="9" height="24" fill="currentColor"/>' +
-        '<text x="207" y="148" font-size="15" text-anchor="middle" fill="currentColor">Split S2</text>' +
-        '<text x="10" y="176" font-size="15" fill="currentColor">The murmur is the hatched triangle,</text>' +
-        '<text x="10" y="199" font-size="15" fill="currentColor">labelled, not colour alone.</text>' +
-        '<text x="10" y="222" font-size="15" fill="currentColor">The S2 split is transient.</text>' +
+        '<text x="10" y="22" font-size="18" font-weight="700" fill="currentColor">Ejection systolic murmur,</text>' +
+        '<text x="10" y="46" font-size="18" font-weight="700" fill="currentColor">transient split S2</text>' +
+        '<rect x="10" y="60" width="260" height="76" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
+        '<rect x="24" y="76" width="11" height="32" fill="currentColor"/>' +
+        '<text x="30" y="158" font-size="17" text-anchor="middle" fill="currentColor">S1</text>' +
+        '<polygon points="44,108 112,70 180,108" fill="url(#hsHatch-' + kind + ')" stroke="currentColor" stroke-width="1.4"/>' +
+        '<text x="112" y="130" font-size="17" text-anchor="middle" fill="currentColor">Murmur</text>' +
+        '<rect x="196" y="76" width="9" height="32" fill="currentColor"/>' +
+        '<rect x="209" y="84" width="9" height="24" fill="currentColor"/>' +
+        '<text x="207" y="158" font-size="17" text-anchor="middle" fill="currentColor">Split S2</text>' +
+        '<text x="10" y="190" font-size="17" fill="currentColor">The murmur is the hatched</text>' +
+        '<text x="10" y="214" font-size="17" fill="currentColor">triangle, labelled, not</text>' +
+        '<text x="10" y="238" font-size="17" fill="currentColor">colour alone. The S2 split</text>' +
+        '<text x="10" y="262" font-size="17" fill="currentColor">is transient.</text>' +
         "</svg>";
     }
     return "";
@@ -1240,6 +1242,7 @@
     primaryClipForLesion: primaryClipForLesion,
     remainingClips: remainingClips,
     renderLesionClips: renderLesionClips,
+    figureFor: figureFor,
     syncButtons: syncButtons,
     syncTopPlayer: syncTopPlayer,
     isPlaying: isPlaying,
