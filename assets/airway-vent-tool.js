@@ -26,7 +26,7 @@
       thriveFactor: 1.75,
       colorLight: "#c2410c",
       colorDark: "#fb923c",
-      note: "Chest wall and abdominal mass compress the diaphragm, cutting FRC to ~1,400 mL while resting VO2 climbs to ~320 mL/min. Even after good pre-oxygenation, SpO2 drops below 90% in roughly 3.0 minutes. Ramped 25 to 30 deg head-up positioning and CPAP/PEEP are vital."
+      note: "Chest wall and abdominal mass compress the diaphragm, cutting FRC to ~1,400 mL while resting VO2 climbs to ~320 mL/min. Even after good pre-oxygenation, SpO2 drops below 90% in roughly 3.3 minutes. Ramped 25 to 30 deg head-up positioning and CPAP/PEEP are vital."
     },
     {
       id: "pregnant",
@@ -37,7 +37,7 @@
       thriveFactor: 1.85,
       colorLight: "#a21caf",
       colorDark: "#e879f9",
-      note: "The gravid uterus reduces FRC by ~20 to 30% (~1,700 mL) while fetal and maternal metabolism raise VO2 by ~20 to 25% (~310 mL/min). Safe apnoea time is roughly halved (~3.7 min), making left lateral tilt, head-up positioning and thorough denitrogenation essential."
+      note: "The gravid uterus reduces FRC by ~20 to 30% (~1,700 mL) while fetal and maternal metabolism raise VO2 by ~20 to 25% (~310 mL/min). Safe apnoea time is roughly halved (~4.2 min), making left lateral tilt, head-up positioning and thorough denitrogenation essential."
     },
     {
       id: "sepsis",
@@ -48,7 +48,7 @@
       thriveFactor: 1.45,
       colorLight: "#1e293b",
       colorDark: "#f1f5f9",
-      note: "High metabolic demand (VO2 ~380 mL/min), pulmonary oedema/atelectasis reducing FRC (~1,600 mL) and venous admixture (shunt) combine to exhaust oxygen stores in ~2.3 minutes even after 100% O2 pre-oxygenation. Apnoeic O2 helps less when shunt is large."
+      note: "High metabolic demand (VO2 ~380 mL/min), pulmonary oedema/atelectasis reducing FRC (~1,600 mL) and venous admixture (shunt) combine to exhaust oxygen stores in ~2.7 minutes even after 100% O2 pre-oxygenation. Apnoeic O2 helps less when shunt is large."
     },
     {
       id: "child",
@@ -59,7 +59,7 @@
       thriveFactor: 1.65,
       colorLight: "#475569",
       colorDark: "#94a3b8",
-      note: "Young children have a high metabolic oxygen demand per kilogram (~7 to 8 mL/kg/min vs ~3.5 mL/kg/min in adults) relative to a small FRC (~30 mL/kg). Safe apnoea is under 3 minutes even after 100% O2, and desaturation is rapid."
+      note: "Young children have a high metabolic oxygen demand per kilogram (~7 to 8 mL/kg/min vs ~3.5 mL/kg/min in adults) relative to a small FRC (~30 mL/kg). Safe apnoea is roughly 3.1 minutes even after 100% O2 (and under 0.5 min on room air), with rapid desaturation."
     }
   ];
 
@@ -203,8 +203,8 @@
   function apnoeaMetrics(patient, preox) {
     var frcO2 = Math.round(patient.frc * preox.fao2);
     /* Usable fraction of alveolar O2 before PaO2 hits ~8 kPa (SpO2 90%) plus blood reserve */
-    var usableAlveolar = Math.max(80, frcO2 - patient.frc * 0.09);
-    var bloodReserve = (patient.id === "child") ? 40 : 180;
+    var usableAlveolar = Math.max(patient.frc * 0.05, frcO2 - patient.frc * 0.11);
+    var bloodReserve = (patient.id === "child") ? 20 : 120;
     var baseMin = ((usableAlveolar + bloodReserve) / patient.vo2) * patient.shuntPenalty;
     if (preox.apnoeic) {
       baseMin = baseMin * patient.thriveFactor;

@@ -73,7 +73,7 @@
       baseline: 0.0,
       alert: true,
       summary: "Initial two breaths show low attenuated EtCO2 (~1.8 kPa) typical of chest compressions during cardiac arrest, followed by an abrupt jump to 5.4 kPa as Return of Spontaneous Circulation (ROSC) restores pulmonary blood flow.",
-      action: "Pause at the next rhythm check to confirm pulse and blood pressure; avoid hyperventilation post-ROSC and target normocapnia (PaCO2 4.5 to 6.0 kPa)."
+      action: "Pause at the next rhythm check to confirm pulse and blood pressure; avoid hyperventilation post-ROSC and target normocapnia (PaCO2 4.7 to 6.0 kPa per RCUK 2025)."
     },
     {
       id: "mh",

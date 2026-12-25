@@ -101,7 +101,7 @@
       prompt: "A patient wakes up 8 minutes after a single induction bolus of thiopental, despite thiopental's terminal elimination half-life of ~11 hours. Why?",
       options: [
         "Hepatic metabolism destroys 90% of the bolus within 5 minutes",
-        "Redistribution from the central compartment (V1) into vessel-rich tissues (V2) rapidly lowers plasma and brain concentration",
+        "Redistribution from the central compartment (V1) into fast peripheral tissues (V2, mainly skeletal muscle) rapidly lowers plasma and brain concentration",
         "Thiopental is cleared by pulmonary exhalation",
         "Thiopental is inactivated by red cell esterases"
       ],
@@ -277,8 +277,8 @@
       svg.appendChild(line);
 
       var lbl = document.createElementNS(ns, "text");
-      lbl.setAttribute("x", x); lbl.setAttribute("y", padT + plotH + (compact ? 19 : 18));
-      lbl.setAttribute("text-anchor", "middle"); lbl.setAttribute("font-size", fsTick);
+      lbl.setAttribute("x", m === 0 ? x + 4 : x); lbl.setAttribute("y", padT + plotH + (compact ? 19 : 18));
+      lbl.setAttribute("text-anchor", m === 0 ? "start" : "middle"); lbl.setAttribute("font-size", fsTick);
       lbl.setAttribute("fill", axisCol);
       lbl.textContent = (m / 60) + " h";
       svg.appendChild(lbl);
@@ -465,9 +465,9 @@
       var bcx = bx1 + bw1 / 2;
       var rowY = dCompact ? 106 : 92, rowH = dCompact ? 58 : 54;
       var ceY = dCompact ? 8 : 14, ceH = dCompact ? 56 : 48;
-      box(bx2, rowY, bw2, rowH, "V2 (Fast)", "Vessel-rich", slate);
-      box(bx1, rowY, bw1, rowH, "V1 (Central)", "Plasma (Cp)", blue);
-      box(bx3, rowY, bw3, rowH, "V3 (Slow)", "Fat / muscle", mag);
+      box(bx2, rowY, bw2, rowH, "V2 (Fast)", "Muscle / lean", slate);
+      box(bx1, rowY, bw1, rowH, "V1 (Central)", "Plasma / VRG", blue);
+      box(bx3, rowY, bw3, rowH, "V3 (Slow)", "Fat (adipose)", mag);
       box(bx1, ceY, bw1, ceH, "Ce (Brain)", "Effect site", orange);
 
       /* Connectors */
