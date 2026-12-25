@@ -218,7 +218,9 @@
     examinedZones: {}, // zoneId -> zoneObj
     examFindings: [],  // newest first
     activeExam: null,  // { zoneId, startedAt, durationMs }
-    deteriorationStage: 0
+    deteriorationStage: 0,
+    showActionLog: false,
+    restartConfirm: false
   };
 
   var rootEl, toastEl, liveEl;
@@ -370,6 +372,8 @@
     appState.examFindings = [];
     appState.activeExam = null;
     appState.deteriorationStage = 0;
+    appState.showActionLog = false;
+    appState.restartConfirm = false;
 
     recordSnapshot("Initial arrival");
     addLog("Station started: " + c.title + " (" + (c.patientMeta ? c.patientMeta.name : "") + ")", "info");
@@ -966,6 +970,12 @@
     var startNews = appState.snapshots.length ? appState.snapshots[0].news2 : computeNEWS2(c.initialObs).total;
     var pm = c.patientMeta || { name: c.title, age: "", allergies: "Check chart", presentation: c.summary };
     var warnCls = rem === 0 ? " is-over" : (rem <= 60 ? " is-warn" : "");
+    var restartHtml = appState.restartConfirm
+      ? '<span class="a2e-restart-confirm" role="group" aria-label="Restart this case from 00:00?">' +
+          '<button type="button" class="a2e-btn-mini a2e-restart-yes" data-restart-confirm="1">Confirm restart</button>' +
+          '<button type="button" class="a2e-btn-mini" data-restart-cancel="1">Cancel</button>' +
+        '</span>'
+      : '<button type="button" class="a2e-btn-mini" data-restart-ask="1" aria-label="Restart case">↺ Restart</button>';
 
     return '<section class="a2e-cpx-briefing" aria-label="Scenario briefing and station timer">' +
       '<div class="a2e-cpx-topbar">' +
@@ -983,7 +993,7 @@
             (rem === 0 ? '<span class="a2e-timer-tag">Time up</span>' : (rem <= 60 ? '<span class="a2e-timer-tag">&lt;1 min</span>' : '')) +
           '</div>' +
           '<button type="button" class="a2e-btn-mini" data-toggle-pause="1" aria-pressed="' + appState.timerPaused + '">' + (appState.timerPaused ? "▶ Resume" : "❚❚ Pause") + '</button>' +
-          '<button type="button" class="a2e-btn-mini" data-reset-station="1">↺ Reset</button>' +
+          restartHtml +
           '<button type="button" class="a2e-btn-mini a2e-brief-toggle" data-toggle-briefing="1" aria-expanded="' + appState.briefingOpen + '">' +
             (appState.briefingOpen ? "Hide briefing ▴" : "Briefing ▾") +
           '</button>' +
@@ -1474,6 +1484,42 @@
     });
   }
 
+  function logTone(kind) {
+    if (kind === "good") return { cls: "is-done", icon: "✓", label: "Done" };
+    if (kind === "warn" || kind === "harm" || kind === "crit") return { cls: "is-warn", icon: "⚠", label: "Warning" };
+    return { cls: "is-info", icon: "ℹ", label: "Info" };
+  }
+
+  function renderActionLog() {
+    var open = !!appState.showActionLog;
+    var n = appState.log.length;
+    var body = "";
+    if (open) {
+      var items = appState.log.map(function (e) {
+        var t = logTone(e.kind);
+        return '<li class="a2e-log-item">' +
+          '<span class="a2e-log-time">' + esc(e.t) + '</span>' +
+          '<span class="a2e-log-badge ' + t.cls + '"><span aria-hidden="true">' + t.icon + '</span> ' + t.label + '</span>' +
+          '<span class="a2e-log-text">' + esc(e.text) + '</span>' +
+        '</li>';
+      }).join("");
+      body = '<div id="a2eActionLog" class="a2e-log-body">' +
+        '<p class="a2e-log-order">Newest first. Times are elapsed case time (mm:ss).</p>' +
+        (n ? '<ol class="a2e-log-list" aria-label="Clinical action log, newest first">' + items + '</ol>'
+           : '<p class="a2e-empty-note">No actions logged yet.</p>') +
+      '</div>';
+    } else {
+      body = '<div id="a2eActionLog" class="a2e-log-body" hidden></div>';
+    }
+    return '<section class="a2e-log-panel" aria-label="Clinical action log">' +
+      '<button type="button" class="a2e-log-toggle" data-toggle-log="1" aria-expanded="' + open + '" aria-controls="a2eActionLog">' +
+        '<span class="a2e-log-toggle-label"><span aria-hidden="true">☰</span> Action log (' + n + ')</span>' +
+        '<span class="a2e-log-toggle-hint" aria-hidden="true">' + (open ? "Hide ▴" : "Show ▾") + '</span>' +
+      '</button>' +
+      body +
+    '</section>';
+  }
+
   function renderActive() {
     var c = appState.caseObj;
     var tabsHtml = c.tabs.map(function (t) {
@@ -1556,6 +1602,7 @@
       testsHtml +
       renderPatientViewport() +
       fbHtml +
+      renderActionLog() +
       '<section class="a2e-console" aria-label="ABCDE assessment and intervention console">' +
         '<div class="a2e-console-head">' +
           '<div class="a2e-search-wrap">' +
@@ -1776,6 +1823,13 @@
   /* -------------------------------------------------------------------------
      Render & Event Delegation
      ------------------------------------------------------------------------- */
+  function cancelRestart() {
+    appState.restartConfirm = false;
+    render();
+    var rb = rootEl.querySelector("[data-restart-ask]");
+    if (rb) rb.focus({ preventScroll: true });
+  }
+
   function render() {
     if (!rootEl) return;
     if (appState.view === "chooser") {
@@ -1811,8 +1865,25 @@
         appState.timerPaused = !appState.timerPaused;
         showToast(appState.timerPaused ? "Station timer paused." : "Station timer resumed.");
         render();
-      } else if (btn.dataset.resetStation) {
-        if (appState.caseObj) startCase(appState.caseObj.id);
+      } else if (btn.dataset.resetStation || btn.dataset.restartAsk) {
+        appState.restartConfirm = true;
+        render();
+        var yes = rootEl.querySelector("[data-restart-confirm]");
+        if (yes) yes.focus({ preventScroll: true });
+      } else if (btn.dataset.restartCancel) {
+        cancelRestart();
+      } else if (btn.dataset.restartConfirm) {
+        if (appState.caseObj) {
+          startCase(appState.caseObj.id);
+          showToast("Case restarted from 00:00.");
+          var rb = rootEl.querySelector("[data-restart-ask]");
+          if (rb) rb.focus({ preventScroll: true });
+        }
+      } else if (btn.dataset.toggleLog) {
+        appState.showActionLog = !appState.showActionLog;
+        render();
+        var lt = rootEl.querySelector("[data-toggle-log]");
+        if (lt) lt.focus({ preventScroll: true });
       } else if (btn.dataset.posture) {
         triggerPostureChange(btn.dataset.posture);
       } else if (btn.dataset.examZone) {
@@ -1855,6 +1926,10 @@
     });
 
     document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && appState.restartConfirm && appState.view === "active") {
+        cancelRestart();
+        return;
+      }
       if (e.key !== "Escape" || !appState.showNewsDrawer || appState.view !== "active") return;
       appState.showNewsDrawer = false;
       render();
