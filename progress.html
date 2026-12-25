@@ -36,10 +36,10 @@
 <link rel="stylesheet" href="assets/layout.css?v=20261215-1">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
-<link rel="stylesheet" href="assets/ds.css?v=20261225-12">
+<link rel="stylesheet" href="assets/ds.css?v=20261225-19">
 <script src="assets/store.js?v=20261129a" defer></script>
 <script src="assets/resus-index.js?v=20261128a" defer></script>
-<script src="assets/app.js?v=20261225-12" defer></script>
+<script src="assets/app.js?v=20261225-19" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -66,6 +66,21 @@
       <h1 class="ds-h1">Your progress</h1>
       <p class="ds-lede">Track your progress across Study quizzes, A to E Scenarios, OSCE Stations and Resus Scenarios, review weak areas, and jump straight into your next case. Everything is kept on this device only.</p>
     </div>
+    <section class="ds-section prog-streak" id="progStreak" aria-labelledby="progStreakH">
+      <div class="ps-strip">
+        <div class="ps-head">
+          <h2 class="ds-h2 ps-title" id="progStreakH">Study Streak</h2>
+          <a class="ds-link ps-home-link" href="./#homeActivity">View full heatmap on Home</a>
+        </div>
+        <dl class="ps-stats">
+          <div class="ps-stat"><dt>Current streak</dt><dd><span class="ps-num" id="psCurrent">0</span> <span id="psCurrentUnit">days</span></dd></div>
+          <div class="ps-stat"><dt>Best streak</dt><dd><span class="ps-num" id="psBest">0</span> <span id="psBestUnit">days</span></dd></div>
+          <div class="ps-stat"><dt>Active today</dt><dd class="ps-today" id="psToday" data-active="false">Not yet</dd></div>
+          <div class="ps-stat"><dt>Last 12 weeks</dt><dd><span class="ps-num" id="psTotal">0</span> <span id="psTotalUnit">activities</span></dd></div>
+        </dl>
+      </div>
+    </section>
+
     <section class="ds-section" id="appProgOverviewSec" aria-labelledby="progOverH">
       <h2 class="ds-h2" id="progOverH">Across the site</h2>
       <div id="appProgOverview"></div>
@@ -110,7 +125,7 @@
     </section>
     <section class="ds-section prog-reset" id="appProgResetSec" aria-labelledby="progResetH">
       <h2 class="ds-h2" id="progResetH">Reset progress</h2>
-      <p class="ds-small">Clears your Study quiz, A to E, OSCE and Resus progress saved on this device. Saved tools and settings are kept. You will be asked to confirm before anything is cleared.</p>
+      <p class="ds-small">Clears your Study quiz, A to E, OSCE and Resus progress, plus your study streak and activity heatmap, saved on this device. Saved tools and settings are kept. You will be asked to confirm before anything is cleared.</p>
       <div class="prog-reset__actions">
         <button type="button" class="ds-btn ds-btn--danger" id="appResetProgress">Reset progress</button>
         <button type="button" class="ds-btn" id="appResetCancel" hidden>Cancel</button>

@@ -1119,3 +1119,55 @@ button.ha-cell:focus-visible { outline: 3px solid var(--focus); outline-offset: 
     display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px;
   }
 }
+
+/* ---------- Home heatmap: phone Fit 12 weeks / Large cells toggle ---------- */
+.ha-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ha-view-btn {
+  display: none; align-items: center; justify-content: center;
+  min-height: 44px; padding: 8px 16px; border-radius: 999px; cursor: pointer;
+  border: 2px solid var(--border); background: var(--chip-bg, #E8EEF0); color: var(--text);
+  font-family: var(--font-sans); font-size: 15px; font-weight: 700;
+}
+.ha-view-btn[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 -3px 0 var(--primary); }
+.ha-view-btn[aria-pressed="true"]::before { content: "\2713 "; }
+.ha-view-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 680px) {
+  .ha-view-btn { display: inline-flex; }
+  .ha-card[data-heat-view="fit"] .ha-heat-wrap { overflow-x: hidden; }
+  .ha-card[data-heat-view="fit"] .ha-heat { display: block; width: 100%; min-width: 0; }
+  .ha-card[data-heat-view="fit"] { --ha-gap: 3px; --ha-dow: 26px; }
+  .ha-card[data-heat-view="fit"] .ha-dow-spacer,
+  .ha-card[data-heat-view="fit"] .ha-dows { width: var(--ha-dow); position: static; box-shadow: none; }
+  .ha-card[data-heat-view="fit"] .ha-months,
+  .ha-card[data-heat-view="fit"] .ha-body { gap: 4px; }
+  .ha-card[data-heat-view="fit"] .ha-months { grid-template-columns: var(--ha-dow) repeat(var(--ha-weeks, 12), minmax(0, 1fr)); }
+  .ha-card[data-heat-view="fit"] .ha-month { font-size: 11px; }
+  .ha-card[data-heat-view="fit"] .ha-grid {
+    grid-template-rows: repeat(7, auto);
+    grid-auto-columns: minmax(0, 1fr); justify-content: stretch;
+  }
+  .ha-card[data-heat-view="fit"] .ha-grid .ha-cell {
+    width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 3px;
+  }
+  .ha-card[data-heat-view="fit"] .ha-dows { grid-template-rows: repeat(7, auto); align-items: stretch; }
+  .ha-card[data-heat-view="fit"] .ha-dow { line-height: 1; display: flex; align-items: center; font-size: 10px; }
+  .ha-card[data-heat-view="fit"] .ha-cell[data-today="true"] { outline-width: 1.5px; outline-offset: 0; }
+}
+
+/* ---------- Progress: Study Streak summary strip ---------- */
+.ps-strip {
+  padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-card, 16px);
+  background: var(--surface); box-shadow: var(--shadow); color: var(--text);
+}
+.ps-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; }
+.ps-title { margin: 0; }
+.ps-home-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+.ps-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0; }
+.ps-stat { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 12px; background: var(--chip-bg, #E8EEF0); min-width: 0; }
+.ps-stat dt { font-family: var(--font-sans); font-size: 13px; font-weight: 700; color: var(--muted); }
+.ps-stat dd { margin: 0; font-family: var(--font-sans); font-size: 14px; font-weight: 600; color: var(--text); }
+.ps-num { font-size: 24px; font-weight: 700; line-height: 1.1; }
+.ps-today { font-size: 18px; font-weight: 700; }
+.ps-today[data-active="true"]::before { content: "\2713 "; }
+.ps-today[data-active="false"]::before { content: "\25CB "; }
+@media (min-width: 720px) { .ps-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

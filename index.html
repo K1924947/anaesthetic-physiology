@@ -36,10 +36,10 @@
 <link rel="stylesheet" href="assets/layout.css?v=20261215-1">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
-<link rel="stylesheet" href="assets/ds.css?v=20261225-18">
+<link rel="stylesheet" href="assets/ds.css?v=20261225-19">
 <script src="assets/store.js?v=20261225-16" defer></script>
 <script src="assets/resus-index.js?v=20261128a" defer></script>
-<script src="assets/app.js?v=20261225-18" defer></script>
+<script src="assets/app.js?v=20261225-19" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -81,7 +81,10 @@
             <p class="ha-pill"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span>Local profile · Saved on this device</span></p>
             <h2 class="home-section-title ha-title" id="home-activity-h">Study activity and streak</h2>
           </div>
-          <button type="button" class="ha-demo-btn" id="haDemoToggle" aria-pressed="false">Preview demo streak</button>
+          <div class="ha-head-actions">
+            <button type="button" class="ha-demo-btn" id="haDemoToggle" aria-pressed="false">Preview demo streak</button>
+            <button type="button" class="ha-view-btn" id="haViewToggle" aria-pressed="false" aria-controls="haHeatWrap">Large cells</button>
+          </div>
         </div>
         <p class="ha-demo-note" id="haDemoNote" hidden>Showing demo data. Your real activity on this device is unchanged.</p>
         <dl class="ha-stats">
