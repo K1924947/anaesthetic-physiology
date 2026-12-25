@@ -1171,3 +1171,47 @@ button.ha-cell:focus-visible { outline: 3px solid var(--focus); outline-offset: 
 .ps-today[data-active="true"]::before { content: "\2713 "; }
 .ps-today[data-active="false"]::before { content: "\25CB "; }
 @media (min-width: 720px) { .ps-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---------- Topic hubs: per-system quiz progress and tool-card best-score badges (tick + text, colour-blind safe) ---------- */
+.hub-sys-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card, 12px);
+}
+.hub-sys-progress__label { margin: 0; font-size: 15px; color: var(--text); }
+.hub-sys-progress__avg { margin: 0; font-size: 14px; color: var(--muted); text-align: right; white-space: nowrap; }
+.hub-sys-progress__track {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.hub-sys-progress__fill { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
+.hub-best-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--primary);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.hub-best-badge__icon { color: var(--primary); font-weight: 700; }
+@media (max-width: 480px) {
+  .hub-sys-progress { grid-template-columns: minmax(0, 1fr); }
+  .hub-sys-progress__avg { text-align: left; }
+}

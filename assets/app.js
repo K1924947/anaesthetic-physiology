@@ -1769,6 +1769,64 @@
     return paintStreak;
   }
 
+  /* ---------- Topic hubs: per-system quiz progress and tool-card best scores ---------- */
+  var HUB_SYSTEMS = { cardiac: "Cardiac", respiratory: "Respiratory", anaesthetics: "Anaesthetics" };
+  function hubToolSlug(href) {
+    var h = String(href || "").split("#")[0].split("?")[0];
+    h = h.split("/").pop() || "";
+    return h.replace(/\.html$/i, "");
+  }
+  function buildHubProgress() {
+    var name = HUB_SYSTEMS[SLUG];
+    var main = $("main");
+    if (!name || !main) return;
+    var cards = Array.prototype.slice.call(main.querySelectorAll("a.jcard[href]"));
+    var quizCards = cards.filter(function (c) { return STUDY_QUIZ_SLUGS.indexOf(hubToolSlug(c.getAttribute("href"))) !== -1; });
+    if (!quizCards.length) return;
+    var host = $("hubSysProgress");
+    if (!host) {
+      host = document.createElement("section");
+      host.id = "hubSysProgress";
+      host.className = "hub-sys-progress";
+      host.setAttribute("aria-labelledby", "hubSysProgressTitle");
+      var intro = main.querySelector(".hub-intro");
+      if (intro && intro.parentNode === main) main.insertBefore(host, intro.nextSibling);
+      else main.insertBefore(host, main.firstChild);
+    }
+    function paint() {
+      var records = readStudyQuizSummary().records || {};
+      var total = quizCards.length, done = 0, sum = 0;
+      quizCards.forEach(function (card) {
+        var slug = hubToolSlug(card.getAttribute("href"));
+        var rec = records[slug];
+        var old = card.querySelector(".hub-best-badge");
+        if (rec && typeof rec.pct === "number") {
+          var pct = Math.max(0, Math.min(100, Math.round(rec.pct)));
+          done++; sum += pct;
+          if (!old) {
+            old = document.createElement("span");
+            old.className = "hub-best-badge";
+            var open = card.querySelector(".jcard-open");
+            if (open) card.insertBefore(old, open); else card.appendChild(old);
+          }
+          old.innerHTML = '<span class="hub-best-badge__icon" aria-hidden="true">\u2713</span> Best: ' + pct + '%';
+        } else if (old) {
+          old.parentNode.removeChild(old);
+        }
+      });
+      var avg = done ? Math.round(sum / done) : null;
+      host.innerHTML =
+        '<p class="hub-sys-progress__label" id="hubSysProgressTitle">' + esc(name) + ' quizzes: <strong>' + done + ' / ' + total + ' completed</strong></p>' +
+        '<div class="hub-sys-progress__track" role="progressbar" aria-labelledby="hubSysProgressTitle" aria-valuenow="' + done + '" aria-valuemin="0" aria-valuemax="' + total + '">' +
+        '<span class="hub-sys-progress__fill" style="width:' + (total ? Math.round(done / total * 100) : 0) + '%"></span></div>' +
+        (avg != null ? '<p class="hub-sys-progress__avg">Average best score: <strong>' + avg + '%</strong></p>' : '');
+    }
+    window.addEventListener("storage", paint);
+    if (window.PhysioStore && window.PhysioStore.subscribe) window.PhysioStore.subscribe("*", function (v, key) { if (key === "study.quizzes") paint(); });
+    window.addEventListener("pageshow", paint);
+    paint();
+  }
+
   function init() {
     document.documentElement.classList.add("app-frame");
     remember();
@@ -1786,6 +1844,7 @@
       var resetBtn = $("appResetProgress");
       if (resetBtn) resetBtn.addEventListener("click", function () { setTimeout(paintStreak, 0); });
     }
+    buildHubProgress();
     buildProfile();
     bindMonitorStyle();
     buildResusAbout();
