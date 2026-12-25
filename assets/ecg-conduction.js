@@ -1702,6 +1702,8 @@
     if (!total || seen < total) return;
     ecgcBestRecorded = true;
     recordStudyQuizBest("ECG_Conduction", total, total, "ECG Conduction");
+    /* Home streak and heatmap: one study activity per completed full quiz run. */
+    if (window.PhysioStore && typeof window.PhysioStore.logActivity === "function") window.PhysioStore.logActivity("quiz");
   }
 
   function setTab(id, focus) {

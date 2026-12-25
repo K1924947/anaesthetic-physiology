@@ -1440,4 +1440,6 @@ function maybeRecordPvBest() {
   if (!asked) return;
   pvBestRecorded = true;
   recordStudyQuizBest("PV_Loop", corr, asked, "Pressure-Volume Loop");
+  /* Home streak and heatmap: one study activity per completed full quiz run. */
+  if (window.PhysioStore && typeof window.PhysioStore.logActivity === "function") window.PhysioStore.logActivity("quiz");
 }
