@@ -742,7 +742,7 @@ var RHYTHMS = {
     name: "Sinus bradycardia", gen: "sinus_brady",
     features: ["Rate under 60 /min, regular", "Normal P before every QRS, normal PR (0.12 to 0.20 s)", "Narrow QRS"],
     mechanism: "Slower SA node firing from raised vagal tone or reduced automaticity.",
-    management: ["Identify and treat reversible causes; if there are life-threatening features, atropine 500 mcg IV, repeated to a maximum of 3 mg."],
+    management: ["Identify and treat reversible causes; if there are life-threatening features, atropine 500 micrograms IV, repeated to a maximum of 3 mg."],
     trap: "Treat adverse features, not the number. A resting rate of 45 in a fit athlete is normal; a rate of 50 with a BP of 70/40 is not.",
     distract: ["junctional", "chb", "mobitz1", "first_degree"]
   },
@@ -1014,8 +1014,8 @@ var VQ = {
   gAFmax: ["alsG", "An initial synchronised shock at maximum defibrillator output, rather than an escalating approach, is a reasonable strategy based on current data."],
   gFlutterJ: ["alsG", "For atrial flutter and paroxysmal supraventricular tachycardia: Give an initial shock of 70-120 J."],
   gVTJ: ["alsG", "For ventricular tachycardia with a pulse: Use energy levels of 120-150 J for the initial shock. Consider stepwise increases in energy if the first shock fails to achieve sinus rhythm."],
-  gAtro: ["alsG", "If bradycardia is accompanied by adverse signs, give atropine 500 micrograms IV and, if necessary, repeat every 3–5 min to a total of 3 mg."],
-  gSecond: ["alsG", "If treatment with atropine is ineffective, consider second-line drugs. These include isoprenaline (5 micrograms min−1 starting dose), and adrenaline (2–10 micrograms min−1)."],
+  gAtro: ["alsG", "If bradycardia is accompanied by adverse signs, give atropine 500 micrograms IV and, if necessary, repeat every 3 to 5 min to a total of 3 mg."],
+  gSecond: ["alsG", "If treatment with atropine is ineffective, consider second-line drugs. These include isoprenaline (5 micrograms min−1 starting dose), and adrenaline (2 to 10 micrograms min−1)."],
   gGlucagon: ["alsG", "Consider giving glucagon if beta-blockers or calcium channel blockers are a potential cause of the bradycardia."],
   gWide: ["alsG", "Do not give atropine to patients with high-degree atrioventricular block and wide QRS. It is ineffective and may worsen the block."],
   gTV: ["alsG", "Establish early transvenous pacing in unstable patients with symptomatic bradycardia."],
@@ -1025,8 +1025,8 @@ var VQ = {
   /* ALS algorithm */
   aStart: ["alsA", "Unresponsive with absent or abnormal breathing / Call resuscitation team / CPR 30:2 / Attach defibrillator / Assess rhythm"],
   aShock: ["alsA", "SHOCKABLE VF/Pulseless VT: Shock; Immediately resume CPR for 2 min"],
-  aNon: ["alsA", "NON-SHOCKABLE PEA/Asystole: Give adrenaline then every 3–5 min; Immediately resume CPR for 2 min"],
-  aDrugs: ["alsA", "Give 1st adrenaline after 3 shocks, then every 3–5 minutes. Give amiodarone after 3 shocks."],
+  aNon: ["alsA", "NON-SHOCKABLE PEA/Asystole: Give adrenaline then every 3 to 5 min; Immediately resume CPR for 2 min"],
+  aDrugs: ["alsA", "Give 1st adrenaline after 3 shocks, then every 3 to 5 minutes. Give amiodarone after 3 shocks."],
   aCauses: ["alsA", "Reversible causes: Hypoxia; Hypovolaemia; Hyper-hypokalaemia, -calcaemia, -magnesaemia, hypoglycaemia (metabolic); Hypo-hyperthermia; Thrombosis (coronary/pulmonary); Tension pneumothorax; Toxins; Tamponade (cardiac). Identify and treat reversible causes early."],
   aMinInt: ["alsA", "Minimise interruptions to chest compressions"],
   aAirway: ["alsA", "High-quality chest compressions and ventilations, and: Give oxygen; Continuous compressions if tracheal tube or SGA; Use waveform capnography"],
@@ -1040,28 +1040,28 @@ var VQ = {
   gCapnoRosc: ["alsG", "An increase in ETCO2 during CPR may indicate that ROSC has occurred. However, chest compression should not be interrupted based on this sign alone. Use a combination of clinical and physiological signs of ROSC (e.g. consciousness, purposeful movement, arterial waveform, rise in ETCO2) before stopping chest compressions for rhythm analysis, and if appropriate, a pulse check."],
   gCapnoQual: ["alsG", "Use waveform capnography to monitor the quality of CPR."],
   gEtco2Aim: ["alsG", "A pragmatic approach during physiology-guided CPR is to aim for a diastolic blood pressure of ≥ 30 mmHg (when using intra-arterial blood pressure monitoring) and an ETCO2 ≥ 3.3 kPa (25 mmHg)."],
-  aRosc: ["alsA", "Immediately after ROSC: ABCDE assessment; Aim SpO2 94–98% and normal PaCO2; SBP > 100 mmHg; 12-lead ECG; Identify and treat cause; Temperature control"],
+  aRosc: ["alsA", "Immediately after ROSC: ABCDE assessment; Aim SpO2 94 to 98% and normal PaCO2; SBP > 100 mmHg; 12-lead ECG; Identify and treat cause; Temperature control"],
   aAP: ["alsA", "Consider: Changing pads to antero-posterior after 3 shocks"],
   /* bradyarrhythmia algorithm */
-  bLTF: ["bradyA", "Life threatening features? 1. Shock 2. Syncope 3. Myocardial ischaemia 4. Severe heart failure 5. Immediately post-ROSC. YES: Give atropine 500 mcg IV. Assess response."],
-  bInterim: ["bradyA", "UNSATISFACTORY. Interim measures: Atropine 500 mcg IV repeat to maximum of 3 mg; Isoprenaline 5 mcg min-1 IV; Adrenaline 2–10 mcg min-1 IV; Alternative drugs* and/or Transcutaneous pacing. Seek expert help. Monitor, treat underlying cause and consider transvenous pacing."],
+  bLTF: ["bradyA", "Life threatening features? 1. Shock 2. Syncope 3. Myocardial ischaemia 4. Severe heart failure 5. Immediately post-ROSC. YES: Give atropine 500 micrograms IV. Assess response."],
+  bInterim: ["bradyA", "UNSATISFACTORY. Interim measures: Atropine 500 micrograms IV repeat to maximum of 3 mg; Isoprenaline 5 micrograms min-1 IV; Adrenaline 2 to 10 micrograms min-1 IV; Alternative drugs* and/or Transcutaneous pacing. Seek expert help. Monitor, treat underlying cause and consider transvenous pacing."],
   bRisk: ["bradyA", "Risk of asystole? Recent asystole; Mobitz II AV block; Complete heart block with broad QRS; Ventricular pause > 3 s. YES: Monitor, treat underlying cause and consider transvenous pacing. NO: Observe."],
   bABCDE: ["bradyA", "ABCDE assessment; Give oxygen if appropriate and obtain IV access; Monitor ECG, BP, SpO2, record 12-lead ECG; Identify and treat reversible causes e.g. electrolyte abnormalities"],
   /* tachyarrhythmia algorithm V3 */
-  tUnstable: ["tachyA", "Life threatening features? 1. Shock 2. Syncope with severe or ongoing hypotension 3. Myocardial ischaemia 4. Severe heart failure with pulmonary oedema 5. Immediately post-ROSC. UNSTABLE: Synchronised shock up to 3 attempts. Consider sedation or anaesthesia if conscious. If unsuccessful: Amiodarone 300 mg IV over 10–20 min, OR procainamide 10–15 mg kg-1 (max 1 g) over 20 min. Repeat synchronised shock."],
-  tNarrow: ["tachyA", "Vagal manoeuvres – if ineffective: adenosine (if no pre-excitation) 6 mg rapid IV bolus, if unsuccessful give 12 mg, if unsuccessful give 18 mg – if ineffective: verapamil or beta-blocker – if ineffective: synchronised shock"],
+  tUnstable: ["tachyA", "Life threatening features? 1. Shock 2. Syncope with severe or ongoing hypotension 3. Myocardial ischaemia 4. Severe heart failure with pulmonary oedema 5. Immediately post-ROSC. UNSTABLE: Synchronised shock up to 3 attempts. Consider sedation or anaesthesia if conscious. If unsuccessful: Amiodarone 300 mg IV over 10 to 20 min, OR procainamide 10 to 15 mg kg-1 (max 1 g) over 20 min. Repeat synchronised shock."],
+  tNarrow: ["tachyA", "Vagal manoeuvres; if ineffective: adenosine (if no pre-excitation) 6 mg rapid IV bolus, if unsuccessful give 12 mg, if unsuccessful give 18 mg; if ineffective: verapamil or beta-blocker; if ineffective: synchronised shock"],
   tAF: ["tachyA", "Probable atrial fibrillation: EF > 40%: control rate with a beta-blocker, verapamil, diltiazem, or digoxin. EF < 40%: consider beta-blocker or digoxin. Anticoagulate if duration of the arrhythmia > 24 h"],
-  tBroad: ["tachyA", "BROAD, REGULAR: Treat as VT – synchronised shock(s). If sedation/anaesthesia risk too high consider drug treatments ... Suspected SVT with aberrant conduction: IV adenosine – if ineffective treat as VT"],
+  tBroad: ["tachyA", "BROAD, REGULAR: Treat as VT, synchronised shock(s). If sedation/anaesthesia risk too high consider drug treatments ... Suspected SVT with aberrant conduction: IV adenosine; if ineffective treat as VT"],
   tPoly: ["tachyA", "Polymorphic VT with QT prolongation: Give Mg2+ 8 mmol IV over 10 min; Consider isoprenaline or temporary pacing to increase HR; Avoid amiodarone"],
   tPreAF: ["tachyA", "Atrial fibrillation with pre-excitation: procainamide or cardioversion"],
   tSinus: ["tachyA", "it is not for sinus tachycardia where the underlying cause should be treated; in sinus tachycardia do not try to normalise the heart rate with antiarrhythmic medication or synchronised cardioversion. Seek expert help if the tachyarrhythmia and/or life-threatening features persist."],
   tABCDE: ["tachyA", "ABCDE assessment: Monitor ECG, BP, SpO2, record 12-lead ECG; Give oxygen if SpO2 < 94%; Obtain IV access; Identify and treat reversible causes"],
   /* BNF */
-  nAdr: ["bnfAdr", "Cardiopulmonary resuscitation (specialist use only) ... Adult 1 mg every 3–5 minutes as required"],
-  nAdrInf: ["bnfAdr", "Control of bradycardia in patients with arrhythmias after myocardial infarction, if there is a risk of asystole, or if the patient is unstable and has failed to respond to atropine ... Adult 2–10 micrograms/minute"],
+  nAdr: ["bnfAdr", "Cardiopulmonary resuscitation (specialist use only) ... Adult 1 mg every 3 to 5 minutes as required"],
+  nAdrInf: ["bnfAdr", "Control of bradycardia in patients with arrhythmias after myocardial infarction, if there is a risk of asystole, or if the patient is unstable and has failed to respond to atropine ... Adult 2 to 10 micrograms/minute"],
   nAmio: ["bnfAmio", "Ventricular fibrillation or pulseless ventricular tachycardia refractory to defibrillation ... Adult Initially 300 mg for 1 dose ... then 150 mg for 1 dose ... dose to be given if required"],
-  nAtro: ["bnfAtro", "Bradycardia following myocardial infarction (particularly if complicated by hypotension) ... Adult 500 micrograms every 3–5 minutes; maximum 3 mg per course."],
-  nAden: ["bnfAden", "Adult Initially 6 mg, administer into central or large peripheral vein and give over 2 seconds, cardiac monitoring required, followed by 12 mg after 1–2 minutes if required, then 12 mg after 1–2 minutes if required"],
+  nAtro: ["bnfAtro", "Bradycardia following myocardial infarction (particularly if complicated by hypotension) ... Adult 500 micrograms every 3 to 5 minutes; maximum 3 mg per course."],
+  nAden: ["bnfAden", "Adult Initially 6 mg, administer into central or large peripheral vein and give over 2 seconds, cardiac monitoring required, followed by 12 mg after 1 to 2 minutes if required, then 12 mg after 1 to 2 minutes if required"],
   nAdenCI: ["bnfAden", "Contra-indications: ... second- or third-degree AV block and sick sinus syndrome (unless pacemaker fitted)"],
   nMg: ["bnfMg", "Emergency treatment of serious arrhythmias ... Adult 2 g, to be given over 10-15 minutes, dose may be repeated once if necessary. ... Magnesium sulfate heptahydrate 1 g equivalent to Mg2+ approx. 4 mmol."],
   nVera: ["bnfVera", "Contra-indications: ... atrial flutter or fibrillation associated with accessory conducting pathways (e.g. Wolff-Parkinson-White-syndrome)"],
@@ -1975,7 +1975,7 @@ var SRC = {
   noRoutine: "RCUK 2025 Adult ALS guideline: 'Do not routinely give calcium, sodium bicarbonate or corticosteroids during cardiac arrest.'",
   rosc: "RCUK 2025 Adult ALS algorithm: immediately after ROSC: ABCDE assessment, aim SpO2 94 to 98% and normal PaCO2, SBP over 100 mmHg, 12-lead ECG, identify and treat cause, temperature control.",
   noAtroArrest: "RCUK 2025 Adult ALS algorithm: atropine does not appear in the cardiac arrest algorithm.",
-  brady: "RCUK 2025 Adult bradyarrhythmia algorithm: life-threatening features (shock, syncope, myocardial ischaemia, severe heart failure, immediately post-ROSC): atropine 500 mcg IV; if unsatisfactory, interim measures: atropine repeated to a maximum of 3 mg, isoprenaline 5 mcg/min IV, adrenaline 2 to 10 mcg/min IV, alternative drugs and/or transcutaneous pacing; seek expert help; consider transvenous pacing.",
+  brady: "RCUK 2025 Adult bradyarrhythmia algorithm: life-threatening features (shock, syncope, myocardial ischaemia, severe heart failure, immediately post-ROSC): atropine 500 micrograms IV; if unsatisfactory, interim measures: atropine repeated to a maximum of 3 mg, isoprenaline 5 micrograms/min IV, adrenaline 2 to 10 micrograms/min IV, alternative drugs and/or transcutaneous pacing; seek expert help; consider transvenous pacing.",
   bradyWide: "RCUK 2025 Adult ALS guideline (peri-arrest): 'Do not give atropine to patients with high-degree atrioventricular block and wide QRS. It is ineffective and may worsen the block.' BNF atropine (bradycardia following myocardial infarction): 500 micrograms every 3 to 5 minutes, maximum 3 mg per course.",
   pacing: "RCUK 2025 Adult ALS guideline: establish early transvenous pacing in unstable patients with symptomatic bradycardia; consider transcutaneous pacing as a bridge to transvenous pacing or when transvenous pacing is not readily available.",
   tachy: "RCUK Adult tachyarrhythmia algorithm (updated March 2026): unstable (shock, syncope with severe or ongoing hypotension, myocardial ischaemia, severe heart failure with pulmonary oedema, immediately post-ROSC): synchronised shock up to 3 attempts, considering sedation or anaesthesia if conscious; if unsuccessful amiodarone 300 mg IV over 10 to 20 min (or procainamide) and repeat synchronised shock.",
@@ -2821,17 +2821,17 @@ var TXT = {
   },
   /* Scenario 3: complete heart block, narrow escape */
   s3_assess: {
-    full: "Complete heart block with a narrow escape rhythm, and life-threatening features (shock and syncope). Treat now: atropine 500 mcg IV first.",
+    full: "Complete heart block with a narrow escape rhythm, and life-threatening features (shock and syncope). Treat now: atropine 500 micrograms IV first.",
     guideline: "Bradyarrhythmia: life-threatening features, give atropine",
     src: "brady",
     flag: 1,
     outcome: "Complete heart block with a narrow escape rhythm, and life-threatening features (shock and syncope).",
     whyWrong: "",
-    nextStep: "Treat now: atropine 500 mcg IV first."
+    nextStep: "Treat now: atropine 500 micrograms IV first."
   },
   s3_atro1: {
     full: "Atropine 500 micrograms IV given. Assess the response after each dose: the ventricular rate has barely changed and BP is still low, so the response is unsatisfactory. " + ATROPINE_SPACING_TEACHING + " " + ATROPINE_CHB_ALS_JUDGEMENT,
-    guideline: "Bradyarrhythmia: atropine 500 mcg, assess response",
+    guideline: "Bradyarrhythmia: atropine 500 micrograms, assess response",
     src: "brady",
     flag: 1,
     outcome: "Atropine 500 micrograms IV given. The ventricular rate has barely changed and BP is still low, so the response is unsatisfactory.",
@@ -2903,7 +2903,7 @@ var TXT = {
   },
   s3_adrInf: {
     full: "Adrenaline infusion 2 to 10 micrograms/min started as an interim measure. The bradyarrhythmia algorithm lists this alongside repeat atropine to 3 mg, isoprenaline and transcutaneous pacing. Seek expert help and consider transvenous pacing.",
-    guideline: "Bradyarrhythmia: interim measures, adrenaline 2 to 10 mcg/min",
+    guideline: "Bradyarrhythmia: interim measures, adrenaline 2 to 10 micrograms/min",
     src: "brady",
     flag: 1,
     outcome: "Adrenaline infusion 2 to 10 micrograms/min started as an interim measure.",
@@ -2921,7 +2921,7 @@ var TXT = {
   },
   s3_iso: {
     full: "Isoprenaline infusion 5 micrograms/min started as an interim measure. The bradyarrhythmia algorithm lists this alongside repeat atropine to 3 mg, adrenaline and transcutaneous pacing. Seek expert help and consider transvenous pacing.",
-    guideline: "Bradyarrhythmia: interim measures, isoprenaline 5 mcg/min",
+    guideline: "Bradyarrhythmia: interim measures, isoprenaline 5 micrograms/min",
     src: "brady",
     flag: 1,
     outcome: "Isoprenaline infusion 5 micrograms/min started as an interim measure.",
@@ -2993,7 +2993,7 @@ var TXT = {
   },
   s3_atroNuance: {
     full: "Assess the response after each atropine dose. " + ATROPINE_SPACING_TEACHING + " " + ATROPINE_CHB_ALS_JUDGEMENT,
-    guideline: "Bradyarrhythmia: atropine 500 mcg, assess response; interim measures",
+    guideline: "Bradyarrhythmia: atropine 500 micrograms, assess response; interim measures",
     src: "brady",
     flag: 1,
     outcome: "",
@@ -3380,7 +3380,7 @@ Object.assign(PHYS, {
   aden12fail: "The 12 mg bolus still did not block the AV node for long enough to break the circuit.",
   afSync: "A synchronised shock timed to the R wave depolarises the atria and ventricles together, extinguishing the multiple wavelets of atrial fibrillation so that sinus rhythm can resume.",
   amioInf: "A slower intravenous load of amiodarone prolongs refractoriness in ventricular muscle and can terminate monomorphic VT, or make it less likely to continue, without using the cardiac-arrest bolus.",
-  adrInf: "An adrenaline infusion at 2 to 10 mcg/min supports heart rate and blood pressure through beta-1 and some alpha-1 effects, as an interim measure while pacing is arranged.",
+  adrInf: "An adrenaline infusion at 2 to 10 micrograms/min supports heart rate and blood pressure through beta-1 and some alpha-1 effects, as an interim measure while pacing is arranged.",
   iso: "Isoprenaline is a beta agonist that speeds the escape pacemaker and can raise the ventricular rate as an interim measure."
 });
 Object.assign(PHYS_LIVE, {
@@ -3458,8 +3458,8 @@ Object.assign(TXT, {
   h8_atroRepeat: T("Further atropine 500 micrograms given. This is still marked Partly right. The RCUK 2025 Adult ALS guideline says: 'Do not give atropine to patients with high-degree atrioventricular block and wide QRS. It is ineffective and may worsen the block.' Seek expert help and start transcutaneous pacing, or an adrenaline or isoprenaline infusion.", "Do not give atropine to patients with high-degree atrioventricular block and wide QRS. It is ineffective and may worsen the block.", "bradyWide", { outcome: "Further atropine 500 micrograms given. There is still no useful response.", whyWrong: "Do not give atropine to patients with high-degree atrioventricular block and wide QRS. It is ineffective and may worsen the block.", nextStep: "Seek expert help and start transcutaneous pacing, or an adrenaline or isoprenaline infusion." }),
   h8_pace: T("Transcutaneous pacing started as a bridge to transvenous pacing. Seek expert help and consider transvenous pacing.", "Bradyarrhythmia: interim measures, transcutaneous pacing", "pacing", { outcome: "Transcutaneous pacing started as a bridge to transvenous pacing.", nextStep: "Seek expert help and consider transvenous pacing." }),
   h8_guideNote: T("Atropine in broad-complex complete heart block is marked Partly right. The RCUK 2025 Adult ALS guideline says: 'Do not give atropine to patients with high-degree atrioventricular block and wide QRS. It is ineffective and may worsen the block.' Pacing (or an adrenaline or isoprenaline infusion) and expert help are the required steps. The bradyarrhythmia algorithm still lists atropine as an interim measure, but this case follows the guideline when the two differ.", "RCUK 2025 Adult ALS guideline", "bradyWide", { outcome: "", nextStep: "" }),
-  h8_adrInf: T("Adrenaline infusion 2 to 10 mcg/min started as an interim measure. Seek expert help and arrange pacing.", "Bradyarrhythmia: interim measures, adrenaline 2 to 10 mcg/min", "brady", { outcome: "Adrenaline infusion 2 to 10 mcg/min started as an interim measure.", nextStep: "Seek expert help and arrange pacing." }),
-  h8_iso: T("Isoprenaline infusion 5 mcg/min started as an interim measure. Seek expert help and arrange pacing.", "Bradyarrhythmia: interim measures, isoprenaline 5 mcg/min", "brady", { outcome: "Isoprenaline infusion 5 mcg/min started as an interim measure.", nextStep: "Seek expert help and arrange pacing." }),
+  h8_adrInf: T("Adrenaline infusion 2 to 10 micrograms/min started as an interim measure. Seek expert help and arrange pacing.", "Bradyarrhythmia: interim measures, adrenaline 2 to 10 micrograms/min", "brady", { outcome: "Adrenaline infusion 2 to 10 micrograms/min started as an interim measure.", nextStep: "Seek expert help and arrange pacing." }),
+  h8_iso: T("Isoprenaline infusion 5 micrograms/min started as an interim measure. Seek expert help and arrange pacing.", "Bradyarrhythmia: interim measures, isoprenaline 5 micrograms/min", "brady", { outcome: "Isoprenaline infusion 5 micrograms/min started as an interim measure.", nextStep: "Seek expert help and arrange pacing." }),
   h8_expert: T("Expert help sought. In a patient at risk of asystole, consider transvenous pacing and treat the underlying cause.", "Bradyarrhythmia: risk of asystole, seek expert help", "bradyRisk", { outcome: "Expert help sought.", nextStep: "Consider transvenous pacing and treat the underlying cause." }),
   h8_observe: T("Do not simply observe. Complete heart block with a broad QRS is a risk of asystole: seek expert help and arrange interim measures or pacing.", "Bradyarrhythmia: risk of asystole", "bradyRisk", { whyWrong: "This is a risk of asystole, so observation alone is not the step." }),
   h9_assess: T("Pulseless polymorphic VT (torsades de pointes): this is a cardiac arrest. Treat it as a shockable rhythm, and give magnesium.", "ALS: early defibrillation; tachyarrhythmia: Mg2+ 8 mmol", "tdp", { outcome: "Pulseless polymorphic VT (torsades de pointes): this is a cardiac arrest.", nextStep: "Treat it as a shockable rhythm, and give magnesium." }),
@@ -3520,10 +3520,10 @@ Object.assign(TXT, {
   a_resternotomy: T("Emergency re-sternotomy is for cardiac arrest after recent cardiac surgery, not for this arrest.", "Special circumstances: cardiac surgery", "special", { whyWrong: "Re-sternotomy is not indicated here." }),
   p_resternotomy: T("Emergency re-sternotomy is not the treatment for this presentation.", "Special circumstances: cardiac surgery", "special", { whyWrong: "Re-sternotomy is not indicated here." }),
   h11_assess: T("Narrow-complex complete heart block with life-threatening features (shock after syncope). The bradyarrhythmia algorithm starts with atropine 500 micrograms IV.", "Bradyarrhythmia: atropine for life-threatening features", "brady", { outcome: "Narrow-complex complete heart block with life-threatening features." }),
-  h11_atro: T("Atropine 500 micrograms IV is given. In this case the ventricular rate rises and perfusion improves, so interim pacing is not required.", "Bradyarrhythmia: atropine 500 mcg IV", "brady", { outcome: "Atropine 500 micrograms IV given. The rate rises and perfusion improves." }),
+  h11_atro: T("Atropine 500 micrograms IV is given. In this case the ventricular rate rises and perfusion improves, so interim pacing is not required.", "Bradyarrhythmia: atropine 500 micrograms IV", "brady", { outcome: "Atropine 500 micrograms IV given. The rate rises and perfusion improves." }),
   h11_pace: T("Transcutaneous pacing can be used as an interim measure, but in this narrow-complex complete heart block atropine is the first drug and it would have been expected to be tried first.", "Bradyarrhythmia: atropine first, then interim measures", "brady", { outcome: "Transcutaneous pacing started.", whyWrong: "Try atropine first in this narrow-complex complete heart block." }),
   h12_assess: T("Sinus bradycardia with life-threatening features. The bradyarrhythmia algorithm starts with atropine 500 micrograms IV.", "Bradyarrhythmia: atropine for life-threatening features", "brady", { outcome: "Sinus bradycardia with life-threatening features." }),
-  h12_atro: T("Atropine 500 micrograms IV is given. In this case the sinus rate rises and perfusion improves.", "Bradyarrhythmia: atropine 500 mcg IV", "brady", { outcome: "Atropine 500 micrograms IV given. The sinus rate rises and perfusion improves." }),
+  h12_atro: T("Atropine 500 micrograms IV is given. In this case the sinus rate rises and perfusion improves.", "Bradyarrhythmia: atropine 500 micrograms IV", "brady", { outcome: "Atropine 500 micrograms IV given. The sinus rate rises and perfusion improves." }),
   h12_pace: T("Transcutaneous pacing can be used as an interim measure, but atropine is the first drug in this sinus bradycardia and it would have been expected to be tried first.", "Bradyarrhythmia: atropine first, then interim measures", "brady", { outcome: "Transcutaneous pacing started.", whyWrong: "Try atropine first in this sinus bradycardia." }),
   h13_rosc: T("A pulse has returned after a prolonged shockable arrest. Continue ABCDE and the usual post-ROSC targets.", "ALS: immediately after ROSC", "rosc", { outcome: "A pulse has returned after a prolonged shockable arrest." }),
   h14_nowPea: T("The rhythm is now an organised narrow-complex rhythm with no pulse (PEA). Look for and treat a reversible cause.", "ALS: non-shockable, identify and treat reversible causes", "causes", { outcome: "The rhythm is now PEA." }),
@@ -3554,7 +3554,7 @@ Object.assign(TXT, {
   h19_sync: T("Synchronised cardioversion is usual for stable broad regular tachycardia treated as VT, but in this case sedation or anaesthesia risk is too high, so drug treatment is considered first.", "Tachyarrhythmia: drugs if sedation or anaesthesia risk is too high", "tachy", { outcome: "Synchronised shock delivered.", whyWrong: "Sedation or anaesthesia risk is too high in this case." }),
   h20_assess: T("Unstable regular broad-complex tachycardia with life-threatening features. Electrical cardioversion is preferred: synchronised shock, up to three attempts, with careful sedation or anaesthesia if conscious.", "Tachyarrhythmia: unstable, synchronised shock up to 3 attempts", "tachy", { outcome: "Unstable regular broad-complex tachycardia with life-threatening features." }),
   h20_syncFail: T("The synchronised shock does not restore sinus rhythm. Up to three attempts may be used.", "Tachyarrhythmia: synchronised shock, up to 3 attempts", "sync", { outcome: "Synchronised shock delivered. The rhythm persists." }),
-  h20_sync3: T("Three synchronised shocks have not restored sinus rhythm. If cardioversion fails to restore sinus rhythm and the patient remains unstable, give procainamide 10–15 mg kg-1 (maximum 1 g) over 20 min or amiodarone 300 mg intravenously over 10–20 min according to local availability and protocols, and re-attempt electrical cardioversion.", "ALS and tachyarrhythmia: after failed cardioversion, amiodarone 10 to 20 min or procainamide, then re-attempt", "tachy", { outcome: "The third synchronised shock has not restored sinus rhythm." }),
+  h20_sync3: T("Three synchronised shocks have not restored sinus rhythm. If cardioversion fails to restore sinus rhythm and the patient remains unstable, give procainamide 10 to 15 mg kg-1 (maximum 1 g) over 20 min or amiodarone 300 mg intravenously over 10 to 20 min according to local availability and protocols, and re-attempt electrical cardioversion.", "ALS and tachyarrhythmia: after failed cardioversion, amiodarone 10 to 20 min or procainamide, then re-attempt", "tachy", { outcome: "The third synchronised shock has not restored sinus rhythm." }),
   h20_drug: T("Antiarrhythmic loading is started after three failed synchronised shocks. Re-attempt electrical cardioversion next.", "ALS: procainamide or amiodarone over 10 to 20 min, then re-attempt cardioversion", "tachy", { outcome: "Antiarrhythmic loading started. Re-attempt cardioversion." }),
   h20_syncEarly4: T("A further synchronised shock without the post-failure antiarrhythmic load still does not restore sinus rhythm. Give procainamide or amiodarone over 10 to 20 min, then re-attempt electrical cardioversion.", "ALS: after failed cardioversion, load then re-attempt", "tachy", { outcome: "Further synchronised shock delivered. The rhythm persists.", whyWrong: "Give the antiarrhythmic load, then re-attempt cardioversion." }),
   h20_syncOk: T("After the antiarrhythmic load, a further synchronised shock restores sinus rhythm.", "ALS: re-attempt electrical cardioversion after the load", "tachy", { outcome: "Further synchronised shock restores sinus rhythm." }),
@@ -6715,7 +6715,7 @@ HIDDEN_SCENARIOS.push(
     extra: "s3_atroNuance",
     due: function (st) {
       var out = [], hadChance = (st.actionN || 0) >= 1 || st.checked;
-      if (!st.did.atro && hadChance) out.push(dueItem("atro", "Atropine 500 micrograms IV", "Review the first drug on this algorithm", "Have you thought about the first drug on this algorithm?", "brady", "Bradyarrhythmia: atropine 500 mcg IV"));
+      if (!st.did.atro && hadChance) out.push(dueItem("atro", "Atropine 500 micrograms IV", "Review the first drug on this algorithm", "Have you thought about the first drug on this algorithm?", "brady", "Bradyarrhythmia: atropine 500 micrograms IV"));
       return out;
     },
     step: function (a, st) {
@@ -6750,7 +6750,7 @@ HIDDEN_SCENARIOS.push(
     req: [["atro", "Atropine 500 micrograms IV", "brady"]],
     due: function (st) {
       var out = [], hadChance = (st.actionN || 0) >= 1 || st.checked;
-      if (!st.did.atro && hadChance) out.push(dueItem("atro", "Atropine 500 micrograms IV", "Review the first drug on this algorithm", "Have you thought about the first drug on this algorithm?", "brady", "Bradyarrhythmia: atropine 500 mcg IV"));
+      if (!st.did.atro && hadChance) out.push(dueItem("atro", "Atropine 500 micrograms IV", "Review the first drug on this algorithm", "Have you thought about the first drug on this algorithm?", "brady", "Bradyarrhythmia: atropine 500 micrograms IV"));
       return out;
     },
     step: function (a, st) {
@@ -9844,7 +9844,7 @@ var IDEAL_PATHS = {
     IP("charge", "Charge the defibrillator (continue CPR if in progress)", "Charge before the shock. Continue CPR if it is already in progress.", SRC_ALS),
     IP("clear", "All clear", "Check all is clear, then deliver the synchronised shock.", SRC_ALS),
     IP("sync", "Third synchronised shock", "If three attempts have not worked, give an antiarrhythmic load and re-attempt cardioversion.", SRC_TACHY),
-    IP("amio1020", "Amiodarone 300 mg IV over 10 to 20 min, or procainamide", "If cardioversion fails and the patient remains unstable, give procainamide 10–15 mg kg-1 (maximum 1 g) over 20 min or amiodarone 300 mg intravenously over 10–20 min according to local availability and protocols, and re-attempt electrical cardioversion.", SRC_ALS, ["procain"]),
+    IP("amio1020", "Amiodarone 300 mg IV over 10 to 20 min, or procainamide", "If cardioversion fails and the patient remains unstable, give procainamide 10 to 15 mg kg-1 (maximum 1 g) over 20 min or amiodarone 300 mg intravenously over 10 to 20 min according to local availability and protocols, and re-attempt electrical cardioversion.", SRC_ALS, ["procain"]),
     IP("charge", "Charge the defibrillator (continue CPR if in progress)", "Charge before the shock. Continue CPR if it is already in progress.", SRC_ALS),
     IP("clear", "All clear", "Check all is clear, then deliver the synchronised shock.", SRC_ALS),
     IP("sync", "Further synchronised shock after the load", "Re-attempt electrical cardioversion after the antiarrhythmic load.", SRC_ALS)

@@ -659,7 +659,12 @@ body.ecg3d-fs-fallback #tool .lead-closeup-gain {
   }
   .page-ecg3d-revamp .stage-bar .show-btn,
   .page-ecg3d-revamp .fs-btn,
-  .page-ecg3d-revamp .fs-exit-btn { min-height: 44px; }
+  .page-ecg3d-revamp .fs-exit-btn,
+  .page-ecg3d-revamp .stage-info-btn,
+  .page-ecg3d-revamp .step-nav,
+  .page-ecg3d-revamp .step-chip,
+  .page-ecg3d-revamp .key-open-btn,
+  .page-ecg3d-revamp .ecg12-hit { min-height: 44px; }
   .page-ecg3d-revamp .stage-overlay-line {
     white-space: normal;
     overflow: visible;

@@ -32,7 +32,7 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
 <link rel="modulepreload" href="assets/vendor/three/three.module.min.js">
-<link rel="modulepreload" href="assets/ecg3d.js?v=20261208-1">
+<link rel="modulepreload" href="assets/ecg3d.js?v=20261225-3">
 
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css?v=20261129a">
@@ -279,7 +279,7 @@
         <li>Each element adds a small dipole as its wavefront passes. Their sum at each moment is the mean electrical vector (the black arrow). The limb leads record the arrow's component along their own line; the chest leads are computed from the nearby muscle, because they sit close to the heart.</li>
         <li>Conduction speeds follow published values for a real heart (atrial muscle about 0.5 m/s, AV node about 0.05 m/s, His and bundle branches about 2 m/s, Purkinje fibres about 4 m/s), scaled to the model. Shapes, sizes, the ventricular muscle speed and a slower His bundle (because the model heart is small, this gives a normal His-to-ventricle time of about 40 ms) are model choices, tuned so that the normal 12-lead falls within normal limits.</li>
         <li>The limb leads use the hexaxial angles: I 0°, II +60°, aVF +90°, aVR −150° (positive angles point downwards). The augmented leads are drawn at 0.87 times the size of I and II. Chest electrodes sit on the chest wall of the torso outline: V1 at the 4th intercostal space, right sternal edge; V2 at the 4th intercostal space, left sternal edge; V4 at the 5th intercostal space, mid-clavicular line; V3 midway between V2 and V4; V5 at the anterior axillary line at the same level as V4; V6 at the mid-axillary line at the same level as V4.</li>
-        <li>Anatomy labels are anchored on the model, not by hand-tuned screen positions: chambers use the ellipsoid centroid or a point 0.6 of the way from that centroid to the surface along an anatomical direction (LV posterior-left towards the apex, RV anterior and to the patient's right, LA posterior and superior, RA anterior and to the patient's right, septum at its model centre). The SA node is at the model's SVC–RA junction, the AV node at the inferior interatrial septum, Bachmann's bundle and the His–Purkinje tree follow the drawn paths, and the Purkinje label sits at the mid-point of the left-ventricular apical fibre. The chambers themselves are tapered ellipsoids, and the conduction tree is a simplified few fibres, so a label marks a representative point on that structure, not a dissected heart. The internodal routes are schematic paths through the right atrial wall and the interatrial septum, the coronary sinus opening is a single marker just behind and below the AV node, and the fibrous ring is drawn on the cut face at the valve plane. These anchors should be reviewed by an anaesthetist, especially the AV node relative to the coronary sinus, the three internodal routes, the fascicle paths towards the papillary muscles, and where the moderator band meets the RV free wall.</li>
+        <li>Anatomy labels are anchored on the model, not by hand-tuned screen positions: chambers use the ellipsoid centroid or a point 0.6 of the way from that centroid to the surface along an anatomical direction (LV posterior-left towards the apex, RV anterior and to the patient's right, LA posterior and superior, RA anterior and to the patient's right, septum at its model centre). The SA node is at the model's SVC-RA junction, the AV node at the inferior interatrial septum, Bachmann's bundle and the His-Purkinje tree follow the drawn paths, and the Purkinje label sits at the mid-point of the left-ventricular apical fibre. The chambers themselves are tapered ellipsoids, and the conduction tree is a simplified few fibres, so a label marks a representative point on that structure, not a dissected heart. The internodal routes are schematic paths through the right atrial wall and the interatrial septum, the coronary sinus opening is a single marker just behind and below the AV node, and the fibrous ring is drawn on the cut face at the valve plane. These anchors should be reviewed by an anaesthetist, especially the AV node relative to the coronary sinus, the three internodal routes, the fascicle paths towards the papillary muscles, and where the moderator band meets the RV free wall.</li>
         <li>The model beat runs at 75 per minute.</li>
       </ul>
     </section>
@@ -320,6 +320,6 @@
   </footer>
 </div>
 
-<script type="module" src="assets/ecg3d.js?v=20261208-1"></script>
+<script type="module" src="assets/ecg3d.js?v=20261225-3"></script>
 </body>
 </html>
