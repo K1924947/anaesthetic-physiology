@@ -408,7 +408,7 @@
         '<div class="pt-stat"><span class="pt-stat-label">Initial IV bolus</span><span class="pt-stat-val">' + bolusMl + ' mL</span><span class="pt-stat-sub">1.5 mL/kg over 1 min</span></div>' +
         '<div class="pt-stat"><span class="pt-stat-label">IV infusion</span><span class="pt-stat-val">' + infMlHr + ' mL/h</span><span class="pt-stat-sub">15 mL/kg/h (max ' + infDoubled + ')</span></div>' +
         '<div class="pt-stat"><span class="pt-stat-label">Max cumulative</span><span class="pt-stat-val">' + maxCumMl + ' mL</span><span class="pt-stat-sub">12 mL/kg ceiling</span></div>' +
-        '<div class="pt-stat"><span class="pt-stat-label">Adrenaline bolus</span><span class="pt-stat-val">&lt;= ' + adrMicrog + ' micrograms</span><span class="pt-stat-sub">&lt;= 1 microgram/kg IV</span></div>';
+        '<div class="pt-stat"><span class="pt-stat-label">Adrenaline bolus</span><span class="pt-stat-val">&lt;= ' + adrMicrog + ' micrograms</span><span class="pt-stat-sub">&lt;= 1 microgram/kg IV (max 100)</span></div>';
     }
 
     /* Explain rail */

@@ -77,7 +77,7 @@
       wobResistive: "Near normal",
       summary: "Interstitial fibrosis or oedematous ARDS lungs are stiff, shifting the P-V curve down and right with a flattened slope (CL ~65 mL/cmH2O, Crs ~49 mL/cmH2O). High transpulmonary pressures are required for modest tidal volumes.",
       mechanism: "Collagen deposition (fibrosis) or alveolar flooding and collapse (ARDS) increases elastic recoil, reducing FRC and TLC and greatly expanding the elastic work of breathing triangle.",
-      clinical: "Patients adopt a rapid, shallow breathing pattern to minimise elastic work. In ARDS, lung-protective ventilation (6 mL/kg IBW, plateau pressure <= 30 cmH2O) prevents barotrauma and volutrauma."
+      clinical: "Patients adopt a rapid, shallow breathing pattern to minimise elastic work. In ARDS, lung-protective ventilation (6 mL/kg predicted body weight, plateau pressure <= 30 cmH2O) prevents barotrauma and volutrauma."
     },
     {
       id: "nrds",

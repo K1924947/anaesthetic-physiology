@@ -121,7 +121,7 @@
             <div class="pt-chip-row" id="compDrugBtns" role="group" aria-label="Select drug for 3-compartment visualiser" style="margin-bottom:10px;"></div>
             <div class="pt-dual-svg">
               <div class="pt-svg-box">
-                <svg id="compDiagramSvg" viewBox="0 0 360 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3-compartment pharmacokinetic diagram with V1 central, V2 vessel-rich, V3 fat, Ce effect site via ke0, and k10 elimination"></svg>
+                <svg id="compDiagramSvg" viewBox="0 0 360 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3-compartment pharmacokinetic diagram with V1 central plasma and vessel-rich organs, V2 fast peripheral muscle, V3 slow peripheral fat and clearance k10"></svg>
               </div>
               <div class="pt-svg-box">
                 <svg id="compCurveSvg" viewBox="0 0 360 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plasma Cp versus effect-site Ce concentration curve showing ke0 hysteresis"></svg>
@@ -150,9 +150,9 @@
             <article class="card summary-card">
               <div class="card-title">Three mathematical compartments</div>
               <ul>
-                <li><strong>V1 (Central):</strong> blood and plasma; receives IV boluses and infusions directly, and is the compartment from which elimination (<strong>k10</strong>) occurs.</li>
-                <li><strong>V2 (Fast peripheral):</strong> vessel-rich tissues (muscle, viscera) that equilibrate rapidly with V1 via rate constants k12 and k21.</li>
-                <li><strong>V3 (Slow peripheral):</strong> vessel-poor tissues (mainly adipose tissue) with large capacity for lipophilic drugs, equilibrating slowly via k13 and k31.</li>
+                <li><strong>V1 (Central):</strong> plasma and vessel-rich organs (brain, heart, liver, kidneys); receives IV boluses and infusions directly, and is the compartment from which elimination (<strong>k10</strong>) occurs.</li>
+                <li><strong>V2 (Fast peripheral):</strong> well-perfused lean tissues (chiefly skeletal muscle) that equilibrate rapidly with V1 via rate constants k12 and k21.</li>
+                <li><strong>V3 (Slow peripheral):</strong> poorly perfused tissues (chiefly adipose tissue / fat) with large capacity for lipophilic drugs, equilibrating slowly via k13 and k31.</li>
               </ul>
             </article>
             <article class="card summary-card">
@@ -227,7 +227,7 @@
             <article class="card summary-card">
               <div class="card-title">Propofol: Marsh vs Schnider models</div>
               <ul>
-                <li><strong>Marsh model:</strong> uses <strong>total body weight</strong> (age is entered only to check adult range, not used in equations); large fixed V1 (~16 L for 70 kg); commonly used in plasma-targeting mode (modified Marsh uses faster ke0 ~1.21 min-1).</li>
+                <li><strong>Marsh model:</strong> uses <strong>total body weight</strong> (age is entered only to check adult range, not used in equations); large weight-scaled V1 (~0.228 L/kg, ~16 L for 70 kg); commonly used in plasma-targeting mode (modified Marsh uses faster ke0 ~1.21 min-1).</li>
                 <li><strong>Schnider model:</strong> uses <strong>age, height, weight and sex</strong> (calculates lean body mass); small fixed V1 (~4.27 L); well suited to <strong>effect-site targeting</strong>, giving smaller induction boluses in elderly or frail patients.</li>
               </ul>
             </article>
