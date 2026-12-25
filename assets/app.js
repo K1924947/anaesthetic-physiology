@@ -1558,6 +1558,157 @@
     });
   }
 
+
+  /* ---------- Home: Learn by system tabs ---------- */
+  function buildSystemTabs() {
+    var list = document.querySelector(".home-systems .sys-tabs");
+    if (!list) return;
+    var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+    function select(tab, focus) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.tabIndex = on ? 0 : -1;
+        var panel = document.getElementById(t.getAttribute("aria-controls"));
+        if (panel) panel.hidden = !on;
+      });
+      if (focus) tab.focus();
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener("click", function () { select(t, false); });
+      t.addEventListener("keydown", function (e) {
+        var n = null;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") n = (i + 1) % tabs.length;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") n = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") n = 0;
+        else if (e.key === "End") n = tabs.length - 1;
+        if (n == null) return;
+        e.preventDefault();
+        select(tabs[n], true);
+      });
+    });
+  }
+
+  /* ---------- Home: study activity and streak heatmap ---------- */
+  var HA_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var HA_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  function haKey(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function haDate(k) { var p = k.split("-"); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+  function haAdd(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+  function haLabel(k) { var d = haDate(k); return d.getDate() + " " + HA_MONTHS[d.getMonth()] + " " + d.getFullYear(); }
+  function haLevel(n) { return n <= 0 ? 0 : n >= 4 ? 4 : n; }
+  function haPlural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+  /* Demo data: deterministic pattern with a 14-day streak ending today. Never written to storage. */
+  function haDemoDays(today) {
+    var m = {}, i, seed = 20261225;
+    function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    for (i = 139; i >= 0; i--) {
+      var r = rnd(), dow = (haAdd(today, -i).getDay() + 6) % 7;
+      var n = 0;
+      if (i < 14) n = 1 + Math.floor(rnd() * 4);
+      else if (r > (dow >= 5 ? 0.62 : 0.42)) n = 1 + Math.floor(rnd() * (r > 0.85 ? 4 : 3));
+      if (n) m[haKey(haAdd(today, -i))] = n;
+    }
+    return m;
+  }
+
+  function haStats(days, today) {
+    var tk = haKey(today), activeToday = (days[tk] || 0) > 0;
+    var cur = 0, d = activeToday ? today : haAdd(today, -1);
+    while ((days[haKey(d)] || 0) > 0) { cur++; d = haAdd(d, -1); }
+    var keys = Object.keys(days).filter(function (k) { return (days[k] || 0) > 0 && k <= tk; }).sort();
+    var best = 0, run = 0, prev = null;
+    keys.forEach(function (k) {
+      run = prev && haKey(haAdd(haDate(prev), 1)) === k ? run + 1 : 1;
+      if (run > best) best = run;
+      prev = k;
+    });
+    var total = 0, start = haKey(haAdd(today, -83));
+    keys.forEach(function (k) { if (k >= start) total += days[k]; });
+    return { current: cur, best: best, total: total, activeToday: activeToday };
+  }
+
+  function buildHomeActivity() {
+    var root = $("homeActivity");
+    if (!root || !S) return;
+    var heat = $("haHeat"), wrap = $("haHeatWrap"), readout = $("haReadout"), demoBtn = $("haDemoToggle");
+    var demo = false, selected = null;
+
+    function weeks() { return window.matchMedia("(min-width: 900px)").matches ? 20 : 12; }
+
+    function paint() {
+      var today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      var days = demo ? haDemoDays(today) : (S.activityDays ? S.activityDays() : {});
+      var st = haStats(days, today);
+      $("haCurrent").textContent = String(st.current);
+      $("haCurrentUnit").textContent = st.current === 1 ? "day" : "days";
+      $("haBest").textContent = String(st.best);
+      $("haBestUnit").textContent = st.best === 1 ? "day" : "days";
+      $("haTotal").textContent = String(st.total);
+      $("haTotalUnit").textContent = st.total === 1 ? "activity" : "activities";
+      $("haCurrentNote").textContent = st.activeToday ? "Active today" : (st.current > 0 ? "Complete 1 activity today to keep your streak" : "Complete 1 activity today to start a streak");
+      root.setAttribute("data-demo", demo ? "true" : "false");
+      demoBtn.setAttribute("aria-pressed", demo ? "true" : "false");
+      demoBtn.textContent = demo ? "Hide demo streak" : "Preview demo streak";
+      $("haDemoNote").hidden = !demo;
+
+      var n = weeks(), dow = (today.getDay() + 6) % 7;
+      var first = haAdd(today, -dow - 7 * (n - 1));
+      var html = '<div class="ha-months" aria-hidden="true"><span class="ha-dow-spacer"></span>';
+      var w, r, prevMonth = -1;
+      for (w = 0; w < n; w++) {
+        var ws = haAdd(first, w * 7), lab = "";
+        if (ws.getMonth() !== prevMonth) { lab = HA_MONTHS[ws.getMonth()]; prevMonth = ws.getMonth(); }
+        html += '<span class="ha-month">' + lab + "</span>";
+      }
+      html += '</div><div class="ha-body"><div class="ha-dows" aria-hidden="true">';
+      for (r = 0; r < 7; r++) html += '<span class="ha-dow">' + (r % 2 === 0 ? HA_DAYS[r] : "") + "</span>";
+      html += '</div><div class="ha-grid" style="--ha-weeks:' + n + '">';
+      for (w = 0; w < n; w++) {
+        for (r = 0; r < 7; r++) {
+          var day = haAdd(first, w * 7 + r), k = haKey(day);
+          if (day > today) { html += '<span class="ha-cell ha-cell--future" aria-hidden="true"></span>'; continue; }
+          var c = days[k] || 0;
+          var label = haLabel(k) + ": " + (c ? haPlural(c, "study activity", "study activities") : "no study activity");
+          html += '<button type="button" class="ha-cell" data-level="' + haLevel(c) + '" data-day="' + k + '" data-count="' + c + '"' +
+            (k === haKey(today) ? ' data-today="true"' : "") + (selected === k ? ' aria-pressed="true"' : ' aria-pressed="false"') +
+            ' title="' + esc(label) + '" aria-label="' + esc(label) + '"></button>';
+        }
+      }
+      html += "</div></div>";
+      heat.innerHTML = html;
+      heat.setAttribute("data-weeks", String(n));
+      heat.style.setProperty("--ha-weeks", String(n));
+      if (selected) showDay(selected, days);
+      else readout.textContent = "Tap any day to see activity";
+      wrap.scrollLeft = wrap.scrollWidth;
+    }
+
+    function showDay(k, days) {
+      var c = days ? (days[k] || 0) : null;
+      if (c == null) {
+        var btn = heat.querySelector('[data-day="' + k + '"]');
+        c = btn ? Number(btn.getAttribute("data-count")) || 0 : 0;
+      }
+      readout.textContent = haLabel(k) + ": " + (c ? haPlural(c, "study activity", "study activities") : "no study activity");
+    }
+
+    heat.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("button.ha-cell");
+      if (!b) return;
+      selected = b.getAttribute("data-day");
+      Array.prototype.forEach.call(heat.querySelectorAll("button.ha-cell"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      showDay(selected);
+    });
+    demoBtn.addEventListener("click", function () { demo = !demo; selected = null; paint(); });
+    var rt;
+    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (String(weeks()) !== heat.getAttribute("data-weeks")) paint(); }, 120); });
+    window.addEventListener("storage", function () { if (!demo) paint(); });
+    if (S.subscribe) S.subscribe("*", function (v, key) { if (!demo && key === "activity.days") paint(); });
+    paint();
+  }
+
   function init() {
     document.documentElement.classList.add("app-frame");
     remember();
@@ -1565,6 +1716,8 @@
     buildQuickSearch();
     buildTabBar();
     buildHome();
+    buildSystemTabs();
+    buildHomeActivity();
     buildSavedLists();
     buildPractise();
     buildProgress();

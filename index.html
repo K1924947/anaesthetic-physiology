@@ -36,10 +36,10 @@
 <link rel="stylesheet" href="assets/layout.css?v=20261215-1">
 <script src="assets/theme.js?v=20261128b"></script>
 <script src="assets/pwa.js?v=20261127" defer></script>
-<link rel="stylesheet" href="assets/ds.css?v=20261225-12">
-<script src="assets/store.js?v=20261129a" defer></script>
+<link rel="stylesheet" href="assets/ds.css?v=20261225-16">
+<script src="assets/store.js?v=20261225-16" defer></script>
 <script src="assets/resus-index.js?v=20261128a" defer></script>
-<script src="assets/app.js?v=20261225-12" defer></script>
+<script src="assets/app.js?v=20261225-16" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -74,19 +74,98 @@
       </div>
     </aside>
 
-    <section class="home-section home-features-sec" aria-label="Start here">
-      <div class="home-feature-grid">
-        <a class="home-feature home-cta home-feature--cardiac" href="cardiac">
-          <span class="home-feature-badge jcard-icon" aria-hidden="true">
-            <svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 42S8 32 4.5 22.5C2 15 6.5 8 13.5 8c4.5 0 7.5 2.5 10.5 6.5C27 10.5 30 8 34.5 8 41.5 8 46 15 43.5 22.5 40 32 24 42 24 42z"/></svg>
-          </span>
-          <div class="home-feature-body">
-            <h2 class="home-feature-title jcard-title">Cardiac</h2>
-            <p class="home-feature-desc jcard-desc">Interactive ECG tools, loops and waveforms for the heart.</p>
-            <p class="home-feature-meta jcard-meta">10 tools</p>
-            <span class="home-feature-start">Start <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></span>
+    <section class="home-section home-activity" id="homeActivity" aria-labelledby="home-activity-h">
+      <div class="ha-card">
+        <div class="ha-head">
+          <div class="ha-head-text">
+            <p class="ha-pill"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span>Local profile · Saved on this device</span></p>
+            <h2 class="home-section-title ha-title" id="home-activity-h">Study activity and streak</h2>
           </div>
-        </a>
+          <button type="button" class="ha-demo-btn" id="haDemoToggle" aria-pressed="false">Preview demo streak</button>
+        </div>
+        <p class="ha-demo-note" id="haDemoNote" hidden>Showing demo data. Your real activity on this device is unchanged.</p>
+        <dl class="ha-stats">
+          <div class="ha-stat ha-stat--current">
+            <dt>Current streak</dt>
+            <dd><span class="ha-stat-num" id="haCurrent">0</span> <span class="ha-stat-unit" id="haCurrentUnit">days</span></dd>
+            <dd class="ha-stat-note" id="haCurrentNote">Complete 1 activity today to start a streak</dd>
+          </div>
+          <div class="ha-stat">
+            <dt>Best streak</dt>
+            <dd><span class="ha-stat-num" id="haBest">0</span> <span class="ha-stat-unit" id="haBestUnit">days</span></dd>
+          </div>
+          <div class="ha-stat">
+            <dt>Last 12 weeks</dt>
+            <dd><span class="ha-stat-num" id="haTotal">0</span> <span class="ha-stat-unit" id="haTotalUnit">activities</span></dd>
+            <dd class="ha-stat-note"><a class="ds-link ha-progress-link" href="progress">View progress</a></dd>
+          </div>
+        </dl>
+        <div class="ha-heat-wrap" id="haHeatWrap">
+          <div class="ha-heat" id="haHeat" role="group" aria-label="Daily study activity heatmap"></div>
+        </div>
+        <div class="ha-foot">
+          <p class="ha-readout" id="haReadout" aria-live="polite">Tap any day to see activity</p>
+          <p class="ha-legend" aria-hidden="true"><span>Less</span><span class="ha-cell" data-level="0"></span><span class="ha-cell" data-level="1"></span><span class="ha-cell" data-level="2"></span><span class="ha-cell" data-level="3"></span><span class="ha-cell" data-level="4"></span><span>More</span></p>
+        </div>
+        <p class="ha-sr-legend">Activity levels: none, 1, 2, 3, and 4 or more study activities in a day.</p>
+      </div>
+    </section>
+
+    <section class="home-section home-systems" aria-labelledby="home-systems-h">
+      <h2 class="home-section-title" id="home-systems-h">Learn by system</h2>
+      <p class="home-section-lede">Pick a system to see its tools. Cardiac, Respiratory and Anaesthetics each have their own topic page.</p>
+      <div class="sys-tabs" role="tablist" aria-label="Physiology systems">
+        <button type="button" class="sys-tab" role="tab" id="sysTab-cardiac" aria-controls="sysPanel-cardiac" aria-selected="true" tabindex="0" data-system="cardiac">
+          <span class="sys-tab-icon" aria-hidden="true"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M24 42S8 32 4.5 22.5C2 15 6.5 8 13.5 8c4.5 0 7.5 2.5 10.5 6.5C27 10.5 30 8 34.5 8 41.5 8 46 15 43.5 22.5 40 32 24 42 24 42z"/></svg></span>
+          <span class="sys-tab-name">Cardiac</span>
+          <span class="sys-tab-count">10 tools</span>
+        </button>
+        <button type="button" class="sys-tab" role="tab" id="sysTab-respiratory" aria-controls="sysPanel-respiratory" aria-selected="false" tabindex="-1" data-system="respiratory">
+          <span class="sys-tab-icon" aria-hidden="true"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 26h32"/><path d="M10 26c2-14 6-16 12-10l16 10c-6 10-22 10-28 0z"/></svg></span>
+          <span class="sys-tab-name">Respiratory</span>
+          <span class="sys-tab-count">5 tools</span>
+        </button>
+        <button type="button" class="sys-tab" role="tab" id="sysTab-anaesthetics" aria-controls="sysPanel-anaesthetics" aria-selected="false" tabindex="-1" data-system="anaesthetics">
+          <span class="sys-tab-icon" aria-hidden="true"><svg class="card-icon-svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 38V10"/><path d="M8 38h32"/><path d="M10 36c3-14 8-20 28-23"/><path d="M10 36c5-8 12-13 28-16" stroke-dasharray="5 3"/></svg></span>
+          <span class="sys-tab-name">Anaesthetics</span>
+          <span class="sys-tab-count">6 tools</span>
+        </button>
+      </div>
+      <div class="sys-panel" role="tabpanel" id="sysPanel-cardiac" aria-labelledby="sysTab-cardiac" data-system="cardiac">
+        <p class="sys-panel-desc">Interactive ECG tools, loops and waveforms for the heart.</p>
+        <ul class="sys-tools" role="list">
+            <li><a class="sys-tool" href="ECG_Basics"><span class="sys-tool-title">ECG Basics</span><span class="sys-tool-desc">Waves, intervals and rate</span></a></li>
+            <li><a class="sys-tool" href="PV_Loop"><span class="sys-tool-title">Pressure-Volume Loop</span><span class="sys-tool-desc">Preload, afterload and contractility</span></a></li>
+            <li><a class="sys-tool" href="ECG_Rhythm_Quiz"><span class="sys-tool-title">ECG Rhythm Quiz</span><span class="sys-tool-desc">Name the rhythm on the strip</span></a></li>
+            <li><a class="sys-tool" href="Cardiac_Murmurs"><span class="sys-tool-title">Cardiac Murmurs</span><span class="sys-tool-desc">Heart sounds through the cycle</span></a></li>
+        </ul>
+        <a class="sys-all ds-link" href="cardiac">View all 10 Cardiac tools <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+      </div>
+      <div class="sys-panel" role="tabpanel" id="sysPanel-respiratory" aria-labelledby="sysTab-respiratory" data-system="respiratory" hidden>
+        <p class="sys-panel-desc">Gas exchange, lung volumes, mechanics and control of breathing.</p>
+        <ul class="sys-tools" role="list">
+            <li><a class="sys-tool" href="ABG_Acid_Base"><span class="sys-tool-title">ABG and Acid-Base</span><span class="sys-tool-desc">Interpret blood gases step by step</span></a></li>
+            <li><a class="sys-tool" href="Spirometry"><span class="sys-tool-title">Spirometry</span><span class="sys-tool-desc">Flow-volume loops and lung volumes</span></a></li>
+            <li><a class="sys-tool" href="VQ_Oxygen_Delivery"><span class="sys-tool-title">V/Q and Oxygen Delivery</span><span class="sys-tool-desc">Ventilation, perfusion and oxygen delivery</span></a></li>
+            <li><a class="sys-tool" href="Lung_Mechanics"><span class="sys-tool-title">Lung Mechanics</span><span class="sys-tool-desc">Compliance, resistance and West's zones</span></a></li>
+        </ul>
+        <a class="sys-all ds-link" href="respiratory">View all 5 Respiratory tools <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+      </div>
+      <div class="sys-panel" role="tabpanel" id="sysPanel-anaesthetics" aria-labelledby="sysTab-anaesthetics" data-system="anaesthetics" hidden>
+        <p class="sys-panel-desc">Uptake, kinetics, neuromuscular block, airway and monitoring.</p>
+        <ul class="sys-tools" role="list">
+            <li><a class="sys-tool" href="Inhalational_MAC"><span class="sys-tool-title">Inhalational Agents and MAC</span><span class="sys-tool-desc">Uptake and potency of volatile agents</span></a></li>
+            <li><a class="sys-tool" href="IV_Kinetics_CSHT"><span class="sys-tool-title">IV Kinetics and CSHT</span><span class="sys-tool-desc">Compartments and context-sensitive half-time</span></a></li>
+            <li><a class="sys-tool" href="Neuromuscular_Blockade"><span class="sys-tool-title">Neuromuscular Blockade</span><span class="sys-tool-desc">Train-of-four and reversal</span></a></li>
+            <li><a class="sys-tool" href="Capnography_Monitoring"><span class="sys-tool-title">Capnography and Monitoring</span><span class="sys-tool-desc">Read the capnogram waveform</span></a></li>
+        </ul>
+        <a class="sys-all ds-link" href="anaesthetics">View all 6 Anaesthetics tools <svg class="arrow" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></svg></a>
+      </div>
+    </section>
+
+    <section class="home-section home-features-sec" aria-labelledby="home-practise-h">
+      <h2 class="home-section-title" id="home-practise-h">Practise with cases</h2>
+      <div class="home-feature-grid">
         <a class="home-feature home-cta home-feature--resus" href="Resus_Scenarios">
           <span class="home-feature-badge jcard-icon" aria-hidden="true">
             <svg class="card-icon-svg" viewBox="0 0 48 48" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="5" y="9" width="38" height="26" rx="3"/><path d="M9 24h7l3-7 4 13 3-9 2 3h11"/><path d="M18 41h12M24 35v6"/></svg>

@@ -188,4 +188,50 @@
     clear: function () { remove("resus.attempts"); },
     dayKey: dayKey
   };
+
+  /* ---------- Study activity by day (Home streak and heatmap) ----------
+     "activity.days" holds { "YYYY-MM-DD": count } for activity logged through
+     logActivity(). activityDays() merges that with dated records the site
+     already keeps (quiz best scores, A to E and OSCE completions, Resus
+     attempts), taking the larger count per day so nothing is counted twice. */
+  var ACTIVITY_KEY = "activity.days";
+  function readRaw(fullKey) { try { var raw = LOCAL ? localStorage.getItem(fullKey) : null; return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+  function addDay(map, ts) {
+    if (ts == null || ts === "") return;
+    var t = typeof ts === "number" ? ts : (/^\d+$/.test(String(ts)) ? Number(ts) : Date.parse(ts));
+    if (!isFinite(t) || t <= 0) return;
+    var k = dayKey(t);
+    map[k] = (map[k] || 0) + 1;
+  }
+  function eachRecord(obj, fn) { if (obj && typeof obj === "object" && !Array.isArray(obj)) Object.keys(obj).forEach(function (k) { fn(obj[k]); }); }
+  function derivedDays() {
+    var m = {};
+    ["physiolab:v1:study.quizzes", "physiolab_quiz_progress_v1", "physiolab:v1:quiz.results"].forEach(function (key) {
+      eachRecord(readRaw(key), function (e) { if (e && typeof e === "object") addDay(m, e.at || e.updatedAt || e.lastAt); });
+    });
+    eachRecord(readRaw("physiolab:v2:a2e.completed"), function (e) { if (e && typeof e === "object") addDay(m, e.at || e.completedAt); });
+    ["physiolab_osce_progress_v1", "physiolab:v1:osce.completed"].forEach(function (key) {
+      eachRecord(readRaw(key), function (e) { if (e && typeof e === "object") addDay(m, e.updatedAt || e.at || e.completedAt); });
+    });
+    var att = get("resus.attempts", []);
+    if (Array.isArray(att)) att.forEach(function (r) { if (r && typeof r === "object") addDay(m, r.at); });
+    return m;
+  }
+  function loggedDays() { var m = get(ACTIVITY_KEY, {}); return m && typeof m === "object" && !Array.isArray(m) ? m : {}; }
+  window.PhysioStore.logActivity = function (kind, ts) {
+    var k = dayKey(ts || Date.now());
+    update(ACTIVITY_KEY, function (m) {
+      m = m && typeof m === "object" && !Array.isArray(m) ? m : {};
+      m[k] = (Number(m[k]) || 0) + 1;
+      return m;
+    }, {});
+    return k;
+  };
+  window.PhysioStore.activityDays = function () {
+    var out = {}, logged = loggedDays(), derived = derivedDays();
+    Object.keys(derived).forEach(function (k) { out[k] = derived[k]; });
+    Object.keys(logged).forEach(function (k) { var n = Number(logged[k]) || 0; if (n > (out[k] || 0)) out[k] = n; });
+    return out;
+  };
+  window.PhysioStore.dayKey = dayKey;
 })();
