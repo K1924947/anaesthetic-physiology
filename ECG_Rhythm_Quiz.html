@@ -675,6 +675,13 @@ body.scn-popup-open { overflow: hidden; }
 
 .correct-ans { margin: 8px 0 0; padding: 8px 10px; border: 1.5px solid var(--text); border-radius: 8px; background: var(--surface-2); font-size: 15px; }
 .correct-ans-src { display: inline; font-family: var(--font-sans); font-size: 13px; font-weight: 600; }
+/* Phone touch targets (mobile polish): scenario and Try this buttons reach 44 px tall. */
+@media (max-width: 699px) {
+  .scen-btn, .try-btn { min-height: 44px; }
+}
+@media (max-width: 699px) {
+  .rp-row .scen-btn { min-height: 44px; }
+}
 </style>
 </head>
 <body>

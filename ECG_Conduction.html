@@ -41,6 +41,15 @@
 <link rel="stylesheet" href="assets/ds.css?v=20261215-1">
 <script src="assets/store.js?v=20261129a" defer></script>
 <script src="assets/app.js?v=20261129h" defer></script>
+<style>
+/* Phone layout (mobile polish): a long nowrap lead note (e.g. "R: LV apex and LV lateral wall...")
+   could widen the single stacked column past the screen, clipping the traces and wheel labels.
+   minmax(0, 1fr) keeps the column within the stage; the note still ends in an ellipsis.
+   Placed after ds.css, which otherwise sets the column to 1fr. */
+@media (max-width: 900px) {
+  html.app-frame .ecgc-stage { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#ecgc">Skip to the conduction tool</a>

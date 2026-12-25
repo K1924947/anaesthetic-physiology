@@ -588,7 +588,9 @@
     var vbW = gx + gw + 16;
     var vbH = rrY + (compact ? 42 : 24);
     clearSvg(svg);
-    svg.setAttribute("viewBox", "0 0 " + Math.ceil(vbW) + " " + Math.ceil(vbH));
+    /* Phones draw the wave labels at 32 CSS px, so the R labels rise above y = 0: start the viewBox higher. */
+    var topPad = compact ? 20 : 0;
+    svg.setAttribute("viewBox", "0 " + (-topPad) + " " + Math.ceil(vbW) + " " + Math.ceil(vbH + topPad));
     patterns(svg, "bt");
     var g = el("g", null, svg);
     paper(g, gx, gy, gw, gh, u);
