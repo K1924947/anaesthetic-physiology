@@ -299,10 +299,28 @@
       x: lx - pillW / 2, y: ly - fs + 1, width: pillW, height: pillH, rx: 4,
       fill: "var(--chart-bg)", stroke: "var(--border)", "stroke-width": 1
     }));
-    svg.appendChild(el("text", {
+    var phText = el("text", {
       x: lx, y: ly, "text-anchor": "middle",
       fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 700
-    }, phLbl));
+    }, phLbl);
+    svg.appendChild(phText);
+    if (!compact) {
+      /* Desktop: keep the patient pH pill clear of the PaCO2 isobar label pills (e.g. high HCO3- with low PaCO2 puts it on "5.3 kPa (normal)") */
+      var pill = phText.previousSibling;
+      var pb = pill.getBBox();
+      var hit = isoLabels.some(function (L) {
+        var w = L.lbl.length * fsSm * 0.56 + 8, h = fsSm + 5;
+        var ix = Math.min(pb.x + pb.width, L.x + 3) - Math.max(pb.x, L.x - w + 3);
+        var iy = Math.min(pb.y + pb.height, L.y - fsSm + h) - Math.max(pb.y, L.y - fsSm);
+        return ix > 1 && iy > 1;
+      });
+      if (hit) {
+        var dy = (py + 16 + fs) - ly;
+        [pill, phText].forEach(function (n) {
+          n.setAttribute("y", Number(n.getAttribute("y")) + dy);
+        });
+      }
+    }
   }
 
   function renderAll() {

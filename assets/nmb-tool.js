@@ -452,24 +452,24 @@
         bt.setAttribute("x", b.x + (compact ? 36 : 39)); bt.setAttribute("y", baseY + 18);
         bt.setAttribute("text-anchor", "middle"); bt.setAttribute("font-size", compact ? "14.5" : "11");
         bt.setAttribute("font-weight", "700"); bt.setAttribute("fill", textCol);
-        bt.textContent = b.label;
+        bt.textContent = compact ? b.label.split(" (")[0] : b.label; /* phones: short labels so Burst 1 and Burst 2 do not collide */
         svg.appendChild(bt);
       });
       var capDbs = document.createElementNS(ns, "text");
-      capDbs.setAttribute("x", pL + pW / 2); capDbs.setAttribute("y", baseY + 38);
-      capDbs.setAttribute("text-anchor", "middle"); capDbs.setAttribute("font-size", compact ? "14.5" : "11");
+      capDbs.setAttribute("x", pL + pW / 2); capDbs.setAttribute("y", baseY + (compact ? 36 : 38));
+      capDbs.setAttribute("text-anchor", "middle"); capDbs.setAttribute("font-size", compact ? "12" : "11");
       capDbs.setAttribute("fill", muted);
-      if (compact) {
-        ["DBS (3,3): tactile fade is easier to feel than TOF,", "but quantitative TOF >=90% remains gold standard"].forEach(function (ln, li) {
-          var ts = document.createElementNS(ns, "tspan");
-          ts.setAttribute("x", String(pL + pW / 2));
-          ts.setAttribute("dy", li === 0 ? "0" : "14");
-          ts.textContent = ln;
-          capDbs.appendChild(ts);
-        });
-      } else {
-        capDbs.textContent = "DBS (3,3): tactile fade is easier to feel than TOF, but quantitative TOF >=90% remains gold standard";
-      }
+      /* Wrap the caption so it stays inside the drawing on phones and inside the left panel on desktop */
+      var dbsLines = compact
+        ? ["DBS (3,3): 3 x 50 Hz bursts, 750 ms apart", "Tactile fade is easier to feel than TOF,", "but quantitative TOF >=90% remains gold standard"]
+        : ["DBS (3,3): tactile fade is easier to feel than TOF,", "but quantitative TOF >=90% remains gold standard"];
+      dbsLines.forEach(function (ln, li) {
+        var ts = document.createElementNS(ns, "tspan");
+        ts.setAttribute("x", String(pL + pW / 2));
+        ts.setAttribute("dy", li === 0 ? "0" : (compact ? "14" : "14"));
+        ts.textContent = ln;
+        capDbs.appendChild(ts);
+      });
       svg.appendChild(capDbs);
     }
 
