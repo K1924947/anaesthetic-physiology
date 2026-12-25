@@ -1300,6 +1300,30 @@
     }
     return M[key] ? M[key].name : key;
   }
+  /* Full-round tracking for the Progress page. Retry missed only rebuilds the
+     round from the missed items (same objects), so results are merged back by item. */
+  var murFullOrder = null;
+  var murFullRecords = {};
+  var murBestRecorded = false;
+  function rememberMurFullRecord(item, ok) {
+    if (!murFullOrder && S.test) murFullOrder = S.test.order;
+    if (!murFullOrder) return;
+    var idx = murFullOrder.indexOf(item);
+    if (idx < 0) return;
+    murFullRecords[idx] = { ok: !!ok };
+    maybeRecordMurBest();
+  }
+  function maybeRecordMurBest() {
+    if (murBestRecorded || !murFullOrder || !murFullOrder.length) return;
+    var right = 0;
+    for (var i = 0; i < murFullOrder.length; i++) {
+      if (!murFullRecords[i]) return;
+      if (murFullRecords[i].ok) right += 1;
+    }
+    murBestRecorded = true;
+    recordStudyQuizBest("Cardiac_Murmurs", right, murFullOrder.length, "Cardiac Murmurs");
+  }
+
   function recomputeMurTest() {
     var q = S.test; if (!q) return;
     var done = 0, score = 0;
@@ -1356,6 +1380,14 @@
       i: 0, score: 0, done: 0,
       records: {}, optCache: {}, summaryFilter: "all"
     };
+    if (forcedOrder && forcedOrder.length && murFullOrder) {
+      /* Retry missed only: keep the full round so its score can be updated. */
+      murBestRecorded = false;
+    } else {
+      murFullOrder = S.test.order;
+      murFullRecords = {};
+      murBestRecorded = false;
+    }
     loadMurQuestion(0);
     $("testBanner").classList.add("is-on");
     var b = $("testToggle"); b.setAttribute("aria-pressed", "true"); b.querySelector(".test-cta-label").textContent = "Stop"; b.setAttribute("aria-label", "Stop Test yourself");
@@ -1585,6 +1617,7 @@
       var item = q.item, correct = (item.type === "audio-clip") ? item.clip : item.id;
       var ok = q.choice === correct;
       q.records[q.i] = { choice: q.choice, ok: ok, correct: correct };
+      rememberMurFullRecord(item, ok);
       q.answered = true; q.submitted = true;
       recomputeMurTest();
       if (window.__heartSounds && window.__heartSounds.pauseViewer) window.__heartSounds.pauseViewer();
@@ -1705,4 +1738,45 @@
       render(mixModel(a, b, e));
     }
   };
+  /* Best quiz score for the Progress page, same shape and rules as
+     recordBest in assets/physio-tool.js: physiolab:v1:study.quizzes is
+     { Slug: { best, bestPct, total, attempts, lastPct, title, at, completed } }
+     and an existing higher best is never lowered. */
+  function recordStudyQuizBest(slug, right, total, title) {
+    if (!total) return;
+    var KEY = "study.quizzes", map = null;
+    try {
+      if (window.PhysioStore) map = window.PhysioStore.get(KEY, null);
+      else { var raw = localStorage.getItem("physiolab:v1:" + KEY); map = raw ? JSON.parse(raw) : null; }
+    } catch (e) { map = null; }
+    if (!map || typeof map !== "object" || Array.isArray(map)) map = {};
+    var prev = map[slug] && typeof map[slug] === "object" ? map[slug] : null;
+    var prevPct = null;
+    if (prev) {
+      if (typeof prev.bestPct === "number") prevPct = prev.bestPct;
+      else if (typeof prev.pct === "number") prevPct = prev.pct;
+      else if (prev.total) prevPct = Math.round((prev.best || prev.score || 0) / prev.total * 100);
+    }
+    var pct = Math.round(right / total * 100);
+    var entry = prev ? Object.assign({}, prev) : {};
+    entry.attempts = (Number(entry.attempts) || 0) + 1;
+    entry.lastPct = pct;
+    entry.title = title || entry.title || slug;
+    entry.at = Date.now();
+    if (prevPct == null || pct > prevPct) {
+      entry.best = right;
+      entry.bestPct = pct;
+      entry.total = total;
+    } else {
+      entry.bestPct = prevPct;
+      if (typeof entry.best !== "number" && prev.total) entry.best = Math.round(prevPct / 100 * prev.total);
+      if (!entry.total) entry.total = total;
+    }
+    entry.completed = true;
+    map[slug] = entry;
+    try {
+      if (window.PhysioStore) window.PhysioStore.set(KEY, map);
+      else localStorage.setItem("physiolab:v1:" + KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
 })();
