@@ -310,7 +310,7 @@
         takeaways: [
           "Recognise Red-Flag Sepsis immediately (NEWS2 >= 7, hypotension SBP <= 90 mmHg, new confusion, RR >= 25).",
           "Deliver the Sepsis Six within 1 hour: O2 (target 94 to 98%), 2 sets of blood cultures, IV broad-spectrum antibiotics per local policy, 500 mL balanced crystalloid bolus, serum lactate and strict hourly urine output.",
-          "Always check capillary blood glucose in any acutely confused patient (DE FG: Do not Ever Forget Glucose).",
+          "Always check capillary blood glucose in any acutely confused patient (DEFG: Do not Ever Forget Glucose).",
           "Escalate early to the Medical Registrar and Critical Care Outreach if hypotension or hyperlactataemia persists."
         ],
         references: [
@@ -958,7 +958,7 @@
             st.activeChips.trigger = "Trigger stopped";
             return {
               tone: "good", title: "Trigger stopped immediately",
-              text: "IV co-amoxiclav infusion switched off and giving set disconnected; IV cannula flushed and retained for resuscitation fluids."
+              text: "IV co-amoxiclav infusion switched off and giving set disconnected; dead space aspirated and discarded (never flush residual allergen into the vein), or a fresh large-bore cannula sited for resuscitation fluids."
             };
           }
         },
@@ -1322,7 +1322,7 @@
             st.activeChips.kcl = "KCl 40 mmol/L + hourly BM/ketones";
             return {
               tone: "good", title: "Potassium, basal insulin & monitoring prescribed",
-              text: "0.9% NaCl with KCl 40 mmol/L prescribed for bags 2 onwards (since K+ 4.1 is in the 3.5 to 5.5 mmol/L range). Usual long-acting basal insulin continued. Hourly capillary glucose and ketones ordered, with 10% glucose 125 mL/h ready to run alongside once glucose falls below 14.0 mmol/L."
+              text: "0.9% NaCl with KCl 40 mmol/L prescribed for bags 2 onwards (since K+ 4.1 is in the 3.5 to 5.5 mmol/L range). Usual long-acting basal insulin continued. Hourly capillary glucose and ketones ordered, with 10% glucose 125 mL/h ready to run alongside (and consider reducing FRIII to 0.05 units/kg/h per JBDS-IP 2023) once glucose falls below 14.0 mmol/L."
             };
           }
         },
@@ -1562,6 +1562,7 @@
           keywords: ["furosemide", "diuretic", "loop", "40", "80", "iv", "frusemide"],
           run: function (st) {
             st.flags.furosemideGiven = true;
+            st.flags.ivAccess = true;
             st.obs.rr = Math.max(24, st.obs.rr - 4);
             st.obs.spo2 = Math.min(97, st.obs.spo2 + 2);
             st.measured.rr = true; st.measured.spo2 = true;
@@ -1634,7 +1635,7 @@
           keywords: ["d", "disability", "acvpu", "gcs", "glucose"],
           run: function (st) {
             st.measured.acvpu = true;
-            return { tone: "info", title: "Disability assessment", text: "ACVPU: A, frightened and breathless but oriented. Capillary glucose 7.4 mmol/L." };
+            return { tone: "info", title: "Disability assessment", text: "ACVPU: A, frightened and breathless but orientated. Capillary glucose 7.4 mmol/L." };
           }
         },
         {
@@ -1680,6 +1681,7 @@
        ===================================================================== */
     {
       id: "ugib-shock",
+      number: 7,
       title: "Acute Upper GI Bleed (Hypovolaemic Shock)",
       system: "GI / Surgery",
       difficulty: "High Acuity",
@@ -1966,6 +1968,7 @@
        ===================================================================== */
     {
       id: "opioid-toxicity",
+      number: 8,
       title: "Acute Opioid Toxicity (Reduced GCS)",
       system: "Toxicology",
       difficulty: "High Acuity",
@@ -2065,10 +2068,10 @@
               id: "opioid_abg",
               name: "Arterial Blood Gas (ABG)",
               delaySec: 12,
-              summary: "pH 7.21, PaCO2 8.9 kPa (severe acute respiratory acidosis), HCO3- 25 mmol/L",
+              summary: "pH 7.21, PaCO2 8.6 kPa (severe acute respiratory acidosis), HCO3- 25 mmol/L",
               rows: [
                 { k: "pH", v: "7.21 (acute respiratory acidosis)", abnormal: true },
-                { k: "PaCO2", v: "8.9 kPa (severe hypercapnia)", abnormal: true },
+                { k: "PaCO2", v: "8.6 kPa (severe hypercapnia)", abnormal: true },
                 { k: "PaO2", v: "11.8 kPa (on O2)", abnormal: false },
                 { k: "HCO3- / Base Excess", v: "25 mmol/L / -1.2 mmol/L (uncompensated)", abnormal: false },
                 { k: "Lactate", v: "1.5 mmol/L", abnormal: false }
@@ -2101,7 +2104,7 @@
         {
           id: "assess_disability_glucose", tab: "D", group: "assess", essential: true,
           label: "Assess Disability (GCS, pinpoint pupils & capillary blood glucose)",
-          sub: "DE FG: never miss hypoglycaemia in reduced GCS",
+          sub: "DEFG: never miss hypoglycaemia in reduced GCS",
           keywords: ["disability", "gcs", "pupils", "pinpoint", "miosis", "glucose", "bm"],
           guideline: "RCUK ABCDE",
           rationale: "Reduced GCS always requires an immediate capillary blood glucose check alongside pupillary and GCS examination.",
@@ -2129,12 +2132,12 @@
             st.obs.sbp = 116;
             st.obs.dbp = 70;
             st.obs.acvpu = "A";
-            st.obs.gcs = "14 (E4 V4 M6)";
+            st.obs.gcs = "15 (E4 V5 M6)";
             st.measured.rr = true; st.measured.spo2 = true; st.measured.acvpu = true; st.measured.hr = true; st.measured.sbp = true;
             st.activeChips.naloxone = "IV Naloxone titrated (monitor re-sedation)";
             return {
-              tone: "good", title: "IV naloxone titrated: RR now 14/min, GCS 14",
-              text: "Titrated IV naloxone given (starting 100 to 200 micrograms increments up to 400 micrograms, or 400 micrograms IV stat in life-threatening overdose per BNF). Within 2 minutes RR rises to 14/min, SpO2 " + st.obs.spo2 + "% and she opens her eyes (GCS 14). Watch closely for re-sedation as naloxone lasts only 30 to 90 minutes!"
+              tone: "good", title: "IV naloxone titrated: RR now 14/min, GCS 15",
+              text: "Titrated IV naloxone given (starting 100 to 200 micrograms increments up to 400 micrograms, or 400 micrograms IV stat in life-threatening overdose per BNF). Within 2 minutes RR rises to 14/min, SpO2 " + st.obs.spo2 + "% and she opens her eyes and answers clearly (GCS 15). Watch closely for re-sedation as naloxone lasts only 30 to 90 minutes!"
             };
           }
         },
@@ -2200,7 +2203,7 @@
       debrief: {
         takeaways: [
           "Open the airway immediately (head-tilt/jaw thrust + NPA/OPA), consider left lateral recovery position if spontaneously breathing, disconnect opioid infusions/PCA, and apply 15 L/min O2 with BVM ready.",
-          "Always check capillary blood glucose in every patient with reduced GCS (DE FG) and send an ABG to quantify hypercapnic respiratory acidosis.",
+          "Always check capillary blood glucose in every patient with reduced GCS (DEFG) and send an ABG to quantify hypercapnic respiratory acidosis.",
           "Give titrated IV naloxone (BNF acute overdose: 400 micrograms IV, then 800 micrograms up to 2 doses at 1-min intervals; in post-op/pain patients titrate 100 to 200 micrograms IV increments to restore RR >= 12/min without acute severe pain; IM if no IV access).",
           "Never leave the patient on routine 4-hourly obs after a single naloxone dose: naloxone lasts 30 to 90 min, far shorter than morphine/oxycodone (especially in CKD where morphine-6-glucuronide accumulates)."
         ],
@@ -2355,7 +2358,7 @@
         },
         {
           id: "iv_calcium", tab: "C", group: "treat", essential: true,
-          label: "Give IV calcium gluconate 10% 30 mL (or calcium chloride 10% 10 mL) over 5 to 10 min",
+          label: "Give IV calcium gluconate 10% 30 mL over 10 min (or calcium chloride 10% 10 mL over 5 min)",
           sub: "UKKA 2023 / MHRA NatPSA: stabilises cardiac membrane (does not lower K+)",
           keywords: ["calcium", "gluconate", "chloride", "30 ml", "membrane", "stabilise"],
           guideline: "UKKA (2023) & MHRA Drug Safety Update (2023)",
@@ -2386,7 +2389,7 @@
             st.activeChips.insulin = "IV Insulin 10 u + 25 g Glucose (6 h BMs)";
             return {
               tone: "good", title: "IV insulin-glucose started & 6-hour BM chart prescribed",
-              text: "10 units IV soluble insulin (Actrapid) given with 25 g glucose (250 mL 10% glucose over 15 to 30 min). Mandatory capillary blood glucose monitoring scheduled at 15, 30, 60, 90, 120, 180, 240, 300 and 360 minutes to catch delayed hypoglycaemia in CKD/AKI."
+              text: "10 units IV soluble insulin (Actrapid) given with 25 g glucose (250 mL 10% glucose over 15 to 30 min). Because baseline glucose is < 7.0 mmol/L (6.3 mmol/L), UKKA 2023 also recommends a pre-emptive 10% glucose infusion (50 mL/h for 5 hours) alongside mandatory capillary blood glucose monitoring at 15, 30, 60, 90, 120, 180, 240, 300 and 360 minutes."
             };
           }
         },
@@ -2471,7 +2474,7 @@
             st.activeChips.drugs = "Ramipril & Spironolactone held";
             return {
               tone: "good", title: "Ramipril & spironolactone stopped; bladder scan 90 mL",
-              text: "Ramipril and spironolactone crossed off/held on drug chart; no K+-containing IV fluids prescribed. Temp 36.4 C, mild bilateral ankle oedema. Bladder scan 90 mL (no urinary retention; oliguric AKI on CKD4)."
+              text: "Ramipril and spironolactone crossed off/held on drug chart; no K+-containing IV fluids prescribed. Temp 36.4 °C, mild bilateral ankle oedema. Bladder scan 90 mL (no urinary retention; oliguric AKI on CKD4)."
             };
           }
         },
@@ -2505,7 +2508,7 @@
           }
         },
         {
-          id: "escalate_hyperk", tab: "ESC", group: "escalate", essential: true,
+          id: "escalate_hyperk", tab: "ESC", group: "escalate", essential: true, isSbar: true,
           label: "Escalate via SBAR to Medical Registrar & Renal / Critical Care",
           sub: "Definitive K+ removal: oral K+ binder (SZC) or urgent haemodialysis",
           keywords: ["escalate", "sbar", "renal", "registrar", "dialysis", "szc", "lokelma"],
@@ -2523,7 +2526,7 @@
       ],
       debrief: {
         takeaways: [
-          "UKKA 2023 & MHRA 2023 NatPSA: for hyperkalaemia with ECG changes, give IV calcium gluconate 10% 30 mL (6.8 mmol Ca2+) over 5 to 10 min, OR calcium chloride 10% 10 mL (6.8 mmol Ca2+) over 5 min via a secure large vein/central line. Never underdose with the outdated 10 mL calcium gluconate dose.",
+          "UKKA 2023 & MHRA 2023 NatPSA: for hyperkalaemia with ECG changes, give IV calcium gluconate 10% 30 mL (6.8 mmol Ca2+) over 10 min, OR calcium chloride 10% 10 mL (6.8 mmol Ca2+) over 5 min via a secure large vein/central line. Never underdose with the outdated 10 mL calcium gluconate dose.",
           "Calcium protects the myocardium immediately (repeat ECG at 5 to 10 min) but does NOT lower serum K+.",
           "Shift K+ intracellularly with IV soluble insulin 10 units in 25 g glucose (consider 5 units in low body weight / high hypoglycaemia-risk CKD patients per local protocol) PLUS nebulised salbutamol 10 to 20 mg, and prescribe mandatory capillary blood glucose monitoring for at least 6 hours.",
           "Stop all K+-raising drugs (ACEi/ARB, spironolactone, NSAIDs, trimethoprim) and escalate early to Renal / Critical Care for definitive K+ elimination (sodium zirconium cyclosilicate / patiromer or urgent haemodialysis)."
@@ -2552,7 +2555,7 @@
       initialObs: {
         rr: 34, spo2: 84, spo2Scale: 1, onOxygen: false, o2Label: "Room air",
         sbp: 78, dbp: 48, hr: 136, rhythm: "sinus-tachy", crt: 4,
-        acvpu: "A", gcs: "14 (E4 V4 M6, agitated)", temp: 36.6
+        acvpu: "C", gcs: "14 (E4 V4 M6, agitated)", temp: 36.6
       },
       tabs: STD_TABS,
       deterioration: {
@@ -2803,12 +2806,12 @@
             st.measured.temp = true;
             return {
               tone: "info", title: "Exposure: right subclavian surgical emphysema & rib bruising",
-              text: "Temp 36.6 C. Palpable subcutaneous emphysema around right subclavian CVC dressing; bruising over right 5th to 7th lateral ribs (no flail segment or open chest wound). Abdomen soft and non-tender."
+              text: "Temp 36.6 °C. Palpable subcutaneous emphysema around right subclavian CVC dressing; bruising over right 5th to 7th lateral ribs (no flail segment or open chest wound). Abdomen soft and non-tender."
             };
           }
         },
         {
-          id: "escalate_ptx", tab: "ESC", group: "escalate", essential: true,
+          id: "escalate_ptx", tab: "ESC", group: "escalate", essential: true, isSbar: true,
           label: "Put out 2222 emergency call / SBAR to Surgical Registrar & Critical Care",
           sub: "Immediate senior support for definitive drain & HDU monitoring",
           keywords: ["escalate", "2222", "sbar", "surgical", "trauma", "icu"],
@@ -2943,8 +2946,8 @@
         },
         {
           id: "circ_monitor_seizure", tab: "C", group: "treat", essential: true,
-          label: "Site patent IV cannula & attach continuous ECG / NIBP monitoring",
-          sub: "Essential for IV lorazepam & second-line antiseizure therapy",
+          label: "Assess Circulation & attach continuous ECG / NIBP monitoring",
+          sub: "Check pulse, BP, perfusion and continuous 3-lead ECG",
           keywords: ["iv", "cannula", "monitor", "ecg", "bp", "circulation"],
           guideline: "NICE NG217 & RCUK ABCDE",
           rationale: "Rapid IV access allows first-line IV lorazepam 4 mg and second-line IV levetiracetam; continuous ECG/BP monitoring tracks sympathetic surge and drug effects.",
@@ -2953,14 +2956,14 @@
             st.measured.hr = true; st.measured.sbp = true;
             st.activeChips.iv = "18G IV cannula + ECG monitor";
             return {
-              tone: "good", title: "18G IV cannula sited & continuous ECG/BP monitor attached",
-              text: "Secure 18G peripheral IV cannula sited and flushed. Continuous 3-lead ECG and NIBP running (HR " + st.obs.hr + "/min, BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg, CRT 2 s)."
+              tone: "info", title: "Continuous 3-lead ECG & NIBP monitor attached",
+              text: "Continuous 3-lead ECG and NIBP running (HR " + st.obs.hr + "/min sinus tachycardia, BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg, CRT 2 s). Now gain secure IV access and send baseline bloods."
             };
           }
         },
         {
           id: "iv_bloods_seizure", tab: "C", group: "investigate", essential: true,
-          label: "Site IV cannula, attach ECG/BP monitor & send VBG, U&Es, Ca2+/Mg2+, pregnancy test",
+          label: "Site 18G IV cannula & send VBG, U&Es, Ca2+/Mg2+, pregnancy test",
           sub: "Check electrolytes, acidosis & pregnancy status in woman of childbearing potential",
           keywords: ["iv", "cannula", "vbg", "electrolytes", "sodium", "calcium", "pregnancy", "hcg"],
           guideline: "NICE NG217 (Epilepsies)",
@@ -3043,7 +3046,7 @@
             st.activeChips.asm = "IV Levetiracetam 60 mg/kg";
             return {
               tone: "good", title: "Seizure terminated! Patient now post-ictal (SpO2 " + st.obs.spo2 + "%, HR 98/min)",
-              text: "IV levetiracetam 60 mg/kg (3.5 g for ~60 kg, max 4.5 g) infused over 10 minutes. Tonic-clonic activity ceases completely; patient is breathing regularly in the recovery position (post-ictal GCS 10). Keep continuous SpO2 and airway monitoring!"
+              text: "IV levetiracetam 60 mg/kg (3.6 g for 60 kg, max 4.5 g) infused over 10 minutes. Tonic-clonic activity ceases completely; patient is breathing regularly in the recovery position (post-ictal GCS 10). Keep continuous SpO2 and airway monitoring!"
             };
           }
         },
@@ -3074,12 +3077,12 @@
             st.measured.temp = true;
             return {
               tone: "info", title: "Exposure: epilepsy bracelet, lateral tongue bite, no rash",
-              text: "Temp 37.6 C, no non-blanching rash, no scalp haematoma. Lateral tongue bite noted. Wristband confirms epilepsy (lamotrigine); partner reports 3 days of vomiting and missed tablets."
+              text: "Temp 37.6 °C, no non-blanching rash, no scalp haematoma. Lateral tongue bite noted. Wristband confirms epilepsy (lamotrigine); partner reports 3 days of vomiting and missed tablets."
             };
           }
         },
         {
-          id: "escalate_seizure", tab: "ESC", group: "escalate", essential: true,
+          id: "escalate_seizure", tab: "ESC", group: "escalate", essential: true, isSbar: true,
           label: "Escalate early via SBAR to Senior A&E & Anaesthetics / ICU",
           sub: "Prepare for refractory status epilepticus (general anaesthesia / RSI)",
           keywords: ["escalate", "sbar", "anaesthetics", "icu", "refractory", "rsi"],
@@ -3371,12 +3374,12 @@
             st.measured.temp = true;
             return {
               tone: "info", title: "No active arterial tonsillar bleeding; ENT review requested",
-              text: "Temp 36.7 C. Gentle inspection shows dry tonsillar beds with only tiny old blood-stained secretions (no active arterial bleed). Anaesthetic chart confirms volatile extubation; ENT registrar informed."
+              text: "Temp 36.7 °C. Gentle inspection shows dry tonsillar beds with only tiny old blood-stained secretions (no active arterial bleed). Anaesthetic chart confirms volatile extubation; ENT registrar informed."
             };
           }
         },
         {
-          id: "escalate_laryngospasm", tab: "ESC", group: "escalate", essential: true,
+          id: "escalate_laryngospasm", tab: "ESC", group: "escalate", essential: true, isSbar: true,
           label: "Complete SBAR handover with Senior Anaesthetist & ENT team",
           sub: "Extended PACU monitoring for NPPE & recurrent obstruction",
           keywords: ["escalate", "sbar", "anaesthetist", "ent", "pacu", "handover"],
@@ -3437,7 +3440,7 @@
     },
     "acute-asthma": {
       stationSec: 600,
-      patientMeta: { name: "Miss Priya Nair", age: "26F", allergies: "Aspirin sensitivity", presentation: "Exhausted, single-word speech, PEFR 140 L/min (31% pred)" },
+      patientMeta: { name: "Miss Priya Nair", age: "26F", allergies: "NKDA", presentation: "Exhausted, single-word speech, PEFR 140 L/min (31% pred)" },
       initialPosture: "upright",
       optimalPosture: "upright",
       postureGuideline: "BTS / SIGN & NICE NG245 (2024)",
@@ -3460,7 +3463,7 @@
     },
     "copd-scale2": {
       stationSec: 600,
-      patientMeta: { name: "Mr Frank Davies", age: "71M", allergies: "NKDA", presentation: "Known CO2 retainer (NEWS2 Scale 2), SpO2 84%, purulent sputum" },
+      patientMeta: { name: "Mr Graham Holt", age: "68M", allergies: "NKDA", presentation: "Known CO2 retainer (NEWS2 Scale 2), SpO2 84%, purulent sputum" },
       initialPosture: "upright",
       optimalPosture: "upright",
       postureGuideline: "NICE NG115 & BTS Oxygen (2017)",
@@ -3483,7 +3486,7 @@
     },
     "anaphylaxis": {
       stationSec: 600,
-      patientMeta: { name: "Ms Hannah Okafor", age: "34F", allergies: "Penicillin reaction NOW", presentation: "Post IV co-amoxiclav: stridor, wheeze, BP 78/45, urticaria" },
+      patientMeta: { name: "Mr Liam O'Connor", age: "32M", allergies: "Penicillin reaction NOW", presentation: "Post IV co-amoxiclav: stridor, wheeze, BP 78/45, urticaria" },
       initialPosture: "upright",
       optimalPosture: "supine",
       postureGuideline: "RCUK Anaphylaxis Guideline (2021)",
@@ -3506,7 +3509,7 @@
     },
     "dka": {
       stationSec: 600,
-      patientMeta: { name: "Miss Chloe Turner", age: "22F", allergies: "NKDA", presentation: "T1DM, vomiting, Kussmaul breathing, ketones 5.8, pH 7.12" },
+      patientMeta: { name: "Miss Hannah Brooks", age: "22F", allergies: "NKDA", presentation: "T1DM, vomiting, Kussmaul breathing, ketones 5.8, pH 7.12" },
       initialPosture: "supine",
       optimalPosture: "supine",
       postureGuideline: "JBDS-IP (2023) DKA & RCUK ABCDE",
@@ -3616,7 +3619,7 @@
         { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 2000, abnormal: true, summary: "Marked bradycardia HR 44/min; urgent ECG!", finding: "Slow regular-to-irregular pulse at 44/min, BP 102/58 mmHg, S1+S2 quiet with no murmur. Urgent 12-lead ECG mandatory!" },
         { id: "abdomen", side: "right", label: "Abdomen & Bladder", short: "Abdomen", durationMs: 1700, abnormal: false, summary: "Soft, non-tender, bladder impalpable", finding: "Abdomen soft, non-tender, no suprapubic dullness (confirm with bladder scan for AKI)." },
         { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & IV", durationMs: 1800, abnormal: true, summary: "CRT 3 s, proximal leg weakness (4/5), mild oedema", finding: "Cool peripheries, CRT 3 s, bilateral proximal lower-limb weakness (4/5) from severe hyperkalaemia, mild ankle oedema. Needs large-bore IV access." },
-        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Pupils & GCS", durationMs: 1700, abnormal: false, summary: "GCS 15, fatigued; check baseline BM", finding: "Alert and oriented (GCS 15), pupils equal and reactive, fatigued. Check baseline capillary blood glucose before insulin-glucose." }
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Pupils & GCS", durationMs: 1700, abnormal: false, summary: "GCS 15, fatigued; check baseline BM", finding: "Alert and orientated (GCS 15), pupils equal and reactive, fatigued. Check baseline capillary blood glucose before insulin-glucose." }
       ]
     },
     "tension-pneumothorax": {
