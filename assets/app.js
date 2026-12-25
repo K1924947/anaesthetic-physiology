@@ -51,7 +51,12 @@
     "VQ_Oxygen_Delivery": { title: "V/Q and Oxygen Delivery", desc: "Dissociation curve, CaO2, DO2 and shunt", icon: "lungs", section: "learn", parent: "respiratory", tool: 1 },
     "Inhalational_MAC": { title: "Inhalational Uptake and MAC", desc: "FA/FI wash-in, solubility, cardiac output and MAC", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
     "IV_Kinetics_CSHT": { title: "IV Kinetics and CSHT", desc: "Context-sensitive half-time, 3-compartment and ke0", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
-    "Neuromuscular_Blockade": { title: "Neuromuscular Blockade and TOF", short: "NMB and TOF", desc: "TOF ratio, PTC, receptor occupancy and reversal", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 }
+    "Neuromuscular_Blockade": { title: "Neuromuscular Blockade and TOF", short: "NMB and TOF", desc: "TOF ratio, PTC, receptor occupancy and reversal", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
+    "Lung_Mechanics": { title: "Lung Mechanics and West's Zones", short: "Lung Mechanics", desc: "Compliance hysteresis, work of breathing and West's zones", icon: "lungs", section: "learn", parent: "respiratory", tool: 1 },
+    "Control_Of_Breathing": { title: "Control of Breathing and Drive", short: "Control of Breathing", desc: "CO2 and O2 drive curves, opioids, volatiles and COPD", icon: "lungs", section: "learn", parent: "respiratory", tool: 1 },
+    "Airway_Ventilation": { title: "Airway, Pre-Oxygenation and Ventilation", short: "Airway and Ventilation", desc: "Safe apnoea time, VCV vs PCV waveforms and DAS plans", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
+    "Local_Anaesthetics": { title: "Local Anaesthetics, pKa and LAST", short: "Local Anaesthetics", desc: "Unionised fraction, max dose calculator and Intralipid rescue", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
+    "Capnography_Monitoring": { title: "Capnography and Monitoring", short: "Capnography", desc: "Live kPa capnograph traces, PaCO2-EtCO2 gradient and presets", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 }
   };
   var TABS = [
     { id: "home", label: "Home", href: "./", icon: "home" },
@@ -951,7 +956,11 @@
     { id: "dka", title: "Diabetic Ketoacidosis (DKA)" },
     { id: "pulmonary-oedema", title: "Acute Cardiogenic Pulmonary Oedema" },
     { id: "ugib-shock", title: "Acute Upper GI Bleed (Hypovolaemic Shock)" },
-    { id: "opioid-toxicity", title: "Acute Opioid Toxicity (Reduced GCS)" }
+    { id: "opioid-toxicity", title: "Acute Opioid Toxicity (Reduced GCS)" },
+    { id: "hyperkalaemia-ecg", title: "Severe Hyperkalaemia with ECG Changes" },
+    { id: "tension-pneumothorax", title: "Tension Pneumothorax (Obstructive Shock)" },
+    { id: "status-epilepticus", title: "Convulsive Status Epilepticus" },
+    { id: "postop-laryngospasm", title: "Post-Operative Laryngospasm in Recovery" }
   ];
   var OSCE_CATALOG = [
     { id: "chest-pain-acs", title: "Acute Chest Pain (ACS / NSTEMI)" },
@@ -959,17 +968,24 @@
     { id: "thunderclap-headache", title: "Acute Severe Headache (SAH Red Flags)" },
     { id: "preop-assessment", title: "Pre-Operative Anaesthetic Assessment" },
     { id: "palpitations-thyroid", title: "Palpitations and Weight Loss (Thyrotoxicosis)" },
-    { id: "spinal-consent", title: "Spinal Anaesthesia Consent (Elective C-Section)" },
+    { id: "spinal-consent-cs", title: "Spinal Anaesthesia Consent (Elective C-Section)" },
     { id: "delirium-collateral", title: "Delirium Collateral History" },
     { id: "heart-failure-spikes", title: "Breaking Bad News (Heart Failure, SPIKES)" },
     { id: "postop-dvt-pe", title: "Post-Op DVT and Pulmonary Embolism" },
-    { id: "ectopic-pregnancy", title: "Acute Abdominal Pain (Ectopic Red Flag)" }
+    { id: "ectopic-pregnancy", title: "Acute Abdominal Pain (Ectopic Red Flag)" },
+    { id: "difficult-airway-preop", title: "Difficult Airway and GA Pre-Op Plan" },
+    { id: "cauda-equina", title: "Acute Back Pain and Cauda Equina Red Flags" },
+    { id: "paeds-fever-rash", title: "Paediatric Fever and Non-Blanching Rash" },
+    { id: "respect-dnacpr", title: "ReSPECT and DNACPR Discussion" },
+    { id: "duty-of-candour", title: "Medication Error and Duty of Candour" }
   ];
   var STUDY_QUIZ_SLUGS = [
     "ECG_Basics", "ECG_Conduction", "Cardiac_Action_Potential", "PV_Loop",
     "Cardiac_Murmurs", "Arterial_Waveform", "HF_Notes", "MI_Timeline",
     "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery",
-    "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade"
+    "Lung_Mechanics", "Control_Of_Breathing",
+    "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade",
+    "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring"
   ];
 
   function readJsonLS(key, fallback) {
@@ -1110,8 +1126,8 @@
       if (weakA2e) suggestions.push({ kind: "weak", label: "Review weak area", title: "A to E: " + weakA2e.item.title, sub: "Last score " + weakA2e.pct + "% (revisit ABCDE steps)", href: "A_to_E_Scenarios", icon: "target" });
       if (weakOsce) suggestions.push({ kind: "weak", label: "Review weak area", title: "OSCE: " + weakOsce.item.title, sub: "Best mark " + weakOsce.pct + "% (revisit mark scheme)", href: "OSCE_Stations", icon: "mic" });
       if (quiz.weakest && quiz.weakest.pct < 75) suggestions.push({ kind: "weak", label: "Review weak area", title: "Quiz: " + quiz.weakest.title, sub: "Best score " + quiz.weakest.pct + "%", href: quiz.weakest.href, icon: "learn" });
-      if (nextA2e && suggestions.length < 4) suggestions.push({ kind: "next", label: "Up next", title: "A to E: " + nextA2e.title, sub: "Not completed yet (8 cases total)", href: "A_to_E_Scenarios", icon: "target" });
-      if (nextOsce && suggestions.length < 4) suggestions.push({ kind: "next", label: "Up next", title: "OSCE: " + nextOsce.title, sub: "Not completed yet (10 stations total)", href: "OSCE_Stations", icon: "mic" });
+      if (nextA2e && suggestions.length < 4) suggestions.push({ kind: "next", label: "Up next", title: "A to E: " + nextA2e.title, sub: "Not completed yet (" + a2eTotal + " cases total)", href: "A_to_E_Scenarios", icon: "target" });
+      if (nextOsce && suggestions.length < 4) suggestions.push({ kind: "next", label: "Up next", title: "OSCE: " + nextOsce.title, sub: "Not completed yet (" + osceTotal + " stations total)", href: "OSCE_Stations", icon: "mic" });
       if (nextResus && suggestions.length < 4) suggestions.push({ kind: "next", label: "Up next", title: "Resus: " + nextResus.title, sub: "Not completed yet (28 cases total)", href: "Resus_Scenarios#case=" + encodeURIComponent(nextResus.id), icon: "resus" });
       if (suggestions.length < 4 && PAGES[nextStudySlug]) suggestions.push({ kind: "next", label: "Up next", title: "Study: " + PAGES[nextStudySlug].title, sub: PAGES[nextStudySlug].desc, href: nextStudySlug, icon: PAGES[nextStudySlug].icon || "learn" });
 
@@ -1131,8 +1147,8 @@
   var SEARCH_INDEX = [
     /* Learn hubs */
     { title: "Cardiac Hub", sub: "10 interactive ECG, loop and cardiac physiology tools", href: "cardiac", cat: "Learn", badge: "Learn", kw: "cardiac heart ecg hub physiology" },
-    { title: "Respiratory Hub", sub: "ABG, spirometry and V/Q oxygen delivery tools", href: "respiratory", cat: "Learn", badge: "Learn", kw: "respiratory lungs ventilation gas exchange hub" },
-    { title: "Anaesthetics Hub", sub: "Inhalational MAC, IV kinetics and neuromuscular blockade", href: "anaesthetics", cat: "Learn", badge: "Learn", kw: "anaesthetics anaesthesia pharmacology volatile tiva tof hub" },
+    { title: "Respiratory Hub", sub: "5 interactive tools: ABG, spirometry, V/Q, lung mechanics and breathing drive", href: "respiratory", cat: "Learn", badge: "Learn", kw: "respiratory lungs ventilation gas exchange compliance west zones chemoreceptor hub" },
+    { title: "Anaesthetics Hub", sub: "6 interactive tools: MAC, IV kinetics, NMB, airway, local anaesthetics and capnography", href: "anaesthetics", cat: "Learn", badge: "Learn", kw: "anaesthetics anaesthesia pharmacology volatile tiva tof airway local anaesthetics last capnography hub" },
 
     /* Learn interactive tools */
     { title: "ECG Basics", sub: "Waves, intervals, QTc and rate on standard 25 mm/s paper", href: "ECG_Basics", cat: "Learn", badge: "Learn", kw: "ecg waves intervals pr qrs qt qtc bazett rate paper axis st segment" },
@@ -1147,17 +1163,22 @@
     { title: "ABG and Acid-Base", sub: "Davenport diagram, pH, PaCO2, HCO3-, anion gap and A-a gradient", href: "ABG_Acid_Base", cat: "Learn", badge: "Learn", kw: "abg acid-base davenport henderson-hasselbalch ph paco2 hco3 bicarbonate anion gap winter a-a gradient metabolic acidosis alkalosis" },
     { title: "Spirometry and Flow-Volume Loops", sub: "Obstructive, restrictive and upper airway flow-volume patterns", href: "Spirometry", cat: "Learn", badge: "Learn", kw: "spirometry flow-volume loop fev1 fvc ratio obstructive restrictive asthma copd upper airway pft" },
     { title: "V/Q and Oxygen Delivery", sub: "Oxyhaemoglobin dissociation curve, Bohr effect, CaO2, DO2 and shunt", href: "VQ_Oxygen_Delivery", cat: "Learn", badge: "Learn", kw: "vq oxygen delivery dissociation curve bohr haldane p50 cao2 do2 shunt dead space west zones hpv" },
+    { title: "Lung Mechanics and West's Zones", sub: "Pressure-volume hysteresis, work of breathing, compliance and upright West's zones", href: "Lung_Mechanics", cat: "Learn", badge: "Learn", kw: "lung mechanics west's zones west zones compliance hysteresis pressure volume loop work of breathing emphysema fibrosis ards surfactant peep pap" },
+    { title: "Control of Breathing and Drive", sub: "Hypercapnic CO2 and hypoxic O2 ventilatory drive curves, opioids, volatiles and COPD", href: "Control_Of_Breathing", cat: "Learn", badge: "Learn", kw: "control of breathing chemoreceptor hypercapnic hypoxic ventilatory drive co2 o2 opioids volatile propofol 0.1 mac copd metabolic acidosis" },
     { title: "Inhalational Uptake and MAC", sub: "FA/FI wash-in, blood-gas solubility, cardiac output and MAC", href: "Inhalational_MAC", cat: "Learn", badge: "Learn", kw: "inhalational mac fa fi wash-in solubility sevoflurane desflurane isoflurane nitrous oxide cardiac output volatile" },
     { title: "IV Kinetics and CSHT", sub: "Context-sensitive half-time, 3-compartment model and ke0", href: "IV_Kinetics_CSHT", cat: "Learn", badge: "Learn", kw: "iv kinetics csht context-sensitive half-time 3-compartment propofol remifentanil fentanyl tiva ke0 effect-site" },
     { title: "Neuromuscular Blockade and TOF", sub: "TOF ratio, PTC, receptor occupancy and sugammadex/neostigmine", href: "Neuromuscular_Blockade", cat: "Learn", badge: "Learn", kw: "neuromuscular blockade nmb tof train of four ptc rocuronium suxamethonium sugammadex neostigmine fade reversal" },
+    { title: "Airway, Pre-Oxygenation and Ventilation", sub: "Safe apnoea time, THRIVE, VCV vs PCV waveforms and DAS Plan A to D", href: "Airway_Ventilation", cat: "Learn", badge: "Learn", kw: "airway pre-oxygenation preoxygenation ventilation safe apnoea thrive vcv pcv waveforms compliance resistance peep das 2015 2025 plan a b c d" },
+    { title: "Local Anaesthetics, pKa and LAST", sub: "Henderson-Hasselbalch unionised curve, BNF max dose calculator and AoA Intralipid rescue", href: "Local_Anaesthetics", cat: "Learn", badge: "Learn", kw: "local anaesthetics pka last toxicity intralipid lipid rescue aoa 2023 henderson-hasselbalch unionised lidocaine bupivacaine levobupivacaine ropivacaine prilocaine max dose methaemoglobinaemia" },
+    { title: "Capnography and Monitoring", sub: "Live kPa capnograph across 9 presets, PaCO2-EtCO2 gradient and spot-the-trace quiz", href: "Capnography_Monitoring", cat: "Learn", badge: "Learn", kw: "capnography monitoring etco2 paco2 gradient kpa shark fin bronchospasm oesophageal intubation disconnection rebreathing curare cleft rosc malignant hyperthermia pe" },
 
     /* Practise modules */
     { title: "Resus Scenarios", sub: "28 RCUK cardiac arrest and peri-arrest cases with live monitor", href: "Resus_Scenarios", cat: "Resus", badge: "Resus", kw: "resus als cardiac arrest vf vt pea asystole rcuk defibrillation adrenaline amiodarone bradycardia tachycardia" },
-    { title: "A to E Scenarios", sub: "8 structured ABCDE acute ward-cover cases with NEWS2 and SBAR", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "a to e abcde news2 sbar acute ward cover deterioration escalation body map" },
-    { title: "OSCE Stations", sub: "10 voice-enabled simulated patient stations with UK mark schemes", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "osce voice microphone speak patients history taking communication mark scheme" },
+    { title: "A to E Scenarios", sub: "12 structured ABCDE acute ward-cover cases with NEWS2 and SBAR", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "a to e abcde news2 sbar acute ward cover deterioration escalation body map" },
+    { title: "OSCE Stations", sub: "15 voice-enabled simulated patient stations with UK mark schemes", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "osce voice microphone speak patients history taking communication mark scheme" },
     { title: "ECG Rhythm Quiz", sub: "Name the rhythm on the strip with timed challenge mode", href: "ECG_Rhythm_Quiz", cat: "Resus", badge: "Practise", kw: "ecg rhythm quiz strip arrhythmia af flutter svt wpw heart block torsades vt vf" },
 
-    /* All 8 A to E Scenarios */
+    /* All 12 A to E Scenarios */
     { title: "A to E: Red-Flag Sepsis (Urosepsis)", sub: "NEWS2 Scale 1, Sepsis Six, NICE NG51 / NG253", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "urosepsis sepsis red flag news2 sepsis six nice ng51 ng253 lactate antibiotics fluids" },
     { title: "A to E: Acute Life-Threatening Asthma", sub: "Silent chest, salbutamol, ipratropium, IV magnesium, BTS/SIGN", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "asthma silent chest wheeze salbutamol ipratropium magnesium hydrocortisone bts sign" },
     { title: "A to E: Hypercapnic COPD Exacerbation (Scale 2)", sub: "NEWS2 Scale 2, 88-92% Venturi target, NIV, NICE NG115", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "copd scale 2 88 92 venturi type 2 respiratory failure niv bipap hypercapnia nice ng115" },
@@ -1166,8 +1187,12 @@
     { title: "A to E: Acute Cardiogenic Pulmonary Oedema", sub: "Sit upright, oxygen, furosemide, nitrates/CPAP, NICE CG187", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "apo acute pulmonary oedema heart failure cpap furosemide gtn nitrates nice cg187" },
     { title: "A to E: Acute Upper GI Bleed (Hypovolaemic Shock)", sub: "Major haemorrhage, IV access, transfusion, NICE CG141 / BSG", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "ugib upper gi bleed haematemesis melaena hypovolaemic shock transfusion nice cg141 bsg" },
     { title: "A to E: Acute Opioid Toxicity (Reduced GCS)", sub: "Pinpoint pupils, respiratory depression, naloxone 400 micrograms", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "opioid toxicity overdose morphine pinpoint pupils respiratory depression naloxone 400 micrograms bnf toxbase gcs" },
+    { title: "A to E: Severe Hyperkalaemia with ECG Changes", sub: "30 mL 10% calcium gluconate, insulin-glucose, salbutamol, UKKA 2023", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "hyperkalaemia potassium ecg peaked t waves calcium gluconate 30 ml insulin glucose salbutamol ukka 2023 mhra" },
+    { title: "A to E: Tension Pneumothorax (Obstructive Shock)", sub: "Immediate needle decompression without delaying for CXR, chest drain, ATLS / BTS", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "tension pneumothorax obstructive shock tracheal deviation needle decompression thoracostomy chest drain atls bts 2023" },
+    { title: "A to E: Convulsive Status Epilepticus", sub: "Recovery position, BM check, IV lorazepam, IV levetiracetam, NICE NG217", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "status epilepticus seizure fit lorazepam levetiracetam recovery position bm glucose nice ng217 mhra valproate" },
+    { title: "A to E: Post-Operative Laryngospasm in Recovery", sub: "Senior anaesthetist call, 100% O2 CPAP, Larson's manoeuvre, propofol/suxamethonium, AoA QRH", href: "A_to_E_Scenarios", cat: "A to E", badge: "A to E", kw: "laryngospasm post-operative recovery airway obstruction cpap larson manoeuvre propofol suxamethonium aoa qrh nap4" },
 
-    /* All 10 OSCE Stations */
+    /* All 15 OSCE Stations */
     { title: "OSCE: Acute Chest Pain (ACS / NSTEMI)", sub: "SOCRATES, cardiac red flags, troponin, NICE NG185", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "chest pain acs nstemi socrates troponin nice ng185 angina" },
     { title: "OSCE: Shortness of Breath and Wheeze (Asthma)", sub: "Control review, inhaler technique, peak flow, BTS/SIGN / NG245", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "shortness of breath wheeze asthma inhaler technique peak flow feno nice ng245" },
     { title: "OSCE: Acute Severe Headache (Thunderclap / SAH)", sub: "Subarachnoid haemorrhage red flags, meningism, NICE NG228", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "headache thunderclap sah subarachnoid haemorrhage meningism red flags nice ng228" },
@@ -1177,7 +1202,12 @@
     { title: "OSCE: Delirium Collateral History", sub: "Acute confusion, 4AT, PINCHME causes, NICE CG103", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "delirium collateral history confusion 4at dementia elderly pinchme nice cg103" },
     { title: "OSCE: Breaking Bad News (Heart Failure, SPIKES)", sub: "Delivering a new heart failure diagnosis with empathy", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "breaking bad news spikes heart failure diagnosis communication empathy prognosis" },
     { title: "OSCE: Post-Op DVT and Pulmonary Embolism (PE)", sub: "Wells score, calf swelling, pleuritic pain, VTE, NICE NG158", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "post-op dvt pe pulmonary embolism wells score calf swelling pleuritic vte nice ng158" },
-    { title: "OSCE: Acute Abdominal Pain (Ectopic Pregnancy Red Flag)", sub: "Early pregnancy red flags, beta-hCG, NICE NG126", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "abdominal pain ectopic pregnancy red flag beta hcg pregnancy test gynaecology nice ng126" }
+    { title: "OSCE: Acute Abdominal Pain (Ectopic Pregnancy Red Flag)", sub: "Early pregnancy red flags, beta-hCG, NICE NG126", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "abdominal pain ectopic pregnancy red flag beta hcg pregnancy test gynaecology nice ng126" },
+    { title: "OSCE: Difficult Airway and GA Pre-Op Plan", sub: "DAS 2020 Awake Tracheal Intubation, STOP-BANG, AoA fasting", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "difficult airway pre-op preoperative awake tracheal intubation ati das 2020 mallampati stop-bang osa fasting aoa" },
+    { title: "OSCE: Acute Back Pain and Cauda Equina Red Flags", sub: "Saddle sensation, urinary retention, DRE, bladder scan, GIRFT 2023 / NICE NG59", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "cauda equina back pain saddle anaesthesia urinary retention dre bladder scan mri girft 2023 nice ng59" },
+    { title: "OSCE: Paediatric Fever and Non-Blanching Rash", sub: "Worried parent, NICE NG143 traffic-light red flags, meningococcal sepsis, NICE NG240", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "paediatric fever non-blanching rash meningococcal sepsis meningitis tumbler test worried parent nice ng143 ng240" },
+    { title: "OSCE: ReSPECT and DNACPR Discussion", sub: "Ceilings of care, CPR outcomes, mental capacity, RCUK ReSPECT / GMC", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "respect dnacpr resuscitation ceilings of care cpr mental capacity escalation rcuk gmc" },
+    { title: "OSCE: Medication Error and Duty of Candour", sub: "Open apology, clinical safety, incident reporting, GMC / CQC Reg 20", href: "OSCE_Stations", cat: "OSCE", badge: "OSCE", kw: "duty of candour medication error apology honest open datix incident cqc reg 20 gmc" }
   ];
 
   var openQuickSearchFn = function () {};

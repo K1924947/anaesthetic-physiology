@@ -2821,8 +2821,8 @@
       durationSec: 480,
       candidateRole: "FY2 doctor in Paediatric A&E",
       patient: {
-        name: "Mrs Hannah Patel (Mother of Leo, 3y)",
-        firstName: "Hannah",
+        name: "Mrs Meera Patel (Mother of Leo, 3y)",
+        firstName: "Meera",
         age: 33,
         dob: "19 May 1993",
         sex: "female",
@@ -2836,7 +2836,7 @@
           defaultExpression: "anxious"
         }
       },
-      briefing: "You are the FY2 doctor in Paediatric A&E. Mrs Hannah Patel (33) has rushed in with her 3-year-old son Leo (weight 15 kg), who has had a high fever today, became very drowsy and floppy two hours ago, and has just developed purple spots on his tummy. Communicate empathetically with a terrified parent, take a rapid focused paediatric history (NICE NG143 traffic-light red flags, fluids, immunisations, contacts), review Leo's observations and exam, and explain your immediate life-saving management plan per NICE NG240.",
+      briefing: "You are the FY2 doctor in Paediatric A&E. Mrs Meera Patel (33) has rushed in with her 3-year-old son Leo (weight 15 kg), who has had a high fever today, became very drowsy and floppy two hours ago, and has just developed purple spots on his tummy. Communicate empathetically with a terrified parent, take a rapid focused paediatric history (NICE NG143 traffic-light red flags, fluids, immunisations, contacts), review Leo's observations and exam, and explain your immediate life-saving management plan per NICE NG240.",
       openingLine: "Doctor, please help him! Leo is burning up, he has gone completely floppy and sleepy, and I just found these purple spots on his tummy that will not fade when I press a glass on them. Is it meningitis?",
       observations: {
         rr: { val: "42 /min", abnormal: true },
@@ -2901,7 +2901,7 @@
           checklistId: "open_id",
           tag: "Opening, ID & Empathy",
           patterns: ["name and", "confirm your name", "date of birth", "my name is", "i am dr", "i'm dr", "right thing", "frightening", "scary", "hello", "good morning", "good afternoon"],
-          reply: "I am Hannah Patel, and Leo's date of birth is 14 April 2023. Thank you, I am just so terrified for him.",
+          reply: "I am Meera Patel, and Leo's date of birth is 14 April 2023. Thank you, I am just so terrified for him.",
           expression: "anxious"
         },
         {
@@ -2974,7 +2974,7 @@
         "I am sorry, I am just panicking. Can you tell me what is happening next for Leo?"
       ],
       checklist: [
-        { id: "open_id", domain: "opening", label: "Introduces self, validates frightened parent and confirms ID", detail: "Calm, empathetic opening, praises bringing Leo straight in, confirms Hannah Patel and Leo's DOB." },
+        { id: "open_id", domain: "opening", label: "Introduces self, validates frightened parent and confirms ID", detail: "Calm, empathetic opening, praises bringing Leo straight in, confirms Meera Patel and Leo's DOB." },
         { id: "hpc_timeline", domain: "hpc", label: "Establishes rapid timeline of fever and drowsiness", detail: "Fever 39.2 C since 8 am, acutely drowsy and floppy for 2 hours." },
         { id: "rf_rash_perfusion", domain: "red_flags", label: "Screens NICE NG143 red flags: non-blanching rash and cold/mottled peripheries", detail: "Spreading purple non-blanching spots (tumbler test positive) and cold mottled extremities." },
         { id: "rf_fluids_neuro", domain: "red_flags", label: "Screens hydration (wet nappies), meningism, limb pain and seizures", detail: "No wet nappy > 6 h, vomiting, photophobia, early leg pain (classic meningococcal red flag), no seizures." },
