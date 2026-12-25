@@ -603,6 +603,31 @@ html[data-scheme="dark"] .pt-quiz-badge.is-wrong {
   font-size: 12.5px;
   color: var(--muted);
 }
+/* Keyboard hint: desktop (fine pointer) only, hidden on touch screens */
+.pt-quiz-kbd-desktop { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .pt-quiz-kbd-desktop { display: inline; }
+}
+.pt-quiz-best {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.pt-quiz-copy.is-copied {
+  border-color: var(--primary);
+  border-style: dashed;
+  border-width: 2px;
+}
+.pt-quiz-copy-status {
+  align-self: center;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.pt-quiz-copy-status:empty { display: none; }
 
 /* Summary progress bar and review accordion */
 .pt-quiz-bar-wrap {

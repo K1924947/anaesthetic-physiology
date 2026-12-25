@@ -3,8 +3,9 @@
    2. Test yourself! interactive quiz controller with question navigator pills,
       revisiting answered questions with locked options and explanations,
       preset spoiler hiding while unanswered (S-170), no double-scoring (S-218),
-      keyboard shortcuts (ArrowLeft/ArrowRight, 1-4), and an end-of-quiz
-      summary with All / Missed only review and Retry missed only. */
+      keyboard shortcuts (ArrowLeft/ArrowRight, 1-4 or A-D, Enter for Next),
+      best-score persistence for the Progress page, and an end-of-quiz
+      summary with All / Missed only review, Retry missed only and Copy missed notes. */
 (function () {
   "use strict";
 
@@ -36,6 +37,105 @@
     });
   }
 
+  /* Best quiz scores, stored through PhysioStore as "study.quizzes"
+     (localStorage "physiolab:v1:study.quizzes"), the map the Progress page reads:
+     { Slug: { best, bestPct, total, attempts, lastPct, title, at } } */
+  var BEST_KEY = "study.quizzes";
+
+  function quizSlug() {
+    var path = (location.pathname || "").split("/").pop() || "";
+    path = path.replace(/\.html?$/i, "");
+    return path || "index";
+  }
+
+  function readBestMap() {
+    var map = null;
+    try {
+      if (window.PhysioStore) map = window.PhysioStore.get(BEST_KEY, null);
+      else {
+        var raw = localStorage.getItem("physiolab:v1:" + BEST_KEY);
+        map = raw ? JSON.parse(raw) : null;
+      }
+    } catch (e) { map = null; }
+    return map && typeof map === "object" && !Array.isArray(map) ? map : {};
+  }
+
+  function writeBestMap(map) {
+    try {
+      if (window.PhysioStore) window.PhysioStore.set(BEST_KEY, map);
+      else localStorage.setItem("physiolab:v1:" + BEST_KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
+
+  function entryPct(entry) {
+    if (!entry || typeof entry !== "object") return null;
+    if (typeof entry.bestPct === "number") return entry.bestPct;
+    if (typeof entry.pct === "number") return entry.pct;
+    if (entry.total) return Math.round((entry.best || entry.score || 0) / entry.total * 100);
+    return null;
+  }
+
+  function readBest(slug) {
+    var entry = readBestMap()[slug];
+    return entryPct(entry) == null ? null : entry;
+  }
+
+  /* Records a completed full attempt. The stored best is never lowered. */
+  function recordBest(slug, right, total, title) {
+    if (!total) return null;
+    var map = readBestMap();
+    var prev = map[slug] && typeof map[slug] === "object" ? map[slug] : null;
+    var prevPct = entryPct(prev);
+    var pct = Math.round(right / total * 100);
+    var entry = prev ? Object.assign({}, prev) : {};
+    entry.attempts = (Number(entry.attempts) || 0) + 1;
+    entry.lastPct = pct;
+    entry.title = title || entry.title || slug;
+    entry.at = Date.now();
+    if (prevPct == null || pct > prevPct) {
+      entry.best = right;
+      entry.bestPct = pct;
+      entry.total = total;
+    } else {
+      entry.bestPct = prevPct;
+      if (typeof entry.best !== "number" && prev.total) entry.best = Math.round(prevPct / 100 * prev.total);
+      if (!entry.total) entry.total = total;
+    }
+    entry.completed = true;
+    map[slug] = entry;
+    writeBestMap(map);
+    return entry;
+  }
+
+  function plainText(html) {
+    var d = document.createElement("div");
+    d.innerHTML = String(html == null ? "" : html);
+    return (d.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function copyText(text) {
+    function fallback() {
+      return new Promise(function (resolve, reject) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        if (ok) resolve(); else reject(new Error("copy failed"));
+      });
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).catch(fallback);
+    }
+    return fallback();
+  }
+
   function initQuiz(opts) {
     var toggleBtn = document.getElementById(opts.toggleId || "predictToggle");
     var scoreEl = document.getElementById(opts.scoreId || "testBannerScore");
@@ -49,6 +149,11 @@
     var activeIndices = allQuestions.map(function (_, i) { return i; });
     var pos = 0;
     var answers = {}; // map origIdx -> { choice: number, correct: boolean }
+    var slug = opts.slug || quizSlug();
+    var h1 = document.querySelector("h1");
+    var topicTitle = (h1 && h1.textContent.trim()) || document.title.split(" · ")[0].trim() || slug;
+    var fullRunRecorded = false; // one best-score record per full run
+    var copyStatus = ""; // "" | "copied" | "failed"
 
     function answeredCount() {
       var n = 0;
@@ -103,6 +208,29 @@
       }
       box.hidden = !open;
       syncSpoilerMask();
+    }
+
+    function fullRunComplete() {
+      for (var i = 0; i < allQuestions.length; i++) {
+        if (!answers[i]) return false;
+      }
+      return true;
+    }
+
+    function fullCorrectCount() {
+      var n = 0;
+      for (var i = 0; i < allQuestions.length; i++) {
+        if (answers[i] && answers[i].correct) n += 1;
+      }
+      return n;
+    }
+
+    /* A full run is complete once every question has an answer. A "Retry missed
+       only" round fills the gaps, so the improved full score can raise the best. */
+    function maybeRecordFullRun() {
+      if (fullRunRecorded || !fullRunComplete()) return;
+      fullRunRecorded = true;
+      recordBest(slug, fullCorrectCount(), allQuestions.length, topicTitle);
     }
 
     function buildNavBar() {
@@ -238,6 +366,7 @@
             if (answers[origIdx]) return; // never double-score (S-218)
             var isRight = oi === q.answer;
             answers[origIdx] = { choice: oi, correct: isRight };
+            maybeRecordFullRun();
             updateBanner();
             renderQuestion();
           });
@@ -335,8 +464,41 @@
 
       var hint = document.createElement("p");
       hint.className = "pt-quiz-kbd-hint";
-      hint.textContent = "Tip: click any numbered pill above to revisit an answered question, or use Left/Right arrows and keys 1 to 4.";
+      hint.appendChild(document.createTextNode("Tip: tap any numbered pill above to revisit an answered question."));
+      var kbd = document.createElement("span");
+      kbd.className = "pt-quiz-kbd-desktop";
+      kbd.textContent = " Keyboard: 1 to 4 (or A to D) to answer, Left/Right arrows to move between questions, Enter for Next once answered.";
+      hint.appendChild(kbd);
       box.appendChild(hint);
+    }
+
+    function buildNotesText(missedOnly) {
+      var lines = [];
+      var picked = [];
+      allQuestions.forEach(function (q, oi) {
+        var rec = answers[oi];
+        if (!rec) return;
+        if (missedOnly && rec.correct) return;
+        picked.push(oi);
+      });
+      lines.push("# " + topicTitle + ": " + (missedOnly ? "missed quiz questions" : "quiz study notes"));
+      lines.push("");
+      lines.push("Score: " + fullCorrectCount() + " / " + allQuestions.length + (missedOnly ? " (" + picked.length + " missed)" : ""));
+      picked.forEach(function (oi) {
+        var q = allQuestions[oi];
+        var rec = answers[oi];
+        lines.push("");
+        lines.push("## Q" + (oi + 1) + ". " + plainText(q.prompt));
+        if (q.stem) lines.push(plainText(q.stem));
+        lines.push("");
+        lines.push("- Your answer: " + plainText(q.options[rec.choice]) + (rec.correct ? " (correct)" : ""));
+        if (!rec.correct) lines.push("- Correct answer: " + plainText(q.options[q.answer]));
+        var exp = plainText(q.explain);
+        if (exp) lines.push("- Explanation: " + exp);
+        if (q.takeaway) lines.push("- Key takeaway: " + plainText(q.takeaway));
+      });
+      lines.push("");
+      return lines.join("\n");
     }
 
     function renderSummary() {
@@ -366,6 +528,17 @@
         ? "Full marks: " + right + " / " + total + " (" + pct + "%)"
         : "You scored " + right + " / " + total + " (" + pct + "%)";
       box.appendChild(headline);
+
+      maybeRecordFullRun();
+      var bestEntry = readBest(slug);
+      if (bestEntry) {
+        var bestP = document.createElement("p");
+        bestP.className = "pt-quiz-best";
+        var bestTxt = "Best score: " + bestEntry.bestPct + "%";
+        if (typeof bestEntry.best === "number" && bestEntry.total) bestTxt += " (" + bestEntry.best + " / " + bestEntry.total + ")";
+        bestP.textContent = bestTxt + ". Saved on this device and shown on your Progress page.";
+        box.appendChild(bestP);
+      }
 
       // Colour-blind-safe progress bar with text labels
       var barWrap = document.createElement("div");
@@ -400,6 +573,8 @@
         retryMissedBtn.addEventListener("click", function () {
           activeIndices = missed.slice();
           activeIndices.forEach(function (oi) { delete answers[oi]; });
+          fullRunRecorded = false;
+          copyStatus = "";
           pos = 0;
           view = "question";
           summaryFilter = "all";
@@ -416,6 +591,8 @@
       restartBtn.addEventListener("click", function () {
         activeIndices = allQuestions.map(function (_, i) { return i; });
         answers = {};
+        fullRunRecorded = false;
+        copyStatus = "";
         pos = 0;
         view = "question";
         summaryFilter = "all";
@@ -434,6 +611,42 @@
         render();
       });
       actions.appendChild(reviewQ1Btn);
+
+      var copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "pt-btn pt-quiz-copy" + (copyStatus === "copied" ? " is-copied" : "");
+      var copyLabel = missed.length > 0 ? "Copy missed notes" : "Copy study notes";
+      copyBtn.textContent = copyStatus === "copied" ? "Copied!" : copyLabel;
+      copyBtn.addEventListener("click", function () {
+        var text = buildNotesText(missed.length > 0);
+        copyText(text).then(function () {
+          copyStatus = "copied";
+        }, function () {
+          copyStatus = "failed";
+        }).then(function () {
+          if (view !== "summary") return;
+          renderSummary();
+          var again = box.querySelector(".pt-quiz-copy");
+          if (again) again.focus({ preventScroll: true });
+          setTimeout(function () {
+            if (copyStatus === "copied") {
+              copyStatus = "";
+              var b = box.querySelector(".pt-quiz-copy");
+              if (b && view === "summary") { b.textContent = copyLabel; b.classList.remove("is-copied"); }
+            }
+          }, 2500);
+        });
+      });
+      actions.appendChild(copyBtn);
+
+      var copyLive = document.createElement("span");
+      copyLive.className = "pt-quiz-copy-status";
+      copyLive.setAttribute("role", "status");
+      copyLive.setAttribute("aria-live", "polite");
+      copyLive.textContent = copyStatus === "copied"
+        ? "Copied " + (missed.length > 0 ? "missed" : "study") + " notes to the clipboard."
+        : (copyStatus === "failed" ? "Could not copy. Your browser blocked clipboard access." : "");
+      actions.appendChild(copyLive);
       box.appendChild(actions);
 
       // Filter row
@@ -547,29 +760,96 @@
       else renderQuestion();
     }
 
-    // Keyboard support inside quiz box
-    box.addEventListener("keydown", function (e) {
-      if (!open || view !== "question") return;
-      var tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
-      if (e.key === "ArrowLeft" && pos > 0) {
-        e.preventDefault();
+    // Keyboard shortcuts: active while the open quiz is on screen, wherever focus is,
+    // except inside text fields, selects or sliders, on the Revise tabs, or while Quick Search is open.
+    function quizOnScreen() {
+      if (!open || box.hidden) return false;
+      var r = box.getBoundingClientRect();
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      return r.height > 0 && r.bottom > 0 && r.top < vh;
+    }
+
+    function searchModalOpen() {
+      var m = document.getElementById("appSearchModal");
+      return !!(m && !m.hidden);
+    }
+
+    function isEditableTarget(el) {
+      if (!el || el === document.body || el === document.documentElement) return false;
+      var tag = el.tagName ? el.tagName.toLowerCase() : "";
+      if (tag === "textarea" || tag === "select") return true;
+      if (tag === "input") return true; // text fields, ranges and other sliders
+      if (el.isContentEditable) return true;
+      var role = el.getAttribute && el.getAttribute("role");
+      return role === "slider" || role === "textbox" || role === "searchbox" || role === "combobox" || role === "spinbutton";
+    }
+
+    function goPrev() {
+      if (view === "summary") {
+        view = "question";
+        pos = activeIndices.length - 1;
+        render();
+        return true;
+      }
+      if (pos > 0) {
         pos -= 1;
         render();
-      } else if (e.key === "ArrowRight" && pos + 1 < activeIndices.length) {
-        e.preventDefault();
+        return true;
+      }
+      return false;
+    }
+
+    function goNext() {
+      if (view !== "question") return false;
+      if (pos + 1 < activeIndices.length) {
         pos += 1;
         render();
-      } else if (/^[1-9]$/.test(e.key)) {
-        var origIdx = activeIndices[pos];
-        if (!answers[origIdx]) {
-          var oi = parseInt(e.key, 10) - 1;
-          var btn = box.querySelector('.pt-quiz-opt[data-opt-index="' + oi + '"]');
-          if (btn && !btn.disabled) {
-            e.preventDefault();
-            btn.click();
-          }
-        }
+        return true;
+      }
+      if (answeredCount() === activeIndices.length) {
+        view = "summary";
+        render();
+        return true;
+      }
+      return false;
+    }
+
+    document.addEventListener("keydown", function (e) {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!quizOnScreen() || searchModalOpen()) return;
+      var t = e.target;
+      if (isEditableTarget(t)) return;
+      if (t && t.closest && t.closest(".revise-tabs")) return;
+
+      if (e.key === "ArrowLeft") {
+        if (goPrev()) e.preventDefault();
+        return;
+      }
+      if (e.key === "ArrowRight") {
+        if (goNext()) e.preventDefault();
+        return;
+      }
+      if (view !== "question") return;
+
+      if (e.key === "Enter") {
+        // Let a focused button, link or disclosure keep its own Enter action.
+        var tag = t && t.tagName ? t.tagName.toLowerCase() : "";
+        if (tag === "button" || tag === "a" || tag === "summary" || (t && t.closest && t.closest("[role=\"button\"]"))) return;
+        var cur = answers[activeIndices[pos]];
+        if (cur && goNext()) e.preventDefault();
+        return;
+      }
+
+      var oi = -1;
+      if (/^[1-9]$/.test(e.key)) oi = parseInt(e.key, 10) - 1;
+      else if (/^[a-dA-D]$/.test(e.key)) oi = e.key.toLowerCase().charCodeAt(0) - 97;
+      if (oi < 0) return;
+      var origIdx = activeIndices[pos];
+      if (answers[origIdx]) return; // answered questions stay locked (S-218)
+      var btn = box.querySelector('.pt-quiz-opt[data-opt-index="' + oi + '"]');
+      if (btn && !btn.disabled) {
+        e.preventDefault();
+        btn.click();
       }
     });
 
