@@ -103,6 +103,8 @@
     view: "lobby", /* "lobby" | "station" | "debrief" */
     mode: "practice", /* "practice" | "exam" */
     activeFilter: "all", /* "all" | "ae" | "gp" | "ward" | "anaesthetics" */
+    lobbyQuery: "",
+    stuckHintsOpen: false,
     speechRate: 1.0,
     progressStripOpen: true,
     station: null,
@@ -650,8 +652,31 @@
           tBox.classList.toggle("is-warning", state.remainingSec <= 60 && state.remainingSec > 0);
           tBox.classList.toggle("is-expired", state.remainingSec === 0);
         }
+        updatePaceBadge();
       }
     }, 1000);
+  }
+
+  function paceInfo() {
+    if (state.remainingSec === 0) return { text: "Time up", cls: "is-up" };
+    if (state.remainingSec <= 120) return { text: Math.ceil(state.remainingSec / 60) + " min left", cls: "is-low" };
+    return null;
+  }
+
+  function paceBadgeHtml() {
+    var p = paceInfo();
+    return '<span id="oscePaceBadge" class="osce-pace-badge' + (p ? " " + p.cls : "") + '"' + (p ? "" : " hidden") + '>' +
+      (p ? (p.cls === "is-up" ? "\u25A0 " : "! ") + p.text : "") + '</span>';
+  }
+
+  function updatePaceBadge() {
+    var el = document.getElementById("oscePaceBadge");
+    if (!el) return;
+    var p = paceInfo();
+    if (!p) { el.hidden = true; el.textContent = ""; el.className = "osce-pace-badge"; return; }
+    el.hidden = false;
+    el.className = "osce-pace-badge " + p.cls;
+    el.textContent = (p.cls === "is-up" ? "\u25A0 " : "! ") + p.text;
   }
 
   /* ---------- STATION LIFECYCLE ---------- */
@@ -680,6 +705,7 @@
     state.expression = found.patient.avatar.defaultExpression || "calm";
     state.remainingSec = found.durationSec || 480;
     state.paused = false;
+    state.stuckHintsOpen = false;
     state.warnedOneMin = false;
     state.covered = {};
     state.usedPrompts = {};
@@ -777,11 +803,29 @@
     return true;
   }
 
+  function stationMatchesQuery(st, query) {
+    var q = String(query || "").trim().toLowerCase();
+    if (!q) return true;
+    var parts = [st.title, st.setting, st.specialty, st.difficulty, st.briefing, st.candidateRole];
+    if (st.patient) parts.push(st.patient.name);
+    var domains = global.OSCE_CASES.DOMAINS || [];
+    for (var d = 0; d < domains.length; d++) {
+      var has = st.checklist.some(function (c) { return c.domain === domains[d].id; });
+      if (has) parts.push(domains[d].title);
+    }
+    var hay = parts.filter(Boolean).join(" ").toLowerCase();
+    var words = q.split(/\s+/);
+    for (var i = 0; i < words.length; i++) {
+      if (hay.indexOf(words[i]) === -1) return false;
+    }
+    return true;
+  }
+
   function renderLobby() {
     var progress = loadProgress();
     var allStations = global.OSCE_CASES.STATIONS;
     var completedCount = allStations.filter(function (st) { return !!progress[st.id]; }).length;
-    var filtered = allStations.filter(function (st) { return stationMatchesFilter(st, state.activeFilter); });
+    var filtered = allStations.filter(function (st) { return stationMatchesFilter(st, state.activeFilter) && stationMatchesQuery(st, state.lobbyQuery); });
 
     var modeHint = state.mode === "practice"
       ? "Practice mode: Hint Prompts tray starts open, domain tags appear on your questions, and a collapsible Live Domain Progress strip tracks touched areas."
@@ -847,7 +891,17 @@
         '<span class="osce-lobby-summary">Practised: ' + completedCount + ' / ' + allStations.length + '</span>' +
       '</div>' +
     '</div>' +
-    '<div class="osce-lobby-grid">' + cards + '</div>';
+    '<div class="osce-lobby-search">' +
+      '<label class="osce-lobby-search-label" for="osceLobbySearch">Filter stations by topic, symptom or domain</label>' +
+      '<input type="search" id="osceLobbySearch" class="osce-lobby-search-input" value="' + esc(state.lobbyQuery) + '" placeholder="e.g. chest pain, cauda, ICE" autocomplete="off" enterkeyhint="search">' +
+    '</div>' +
+    '<p class="osce-lobby-result-count visually-hidden" role="status" aria-live="polite">' + filtered.length + ' of ' + allStations.length + ' stations shown</p>' +
+    (filtered.length
+      ? '<div class="osce-lobby-grid">' + cards + '</div>'
+      : '<div class="osce-lobby-empty" role="status">' +
+          '<p>No stations match' + (state.lobbyQuery.trim() ? ' "' + esc(state.lobbyQuery.trim()) + '"' : ' this filter') + '. Try a different topic or clear the filter.</p>' +
+          '<button type="button" class="osce-btn osce-btn-primary" data-clear-lobby-filter="1">Clear filter</button>' +
+        '</div>');
   }
 
   function renderProgressStrip(st) {
@@ -873,6 +927,49 @@
         '<span>' + (state.progressStripOpen ? 'Hide' : 'Show') + '</span>' +
       '</button>' +
       (state.progressStripOpen ? '<div class="osce-progress-pills">' + pills + '</div>' : '') +
+    '</div>';
+  }
+
+  var STUCK_PROMPTS = {
+    opening: "Open well: introduce yourself, confirm who the patient is and set out what you will cover",
+    hpc: "Explore the presenting complaint in more depth",
+    red_flags: "Ask about red flags",
+    ice: "Explore ideas, concerns and expectations",
+    background: "Check past medical history and medications",
+    exam: "Think about focused observations or examination",
+    plan: "Explain your thinking, agree a plan and safety-net"
+  };
+
+  function uncoveredDomains(st) {
+    var domains = global.OSCE_CASES.DOMAINS || [];
+    return domains.filter(function (dom) {
+      var items = st.checklist.filter(function (c) { return c.domain === dom.id; });
+      return items.length > 0 && items.some(function (c) { return !state.covered[c.id]; });
+    });
+  }
+
+  function renderStuckHints(st) {
+    var left = uncoveredDomains(st);
+    var body = "";
+    if (state.stuckHintsOpen) {
+      body = '<div class="osce-stuck-body" id="osceStuckBody">' +
+        (left.length
+          ? '<p class="osce-stuck-note">Gentle prompts only. Put each one into your own words.</p>' +
+            '<ul class="osce-stuck-list">' +
+              left.slice(0, 3).map(function (dom) {
+                return '<li class="osce-stuck-card"><span class="osce-stuck-domain">' + esc(dom.title.replace(/^\d+\.\s*/, "")) + '</span>' +
+                  '<span>' + esc(STUCK_PROMPTS[dom.id] || "Cover this area of the consultation") + '</span></li>';
+              }).join("") +
+            '</ul>'
+          : '<p class="osce-stuck-note">\u2713 You have touched every mark-scheme area. Review anything you want to go back over.</p>') +
+      '</div>';
+    }
+    return '<div class="osce-stuck-box">' +
+      '<button type="button" class="osce-stuck-toggle" data-toggle-stuck="1" aria-expanded="' + state.stuckHintsOpen + '" aria-controls="osceStuckBody">' +
+        '<span>Stuck? Hint prompts</span>' +
+        '<span class="osce-stuck-count">Hints (' + left.length + ' left) \u00B7 ' + (state.stuckHintsOpen ? 'Hide' : 'Show') + '</span>' +
+      '</button>' +
+      body +
     '</div>';
   }
 
@@ -962,6 +1059,7 @@
             '<input id="osceTextInput" class="osce-text-input" type="text" placeholder="Type a question or explanation to ' + esc(st.patient.firstName) + '..." autocomplete="off">' +
             '<button type="submit" class="osce-btn osce-btn-primary">Send</button>' +
           '</form>' +
+          renderStuckHints(st) +
           '<div class="osce-hints-box">' +
             '<button type="button" class="osce-hints-toggle" data-toggle-hints="1" aria-expanded="' + state.hintsOpen + '">' +
               '<span>Hint prompts (quick-ask chips)</span>' +
@@ -1083,7 +1181,10 @@
           '<span>' + (state.remainingSec <= 60 ? '!' : '⏱') + '</span>' +
           '<span id="osceTimerVal">' + formatTime(state.remainingSec) + '</span>' +
         '</span>' +
-        '<button type="button" class="osce-btn" data-toggle-pause="1" aria-pressed="' + state.paused + '">' + (state.paused ? 'Resume' : 'Pause') + '</button>' +
+        '<button type="button" class="osce-btn osce-pause-btn" data-toggle-pause="1" aria-pressed="' + state.paused + '" aria-label="' + (state.paused ? 'Resume station timer' : 'Pause station timer') + '">' +
+          '<span aria-hidden="true">' + (state.paused ? '\u25B6' : '\u275A\u275A') + '</span> ' + (state.paused ? 'Resume' : 'Pause') + '</button>' +
+        (state.paused ? '<span class="osce-paused-badge" id="oscePausedBadge"><span aria-hidden="true">\u275A\u275A</span> Paused</span>' : '') +
+        paceBadgeHtml() +
         '<button type="button" class="osce-btn" data-toggle-voice="1" aria-pressed="' + state.voiceEnabled + '">Voice: ' + (state.voiceEnabled ? 'On' : 'Off') + '</button>' +
         '<button type="button" class="osce-btn" data-cycle-speed="1" aria-label="Patient speech speed">' + 'Speed: ' + state.speechRate.toFixed(state.speechRate === 1.15 ? 2 : 1) + 'x</button>' +
         renderReplayButton() +
@@ -1378,6 +1479,23 @@
 
     var tablist = root.querySelector('.osce-tabs[role="tablist"]');
     if (tablist) tablist.addEventListener("keydown", onTabKeydown);
+
+    var search = document.getElementById("osceLobbySearch");
+    if (search) {
+      search.addEventListener("input", function () {
+        var pos = search.selectionStart;
+        state.lobbyQuery = search.value;
+        render();
+        var again = document.getElementById("osceLobbySearch");
+        if (again) {
+          again.focus();
+          try { again.setSelectionRange(pos, pos); } catch (e) {}
+        }
+      });
+      search.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") e.preventDefault();
+      });
+    }
   }
 
   function onRootClick(e) {
@@ -1440,6 +1558,24 @@
     if (btn.dataset.togglePause) {
       state.paused = !state.paused;
       render();
+      announce(state.paused ? "Timer paused at " + formatTime(state.remainingSec) + "." : "Timer resumed.");
+      var pb = document.querySelector('[data-toggle-pause="1"]');
+      if (pb && pb.focus) pb.focus();
+      return;
+    }
+    if (btn.dataset.toggleStuck) {
+      state.stuckHintsOpen = !state.stuckHintsOpen;
+      render();
+      var sb = document.querySelector('[data-toggle-stuck="1"]');
+      if (sb && sb.focus) sb.focus();
+      return;
+    }
+    if (btn.dataset.clearLobbyFilter) {
+      state.lobbyQuery = "";
+      state.activeFilter = "all";
+      render();
+      var si = document.getElementById("osceLobbySearch");
+      if (si && si.focus) si.focus();
       return;
     }
     if (btn.dataset.toggleVoice) {
