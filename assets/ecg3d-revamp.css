@@ -672,3 +672,8 @@ body.ecg3d-fs-fallback #tool .lead-closeup-gain {
     overflow-wrap: break-word;
   }
 }
+
+/* Phone slider thumb (mobile polish): larger thumb, native track and progress kept. */
+@media (max-width: 699px) {
+  .page-ecg3d-revamp #scrub::-webkit-slider-thumb { transform: scale(1.7); }
+}
