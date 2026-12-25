@@ -257,8 +257,14 @@
     var healthy = getPatient("healthy");
     var healthyM = apnoeaMetrics(healthy, preox);
 
-    var W = 680, H = 340;
-    var pad = { l: 56, r: 24, t: 22, b: 46 };
+    /* Phone layout: narrow viewBox so labels render at ~10 to 12 px on a 360 px screen */
+    var compact = window.innerWidth <= 540;
+    var W = compact ? 360 : 680, H = compact ? 300 : 340;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var pad = compact ? { l: 66, r: 12, t: 24, b: 54 } : { l: 56, r: 24, t: 22, b: 46 };
+    var fsTick = compact ? "15" : "12";
+    var fsAxis = compact ? "15.5" : "13";
+    var axX = compact ? 17 : 16;
     var pw = W - pad.l - pad.r;
     var ph = H - pad.t - pad.b;
 
@@ -285,20 +291,20 @@
       }));
       svg.appendChild(el("text", {
         x: pad.l - 10, y: y + 4, "text-anchor": "end",
-        fill: is90 ? c.orange : c.muted, "font-size": 12,
+        fill: is90 ? c.orange : c.muted, "font-size": fsTick,
         "font-weight": is90 ? "700" : "400"
       }, sat + "%"));
     });
 
-    for (var t = 0; t <= 10; t += 1) {
+    for (var t = 0; t <= 10; t += compact ? 2 : 1) {
       var x = xOf(t);
       svg.appendChild(el("line", {
         x1: x, y1: pad.t, x2: x, y2: H - pad.b,
         stroke: c.grid, "stroke-width": 1
       }));
       svg.appendChild(el("text", {
-        x: x, y: H - pad.b + 18, "text-anchor": "middle",
-        fill: c.muted, "font-size": 12
+        x: x, y: H - pad.b + (compact ? 21 : 18), "text-anchor": "middle",
+        fill: c.muted, "font-size": fsTick
       }, String(t)));
     }
 
@@ -307,20 +313,20 @@
     svg.appendChild(el("line", { x1: pad.l, y1: H - pad.b, x2: W - pad.r, y2: H - pad.b, stroke: c.axis, "stroke-width": 1.5 }));
 
     svg.appendChild(el("text", {
-      x: pad.l + pw / 2, y: H - 10, "text-anchor": "middle",
-      fill: c.text, "font-size": 13, "font-weight": "600"
+      x: pad.l + pw / 2, y: H - (compact ? 12 : 10), "text-anchor": "middle",
+      fill: c.text, "font-size": fsAxis, "font-weight": "600"
     }, "Apnoea time (minutes)"));
     svg.appendChild(el("text", {
-      x: 16, y: pad.t + ph / 2, "text-anchor": "middle",
-      fill: c.text, "font-size": 13, "font-weight": "600",
-      transform: "rotate(-90 16 " + (pad.t + ph / 2) + ")"
+      x: axX, y: pad.t + ph / 2, "text-anchor": "middle",
+      fill: c.text, "font-size": fsAxis, "font-weight": "600",
+      transform: "rotate(-90 " + axX + " " + (pad.t + ph / 2) + ")"
     }, "SpO2 (%)"));
 
     /* SpO2 90% callout label (left-aligned below line so it never collides with t90 marker) */
     svg.appendChild(el("text", {
-      x: pad.l + 8, y: yOf(90) + 15, "text-anchor": "start",
-      fill: c.orange, "font-size": 11.5, "font-weight": "700"
-    }, "SpO2 90% threshold (steep desaturation below)"));
+      x: pad.l + 8, y: yOf(90) + (compact ? 50 : 15), "text-anchor": "start",
+      fill: c.orange, "font-size": compact ? "14" : "11.5", "font-weight": "700"
+    }, compact ? "SpO2 90% threshold" : "SpO2 90% threshold (steep desaturation below)"));
 
     /* Reference healthy curve (dashed grey) when comparing another patient */
     if (p.id !== "healthy") {
@@ -354,17 +360,24 @@
         stroke: pColor, "stroke-width": 1.4, "stroke-dasharray": "3 3"
       }));
       svg.appendChild(el("circle", { cx: mx, cy: my, r: 5.5, fill: pColor, stroke: c.bg, "stroke-width": 2 }));
-      var lblX = mx > W - 165 ? mx - 10 : mx + 10;
-      var anchor = mx > W - 165 ? "end" : "start";
+      var flipAt = compact ? W - 125 : W - 165;
+      var lblX = mx > flipAt ? mx - 10 : mx + 10;
+      var anchor = mx > flipAt ? "end" : "start";
+      /* Phones: right of the marker and above the 90% line (curve has fallen there); if no room, left of the marker under the line */
+      var t90Y = my - 10;
+      if (compact) {
+        if (mx + 10 + 104 <= W - pad.r) { anchor = "start"; lblX = mx + 10; }
+        else { anchor = "end"; lblX = mx - 10; t90Y = my + 24; }
+      }
       svg.appendChild(el("text", {
-        x: lblX, y: my - 10, "text-anchor": anchor,
-        fill: pColor, "font-size": 12.5, "font-weight": "700"
+        x: lblX, y: t90Y, "text-anchor": anchor,
+        fill: pColor, "font-size": compact ? "15" : "12.5", "font-weight": "700"
       }, "t90 = " + m.t90.toFixed(1) + " min"));
     } else {
       svg.appendChild(el("text", {
         x: W - pad.r - 8, y: yOf(97), "text-anchor": "end",
-        fill: pColor, "font-size": 12.5, "font-weight": "700"
-      }, "t90 > 10 min (~" + m.t90.toFixed(1) + " min; monitor PaCO2)"));
+        fill: pColor, "font-size": compact ? "15" : "12.5", "font-weight": "700"
+      }, compact ? "t90 > 10 min (~" + m.t90.toFixed(1) + " min)" : "t90 > 10 min (~" + m.t90.toFixed(1) + " min; monitor PaCO2)"));
     }
 
     /* Legend */
@@ -454,14 +467,21 @@
     var c = themeColors();
     var m = ventMetrics();
 
-    var W = 680, H = 390;
-    var padL = 58, padR = 24;
+    /* Phone layout: narrow viewBox so labels render at ~10 to 12 px on a 360 px screen */
+    var compact = window.innerWidth <= 540;
+    var W = compact ? 360 : 680, H = compact ? 440 : 390;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var padL = compact ? 58 : 58, padR = compact ? 12 : 24;
     var pw = W - padL - padR;
+    var fsTick = compact ? "15" : "11.5";
+    var fsAxis = compact ? "15.5" : "12";
+    var fsAnn = compact ? "15" : "12";
+    var axX = compact ? 17 : 16;
 
-    /* Top plot: Pressure (0 to 50 cmH2O) y: 24..184 */
-    var pTop = 24, pBot = 184, pH = pBot - pTop;
-    /* Bottom plot: Flow (-60 to +60 L/min) y: 224..348 */
-    var fTop = 224, fBot = 348, fH = fBot - fTop;
+    /* Top plot: Pressure (0 to 50 cmH2O) y: 24..184 (phones 30..206) */
+    var pTop = compact ? 30 : 24, pBot = compact ? 206 : 184, pH = pBot - pTop;
+    /* Bottom plot: Flow (-60 to +60 L/min) y: 224..348 (phones 252..386) */
+    var fTop = compact ? 252 : 224, fBot = compact ? 386 : 348, fH = fBot - fTop;
 
     function xOf(t) { return padL + (t / m.tTotal) * pw; }
     function yP(val) { return pBot - (Math.min(50, Math.max(0, val)) / 50) * pH; }
@@ -480,19 +500,19 @@
       }));
       svg.appendChild(el("text", {
         x: padL - 8, y: y + 4, "text-anchor": "end",
-        fill: is30 ? c.orange : c.muted, "font-size": 11.5,
+        fill: is30 ? c.orange : c.muted, "font-size": fsTick,
         "font-weight": is30 ? "700" : "400"
       }, String(pv)));
     });
     svg.appendChild(el("text", {
-      x: W - padR - 4, y: yP(30) - 5, "text-anchor": "end",
-      fill: c.orange, "font-size": 11, "font-weight": "700"
-    }, "Pplat safety limit (30 cmH2O)"));
+      x: W - padR - 4, y: compact ? 19 : yP(30) - 5, "text-anchor": "end",
+      fill: c.orange, "font-size": compact ? "14" : "11", "font-weight": "700"
+    }, compact ? "Pplat limit 30 cmH2O" : "Pplat safety limit (30 cmH2O)"));
 
     svg.appendChild(el("text", {
-      x: 16, y: pTop + pH / 2, "text-anchor": "middle",
-      fill: c.text, "font-size": 12, "font-weight": "600",
-      transform: "rotate(-90 16 " + (pTop + pH / 2) + ")"
+      x: axX, y: pTop + pH / 2, "text-anchor": "middle",
+      fill: c.text, "font-size": fsAxis, "font-weight": "600",
+      transform: "rotate(-90 " + axX + " " + (pTop + pH / 2) + ")"
     }, "Pressure (cmH2O)"));
 
     /* Flow grid */
@@ -504,13 +524,13 @@
       }));
       svg.appendChild(el("text", {
         x: padL - 8, y: y + 4, "text-anchor": "end",
-        fill: c.muted, "font-size": 11.5
+        fill: c.muted, "font-size": fsTick
       }, String(fv)));
     });
     svg.appendChild(el("text", {
-      x: 16, y: fTop + fH / 2, "text-anchor": "middle",
-      fill: c.text, "font-size": 12, "font-weight": "600",
-      transform: "rotate(-90 16 " + (fTop + fH / 2) + ")"
+      x: axX, y: fTop + fH / 2, "text-anchor": "middle",
+      fill: c.text, "font-size": fsAxis, "font-weight": "600",
+      transform: "rotate(-90 " + axX + " " + (fTop + fH / 2) + ")"
     }, "Flow (L/min)"));
 
     /* Time ticks */
@@ -518,9 +538,9 @@
       var x = xOf(sec);
       svg.appendChild(el("line", { x1: x, y1: pTop, x2: x, y2: pBot, stroke: c.grid, "stroke-width": 1 }));
       svg.appendChild(el("line", { x1: x, y1: fTop, x2: x, y2: fBot, stroke: c.grid, "stroke-width": 1 }));
-      svg.appendChild(el("text", { x: x, y: fBot + 18, "text-anchor": "middle", fill: c.muted, "font-size": 11.5 }, sec + " s"));
+      svg.appendChild(el("text", { x: x, y: fBot + (compact ? 21 : 18), "text-anchor": "middle", fill: c.muted, "font-size": fsTick }, sec + " s"));
     });
-    svg.appendChild(el("text", { x: padL + pw / 2, y: H - 6, "text-anchor": "middle", fill: c.text, "font-size": 12.5, "font-weight": "600" }, "Time (seconds, 15 breaths/min)"));
+    svg.appendChild(el("text", { x: padL + pw / 2, y: H - (compact ? 10 : 6), "text-anchor": "middle", fill: c.text, "font-size": compact ? "15.5" : "12.5", "font-weight": "600" }, compact ? "Time (s, 15 breaths/min)" : "Time (seconds, 15 breaths/min)"));
 
     /* Build pressure & flow polylines */
     var pPts = [];
@@ -574,13 +594,13 @@
       var yPl = yP(m.pPlat);
 
       svg.appendChild(el("circle", { cx: xPk, cy: yPk, r: 4.5, fill: c.orange, stroke: c.bg, "stroke-width": 1.8 }));
-      svg.appendChild(el("text", { x: xPk - 6, y: Math.max(pTop + 14, yPk - 8), "text-anchor": "end", fill: c.orange, "font-size": 12, "font-weight": "700" }, "Ppeak " + m.pPeak.toFixed(0)));
+      svg.appendChild(el("text", { x: xPk - 6, y: Math.max(pTop + 14, yPk - 8), "text-anchor": "end", fill: c.orange, "font-size": fsAnn, "font-weight": "700" }, "Ppeak " + m.pPeak.toFixed(0)));
 
       svg.appendChild(el("circle", { cx: xPl, cy: yPl, r: 4.5, fill: c.blue, stroke: c.bg, "stroke-width": 1.8 }));
-      svg.appendChild(el("text", { x: xPl + 10, y: Math.min(pBot - 6, yPl + 4), "text-anchor": "start", fill: c.blue, "font-size": 12, "font-weight": "700" }, "Pplat " + m.pPlat.toFixed(0) + " (grad " + m.pResist.toFixed(0) + ")"));
+      svg.appendChild(el("text", { x: xPl + 10, y: Math.min(pBot - 6, yPl + 4), "text-anchor": "start", fill: c.blue, "font-size": fsAnn, "font-weight": "700" }, "Pplat " + m.pPlat.toFixed(0) + " (grad " + m.pResist.toFixed(0) + ")"));
     } else {
       var xMid = xOf(t0 + m.ti * 0.5);
-      svg.appendChild(el("text", { x: xMid, y: Math.max(pTop + 14, yP(m.pPeak) - 7), "text-anchor": "middle", fill: c.blue, "font-size": 12, "font-weight": "700" }, "Set Pinsp + PEEP = " + m.pPeak.toFixed(0) + " cmH2O (VT = " + m.vt + " mL)"));
+      svg.appendChild(el("text", { x: compact ? padL + 8 : xMid, y: Math.max(pTop + 14, yP(m.pPeak) - 7), "text-anchor": compact ? "start" : "middle", fill: c.blue, "font-size": fsAnn, "font-weight": "700" }, compact ? "Pinsp + PEEP " + m.pPeak.toFixed(0) + " (VT " + m.vt + " mL)" : "Set Pinsp + PEEP = " + m.pPeak.toFixed(0) + " cmH2O (VT = " + m.vt + " mL)"));
     }
 
     /* Legend */
@@ -797,6 +817,12 @@
       renderVent();
     });
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-scheme", "data-theme", "class"] });
+
+    var rzT = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(rzT);
+      rzT = setTimeout(function () { renderApnoea(); renderVent(); }, 120);
+    });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
