@@ -1004,3 +1004,742 @@
   .a2e-spark-val { font-size: 15px; }
   .a2e-spark-time { font-size: 14.5px; }
 }
+
+
+/* =========================================================================
+   CPX Tycoon Edition: Collapsible Briefing, Station Timer, 2D Patient Viewport,
+   Timed Body-Map Exam Rings & Granular OSCE Checklist Debrief
+   ========================================================================= */
+
+:root {
+  --a2e-skin: #F1C9A5;
+  --a2e-gown: #C7DFEE;
+  --a2e-sheet: #DCE6EF;
+  --a2e-bedframe: #465362;
+  --a2e-bedleg: #2D3640;
+  --a2e-mattress: #E8EEF3;
+  --a2e-pillow: #FFFFFF;
+  --a2e-stage-bg: #F5F8FB;
+}
+
+html[data-scheme="dark"] {
+  --a2e-skin: #D5A982;
+  --a2e-gown: #2D4D66;
+  --a2e-sheet: #243342;
+  --a2e-bedframe: #5B6B7C;
+  --a2e-bedleg: #3C4856;
+  --a2e-mattress: #1D2631;
+  --a2e-pillow: #2B3645;
+  --a2e-stage-bg: #12171F;
+}
+
+/* Collapsible Top Briefing & Timer */
+.a2e-cpx-briefing {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.a2e-cpx-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.a2e-cpx-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.a2e-cpx-title-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.a2e-cpx-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.a2e-cpx-age {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.a2e-cpx-sub {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.a2e-cpx-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.a2e-timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--ds-r-pill);
+  border: 2px solid var(--ds-blue);
+  background: var(--surface-2);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+}
+
+.a2e-timer-pill.is-warn {
+  border-color: var(--ds-orange);
+  background: rgba(179, 71, 0, 0.14);
+}
+
+.a2e-timer-pill.is-over {
+  border-color: var(--ds-magenta);
+  background: rgba(176, 16, 112, 0.16);
+}
+
+.a2e-timer-tag {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.a2e-briefing-drawer {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.a2e-briefing-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.a2e-meta-chip {
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: var(--ds-r-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.a2e-briefing-handover {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+/* Central 2D Vector Patient Viewport */
+.a2e-viewport-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.a2e-viewport-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.a2e-posture-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.a2e-posture-lbl {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.a2e-posture-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--ds-r-sm);
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.a2e-posture-btn.is-active {
+  background: var(--ds-blue);
+  border-color: var(--ds-blue);
+  color: var(--ds-on-blue);
+}
+
+.a2e-posture-btn.is-running {
+  border-color: var(--ds-orange);
+}
+
+.a2e-instant-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--ds-r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.a2e-instant-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ds-blue);
+}
+
+/* Body-Map Stage Layout: Mobile-first stacked, Desktop 3-column */
+.a2e-stage-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.a2e-patient-stage {
+  order: -1;
+  background: var(--a2e-stage-bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--ds-r-md);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.a2e-exam-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 860px) {
+  .a2e-stage-grid {
+    grid-template-columns: 230px minmax(0, 1fr) 230px;
+    gap: 12px;
+  }
+  .a2e-patient-stage {
+    order: 0;
+    justify-content: center;
+  }
+  .a2e-exam-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+}
+
+/* 2D Patient SVG Artwork */
+.a2e-patient-svg {
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+  display: block;
+}
+
+.a2e-svg-bedframe { fill: var(--a2e-bedframe); }
+.a2e-svg-bedleg { fill: var(--a2e-bedleg); }
+.a2e-svg-mattress { fill: var(--a2e-mattress); stroke: var(--border); stroke-width: 1.2; }
+.a2e-svg-pillow { fill: var(--a2e-pillow); stroke: var(--border); stroke-width: 1.2; }
+.a2e-svg-skin { fill: var(--a2e-skin); stroke: var(--text); stroke-opacity: 0.25; stroke-width: 1; }
+.a2e-svg-skin-stroke { stroke: var(--a2e-skin); }
+.a2e-svg-gown { fill: var(--a2e-gown); stroke: var(--ds-blue); stroke-width: 1.5; }
+.a2e-svg-sheet { fill: var(--a2e-sheet); stroke: var(--border); stroke-width: 1.2; }
+.a2e-svg-face { stroke: var(--text); }
+.a2e-svg-face-fill { fill: var(--text); }
+.a2e-svg-o2 { fill: var(--ds-blue); fill-opacity: 0.35; stroke: var(--ds-blue); stroke-width: 2; }
+.a2e-svg-o2-tube { stroke: var(--ds-blue); stroke-width: 2; stroke-dasharray: 4 3; }
+.a2e-svg-iv-pole { stroke: var(--muted); stroke-width: 2.5; }
+.a2e-svg-iv-bag { fill: var(--surface); stroke: var(--ds-blue); stroke-width: 2; }
+.a2e-svg-iv-line { stroke: var(--ds-blue); stroke-width: 2; }
+.a2e-svg-iv-dot { fill: var(--ds-blue); }
+.a2e-svg-lead { fill: var(--ds-orange); stroke: var(--surface); stroke-width: 1.2; }
+.a2e-svg-rash { fill: var(--ds-magenta); }
+.a2e-svg-tag { font-size: 11px; font-weight: 700; fill: var(--ds-blue); }
+.a2e-svg-caption { font-size: 11px; font-weight: 600; fill: var(--muted); }
+
+.a2e-svg-target-outer {
+  fill: none;
+  stroke: var(--ds-orange);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+}
+.a2e-svg-target-inner {
+  fill: var(--ds-orange);
+  fill-opacity: 0.35;
+  stroke: var(--ds-orange);
+  stroke-width: 2;
+}
+
+/* Visual Clinical State Badges */
+.a2e-state-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.a2e-state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: var(--ds-r-pill);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.a2e-state-pill.is-ok { border-color: var(--ds-blue); }
+.a2e-state-pill.is-warn { border-color: var(--ds-orange); }
+.a2e-state-pill.is-harm { border-color: var(--ds-magenta); }
+.a2e-state-pill.is-info { border-color: var(--muted); }
+
+/* Interactive Body-Map Exam Pills + Timed Ring */
+.a2e-exam-pill {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  text-align: left;
+  border-radius: var(--ds-r-sm);
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.a2e-exam-pill:hover { border-color: var(--ds-blue); }
+.a2e-exam-pill:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
+.a2e-exam-pill.is-running { border-color: var(--ds-orange); border-width: 2px; }
+.a2e-exam-pill.is-done { border-color: var(--ds-blue); background: var(--surface); }
+.a2e-exam-pill.is-done-abn { border-color: var(--ds-orange); background: var(--surface); }
+
+.a2e-exam-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.a2e-exam-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.a2e-exam-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.a2e-exam-pill.is-done .a2e-exam-status { color: var(--ds-blue); }
+.a2e-exam-pill.is-done-abn .a2e-exam-status { color: var(--ds-orange); }
+
+.a2e-exam-snippet {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.a2e-ring-svg { flex: none; display: inline-block; }
+.a2e-ring-track { stroke: var(--border); }
+.a2e-ring-fill { stroke: var(--ds-orange); stroke-linecap: round; transition: stroke-dashoffset 0.06s linear; }
+
+/* Case Findings Strip */
+.a2e-findings-strip {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.a2e-findings-strip.is-empty {
+  color: var(--muted);
+}
+
+.a2e-findings-head {
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.a2e-findings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.a2e-finding-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--ds-r-sm);
+  background: var(--surface-2);
+  border-left: 3px solid var(--ds-blue);
+  line-height: 1.4;
+}
+
+.a2e-finding-item.is-abn {
+  border-left-color: var(--ds-orange);
+}
+
+.a2e-finding-tag {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Console Header */
+.a2e-console {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.a2e-console-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.a2e-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.a2e-search {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--ds-r-sm);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+/* Granular OSCE Debrief */
+.a2e-debrief-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--ds-r-md);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+}
+
+.a2e-debrief-band {
+  margin: 4px 0 0;
+  font-size: 22px;
+  color: var(--text);
+}
+
+.a2e-debrief-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.a2e-debrief-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 760px) {
+  .a2e-debrief-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.a2e-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--ds-r-md);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+}
+
+.a2e-stat-lbl { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.03em; }
+.a2e-stat-val { font-size: 20px; color: var(--text); }
+.a2e-stat-sub { font-size: 13px; color: var(--muted); }
+
+.a2e-debrief-block {
+  padding: 14px 16px;
+  border-radius: var(--ds-r-md);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.a2e-debrief-block h3 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--text);
+}
+
+.a2e-osce-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.a2e-osce-group {
+  border: 1px solid var(--border);
+  border-radius: var(--ds-r-sm);
+  overflow: hidden;
+}
+
+.a2e-osce-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.a2e-osce-group-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.a2e-osce-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.a2e-osce-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.a2e-osce-row {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.a2e-osce-row:last-child { border-bottom: none; }
+
+.a2e-osce-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.a2e-osce-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--ds-r-pill);
+  border: 1.5px solid var(--border);
+  white-space: nowrap;
+}
+
+.a2e-osce-tag.is-done {
+  border-color: var(--ds-blue);
+  color: var(--ds-blue);
+  background: var(--surface-2);
+}
+
+.a2e-osce-tag.is-missed {
+  border-color: var(--ds-orange);
+  color: var(--ds-orange);
+  background: var(--surface-2);
+}
+
+.a2e-osce-tag.is-harm {
+  border-color: var(--ds-magenta);
+  color: var(--ds-magenta);
+  background: var(--surface-2);
+}
+
+.a2e-osce-lbl { font-size: 14px; color: var(--text); }
+.a2e-osce-rat { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.a2e-osce-ref { font-size: 12px; font-weight: 600; color: var(--ds-blue); }
+
+.a2e-takeaways, .a2e-refs {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+
+/* Action list & buttons polish + non-overlapping expanded monitor */
+.a2e-monitor.is-expanded {
+  position: static !important;
+}
+
+.a2e-action-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 720px) {
+  .a2e-action-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.a2e-action-btn {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 14px;
+  text-align: left;
+  border-radius: var(--ds-r-sm);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.a2e-action-btn:hover { border-color: var(--ds-blue); }
+.a2e-action-btn:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
+.a2e-action-btn.is-done {
+  border-color: var(--ds-blue);
+  background: var(--surface-2);
+}
+.a2e-action-btn.is-harm-done {
+  border-color: var(--ds-magenta);
+  background: rgba(176, 16, 112, 0.08);
+}
+
+.a2e-act-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.a2e-act-lbl {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.a2e-act-sub {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.a2e-act-tag {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--ds-r-pill);
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.a2e-act-tag.is-done {
+  border-color: var(--ds-blue);
+  color: var(--ds-blue);
+}
+
+.a2e-act-tag.is-harm {
+  border-color: var(--ds-magenta);
+  color: var(--ds-magenta);
+}

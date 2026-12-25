@@ -314,7 +314,7 @@
           "Escalate early to the Medical Registrar and Critical Care Outreach if hypotension or hyperlactataemia persists."
         ],
         references: [
-          "NICE NG51 (updated 2024): Suspected sepsis: recognition, diagnosis and early management",
+          "NICE NG51 (updated 2024) / NG253: Suspected sepsis in people aged 16 or over: recognition, assessment and early management",
           "Royal College of Physicians (2017): National Early Warning Score (NEWS) 2",
           "UK Sepsis Trust: Adult Sepsis Screening and Action Tool"
         ]
@@ -1575,7 +1575,7 @@
         {
           id: "gtn_vasodilator", tab: "C", group: "treat", essential: true,
           label: "Give GTN (2 puffs sublingual, then IV GTN infusion)",
-          sub: "Safe as SBP >110 mmHg; offloads preload and afterload rapidly",
+          sub: "NICE CG187: not routine, but indicated here for severe hypertension (BP 188/104 mmHg)",
           keywords: ["gtn", "nitrate", "glyceryl", "trinitrate", "vasodilator", "infusion", "spray"],
           run: function (st, ctx) {
             st.flags.gtnGiven = true;
@@ -1663,7 +1663,7 @@
       ],
       debrief: {
         takeaways: [
-          "Immediate acute pulmonary oedema priorities (NICE CG187): sit upright, high-flow O2 (target 94 to 98%), IV loop diuretic (furosemide 40 to 80 mg), and GTN vasodilator (sublingual then IV infusion if SBP > 110 mmHg).",
+          "Immediate acute pulmonary oedema priorities (NICE CG187): sit upright, high-flow O2 (target 94 to 98%), and IV loop diuretic (furosemide 40 to 80 mg). NICE CG187 does not recommend routine nitrates in all acute heart failure, but considers IV nitrates in specific circumstances such as severe hypertension (here BP 188/104 mmHg), concomitant ischaemia, or significant regurgitant valve disease, with close BP monitoring.",
           "Record a 12-lead ECG early to exclude acute coronary syndrome or arrhythmia (such as fast AF) as the trigger.",
           "NEVER give an IV fluid bolus in acute cardiogenic pulmonary oedema: it acutely increases preload and worsens alveolar flooding.",
           "Escalate early for CPAP (non-invasive ventilation) if severe dyspnoea, hypoxia or acidaemia persists, and avoid routine opiates (NICE CG187)."
@@ -1674,6 +1674,759 @@
           "RCP NEWS2 (2017) & BNF"
         ]
       }
+    },
+    /* =====================================================================
+       CASE 7: ACUTE UPPER GI BLEED WITH HYPOVOLAEMIC SHOCK
+       ===================================================================== */
+    {
+      id: "ugib-shock",
+      title: "Acute Upper GI Bleed (Hypovolaemic Shock)",
+      system: "GI / Surgery",
+      difficulty: "High Acuity",
+      setting: "ED Resus · FY2",
+      estTime: "10 min",
+      summary: "Haematemesis and melaena in alcohol-related cirrhosis with hypotension and tachycardia. Airway protection, 2x large-bore IV access, MHP, terlipressin + antibiotics and urgent endoscopy.",
+      handover: "You are the FY2 in ED Resus. Ambulance handover: Mr David Gallagher, 58, known alcohol-related cirrhosis (Child-Pugh B) and oesophageal varices, had two large vomits of bright-red blood and dark melaena at home. He looks pale, sweaty and anxious, with a rapid pulse and low BP.",
+      initialObs: {
+        rr: 24, spo2: 94, spo2Scale: 1, onOxygen: false, o2Label: "Room air",
+        sbp: 82, dbp: 48, hr: 128, rhythm: "sinus-tachy", crt: 4,
+        acvpu: "A", gcs: "15 (E4 V5 M6)", temp: 36.4
+      },
+      tabs: STD_TABS,
+      sbar: {
+        target: "Gastroenterology Registrar (on-call GI bleed) & ICU / Anaesthetics",
+        situation: "Mr David Gallagher, 58, in ED Resus with severe acute upper GI bleeding (suspected variceal haemorrhage) and hypovolaemic shock.",
+        background: "Known alcohol-related cirrhosis (Child-Pugh B) and oesophageal varices. Two large episodes of bright-red haematemesis plus melaena.",
+        checklist: [
+          "State current BP, HR, MAP, GCS and NEWS2 score",
+          "Confirm 2x large-bore IV access, Major Haemorrhage Protocol activation and transfusion status",
+          "Confirm IV terlipressin and IV broad-spectrum antibiotics started for suspected variceal bleed",
+          "Request urgent OGD immediately after resuscitation (NICE CG141) and anaesthetic airway standby"
+        ],
+        gaps: [
+          { flag: "ivAccess", label: "2x large-bore IV access & crossmatch" },
+          { flag: "mhpActivated", label: "Major Haemorrhage Protocol / blood transfusion" },
+          { flag: "terlipressinAbx", label: "IV terlipressin + IV antibiotics (variceal bleed)" }
+        ],
+        response: "Gastroenterology Registrar: 'Well done activating MHP and starting terlipressin plus antibiotics immediately. Keep transfusing cautiously to avoid over-transfusion (target Hb 70 to 80 g/L once stable). We are mobilising the emergency endoscopy team now and Anaesthetics are on the way for airway assessment.'"
+      },
+      actions: [
+        {
+          id: "assess_airway", tab: "A", group: "assess", essential: true,
+          label: "Assess airway & prepare suction / aspiration protection",
+          sub: "Active haematemesis carries high aspiration risk if GCS falls",
+          keywords: ["airway", "suction", "aspiration", "haematemesis", "patent"],
+          guideline: "RCUK ABCDE & NICE CG141",
+          rationale: "Patients with torrential haematemesis can rapidly lose airway protection; have wide-bore Yankauer suction ready and escalate to anaesthetics early if GCS drops.",
+          run: function (st) {
+            st.flags.airwayChecked = true;
+            return {
+              tone: "info", title: "Airway patent (high aspiration risk)",
+              text: "Speaking in short anxious sentences with blood staining around the mouth. Wide-bore Yankauer suction placed immediately to hand and airway trolley brought to the bedside."
+            };
+          }
+        },
+        {
+          id: "full_obs", tab: "A", group: "assess", essential: false,
+          label: "Attach continuous monitoring and record baseline obs",
+          sub: "3-lead ECG, NIBP every 5 min, SpO2, Temp",
+          keywords: ["obs", "monitor", "vitals", "news2", "ecg"],
+          guideline: "RCP NEWS2 (2017)",
+          rationale: "Frequent automated observations allow immediate detection of worsening haemorrhagic shock.",
+          run: function (st, ctx) {
+            ctx.measureAll(st);
+            var n = ctx.computeNEWS2(st.obs, st.measured);
+            return {
+              tone: "info", title: "Baseline observations (NEWS2 " + n.total + ")",
+              text: "Continuous ECG, SpO2 and 5-minute NIBP attached. Initial NEWS2 is " + n.total + " (" + n.bandLabel + ")."
+            };
+          }
+        },
+        {
+          id: "assess_breathing", tab: "B", group: "assess", essential: true,
+          label: "Assess breathing (RR, SpO2, chest auscultation)",
+          sub: "Check for tachypnoea or aspiration",
+          keywords: ["breathing", "chest", "lungs", "spo2", "rr", "auscultate"],
+          guideline: "BTS Emergency Oxygen (2017)",
+          rationale: "Assess for hypoxia or aspiration pneumonitis early and titrate oxygen if SpO2 drops below 94%.",
+          run: function (st) {
+            st.flags.breathingChecked = true;
+            st.measured.rr = true; st.measured.spo2 = true;
+            return {
+              tone: "info", title: "Breathing assessment",
+              text: "RR " + st.obs.rr + "/min, SpO2 " + st.obs.spo2 + "% on " + st.obs.o2Label + ". Chest clear bilaterally with no aspiration crackles. Tachypnoea reflects haemorrhagic shock and metabolic acidosis."
+            };
+          }
+        },
+        {
+          id: "o2_titrated", tab: "B", group: "treat", essential: true,
+          label: "Give supplemental O2 (target SpO2 94 to 98%)",
+          sub: "Support oxygen delivery in acute haemorrhagic shock",
+          keywords: ["oxygen", "o2", "nrb", "mask", "hypoxia"],
+          guideline: "BTS Emergency Oxygen (2017)",
+          rationale: "In acute shock with reduced haemoglobin oxygen-carrying capacity, maintaining SpO2 94 to 98% maximises arterial oxygen content.",
+          run: function (st) {
+            st.flags.o2Given = true;
+            st.obs.onOxygen = true;
+            st.obs.o2Label = "15 L/min NRB (titrate)";
+            st.obs.spo2 = 98;
+            st.measured.spo2 = true;
+            st.activeChips.o2 = "O2 (target 94 to 98%)";
+            return {
+              tone: "good", title: "Oxygen therapy started (SpO2 98%)",
+              text: "High-flow oxygen started in shock to support oxygen delivery while resuscitating; titrate to target SpO2 94 to 98% once stabilised."
+            };
+          }
+        },
+        {
+          id: "iv_access_crossmatch", tab: "C", group: "investigate", essential: true,
+          label: "Gain 2x large-bore IV access (16G/14G), bloods, VBG & Crossmatch",
+          sub: "FBC, U&Es, LFTs, clotting, fibrinogen, Group & Save + Crossmatch",
+          keywords: ["iv", "cannula", "large bore", "crossmatch", "group and save", "bloods", "vbg", "lactate"],
+          guideline: "NICE CG141 & BSG UGIB Consensus",
+          rationale: "Two wide-bore cannulae enable rapid blood product delivery; urgent VBG/lactate and crossmatch guide resuscitation and coagulopathy correction.",
+          run: function (st, ctx) {
+            st.flags.ivAccess = true;
+            st.flags.bloodsSent = true;
+            st.activeChips.iv = "2x 16G IV + Crossmatch";
+            ctx.scheduleTest(st, {
+              id: "ugib_vbg",
+              name: "VBG & Urgent Lab Bloods",
+              delaySec: 12,
+              summary: "Hb 68 g/L, Lactate 4.8 mmol/L, Urea 16.4 mmol/L, INR 1.7, Platelets 72 x10^9/L",
+              rows: [
+                { k: "Haemoglobin (VBG/FBC)", v: "68 g/L (low; acute drop)", abnormal: true },
+                { k: "Serum Lactate", v: "4.8 mmol/L (tissue hypoperfusion)", abnormal: true },
+                { k: "Urea / Creatinine", v: "16.4 mmol/L / 108 micromol/L (raised urea from digested blood)", abnormal: true },
+                { k: "INR / Fibrinogen", v: "1.7 / 1.4 g/L", abnormal: true },
+                { k: "Platelets", v: "72 x10^9/L (cirrhosis / hypersplenism)", abnormal: true },
+                { k: "Crossmatch", v: "Group O RhD negative available now; 4 units crossmatched", abnormal: false }
+              ],
+              onReady: function (s) { s.flags.vbgReady = true; }
+            });
+            return {
+              tone: "good", title: "2x 16G IV cannulae sited & urgent bloods sent",
+              text: "Two 16G cannulae sited in both antecubital fossae. FBC, U&Es, LFTs, clotting, fibrinogen, VBG/lactate and urgent crossmatch sent."
+            };
+          }
+        },
+        {
+          id: "cautious_crystalloid", tab: "C", group: "treat", essential: true,
+          label: "Give cautious 250 to 500 mL balanced crystalloid while awaiting blood",
+          sub: "Avoid aggressive crystalloid overload; switch to blood products early",
+          keywords: ["fluid", "crystalloid", "hartmann", "bolus", "250", "500"],
+          guideline: "NICE CG141 & BSG UGIB Consensus",
+          rationale: "Small bridging crystalloid boluses support perfusion while awaiting blood, without causing dilutional coagulopathy or raising portal pressure.",
+          run: function (st) {
+            st.flags.fluidStarted = true;
+            st.obs.sbp = Math.min(92, st.obs.sbp + 8);
+            st.obs.dbp = Math.min(56, st.obs.dbp + 5);
+            st.obs.hr = Math.max(118, st.obs.hr - 6);
+            st.measured.sbp = true; st.measured.hr = true;
+            st.activeChips.fluids = "Cautious crystalloid bridge";
+            return {
+              tone: "good", title: "Cautious 250 mL balanced crystalloid given (BP " + st.obs.sbp + "/" + st.obs.dbp + ")",
+              text: "Bridging balanced crystalloid infused while emergency blood arrives. Avoid large crystalloid volumes that dilute clotting factors and raise portal venous pressure."
+            };
+          }
+        },
+        {
+          id: "mhp_transfusion", tab: "C", group: "treat", essential: true,
+          label: "Activate Major Haemorrhage Protocol (MHP) & balanced transfusion",
+          sub: "NICE CG141: balanced blood products; restrictive Hb target 70 to 80 g/L once stable",
+          keywords: ["mhp", "major haemorrhage", "blood", "transfusion", "red cells", "ffp", "platelets"],
+          guideline: "NICE CG141 (1.2.1 to 1.2.5) & BSG",
+          rationale: "Unstable massive upper GI bleeding requires immediate MHP activation with blood, platelets and clotting factors per local protocol, while avoiding over-transfusion.",
+          run: function (st) {
+            st.flags.mhpActivated = true;
+            st.obs.sbp = Math.min(106, st.obs.sbp + 16);
+            st.obs.dbp = Math.min(64, st.obs.dbp + 10);
+            st.obs.hr = Math.max(102, st.obs.hr - 16);
+            st.obs.crt = 2;
+            st.obs.rr = Math.max(18, st.obs.rr - 4);
+            st.measured.sbp = true; st.measured.hr = true; st.measured.rr = true;
+            st.activeChips.mhp = "MHP active (balanced RBC/FFP)";
+            return {
+              tone: "good", title: "Major Haemorrhage Protocol activated (BP " + st.obs.sbp + "/" + st.obs.dbp + ")",
+              text: "Blood bank alerted via 2222 MHP. Emergency O-negative/crossmatched red cells started with clotting support as guided by labs. Remember NICE CG141: avoid over-transfusion (restrictive Hb target 70 to 80 g/L once stable unless ischaemic heart disease)."
+            };
+          }
+        },
+        {
+          id: "terlipressin_abx", tab: "C", group: "treat", essential: true,
+          label: "Give IV terlipressin + IV broad-spectrum antibiotics (suspected varices)",
+          sub: "NICE CG141: terlipressin 2 mg IV stat + IV antibiotics at presentation",
+          keywords: ["terlipressin", "antibiotics", "varices", "variceal", "cirrhosis", "ceftriaxone", "tazocin"],
+          guideline: "NICE CG141 (1.5.1 & 1.5.2) & BSG",
+          rationale: "In suspected variceal bleeding, terlipressin reduces portal venous pressure and prophylactic IV antibiotics reduce rebleeding, infection and mortality.",
+          run: function (st) {
+            st.flags.terlipressinAbx = true;
+            st.activeChips.varices = "IV Terlipressin + IV Abx";
+            return {
+              tone: "good", title: "IV terlipressin & IV antibiotics started",
+              text: "Terlipressin 2 mg IV stat given (splanchnic vasoconstrictor lowering portal pressure; check ECG/ischaemia history) plus IV broad-spectrum antibiotics per local cirrhosis policy. Note: NICE CG141 advises NOT giving routine pre-endoscopy PPIs."
+            };
+          }
+        },
+        {
+          id: "harm_crystalloid_overload", tab: "C", group: "treat", essential: false, harmful: true,
+          label: "Give rapid 3 L IV 0.9% NaCl crystalloid bolus",
+          sub: "Aggressive saline resuscitation before blood products",
+          keywords: ["3 l", "saline", "overload", "aggressive"],
+          guideline: "NICE CG141 & BSG UGIB Consensus",
+          rationale: "Massive crystalloid boluses cause dilutional coagulopathy, hypothermia, and surge portal pressure, worsening variceal haemorrhage.",
+          run: function (st, ctx) {
+            st.obs.sbp = Math.max(70, st.obs.sbp - 10);
+            st.obs.hr = Math.min(144, st.obs.hr + 10);
+            st.measured.sbp = true; st.measured.hr = true;
+            ctx.triggerHarm(st, "Aggressive 3 L crystalloid overload in variceal GI bleed: causes dilutional coagulopathy and raises portal pressure, triggering torrential rebleeding.");
+            return {
+              tone: "harm", title: "Clinical harm: dilutional coagulopathy & rebleeding",
+              text: "Rapid 3 L saline surges portal pressure and dilutes clotting factors! Mr Gallagher has another large haematemesis and BP drops to " + st.obs.sbp + "/" + st.obs.dbp + " mmHg. Use MHP blood products and cautious resuscitation."
+            };
+          }
+        },
+        {
+          id: "harm_overtransfuse", tab: "C", group: "treat", essential: false, harmful: true,
+          label: "Transfuse aggressively to target Hb > 110 g/L",
+          sub: "Liberal transfusion strategy in portal hypertension",
+          keywords: ["overtransfuse", "110", "liberal"],
+          guideline: "NICE CG141 (1.2.2) & BSG",
+          rationale: "Over-transfusion increases portal venous pressure and significantly increases rebleeding and mortality in variceal haemorrhage.",
+          run: function (st, ctx) {
+            ctx.triggerHarm(st, "Over-transfusion target (>110 g/L) in variceal upper GI bleed: NICE CG141 warns over-transfusion is as damaging as under-transfusion and increases variceal rebleeding.");
+            return {
+              tone: "harm", title: "Clinical harm: over-transfusion risk",
+              text: "Targeting Hb > 110 g/L raises portal venous pressure and risks rebleeding from oesophageal varices. Aim for a restrictive target of 70 to 80 g/L once haemodynamically stable (unless acute coronary syndrome)."
+            };
+          }
+        },
+        {
+          id: "assess_disability", tab: "D", group: "assess", essential: true,
+          label: "Assess Disability (ACVPU, GCS, encephalopathy flap, blood glucose)",
+          sub: "Check for hepatic encephalopathy and hypoglycaemia in cirrhosis",
+          keywords: ["disability", "gcs", "avpu", "glucose", "encephalopathy", "flap", "pupils"],
+          guideline: "RCUK ABCDE & BSG Cirrhosis Care Bundle",
+          rationale: "GI bleeding precipitates hepatic encephalopathy and cirrhotic patients have depleted hepatic glycogen stores, risking hypoglycaemia.",
+          run: function (st) {
+            st.flags.disabilityChecked = true;
+            st.measured.acvpu = true;
+            return {
+              tone: "info", title: "Disability & capillary glucose",
+              text: "ACVPU: Alert (GCS 15: E4 V5 M6), anxious, no asterixis (hepatic flap) currently. Pupils 3 mm equal and reactive. Capillary blood glucose 4.9 mmol/L. Monitor closely for encephalopathy."
+            };
+          }
+        },
+        {
+          id: "assess_exposure", tab: "E", group: "assess", essential: true,
+          label: "Exposure: abdominal exam, liver stigmata, drugs & anticoagulants",
+          sub: "Check Temp, ascites, PR/melaena history, hold anticoagulants/NSAIDs",
+          keywords: ["exposure", "abdomen", "ascites", "melaena", "anticoagulant", "warfarin", "doac", "temp"],
+          guideline: "NICE CG141",
+          rationale: "Confirming stigmata of chronic liver disease supports variceal therapy, and identifying anticoagulants or antiplatelets allows prompt reversal/holding.",
+          run: function (st) {
+            st.flags.exposureChecked = true;
+            st.measured.temp = true;
+            return {
+              tone: "info", title: "Exposure & medication review",
+              text: "Temp " + st.obs.temp.toFixed(1) + " °C. Spider naevi on upper chest, palmar erythema, mild shifting dullness (ascites), soft non-peritonitic abdomen. Not taking anticoagulants or NSAIDs; propranolol held due to hypotension."
+            };
+          }
+        },
+        {
+          id: "escalate_gastro", tab: "ESC", group: "escalate", essential: true, isSbar: true,
+          label: "Escalate via SBAR to Gastroenterology (urgent OGD) & ICU / Anaesthetics",
+          sub: "NICE CG141: urgent endoscopy immediately after resuscitation for unstable severe UGIB",
+          keywords: ["escalate", "sbar", "gastro", "endoscopy", "ogd", "icu", "anaesthetics"],
+          guideline: "NICE CG141 (1.3.1)",
+          rationale: "Unstable severe upper GI bleeding requires definitive endoscopic haemostasis (e.g. variceal band ligation) immediately after resuscitation, with anaesthetic airway cover.",
+          run: function (st) {
+            st.flags.escalated = true;
+            return { tone: "good", title: "SBAR handover delivered", text: "Escalated to on-call Gastroenterology Registrar for immediate post-resuscitation endoscopy and ICU/Anaesthetics for airway standby." };
+          }
+        }
+      ],
+      debrief: {
+        takeaways: [
+          "Prioritise airway protection (suction ready, early anaesthetic involvement if GCS falls) and 2x large-bore IV access (16G/14G) with urgent crossmatch and VBG/lactate.",
+          "Activate the Major Haemorrhage Protocol early in unstable massive upper GI bleeding, but avoid over-transfusion (restrictive Hb target 70 to 80 g/L once stable unless ischaemic heart disease) and avoid aggressive crystalloid overload.",
+          "For suspected variceal bleeding, NICE CG141 recommends IV terlipressin AND IV broad-spectrum antibiotics at presentation before endoscopy.",
+          "Do NOT routinely give pre-endoscopy PPIs (NICE CG141), and arrange urgent endoscopy immediately after resuscitation for unstable severe bleeding."
+        ],
+        references: [
+          "NICE CG141: Acute upper gastrointestinal bleeding in over 16s: management",
+          "British Society of Gastroenterology (BSG): Acute Upper Gastrointestinal Bleeding Care Bundle",
+          "RCP NEWS2 (2017) & BNF"
+        ]
+      }
+    },
+
+    /* =====================================================================
+       CASE 8: ACUTE OPIOID TOXICITY / REDUCED GCS
+       ===================================================================== */
+    {
+      id: "opioid-toxicity",
+      title: "Acute Opioid Toxicity (Reduced GCS)",
+      system: "Toxicology",
+      difficulty: "High Acuity",
+      setting: "Surgical Ward · FY2 on-call",
+      estTime: "10 min",
+      summary: "Post-operative patient with CKD found unrousable, snoring, pinpoint pupils and RR 6/min. Airway manoeuvres + adjunct, high-flow O2 / BVM readiness, glucose check, titrated IV naloxone and re-sedation monitoring.",
+      handover: "You are the FY2 covering the surgical ward at night. Staff nurse calls you urgently to bay 2: Mrs Margaret Shaw, 68, day 1 post-laparotomy for bowel obstruction, has an IV morphine PCA and was also given oral oxycodone 2 hours ago. She has CKD stage 3b (eGFR 38). She is now unrousable to voice, snoring loudly and breathing very slowly.",
+      initialObs: {
+        rr: 6, spo2: 86, spo2Scale: 1, onOxygen: false, o2Label: "Room air",
+        sbp: 102, dbp: 62, hr: 58, rhythm: "sinus", crt: 2,
+        acvpu: "P", gcs: "8 (E2 V2 M4)", temp: 36.5
+      },
+      tabs: STD_TABS,
+      sbar: {
+        target: "Anaesthetics / ICU Registrar & Surgical Registrar",
+        situation: "Mrs Margaret Shaw, 68, day 1 post-laparotomy, with acute iatrogenic opioid toxicity (RR 6/min, SpO2 86%, GCS 8, pinpoint pupils).",
+        background: "IV morphine PCA plus oral oxycodone given 2 hours ago; CKD stage 3b (eGFR 38) causing active morphine metabolite accumulation.",
+        checklist: [
+          "State initial RR, SpO2, GCS, pinpoint pupils and NEWS2 score",
+          "Confirm airway opened with adjunct, opioid PCA stopped, and high-flow O2 / BVM readiness",
+          "Confirm capillary blood glucose checked (hypoglycaemia excluded) and titrated IV naloxone given",
+          "Request senior review and continuous monitoring / HDU care for re-sedation risk"
+        ],
+        gaps: [
+          { flag: "airwaySecured", label: "Airway manoeuvre, adjunct & stop opioid PCA" },
+          { flag: "o2Given", label: "High-flow O2 / BVM readiness" },
+          { flag: "glucoseChecked", label: "Capillary blood glucose checked" },
+          { flag: "naloxoneGiven", label: "Titrated IV naloxone administered" }
+        ],
+        response: "Anaesthetic Registrar: 'Great catch opening the airway, stopping the PCA, checking glucose and titrating naloxone. Because naloxone wears off in 30 to 60 minutes while morphine metabolites persist in CKD, keep her on continuous SpO2 and RR monitoring and prepare for repeat doses or a naloxone infusion if she re-sedates. I am coming to review her now.'"
+      },
+      actions: [
+        {
+          id: "open_airway_stop_pca", tab: "A", group: "treat", essential: true,
+          label: "Open airway (head-tilt/jaw thrust), insert adjunct (NPA) & stop opioid PCA",
+          sub: "Snoring = partial tongue obstruction; stop all opioid delivery immediately",
+          keywords: ["airway", "jaw thrust", "npa", "opa", "adjunct", "snoring", "pca", "stop", "morphine"],
+          guideline: "RCUK ABCDE Guidelines",
+          rationale: "Snoring indicates partial upper airway obstruction; simple airway manoeuvres and a nasopharyngeal airway restore patency immediately while stopping the PCA prevents further toxicity.",
+          run: function (st) {
+            st.flags.airwaySecured = true;
+            st.obs.spo2 = Math.min(91, st.obs.spo2 + 4);
+            st.measured.spo2 = true;
+            st.activeChips.airway = "NPA sited · PCA stopped";
+            return {
+              tone: "good", title: "Airway cleared with NPA & morphine PCA disconnected",
+              text: "Jaw thrust clears snoring immediately. Lubricated 6 mm nasopharyngeal airway (NPA) inserted (well tolerated at GCS 8). IV morphine PCA clamped and disconnected from cannula."
+            };
+          }
+        },
+        {
+          id: "full_obs", tab: "A", group: "assess", essential: false,
+          label: "Attach continuous monitoring and record baseline obs",
+          sub: "Continuous SpO2, RR, 3-lead ECG, NIBP, Temp",
+          keywords: ["obs", "monitor", "vitals", "news2"],
+          guideline: "RCP NEWS2 (2017)",
+          rationale: "Continuous pulse oximetry and respiratory rate monitoring are mandatory in opioid respiratory depression.",
+          run: function (st, ctx) {
+            ctx.measureAll(st);
+            var n = ctx.computeNEWS2(st.obs, st.measured);
+            return {
+              tone: "info", title: "Baseline observations (NEWS2 " + n.total + ")",
+              text: "Continuous monitoring attached. NEWS2 is " + n.total + " (" + n.bandLabel + "), driven by bradypnoea (RR " + st.obs.rr + "), hypoxia and reduced consciousness."
+            };
+          }
+        },
+        {
+          id: "o2_bvm_ready", tab: "B", group: "treat", essential: true,
+          label: "Give high-flow O2 (15 L/min NRB) & prepare BVM ventilation",
+          sub: "Assist ventilation with BVM if RR remains <= 8 or apnoea occurs",
+          keywords: ["oxygen", "o2", "nrb", "bvm", "bag valve mask", "ventilate", "breathing"],
+          guideline: "RCUK ABCDE & BTS Emergency Oxygen (2017)",
+          rationale: "Severe bradypnoea causes life-threatening hypoxia and hypercapnia; apply 15 L/min O2 immediately and be ready to assist ventilation with a bag-valve-mask.",
+          run: function (st) {
+            st.flags.o2Given = true;
+            st.obs.onOxygen = true;
+            st.obs.o2Label = "15 L/min NRB (+ BVM ready)";
+            st.obs.spo2 = Math.min(97, st.obs.spo2 + 8);
+            st.measured.spo2 = true; st.measured.rr = true;
+            st.activeChips.o2 = "15 L/min NRB · BVM ready";
+            return {
+              tone: "good", title: "High-flow O2 started (SpO2 " + st.obs.spo2 + "%)",
+              text: "15 L/min non-rebreathe mask applied and bag-valve-mask connected to wall O2 at the bedside. SpO2 rises to " + st.obs.spo2 + "%, but RR remains critically slow (" + st.obs.rr + "/min) so urgent opioid reversal is still needed."
+            };
+          }
+        },
+        {
+          id: "abg_opioid", tab: "B", group: "investigate", essential: true,
+          label: "Perform ABG (check hypercapnia & respiratory acidosis)",
+          sub: "Quantifies CO2 retention from opioid hypoventilation",
+          keywords: ["abg", "blood gas", "co2", "paco2", "acidosis", "hypercapnia"],
+          guideline: "BTS Emergency Oxygen (2017) & TOXBASE",
+          rationale: "Pulse oximetry can look reassuring on high-flow O2 even during severe hypercapnic respiratory failure; an ABG confirms PaCO2 and pH.",
+          run: function (st, ctx) {
+            st.flags.abgSent = true;
+            ctx.scheduleTest(st, {
+              id: "opioid_abg",
+              name: "Arterial Blood Gas (ABG)",
+              delaySec: 12,
+              summary: "pH 7.21, PaCO2 8.9 kPa (severe acute respiratory acidosis), HCO3- 25 mmol/L",
+              rows: [
+                { k: "pH", v: "7.21 (acute respiratory acidosis)", abnormal: true },
+                { k: "PaCO2", v: "8.9 kPa (severe hypercapnia)", abnormal: true },
+                { k: "PaO2", v: "11.8 kPa (on O2)", abnormal: false },
+                { k: "HCO3- / Base Excess", v: "25 mmol/L / -1.2 mmol/L (uncompensated)", abnormal: false },
+                { k: "Lactate", v: "1.5 mmol/L", abnormal: false }
+              ],
+              onReady: function (s) { s.flags.abgReady = true; }
+            });
+            return {
+              tone: "info", title: "Radial ABG taken",
+              text: "Arterial sample sent to point-of-care analyser to assess CO2 retention and respiratory acidosis (result in ~12 s)."
+            };
+          }
+        },
+        {
+          id: "assess_circ", tab: "C", group: "assess", essential: true,
+          label: "Assess circulation & confirm IV cannula patency",
+          sub: "Check BP, HR, ECG and flush IV line (IM route if no IV access)",
+          keywords: ["circulation", "bp", "hr", "iv", "cannula", "flush"],
+          guideline: "RCUK ABCDE & BNF",
+          rationale: "Confirming a patent IV cannula enables rapid titrated IV naloxone (if no IV access, naloxone 400 micrograms can be given IM).",
+          run: function (st) {
+            st.flags.ivAccess = true;
+            st.measured.sbp = true; st.measured.hr = true;
+            st.activeChips.iv = "Patent 18G IV cannula";
+            return {
+              tone: "info", title: "Circulation & IV access confirmed",
+              text: "BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg, HR " + st.obs.hr + "/min sinus rhythm, CRT 2 s. Existing 18G cannula on left forearm flushes cleanly (dedicated line, separate from clamped PCA)."
+            };
+          }
+        },
+        {
+          id: "assess_disability_glucose", tab: "D", group: "assess", essential: true,
+          label: "Assess Disability (GCS, pinpoint pupils & capillary blood glucose)",
+          sub: "DE FG: never miss hypoglycaemia in reduced GCS",
+          keywords: ["disability", "gcs", "pupils", "pinpoint", "miosis", "glucose", "bm"],
+          guideline: "RCUK ABCDE",
+          rationale: "Reduced GCS always requires an immediate capillary blood glucose check alongside pupillary and GCS examination.",
+          run: function (st) {
+            st.flags.glucoseChecked = true;
+            st.measured.acvpu = true;
+            return {
+              tone: "info", title: "Disability: GCS 8, pinpoint pupils, BM 5.8 mmol/L",
+              text: "ACVPU: P (GCS 8: E2 V2 M4). Bilateral 1 mm pinpoint pupils (classic opioid toxidrome). Capillary blood glucose 5.8 mmol/L (hypoglycaemia excluded)."
+            };
+          }
+        },
+        {
+          id: "iv_naloxone", tab: "D", group: "treat", essential: true,
+          label: "Give titrated IV naloxone (400 micrograms incremental; 100 to 200 micrograms in post-op pain)",
+          sub: "BNF / TOXBASE: titrate to restore RR >= 12/min; IM if no IV access",
+          keywords: ["naloxone", "narcan", "400", "micrograms", "reversal", "antidote", "opioid"],
+          guideline: "BNF & TOXBASE (Opioid Overdose)",
+          rationale: "BNF acute opioid overdose regimen is 400 micrograms IV (then 800 micrograms up to 2 doses at 1-minute intervals, then 2 mg if needed); in post-operative patients requiring analgesia, cautious 100 to 200 micrograms IV titration (up to 400 micrograms) reverses respiratory depression without triggering severe acute pain or agitation.",
+          run: function (st) {
+            st.flags.naloxoneGiven = true;
+            st.obs.rr = 14;
+            st.obs.spo2 = st.obs.onOxygen ? 98 : 95;
+            st.obs.hr = 76;
+            st.obs.sbp = 116;
+            st.obs.dbp = 70;
+            st.obs.acvpu = "A";
+            st.obs.gcs = "14 (E4 V4 M6)";
+            st.measured.rr = true; st.measured.spo2 = true; st.measured.acvpu = true; st.measured.hr = true; st.measured.sbp = true;
+            st.activeChips.naloxone = "IV Naloxone titrated (monitor re-sedation)";
+            return {
+              tone: "good", title: "IV naloxone titrated: RR now 14/min, GCS 14",
+              text: "Titrated IV naloxone given (starting 100 to 200 micrograms increments up to 400 micrograms, or 400 micrograms IV stat in life-threatening overdose per BNF). Within 2 minutes RR rises to 14/min, SpO2 " + st.obs.spo2 + "% and she opens her eyes (GCS 14). Watch closely for re-sedation as naloxone lasts only 30 to 90 minutes!"
+            };
+          }
+        },
+        {
+          id: "harm_flumazenil", tab: "D", group: "treat", essential: false, harmful: true,
+          label: "Give IV flumazenil 500 micrograms empirically",
+          sub: "Benzodiazepine antagonist for reduced GCS",
+          keywords: ["flumazenil", "benzodiazepine", "antidote"],
+          guideline: "BNF & TOXBASE",
+          rationale: "Flumazenil has no role in opioid toxicity and risks intractable seizures and arrhythmias, especially in mixed overdose or chronic benzodiazepine users.",
+          run: function (st, ctx) {
+            ctx.triggerHarm(st, "Empirical IV flumazenil given: no effect on opioid toxicity and carries serious risk of seizures and arrhythmias (TOXBASE / BNF).");
+            return {
+              tone: "harm", title: "Clinical harm: inappropriate flumazenil",
+              text: "Flumazenil does not reverse opioids and can precipitate life-threatening seizures or arrhythmias. Use titrated IV naloxone for opioid toxicity."
+            };
+          }
+        },
+        {
+          id: "harm_stop_monitoring", tab: "E", group: "treat", essential: false, harmful: true,
+          label: "Return to 4-hourly routine ward obs once awake after single naloxone dose",
+          sub: "Stop continuous monitoring after initial response",
+          keywords: ["routine", "4 hourly", "unattended", "discharge", "stop monitoring"],
+          guideline: "BNF & TOXBASE",
+          rationale: "Naloxone has a shorter half-life (30 to 90 min) than morphine/oxycodone (especially in CKD), so stopping close monitoring risks fatal re-sedation.",
+          run: function (st, ctx) {
+            ctx.triggerHarm(st, "Stopped close monitoring after single naloxone dose: naloxone wears off in 30 to 60 min while morphine metabolites persist in CKD, risking fatal re-sedation.");
+            return {
+              tone: "harm", title: "Clinical harm: high risk of fatal re-sedation!",
+              text: "Naloxone's duration of action (30 to 90 minutes) is much shorter than morphine and oxycodone, especially with CKD stage 3b! Keep continuous SpO2/RR monitoring and consider a naloxone infusion."
+            };
+          }
+        },
+        {
+          id: "assess_exposure_drugs", tab: "E", group: "assess", essential: true,
+          label: "Exposure: check drug chart, opioid patches, renal function & Temp",
+          sub: "Look for fentanyl/buprenorphine patches and CKD metabolite accumulation",
+          keywords: ["exposure", "drug chart", "patch", "fentanyl", "ckd", "renal", "temp"],
+          guideline: "BNF & UK Clinical Pharmacy Guidance",
+          rationale: "Morphine-6-glucuronide accumulates in CKD; always inspect skin for transdermal opioid patches and review all prescribed sedatives.",
+          run: function (st) {
+            st.flags.exposureChecked = true;
+            st.measured.temp = true;
+            return {
+              tone: "info", title: "Exposure & drug chart review",
+              text: "Temp " + st.obs.temp.toFixed(1) + " °C. Laparotomy wound clean and dry. No transdermal fentanyl/buprenorphine patches on chest or back. Drug chart confirms duplicate opioids (IV morphine PCA + oral oxycodone 10 mg) in CKD stage 3b (eGFR 38)."
+            };
+          }
+        },
+        {
+          id: "escalate_anaes", tab: "ESC", group: "escalate", essential: true, isSbar: true,
+          label: "Escalate via SBAR to Anaesthetics / ICU & Surgical Registrar + plan re-sedation monitoring",
+          sub: "Continuous obs, repeat naloxone / infusion plan, incident & analgesia review",
+          keywords: ["escalate", "sbar", "anaesthetics", "icu", "surgical", "re-sedation", "infusion"],
+          guideline: "BNF, TOXBASE & RCUK ABCDE",
+          rationale: "Patients needing naloxone for severe opioid respiratory depression require senior review, continuous monitoring for re-sedation, and safe renal-adjusted analgesia.",
+          run: function (st) {
+            st.flags.escalated = true;
+            return { tone: "good", title: "SBAR handover delivered", text: "Escalated to Anaesthetics and Surgical Registrar. Continuous monitoring and re-sedation plan (repeat naloxone or infusion if RR falls) agreed." };
+          }
+        }
+      ],
+      debrief: {
+        takeaways: [
+          "Open the airway immediately (head-tilt/jaw thrust + NPA/OPA), consider left lateral recovery position if spontaneously breathing, disconnect opioid infusions/PCA, and apply 15 L/min O2 with BVM ready.",
+          "Always check capillary blood glucose in every patient with reduced GCS (DE FG) and send an ABG to quantify hypercapnic respiratory acidosis.",
+          "Give titrated IV naloxone (BNF acute overdose: 400 micrograms IV, then 800 micrograms up to 2 doses at 1-min intervals; in post-op/pain patients titrate 100 to 200 micrograms IV increments to restore RR >= 12/min without acute severe pain; IM if no IV access).",
+          "Never leave the patient on routine 4-hourly obs after a single naloxone dose: naloxone lasts 30 to 90 min, far shorter than morphine/oxycodone (especially in CKD where morphine-6-glucuronide accumulates)."
+        ],
+        references: [
+          "BNF: Naloxone hydrochloride (emergency treatment of acute opioid overdose)",
+          "TOXBASE (NPIS): Opioid toxicity management",
+          "Resuscitation Council UK: ABCDE Approach & RCP NEWS2 (2017)"
+        ]
+      }
     }
   ];
+
+  /* =========================================================================
+     CPX TYCOON PROFILES: Patient metadata, Posture mechanics & Body-Map Exams
+     ========================================================================= */
+  var CPX_PROFILES = {
+    "urosepsis": {
+      stationSec: 600,
+      patientMeta: { name: "Mr Arthur Bennett", age: "74M", allergies: "NKDA (confirm chart)", presentation: "Rigors, new confusion & hypotension 6 h post catheter change" },
+      initialPosture: "supine",
+      optimalPosture: "supine",
+      postureGuideline: "NICE NG51 (2024) / NG253 & RCUK ABCDE",
+      postureRationale: "Lying flat (or slight head-down / legs raised) preserves cerebral perfusion in hypotensive septic shock (BP 84/50 mmHg).",
+      visualCues: { clammy: true, febrile: true, drowsy: true },
+      postureEffects: {
+        supine: { tone: "good", msg: "Positioned flat: venous return and cerebral perfusion supported in septic shock." },
+        upright: { tone: "warn", msg: "Sitting upright in hypotension (SBP < 90 mmHg) drops venous return and worsens dizziness/confusion.", obsDelta: { sbp: -6, hr: 6 } },
+        recovery: { tone: "info", msg: "Left lateral recovery position: protects airway if vomiting, though flat supine helps IV access and shock resuscitation." }
+      },
+      examZones: [
+        { id: "airway", side: "left", label: "Airway / Mouth", short: "Airway", durationMs: 1600, abnormal: false, summary: "Patent airway, dry mucous membranes", finding: "Airway patent; speaking in confused sentences with dry lips and tongue. No stridor or secretions.", setsFlag: "airwayChecked" },
+        { id: "neck", side: "left", label: "Neck / JVP / Trachea", short: "Neck & JVP", durationMs: 1700, abnormal: true, summary: "Trachea central, JVP not visible (flat)", finding: "Trachea central. JVP is flat / not visible even at 30 degrees, consistent with intravascular volume depletion." },
+        { id: "chest", side: "left", label: "Chest / Lungs", short: "Chest", durationMs: 2000, abnormal: true, summary: "Tachypnoeic, clear lung fields", finding: "Tachypnoeic (RR 26/min) with equal air entry bilaterally; no focal consolidation or wheeze (source is urinary, not pulmonary).", setsFlag: "breathingChecked" },
+        { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 1900, abnormal: true, summary: "Tachycardic, S1+S2, no murmurs", finding: "Fast regular heart sounds (HR 122/min), S1 + S2 normal, no added sounds or murmurs." },
+        { id: "abdomen", side: "right", label: "Abdomen & Catheter", short: "Abdomen", durationMs: 2100, abnormal: true, summary: "Suprapubic tenderness, turbid urine", finding: "Mild suprapubic tenderness, soft abdomen, no guarding. Urinary catheter in situ with turbid, foul-smelling urine (12 mL in the last hour)." },
+        { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & Skin", durationMs: 1800, abnormal: true, summary: "Warm flushed peripheries, CRT 4 s, rigors", finding: "Clammy, mottled knees, prolonged central capillary refill time (4 seconds), bounding radial pulse, no calf swelling." },
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Neuro & GCS", durationMs: 1800, abnormal: true, summary: "New confusion (ACVPU: C, GCS 14)", finding: "Newly disorientated to time and place (GCS 14: E4 V4 M6). Pupils 3 mm equal and reactive. No focal neurology or meningism." }
+      ]
+    },
+    "acute-asthma": {
+      stationSec: 600,
+      patientMeta: { name: "Miss Priya Nair", age: "26F", allergies: "Aspirin sensitivity", presentation: "Exhausted, single-word speech, PEFR 140 L/min (31% pred)" },
+      initialPosture: "upright",
+      optimalPosture: "upright",
+      postureGuideline: "BTS / SIGN & NICE NG245 (2024)",
+      postureRationale: "Sitting upright leaning forward optimises diaphragmatic excursion and accessory muscle mechanics in life-threatening asthma.",
+      visualCues: { laboured: true, hypoxic: true },
+      postureEffects: {
+        upright: { tone: "good", msg: "Sitting upright leaning forward: maximises accessory muscle use and eases work of breathing.", obsDelta: { spo2: 1 } },
+        supine: { tone: "warn", msg: "Lying flat severely worsens dyspnoea and hypoxia in acute severe asthma! Sit her back up immediately.", obsDelta: { spo2: -3, rr: 4 } },
+        recovery: { tone: "warn", msg: "Lateral recovery position restricts chest wall expansion while she is alert and fighting to breathe; sit upright." }
+      },
+      examZones: [
+        { id: "airway", side: "left", label: "Airway / Mouth", short: "Airway", durationMs: 1600, abnormal: true, summary: "Patent, single-word speech only", finding: "Airway patent with no stridor or swelling, but severe dyspnoea limits her to single words.", setsFlag: "airwayChecked" },
+        { id: "neck", side: "left", label: "Neck / JVP / Trachea", short: "Neck & Trachea", durationMs: 1700, abnormal: true, summary: "Trachea central, marked accessory muscles", finding: "Trachea central (no tension pneumothorax). Marked sternocleidomastoid and supraclavicular indrawing." },
+        { id: "chest", side: "left", label: "Chest / Lungs", short: "Chest", durationMs: 2200, abnormal: true, summary: "SILENT CHEST bilaterally (life-threatening)", finding: "Hyperinflated chest with markedly reduced air entry bilaterally and a SILENT CHEST (minimal wheeze due to severe airflow obstruction). PEFR 140 L/min (31% predicted).", setsFlag: "breathingChecked" },
+        { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 1800, abnormal: true, summary: "Sinus tachycardia HR 134/min", finding: "Rapid regular heart sounds (HR 134/min) driven by hypoxia, work of breathing and beta-agonist use. No murmurs." },
+        { id: "abdomen", side: "right", label: "Abdomen", short: "Abdomen", durationMs: 1600, abnormal: false, summary: "Soft, non-tender, abdominal paradox check", finding: "Soft and non-tender. Watch closely for inward abdominal movement on inspiration (diaphragmatic fatigue)." },
+        { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & Skin", durationMs: 1700, abnormal: true, summary: "Fine salbutamol tremor, CRT 2 s, sweaty", finding: "Fine bilateral tremor from salbutamol, sweaty palms, CRT 2 seconds, no peripheral cyanosis yet." },
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Neuro & GCS", durationMs: 1700, abnormal: true, summary: "Alert but visibly exhausted (GCS 15)", finding: "Alert (GCS 15) and cooperative, but visibly tiring. Any drowsiness or confusion signals impending respiratory arrest." }
+      ]
+    },
+    "copd-scale2": {
+      stationSec: 600,
+      patientMeta: { name: "Mr Frank Davies", age: "71M", allergies: "NKDA", presentation: "Known CO2 retainer (NEWS2 Scale 2), SpO2 84%, purulent sputum" },
+      initialPosture: "upright",
+      optimalPosture: "upright",
+      postureGuideline: "NICE NG115 & BTS Oxygen (2017)",
+      postureRationale: "Sitting upright eases pursed-lip breathing and diaphragmatic mechanics in acute hypercapnic COPD.",
+      visualCues: { laboured: true, hypoxic: true },
+      postureEffects: {
+        upright: { tone: "good", msg: "Sitting upright: reduces work of breathing and supports pursed-lip exhalation in COPD.", obsDelta: { spo2: 1 } },
+        supine: { tone: "warn", msg: "Lying flat increases work of breathing and worsens V/Q mismatch in COPD exacerbation.", obsDelta: { spo2: -2, rr: 3 } },
+        recovery: { tone: "info", msg: "Recovery position not needed while alert; sit upright to ease dyspnoea." }
+      },
+      examZones: [
+        { id: "airway", side: "left", label: "Airway / Mouth", short: "Airway", durationMs: 1600, abnormal: true, summary: "Patent, pursed-lip breathing", finding: "Airway patent; speaking in short phrases with pursed-lip breathing and productive cough (green purulent sputum).", setsFlag: "airwayChecked" },
+        { id: "neck", side: "left", label: "Neck / JVP / Trachea", short: "Neck & JVP", durationMs: 1700, abnormal: true, summary: "Trachea central, JVP +3 cm, accessory use", finding: "Trachea central. Mildly raised JVP (+3 cm) consistent with cor pulmonale. Active accessory muscle use." },
+        { id: "chest", side: "left", label: "Chest / Lungs", short: "Chest", durationMs: 2100, abnormal: true, summary: "Barrel chest, widespread expiratory wheeze", finding: "Hyperinflated barrel chest, prolonged expiratory phase, widespread polyphonic expiratory wheeze and coarse basal crackles. Equal air entry bilaterally.", setsFlag: "breathingChecked" },
+        { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 1800, abnormal: false, summary: "Tachycardic, quiet heart sounds", finding: "Heart sounds muffled by hyperinflated lungs, HR 110/min regular, loud P2." },
+        { id: "abdomen", side: "right", label: "Abdomen", short: "Abdomen", durationMs: 1600, abnormal: false, summary: "Soft, non-tender", finding: "Soft, non-tender, liver edge palpable 1 cm below costal margin (pushed down by hyperinflation)." },
+        { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & Skin", durationMs: 1800, abnormal: true, summary: "Warm peripheries, mild ankle oedema, CO2 flap check", finding: "Warm vasodilated hands (CO2 retention), bounding pulse, mild bilateral ankle oedema, CRT 2 s." },
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Neuro & GCS", durationMs: 1800, abnormal: true, summary: "Alert (GCS 15), subtle asterixis (CO2 flap)", finding: "Currently alert (GCS 15), subtle bilateral asterixis (CO2 retention flap). Watch closely for drowsiness if given excess oxygen." }
+      ]
+    },
+    "anaphylaxis": {
+      stationSec: 600,
+      patientMeta: { name: "Ms Hannah Okafor", age: "34F", allergies: "Penicillin reaction NOW", presentation: "Post IV co-amoxiclav: stridor, wheeze, BP 78/45, urticaria" },
+      initialPosture: "upright",
+      optimalPosture: "supine",
+      postureGuideline: "RCUK Anaphylaxis Guideline (2021)",
+      postureRationale: "Lying flat with legs raised restores venous return and prevents sudden empty-ventricle cardiac arrest in distributive shock.",
+      visualCues: { rash: true, clammy: true },
+      postureEffects: {
+        supine: { tone: "good", msg: "Laid flat with legs raised: venous return restored, preventing orthostatic cardiac arrest (RCUK 2021).", obsDelta: { sbp: 8, dbp: 4 }, marksAction: "position_flat" },
+        upright: { tone: "warn", msg: "Danger: sitting upright or standing in anaphylactic shock risks sudden empty-ventricle cardiac arrest! Lay flat with legs raised.", obsDelta: { sbp: -8, hr: 8 } },
+        recovery: { tone: "info", msg: "Left lateral recovery position is appropriate if vomiting or unconscious, otherwise lie flat with legs raised." }
+      },
+      examZones: [
+        { id: "airway", side: "left", label: "Airway / Mouth", short: "Airway", durationMs: 1700, abnormal: true, summary: "Lip/tongue swelling, hoarse voice, stridor", finding: "Visible lip and tongue angioedema, hoarse voice and audible inspiratory stridor (acute upper airway compromise).", setsFlag: "airwayChecked" },
+        { id: "neck", side: "left", label: "Neck / JVP / Trachea", short: "Neck & Trachea", durationMs: 1600, abnormal: true, summary: "Trachea central, soft tissue swelling", finding: "Trachea central, mild anterior neck flushing and tightness. JVP flat." },
+        { id: "chest", side: "left", label: "Chest / Lungs", short: "Chest", durationMs: 2000, abnormal: true, summary: "Bilateral expiratory wheeze (bronchospasm)", finding: "Tachypnoeic (RR 28/min) with widespread bilateral expiratory wheeze from histamine-mediated bronchospasm.", setsFlag: "breathingChecked" },
+        { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 1700, abnormal: true, summary: "Severe tachycardia HR 136/min", finding: "Rapid thready pulse (HR 136/min), S1+S2 normal, severe distributive shock." },
+        { id: "abdomen", side: "right", label: "Abdomen", short: "Abdomen", durationMs: 1600, abnormal: true, summary: "Mild crampy pain, no guarding", finding: "Mild generalised abdominal cramping and nausea (GI manifestation of anaphylaxis), soft, no peritonism." },
+        { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Skin & Rash", durationMs: 1900, abnormal: true, summary: "Widespread urticarial wheals, CRT 4 s", finding: "Widespread raised erythematous urticarial rash across torso and arms, flushed skin, CRT 4 s. IV co-amoxiclav line still attached!" },
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Neuro & GCS", durationMs: 1600, abnormal: true, summary: "Alert, intense light-headedness & doom", finding: "Alert (GCS 15) but intensely anxious, light-headed and feeling of impending doom due to BP 78/45 mmHg." }
+      ]
+    },
+    "dka": {
+      stationSec: 600,
+      patientMeta: { name: "Miss Chloe Turner", age: "22F", allergies: "NKDA", presentation: "T1DM, vomiting, Kussmaul breathing, ketones 5.8, pH 7.12" },
+      initialPosture: "supine",
+      optimalPosture: "supine",
+      postureGuideline: "JBDS-IP (2023) DKA & RCUK ABCDE",
+      postureRationale: "Lying flat or gently semi-recumbent supports haemodynamics in hypovolaemic DKA (BP 92/58 mmHg) while keeping airway safe if vomiting.",
+      visualCues: { laboured: true, clammy: true },
+      postureEffects: {
+        supine: { tone: "good", msg: "Positioned comfortably supine/semi-recumbent: supports blood pressure during IV fluid resuscitation." },
+        upright: { tone: "warn", msg: "Sitting fully upright with BP 92/58 mmHg increases orthostatic dizziness in volume-depleted DKA.", obsDelta: { sbp: -4 } },
+        recovery: { tone: "info", msg: "Recovery position helps if vomiting actively, though she is alert (GCS 15) and protecting her airway." }
+      },
+      examZones: [
+        { id: "airway", side: "left", label: "Airway / Mouth", short: "Airway", durationMs: 1600, abnormal: true, summary: "Patent, dry tongue, ketotic breath", finding: "Airway patent; dry cracked lips and tongue (severe dehydration) with pear-drop ketotic odour on breath.", setsFlag: "airwayChecked" },
+        { id: "neck", side: "left", label: "Neck / JVP / Trachea", short: "Neck & JVP", durationMs: 1600, abnormal: true, summary: "Trachea central, JVP flat", finding: "Trachea central, JVP not visible (marked intravascular volume depletion)." },
+        { id: "chest", side: "left", label: "Chest / Lungs", short: "Chest", durationMs: 1900, abnormal: true, summary: "Deep Kussmaul respiration, clear lungs", finding: "Deep, rapid Kussmaul breathing (RR 30/min) compensating for severe metabolic acidosis. Clear breath sounds bilaterally.", setsFlag: "breathingChecked" },
+        { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 1700, abnormal: true, summary: "Sinus tachycardia HR 124/min", finding: "Tachycardic (HR 124/min), normal heart sounds, no murmurs." },
+        { id: "abdomen", side: "right", label: "Abdomen", short: "Abdomen", durationMs: 1900, abnormal: true, summary: "Generalised mild tenderness (DKA), no guarding", finding: "Generalised mild upper abdominal tenderness (common in DKA) with normal bowel sounds and no peritonism. Remember pregnancy test!" },
+        { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & Skin", durationMs: 1700, abnormal: true, summary: "Cool peripheries, CRT 3 s, poor turgor", finding: "Cool hands and feet, CRT 3 seconds, reduced skin turgor. No insulin pump site infection." },
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Neuro & GCS", durationMs: 1700, abnormal: false, summary: "Alert (GCS 15), tired, check BM & ketones", finding: "Alert and orientated (GCS 15), fatigued. Pupils equal and reactive. Immediate capillary glucose and ketones required." }
+      ]
+    },
+    "pulmonary-oedema": {
+      stationSec: 600,
+      patientMeta: { name: "Mrs Evelyn Carter", age: "76F", allergies: "NKDA", presentation: "HFrEF (EF 30%), pink frothy sputum, SpO2 86%, BP 188/104" },
+      initialPosture: "supine",
+      optimalPosture: "upright",
+      postureGuideline: "NICE CG187 & RCUK ABCDE",
+      postureRationale: "Sitting upright with legs over the bed edge immediately lowers venous return (preload) and eases alveolar congestion.",
+      visualCues: { laboured: true, hypoxic: true, clammy: true },
+      postureEffects: {
+        upright: { tone: "good", msg: "Sat upright with legs over the bed edge: preload drops and oxygenation improves immediately!", obsDelta: { spo2: 2, rr: -2 }, marksAction: "sit_upright" },
+        supine: { tone: "warn", msg: "Lying flat increases venous return and worsens alveolar flooding in acute pulmonary oedema! Sit upright immediately.", obsDelta: { spo2: -3, rr: 4 } },
+        recovery: { tone: "warn", msg: "Lying sideways does not reduce preload enough in acute pulmonary oedema; sit her upright." }
+      },
+      examZones: [
+        { id: "airway", side: "left", label: "Airway / Mouth", short: "Airway", durationMs: 1600, abnormal: true, summary: "Patent, pink frothy sputum", finding: "Airway patent; coughing up pink frothy sputum, speaking in short gasped phrases.", setsFlag: "airwayChecked" },
+        { id: "neck", side: "left", label: "Neck / JVP / Trachea", short: "Neck & JVP", durationMs: 1800, abnormal: true, summary: "JVP markedly raised (+7 cm), trachea central", finding: "Trachea central. JVP is markedly elevated (+7 cm above sternal angle) confirming fluid overload." },
+        { id: "chest", side: "left", label: "Chest / Lungs", short: "Chest", durationMs: 2100, abnormal: true, summary: "Fine inspiratory crackles to mid-zones", finding: "Widespread bilateral fine inspiratory crepitations extending up to the mid-zones with mild cardiac wheeze. SpO2 86%.", setsFlag: "breathingChecked" },
+        { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 1900, abnormal: true, summary: "Tachycardic, S3 gallop, displaced apex", finding: "Displaced apex beat (6th ICS anterior axillary line), tachycardia (HR 116/min) with an audible third heart sound (S3 gallop)." },
+        { id: "abdomen", side: "right", label: "Abdomen", short: "Abdomen", durationMs: 1600, abnormal: false, summary: "Soft, mild hepatomegaly", finding: "Soft, non-tender, mild smooth hepatomegaly from hepatic congestion." },
+        { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & Oedema", durationMs: 1800, abnormal: true, summary: "Bilateral pitting oedema to knees, clammy", finding: "Bilateral pitting ankle and pretibial oedema up to the knees. Cool, clammy peripheries, CRT 3 s." },
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Neuro & GCS", durationMs: 1600, abnormal: true, summary: "Alert, severely distressed & anxious", finding: "Alert (GCS 15) but severely distressed from air hunger. Pupils equal and reactive." }
+      ]
+    },
+    "ugib-shock": {
+      stationSec: 600,
+      patientMeta: { name: "Mr David Gallagher", age: "58M", allergies: "NKDA", presentation: "Cirrhosis & varices, bright-red haematemesis, BP 82/48, HR 128" },
+      initialPosture: "supine",
+      optimalPosture: "supine",
+      postureGuideline: "NICE CG141 & RCUK ABCDE",
+      postureRationale: "Lying flat supports venous return in haemorrhagic shock (with suction immediately ready; roll to left lateral if active vomiting or falling GCS).",
+      visualCues: { clammy: true },
+      postureEffects: {
+        supine: { tone: "good", msg: "Positioned flat: maintains cerebral perfusion in hypovolaemic shock, with Yankauer suction ready." },
+        upright: { tone: "warn", msg: "Sitting upright in severe haemorrhagic shock (BP 82/48 mmHg) risks syncope and cardiovascular collapse!", obsDelta: { sbp: -8, hr: 8 } },
+        recovery: { tone: "info", msg: "Left lateral position protects against aspiration during active vomiting; keep flat once airway is clear for IV/MHP access." }
+      },
+      examZones: [
+        { id: "airway", side: "left", label: "Airway / Mouth", short: "Airway", durationMs: 1700, abnormal: true, summary: "Patent, fresh blood around mouth", finding: "Airway currently patent, speaking anxiously. Fresh blood staining around lips; high aspiration risk if he vomits again.", setsFlag: "airwayChecked" },
+        { id: "neck", side: "left", label: "Neck / JVP / Trachea", short: "Neck & JVP", durationMs: 1600, abnormal: true, summary: "Trachea central, JVP flat", finding: "Trachea central. JVP is flat / invisible, reflecting severe hypovolaemia." },
+        { id: "chest", side: "left", label: "Chest / Lungs", short: "Chest", durationMs: 1900, abnormal: false, summary: "Tachypnoeic (RR 24), clear breath sounds", finding: "Tachypnoeic at 24/min; vesicular breath sounds bilaterally with no aspiration crackles.", setsFlag: "breathingChecked" },
+        { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 1700, abnormal: true, summary: "Marked tachycardia HR 128/min, thready", finding: "Rapid thready pulse (HR 128/min), normal S1+S2, no murmurs." },
+        { id: "abdomen", side: "right", label: "Abdomen & Liver", short: "Abdomen", durationMs: 2100, abnormal: true, summary: "Ascites, spider naevi, soft non-peritonitic", finding: "Spider naevi on upper chest, mild shifting dullness (ascites), mild epigastric discomfort, no guarding or rigidity." },
+        { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & Skin", durationMs: 1800, abnormal: true, summary: "Pale, cool, clammy, CRT 4 s, palmar erythema", finding: "Marked conjunctival and palmar pallor, palmar erythema, cool clammy hands, CRT 4 seconds." },
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Neuro & GCS", durationMs: 1700, abnormal: false, summary: "Alert (GCS 15), anxious, no asterixis", finding: "Alert and orientated (GCS 15), anxious, no hepatic flap currently. Monitor closely for encephalopathy." }
+      ]
+    },
+    "opioid-toxicity": {
+      stationSec: 600,
+      patientMeta: { name: "Mrs Margaret Shaw", age: "68F", allergies: "NKDA", presentation: "Day 1 post-laparotomy, CKD 3b, PCA + oxycodone, RR 6, GCS 8" },
+      initialPosture: "supine",
+      optimalPosture: "recovery",
+      postureGuideline: "RCUK ABCDE & TOXBASE",
+      postureRationale: "Left lateral recovery position (after airway manoeuvre/adjunct, if spontaneously breathing) protects the airway from tongue obstruction and aspiration in reduced GCS.",
+      visualCues: { drowsy: true, hypoxic: true },
+      postureEffects: {
+        recovery: { tone: "good", msg: "Left lateral recovery position: tongue falls forward, snoring eases and airway is protected against aspiration.", obsDelta: { spo2: 2 } },
+        supine: { tone: "warn", msg: "Flat supine in GCS 8 allows the tongue to obstruct the airway (snoring); maintain jaw thrust/NPA or roll to recovery position if breathing spontaneously." },
+        upright: { tone: "warn", msg: "Cannot sit upright safely at GCS 8: head flops forward and worsens upper airway obstruction!", obsDelta: { spo2: -2 } }
+      },
+      examZones: [
+        { id: "airway", side: "left", label: "Airway / Mouth", short: "Airway", durationMs: 1700, abnormal: true, summary: "Loud snoring (partial tongue obstruction)", finding: "Loud inspiratory snoring due to reduced pharyngeal tone at GCS 8. Clears immediately with jaw thrust." },
+        { id: "neck", side: "left", label: "Neck / JVP / Trachea", short: "Neck & JVP", durationMs: 1600, abnormal: false, summary: "Trachea central, JVP normal", finding: "Trachea central, no neck swelling, JVP normal." },
+        { id: "chest", side: "left", label: "Chest / Lungs", short: "Chest", durationMs: 2000, abnormal: true, summary: "Severe bradypnoea (RR 6/min), shallow breaths", finding: "Critically slow, shallow respiratory effort (RR 6/min), SpO2 86% on room air, clear breath sounds bilaterally." },
+        { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 1700, abnormal: false, summary: "HR 58/min regular, normal heart sounds", finding: "Mild sinus bradycardia (HR 58/min), normal S1+S2, BP 102/62 mmHg." },
+        { id: "abdomen", side: "right", label: "Abdomen & Wound", short: "Abdomen", durationMs: 1800, abnormal: false, summary: "Clean midline laparotomy dressing", finding: "Day 1 midline laparotomy dressing clean and dry; abdomen soft with mild expected post-op fullness." },
+        { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & IV", durationMs: 1800, abnormal: true, summary: "IV morphine PCA running, CRT 2 s, no patches", finding: "Warm peripheries, CRT 2 s. IV morphine PCA pump connected and running into right forearm; separate 18G cannula on left forearm. No fentanyl patches." },
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Pupils & GCS", durationMs: 1900, abnormal: true, summary: "GCS 8 (ACVPU: P), bilateral 1 mm pinpoint pupils", finding: "Responds only to painful stimulus (GCS 8: E2 V2 M4). Bilateral 1 mm pinpoint pupils (classic opioid toxicity). Check blood glucose immediately!" }
+      ]
+    }
+  };
+
+  // Enrich all 8 cases with CPX profile metadata and default action guidelines/rationales
+  window.A2E_CASES.forEach(function (c) {
+    var prof = CPX_PROFILES[c.id];
+    if (prof) {
+      c.stationSec = prof.stationSec;
+      c.patientMeta = prof.patientMeta;
+      c.initialPosture = prof.initialPosture;
+      c.optimalPosture = prof.optimalPosture;
+      c.postureGuideline = prof.postureGuideline;
+      c.postureRationale = prof.postureRationale;
+      c.visualCues = prof.visualCues;
+      c.postureEffects = prof.postureEffects;
+      c.examZones = prof.examZones;
+    }
+    var defaultRef = (c.debrief && c.debrief.references && c.debrief.references[0]) ? c.debrief.references[0].split(":")[0] : "RCUK ABCDE";
+    c.actions.forEach(function (a) {
+      if (!a.guideline) {
+        if (a.id === "full_obs" || a.id === "repeat_obs") a.guideline = "RCP NEWS2 (2017)";
+        else if (a.tab === "A" || a.tab === "D" || a.tab === "E") a.guideline = "RCUK ABCDE & " + defaultRef;
+        else a.guideline = defaultRef;
+      }
+      if (!a.rationale) {
+        a.rationale = a.sub || a.label;
+      }
+    });
+  });
 })();
