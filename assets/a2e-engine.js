@@ -198,6 +198,8 @@
     sbarChecks: {},
     sbarDelivered: false,
     sbarResponse: "",
+    debriefCopied: false,
+    copyTimer: null,
     // CPX Tycoon state
     briefingOpen: true,
     stationSec: 600,
@@ -270,6 +272,13 @@
 
   var actionCtx = {
     computeNEWS2: computeNEWS2,
+    calcMAP: function (sbp, dbp) {
+      return Math.round((Number(sbp) + 2 * Number(dbp)) / 3);
+    },
+    openSbar: function () {
+      appState.sbarOpen = true;
+      appState.activeTab = "ESC";
+    },
     measureAll: function (st) {
       st.measured.rr = true;
       st.measured.spo2 = true;
@@ -335,6 +344,7 @@
     appState.sbarChecks = {};
     appState.sbarDelivered = false;
     appState.sbarResponse = "";
+    appState.debriefCopied = false;
 
     // CPX Tycoon init
     appState.briefingOpen = !isNarrow;
@@ -843,7 +853,7 @@
     var phoneSpark = window.innerWidth <= 540;
     var w = phoneSpark ? 360 : 520;
     var h = phoneSpark ? 116 : 108;
-    var padL = 28, padR = 16, padT = 18, padB = 26;
+    var padL = 32, padR = 32, padT = 18, padB = 26;
     var plotW = w - padL - padR;
     var plotH = h - padT - padB;
     var maxScore = 14;
@@ -1533,6 +1543,89 @@
   /* -------------------------------------------------------------------------
      Render: Granular End-of-Case OSCE-Style Checklist Debrief
      ------------------------------------------------------------------------- */
+  function buildA2eDebriefText(c, sc) {
+    var lines = [];
+    var withinTime = appState.elapsedSec <= appState.stationSec;
+    lines.push("The Physio Lab: A to E Clinical Debrief & SBAR");
+    lines.push("Case: " + c.title);
+    lines.push("Band: " + sc.band + " (" + sc.pct + "%, " + sc.doneEss + "/" + sc.totalEss + " essential actions)");
+    lines.push("Time used: " + fmtTime(appState.elapsedSec) + " / " + fmtTime(appState.stationSec) + (withinTime ? " (within limit)" : " (over limit)"));
+    lines.push("NEWS2 trajectory: " + sc.startNews + " -> " + sc.endNews);
+    lines.push("Bedside exam: " + sc.examDone + "/" + sc.examTotal + " zones | Posture: " + (sc.postureOptimal ? "Optimal" : "Not optimal"));
+    if (c.sbar) {
+      lines.push("");
+      lines.push("SBAR Handover (" + (c.sbar.target || "Senior escalation") + "):");
+      lines.push("  Status: " + (appState.sbarDelivered ? "Delivered" : "Not delivered"));
+      if (c.sbar.items && c.sbar.items.length) {
+        c.sbar.items.forEach(function (it, idx) {
+          var checked = !!appState.sbarChecks[idx];
+          lines.push("  " + (checked ? "[x]" : "[ ]") + " " + (it.letter ? it.letter + ": " : "") + (it.text || it.label || ""));
+        });
+      }
+      if (c.sbar.response) lines.push("  Senior response: " + c.sbar.response);
+    }
+    lines.push("");
+    lines.push("OSCE Checklist:");
+    sc.groups.forEach(function (g) {
+      var doneCount = g.items.filter(function (it) { return it.status === "done"; }).length;
+      lines.push("  " + g.title + " (" + doneCount + "/" + g.items.length + "):");
+      g.items.forEach(function (it) {
+        var tag = it.status === "done" ? "[Completed]" : (it.status === "harm" ? "[Harmful]  " : "[Missed]   ");
+        lines.push("    " + tag + " " + it.label);
+      });
+    });
+    if (c.debrief && c.debrief.takeaways && c.debrief.takeaways.length) {
+      lines.push("");
+      lines.push("Key Clinical Takeaways:");
+      c.debrief.takeaways.forEach(function (t) { lines.push("  - " + t); });
+    }
+    if (c.debrief && c.debrief.references && c.debrief.references.length) {
+      lines.push("");
+      lines.push("UK Guideline References:");
+      c.debrief.references.forEach(function (r) { lines.push("  - " + r); });
+    }
+    return lines.join("\n");
+  }
+
+  function copyA2eDebrief() {
+    var c = appState.caseObj;
+    if (!c) return;
+    var sc = scoreCase();
+    var text = buildA2eDebriefText(c, sc);
+    function onCopied() {
+      appState.debriefCopied = true;
+      if (appState.copyTimer) clearTimeout(appState.copyTimer);
+      showToast("SBAR & debrief copied to clipboard.");
+      render();
+      appState.copyTimer = setTimeout(function () {
+        appState.debriefCopied = false;
+        render();
+      }, 2500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onCopied, function () {
+        fallbackCopyA2e(text, onCopied);
+      });
+    } else {
+      fallbackCopyA2e(text, onCopied);
+    }
+  }
+
+  function fallbackCopyA2e(text, cb) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (e) {}
+    cb();
+  }
+
   function renderDebrief() {
     var c = appState.caseObj;
     var sc = scoreCase();
@@ -1575,8 +1668,9 @@
           '<h2 class="a2e-debrief-band">' + esc(sc.band) + '</h2>' +
         '</div>' +
         '<div class="a2e-debrief-actions">' +
+          '<button type="button" class="a2e-btn' + (appState.debriefCopied ? ' is-copied' : '') + '" data-copy-debrief="1">' + (appState.debriefCopied ? '✓ Copied' : 'Copy SBAR &amp; debrief') + '</button>' +
           '<button type="button" class="a2e-btn" data-start-case="' + esc(c.id) + '">Replay station</button>' +
-          '<button type="button" class="a2e-btn a2e-btn--primary" data-back-chooser="1">All 8 cases</button>' +
+          '<button type="button" class="a2e-btn a2e-btn--primary" data-back-chooser="1">All ' + (window.A2E_CASES ? window.A2E_CASES.length : 12) + ' cases</button>' +
         '</div>' +
       '</div>' +
 
@@ -1699,6 +1793,8 @@
         render();
       } else if (btn.dataset.deliverSbar) {
         deliverSbar();
+      } else if (btn.dataset.copyDebrief) {
+        copyA2eDebrief();
       } else if (btn.dataset.finishCase) {
         finishCase();
       }

@@ -1345,3 +1345,24 @@ html[data-scheme="dark"] .osce-completion-badge.band-pass {
   background: #1B2938;
   color: #D9EBFF;
 }
+
+.osce-check-example {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--ds-orange);
+  border-radius: 0 var(--ds-r-sm, 6px) var(--ds-r-sm, 6px) 0;
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.osce-check-example strong {
+  color: var(--flag-text);
+}
+
+.osce-btn.is-copied {
+  border-color: var(--primary);
+  background: var(--chip-bg);
+  color: var(--chip-text);
+}

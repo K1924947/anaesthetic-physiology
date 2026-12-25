@@ -154,7 +154,7 @@
           id: "site_rad",
           checklistId: "hpc_site_rad",
           tag: "Site & Radiation",
-          patterns: ["where is the pain", "where exactly", "point to", "radiat", "spread", "go anywhere", "jaw", "left arm", "shoulder"],
+          patterns: ["where is the pain", "where exactly", "point to", "radiat", "spread", "go anywhere", "jaw", "left arm", "shoulder", "move anywhere", "travel anywhere"],
           reply: "It is right in the centre of my chest, behind my breastbone. It has been creeping up into my jaw and down the inside of my left arm.",
           expression: "pain"
         },
@@ -162,7 +162,7 @@
           id: "onset_timing",
           checklistId: "hpc_onset",
           tag: "Onset & Timing",
-          patterns: ["when did it start", "how long", "sudden", "gradual", "come and go", "constant", "started", "before"],
+          patterns: ["when did it start", "how long", "sudden", "gradual", "come and go", "constant", "started", "before", "come on", "came on", "began"],
           reply: "It came on fairly quickly about 90 minutes ago while I was walking around the warehouse. It has been constant since then. Looking back, I have had a milder tightness walking uphill over the last month that went away when I rested.",
           expression: "pain"
         },
@@ -210,7 +210,7 @@
           id: "ice_ideas",
           checklistId: "ice_ideas",
           tag: "ICE: Ideas",
-          patterns: ["what do you think", "any idea", "thoughts on what", "causing this"],
+          patterns: ["what do you think", "any idea", "thoughts on what", "causing this", "any thoughts", "might be going on", "crossed your mind"],
           reply: "To be honest, doctor, I think it is my heart. It feels far too serious to just be indigestion.",
           expression: "anxious"
         },
@@ -218,7 +218,7 @@
           id: "ice_concerns",
           checklistId: "ice_concerns",
           tag: "ICE: Concerns",
-          patterns: ["worried", "concern", "scared", "frightened", "anxious", "fear"],
+          patterns: ["worried", "concern", "scared", "frightened", "anxious", "fear", "playing on your mind", "on your mind"],
           reply: "I am terrified I am having a heart attack like my dad did. He died of one at 60, and I am 58 now. I do not want to leave my wife on her own.",
           expression: "anxious"
         },
@@ -234,7 +234,7 @@
           id: "pmh",
           checklistId: "bg_pmh",
           tag: "Past medical history",
-          patterns: ["medical condition", "past medical", "pmh", "health problems", "high blood pressure", "diabetes", "cholesterol", "heart problems before", "operations", "surgery"],
+          patterns: ["medical condition", "past medical", "pmh", "health problems", "high blood pressure", "diabetes", "cholesterol", "heart problems before", "operations", "surgery", "see your gp", "long term", "regularly"],
           reply: "I have high blood pressure and slightly high cholesterol, both diagnosed about four years ago. No diabetes, no asthma, and no stomach ulcers or bleeding problems.",
           expression: "calm"
         },
@@ -440,7 +440,7 @@
           id: "open_q",
           checklistId: "open_q",
           tag: "Open question",
-          patterns: ["brings you in", "how your breathing", "tell me more", "what has been happening", "how can i help"],
+          patterns: ["brings you in", "how your breathing", "tell me more", "what has been happening", "how can i help", "how have things been", "how are things"],
           reply: "Over the last six weeks my chest has felt tight most mornings and when I walk briskly to the station. I have been coughing and wheezing at night too.",
           expression: "breathless"
         },
@@ -456,7 +456,7 @@
           id: "inhaler_use",
           checklistId: "hpc_inhalers",
           tag: "Reliever & Preventer Use",
-          patterns: ["blue inhaler", "salbutamol", "reliever", "brown inhaler", "preventer", "beclometasone", "steroid inhaler", "how often", "adherence", "stopped"],
+          patterns: ["blue inhaler", "salbutamol", "reliever", "brown inhaler", "preventer", "beclometasone", "steroid inhaler", "how often", "adherence", "stopped", "using your inhalers", "inhalers"],
           reply: "I am using my blue salbutamol inhaler two or three times every single day now. To be honest, I stopped my brown preventer inhaler about three months ago because I felt fine over the summer and I was worried about taking steroids every day.",
           expression: "anxious"
         },
@@ -570,7 +570,7 @@
         { id: "hpc_triggers", domain: "hpc", label: "Screens for environmental and atopic triggers", detail: "Newly adopted cat 2 months ago, cold air, seasonal hay fever." },
         { id: "rf_admissions", domain: "red_flags", label: "Checks previous hospital/ICU admissions and oral steroid courses", detail: "One A&E visit 2 years ago with prednisolone; never ICU." },
         { id: "rf_other", domain: "red_flags", label: "Screens out infection, PE and malignancy red flags", detail: "No fever, haemoptysis, chest pain or weight loss." },
-        { id: "ice_ideas", domain: "ice", label: "Explores Ideas", detail: "Wonders if cold weather/cat flared asthma or blue inhaler stopped working." },
+        { id: "ice_ideas", domain: "ice", label: "Explores Ideas", detail: "Wonders if cold weather/cat flared asthma or blue inhaler stopped working." , examplePhrasing: "What do you think might be causing your asthma to flare up?" },
         { id: "ice_concerns", domain: "ice", label: "Explores Concerns", detail: "Worried about steroid side effects (weight gain/bones) and missing work." },
         { id: "ice_exp", domain: "ice", label: "Explores Expectations", detail: "Came hoping for a blue inhaler repeat or a simple low-side-effect option." },
         { id: "bg_pmh", domain: "background", label: "Past medical history and atopy", detail: "Childhood asthma and mild hay fever." },
@@ -730,7 +730,7 @@
           id: "rf_neuro",
           checklistId: "rf_neuro",
           tag: "Red flag: Focal Neurology / Seizure",
-          patterns: ["vision", "double vision", "diplopia", "weakness", "numb", "speech", "slurred", "fit", "seizure", "blackout", "faint", "confused"],
+          patterns: ["vision", "double vision", "diplopia", "weakness", "numb", "speech", "slurred", "fit", "seizure", "blackout", "faint", "confused", "tingling", "pins and needles"],
           reply: "No double vision, no weakness or numbness in my face or arms, my speech is normal, and I did not pass out or have a fit.",
           expression: "pain"
         },
@@ -1020,7 +1020,7 @@
           id: "ice_exp",
           checklistId: "ice_exp",
           tag: "ICE: Expectations",
-          patterns: ["hoping", "expect", "like to know", "questions about the day"],
+          patterns: ["hoping", "expect", "like to know", "questions about the day", "wanted to ask", "anything specific"],
           reply: "I just want to know which of my tablets to take on the morning, when to stop eating, and that I will be kept safely asleep.",
           expression: "calm"
         },
@@ -1099,7 +1099,7 @@
         { id: "bg_pmh", domain: "background", label: "Identifies comorbidities (HTN, T2DM)", detail: "Hypertension and diet/tablet-controlled type 2 diabetes." },
         { id: "bg_dhx", domain: "background", label: "Full drug history including anticoagulants", detail: "Metformin 1 g BD, ramipril 10 mg OD, atorvastatin 20 mg ON; no anticoagulants." },
         { id: "bg_allergies", domain: "background", label: "Identifies allergies including latex", detail: "Latex allergy (rash) and codeine intolerance." },
-        { id: "bg_shx", domain: "background", label: "Social history (smoking, alcohol, home support)", detail: "Ex-smoker (15 years), 6 units/week, lives with wife." },
+        { id: "bg_shx", domain: "background", label: "Social history (smoking, alcohol, home support)", detail: "Ex-smoker (15 years), 6 units/week, lives with wife." , examplePhrasing: "Do you smoke, vape or drink alcohol, and who do you live with at home?" },
         { id: "ex_airway", domain: "exam", label: "Performs structured airway and dental exam", detail: "Mallampati 3, loose upper right incisor documented." },
         { id: "ex_cardio", domain: "exam", label: "Performs cardiorespiratory exam", detail: "Clear chest, normal heart sounds." },
         { id: "ex_ecg", domain: "exam", label: "Reviews pre-op 12-lead ECG", detail: "Normal sinus rhythm 72 bpm." },
@@ -1543,7 +1543,7 @@
           id: "bg_prev_anaes_fast",
           checklistId: "bg_prev_fasting",
           tag: "Previous anaesthetics & Fasting",
-          patterns: ["previous anaesthetic", "had an operation", "surgery before", "fast", "eat or drink", "nil by mouth", "omeprazole", "antacid", "reflux"],
+          patterns: ["previous anaesthetic", "had an operation", "surgery before", "fast", "eat or drink", "nil by mouth", "omeprazole", "antacid", "reflux", "6 hours", "2 hours", "no food", "clear water", "sips of water", "anaesthetic before"],
           reply: "I had my wisdom teeth out under general anaesthetic years ago with no problems. The midwife gave me omeprazole tablets for tonight and tomorrow morning, and said no food for 6 hours and only clear water up to 2 hours before.",
           expression: "calm"
         },
@@ -1706,7 +1706,7 @@
           id: "meds_oxybutynin",
           checklistId: "hpc_meds_pinch",
           tag: "New medication (Anticholinergic)",
-          patterns: ["new medication", "changed any", "tablets", "drug history", "medications", "gp give", "oxybutynin", "anticholinergic", "started recently"],
+          patterns: ["new medication", "changed any", "tablets", "drug history", "medications", "gp give", "oxybutynin", "anticholinergic", "started recently", "prescriptions", "chemist", "over the counter"],
           reply: "Actually yes! Four days ago his GP started a new tablet called oxybutynin 5 mg twice a day because he was getting up to pee at night. Aside from that he only takes amlodipine 5 mg and atorvastatin 20 mg, and has no allergies.",
           expression: "anxious"
         },
@@ -1900,7 +1900,7 @@
           id: "perception",
           checklistId: "hpc_perception",
           tag: "SPIKES: Perception",
-          patterns: ["what have you been told", "what do you understand", "what were you expecting", "know so far", "thought might be"],
+          patterns: ["what have you been told", "what do you understand", "what were you expecting", "know so far", "thought might be", "told you so far", "your understanding"],
           reply: "My GP said my blood test for the heart was high, so he arranged the ultrasound scan. I was hoping it was just getting older or a bit of fluid, to be honest.",
           expression: "anxious"
         },
@@ -1908,7 +1908,7 @@
           id: "invitation",
           checklistId: "hpc_invitation",
           tag: "SPIKES: Invitation",
-          patterns: ["how much detail", "would you like me to", "ready to hear", "go through the results", "tell you what it showed"],
+          patterns: ["how much detail", "would you like me to", "ready to hear", "go through the results", "tell you what it showed", "talk through the results", "go through the scan", "results in detail"],
           reply: "Yes please, doctor. I would rather know the truth straight up so I know what I am dealing with.",
           expression: "anxious"
         },
@@ -1932,7 +1932,7 @@
           id: "empathy",
           checklistId: "ice_empathy",
           tag: "SPIKES: Empathy",
-          patterns: ["understandable", "shock", "frightening", "scary", "take your time", "a lot to take in", "going through your mind", "sorry to give"],
+          patterns: ["understandable", "shock", "frightening", "scary", "take your time", "a lot to take in", "going through your mind", "sorry to give", "sorry to tell you", "take a moment"],
           reply: "Thank you for being so kind about it, doctor. I just want to stay well enough to walk my granddaughter to school and stay independent.",
           expression: "reassured"
         },
@@ -1972,7 +1972,7 @@
           id: "plan_safetynet_summary",
           checklistId: "rf_safetynet",
           tag: "Red-flag safety-netting & Summary",
-          patterns: ["urgent", "999", "a&e", "worsening breathlessness", "chest pain", "faint", "weight gain", "2 kg", "written information", "leaflet", "questions", "make sense"],
+          patterns: ["urgent", "999", "a&e", "worsening breathlessness", "chest pain", "faint", "weight gain", "2 kg", "written information", "leaflet", "questions", "make sense", "weight jumps", "breathing worsens", "breathing gets worse", "written info", "ankles swell"],
           reply: "So I call for help straight away if I get sudden worse breathlessness, chest pain, fainting, or put on 2 kilos of fluid in a few days. A leaflet to read with my wife tonight would be really helpful. Thank you, doctor.",
           expression: "reassured"
         }
@@ -2315,7 +2315,7 @@
           id: "lmp_pregnancy",
           checklistId: "hpc_lmp",
           tag: "LMP & Pregnancy possibility",
-          patterns: ["last menstrual period", "last period", "missed period", "periods regular", "could you be pregnant", "pregnancy test", "sexually active", "contraception"],
+          patterns: ["last menstrual period", "last period", "missed period", "periods regular", "could you be pregnant", "pregnancy test", "sexually active", "contraception", "periods late", "period late", "late period"],
           reply: "My periods are normally like clockwork every 28 days, and my last period was seven weeks ago. My partner and I stopped using condoms a couple of months ago, so I suppose I could be pregnant, though I have not done a test yet.",
           expression: "anxious"
         },
@@ -2339,7 +2339,7 @@
           id: "gi_urinary_ddx",
           checklistId: "rf_ddx",
           tag: "GI / Urinary / Fever screen",
-          patterns: ["fever", "temperature", "vomit", "nausea", "diarrhoea", "bowel", "urine", "burning", "passing urine"],
+          patterns: ["fever", "temperature", "vomit", "nausea", "diarrhoea", "bowel", "urine", "burning", "passing urine", "pee", "wee", "sting", "stinging"],
           reply: "I feel a bit nauseous from the pain, no vomiting, no diarrhoea, no fever and no stinging when I pass urine.",
           expression: "pain"
         },
@@ -3103,7 +3103,7 @@
           id: "explain_cpr",
           checklistId: "plan_cpr_honest",
           tag: "Plain-English explanation of CPR & low likelihood of success",
-          patterns: ["chest compression", "press", "hard on the chest", "electric shock", "breathing tube", "ventilator", "intensive care", "icu", "very low", "unlikely", "chance", "broken ribs", "harm", "cpr involves", "what cpr"],
+          patterns: ["chest compression", "press", "hard on the chest", "electric shock", "breathing tube", "ventilator", "intensive care", "icu", "very low", "unlikely", "chance", "broken ribs", "harm", "cpr involves", "what cpr", "break ribs", "pushing on the chest", "rarely works"],
           reply: "I am glad you explained that plainly. Pushing hard on my ribs and being put on a breathing machine in intensive care when my lungs are already this fragile sounds awful, especially if it is very unlikely to bring me back properly.",
           expression: "calm"
         },
@@ -3148,7 +3148,7 @@
         { id: "open_id", domain: "opening", label: "Introduces self, ensures privacy and checks readiness to talk", detail: "Warm, unhurried opening; confirms Bernard Taylor + DOB and checks comfort." },
         { id: "hpc_understanding", domain: "hpc", label: "Explores patient's understanding of his severe COPD trajectory", detail: "Elicits awareness of 4 admissions this year, LTOT and 5 m exercise tolerance." },
         { id: "ice_values", domain: "ice", label: "Explores patient's values, fears and what matters most to him", detail: "Comfort, dignity, time at home with family; does not want invasive ICU ventilation." },
-        { id: "bg_social", domain: "background", label: "Checks home circumstances and support network", detail: "Lives alone in bungalow, daily support from daughter Susan, home LTOT." },
+        { id: "bg_social", domain: "background", label: "Checks home circumstances and support network", detail: "Lives alone in bungalow, daily support from daughter Susan, home LTOT." , examplePhrasing: "How are you managing at home day to day, and do you have family or carers helping?" },
         { id: "ex_capacity", domain: "exam", label: "Confirms full mental capacity for advance care planning", detail: "Understands, retains, weighs and communicates wishes clearly (MCA 2005)." },
         { id: "ex_records", domain: "exam", label: "Reviews clinical baseline (FEV1 26%, LTOT, CFS 6, ward response)", detail: "Grounds clinical recommendation in objective severe frailty/GOLD 4 COPD." },
         { id: "plan_cpr_honest", domain: "plan", label: "Explains plainly what CPR involves and its very low chance of meaningful survival", detail: "Honest, jargon-free explanation of compressions, shocks, ventilation and burdens/harms." },
