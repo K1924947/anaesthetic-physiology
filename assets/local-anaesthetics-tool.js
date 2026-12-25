@@ -273,8 +273,14 @@
     svg.innerHTML = "";
     var c = themeColors();
 
-    var W = 680, H = 340;
-    var pad = { l: 56, r: 24, t: 22, b: 46 };
+    /* Phone layout: narrow viewBox so labels render at ~10 to 12 px on a 360 px screen */
+    var compact = window.innerWidth <= 540;
+    var W = compact ? 360 : 680, H = compact ? 300 : 340;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var pad = compact ? { l: 70, r: 12, t: 26, b: 54 } : { l: 56, r: 24, t: 22, b: 46 };
+    var fsTick = compact ? "15" : "12";
+    var fsAxis = compact ? "15.5" : "13";
+    var axX = compact ? 17 : 16;
     var pw = W - pad.l - pad.r;
     var phH = H - pad.t - pad.b;
 
@@ -287,9 +293,9 @@
     [0, 10, 20, 30, 40, 50].forEach(function (pct) {
       var y = yOf(pct);
       svg.appendChild(el("line", { x1: pad.l, y1: y, x2: W - pad.r, y2: y, stroke: c.grid, "stroke-width": 1 }));
-      svg.appendChild(el("text", { x: pad.l - 10, y: y + 4, "text-anchor": "end", fill: c.muted, "font-size": 12 }, pct + "%"));
+      svg.appendChild(el("text", { x: pad.l - 10, y: y + 4, "text-anchor": "end", fill: c.muted, "font-size": fsTick }, pct + "%"));
     });
-    [6.4, 6.6, 6.8, 7.0, 7.2, 7.4, 7.6, 7.8].forEach(function (ph) {
+    (compact ? [6.4, 6.8, 7.0, 7.4, 7.8] : [6.4, 6.6, 6.8, 7.0, 7.2, 7.4, 7.6, 7.8]).forEach(function (ph) {
       var x = xOf(ph);
       var isNorm = Math.abs(ph - 7.4) < 0.01;
       svg.appendChild(el("line", {
@@ -299,23 +305,24 @@
         "stroke-dasharray": isNorm ? "4 4" : ""
       }));
       svg.appendChild(el("text", {
-        x: x, y: H - pad.b + 18, "text-anchor": "middle",
-        fill: isNorm ? c.text : c.muted, "font-size": 12,
+        x: x, y: H - pad.b + (compact ? 21 : 18), "text-anchor": "middle",
+        fill: isNorm ? c.text : c.muted, "font-size": fsTick,
         "font-weight": isNorm ? "700" : "400"
       }, ph.toFixed(1)));
     });
 
     svg.appendChild(el("line", { x1: pad.l, y1: pad.t, x2: pad.l, y2: H - pad.b, stroke: c.axis, "stroke-width": 1.5 }));
     svg.appendChild(el("line", { x1: pad.l, y1: H - pad.b, x2: W - pad.r, y2: H - pad.b, stroke: c.axis, "stroke-width": 1.5 }));
-    svg.appendChild(el("text", { x: pad.l + pw / 2, y: H - 10, "text-anchor": "middle", fill: c.text, "font-size": 13, "font-weight": "600" }, "Tissue pH"));
-    svg.appendChild(el("text", { x: 16, y: pad.t + phH / 2, "text-anchor": "middle", fill: c.text, "font-size": 13, "font-weight": "600", transform: "rotate(-90 16 " + (pad.t + phH / 2) + ")" }, "Unionised fraction (%)"));
+    svg.appendChild(el("text", { x: pad.l + pw / 2, y: H - (compact ? 12 : 10), "text-anchor": "middle", fill: c.text, "font-size": fsAxis, "font-weight": "600" }, "Tissue pH"));
+    svg.appendChild(el("text", { x: axX, y: pad.t + phH / 2, "text-anchor": "middle", fill: c.text, "font-size": fsAxis, "font-weight": "600", transform: "rotate(-90 " + axX + " " + (pad.t + phH / 2) + ")" }, "Unionised fraction (%)"));
 
     /* Active tissue pH vertical line */
     var xCur = xOf(state.ph);
     svg.appendChild(el("line", { x1: xCur, y1: pad.t, x2: xCur, y2: H - pad.b, stroke: c.orange, "stroke-width": 2.2 }));
-    var lblAnchor = state.ph > 7.55 ? "end" : "start";
-    var lblDx = state.ph > 7.55 ? -6 : 6;
-    svg.appendChild(el("text", { x: xCur + lblDx, y: pad.t + 14, "text-anchor": lblAnchor, fill: c.orange, "font-size": 12, "font-weight": "700" }, "Tissue pH " + state.ph.toFixed(2)));
+    var flipPh = compact ? state.ph >= 7.2 : state.ph > 7.55;
+    var lblAnchor = flipPh ? "end" : "start";
+    var lblDx = flipPh ? -6 : 6;
+    svg.appendChild(el("text", { x: xCur + lblDx, y: pad.t + 14, "text-anchor": lblAnchor, fill: c.orange, "font-size": compact ? "15" : "12", "font-weight": "700" }, "Tissue pH " + state.ph.toFixed(2)));
 
     /* Plot unique pKa curves (7.9, 8.1, 8.9) plus highlight active drug */
     var curves = [
@@ -573,6 +580,12 @@
       renderSvgAndCards();
     });
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-scheme", "data-theme", "class"] });
+
+    var rzT = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(rzT);
+      rzT = setTimeout(function () { renderSvgAndCards(); }, 120);
+    });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

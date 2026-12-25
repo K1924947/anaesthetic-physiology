@@ -308,6 +308,8 @@
     return node;
   }
 
+  var geom = { l: 54, r: 22, W: 680 }; /* current plot geometry, shared with the live sweep */
+
   function renderSvg() {
     var svg = document.getElementById("capnoSvg");
     if (!svg) return;
@@ -315,8 +317,13 @@
     var c = themeColors();
     var p = getPreset(state.presetId);
 
-    var W = 680, H = 320;
-    var pad = { l: 54, r: 22, t: 24, b: 44 };
+    /* Phone layout: narrow viewBox so labels render at ~10 to 12 px on a 360 px screen */
+    var compact = window.innerWidth <= 540;
+    var W = compact ? 360 : 680, H = compact ? 290 : 320;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var pad = compact ? { l: 62, r: 22, t: 26, b: 54 } : { l: 54, r: 22, t: 24, b: 44 };
+    var fsTick = compact ? "15" : "12";
+    geom.l = pad.l; geom.r = pad.r; geom.W = W;
     var pw = W - pad.l - pad.r;
     var ph = H - pad.t - pad.b;
 
@@ -335,17 +342,17 @@
     [0, 2, 4, 6, 8].forEach(function (k) {
       var y = yOf(k);
       svg.appendChild(el("line", { x1: pad.l, y1: y, x2: W - pad.r, y2: y, stroke: k === 0 ? c.axis : c.grid, "stroke-width": k === 0 ? 1.5 : 1 }));
-      svg.appendChild(el("text", { x: pad.l - 10, y: y + 4, "text-anchor": "end", fill: c.muted, "font-size": 12 }, k + " kPa"));
+      svg.appendChild(el("text", { x: pad.l - 10, y: y + 4, "text-anchor": "end", fill: c.muted, "font-size": fsTick }, k + " kPa"));
     });
-    for (var s = 0; s <= 16; s += 2) {
+    for (var s = 0; s <= 16; s += compact ? 4 : 2) {
       var x = xOf(s);
       svg.appendChild(el("line", { x1: x, y1: pad.t, x2: x, y2: H - pad.b, stroke: c.grid, "stroke-width": 1 }));
-      svg.appendChild(el("text", { x: x, y: H - pad.b + 18, "text-anchor": "middle", fill: c.muted, "font-size": 12 }, s + " s"));
+      svg.appendChild(el("text", { x: x, y: H - pad.b + (compact ? 21 : 18), "text-anchor": "middle", fill: c.muted, "font-size": fsTick }, s + " s"));
     }
 
     svg.appendChild(el("line", { x1: pad.l, y1: pad.t, x2: pad.l, y2: H - pad.b, stroke: c.axis, "stroke-width": 1.5 }));
-    svg.appendChild(el("text", { x: pad.l + pw / 2, y: H - 8, "text-anchor": "middle", fill: c.text, "font-size": 12.5, "font-weight": "600" }, "Time (seconds)"));
-    svg.appendChild(el("text", { x: W - pad.r - 4, y: yOf(5.5) - 5, "text-anchor": "end", fill: c.muted, "font-size": 11 }, "Normal EtCO2 band (4.5 to 5.5 kPa)"));
+    svg.appendChild(el("text", { x: pad.l + pw / 2, y: H - (compact ? 12 : 8), "text-anchor": "middle", fill: c.text, "font-size": compact ? "15.5" : "12.5", "font-weight": "600" }, "Time (seconds)"));
+    svg.appendChild(el("text", { x: W - pad.r - 4, y: yOf(5.5) - 5, "text-anchor": "end", fill: c.muted, "font-size": compact ? "14" : "11" }, compact ? "Normal EtCO2 band" : "Normal EtCO2 band (4.5 to 5.5 kPa)"));
 
     /* Build waveform points */
     var traceCol = p.alert ? c.alert : c.trace;
@@ -385,12 +392,13 @@
 
     /* Phase labels on Breath 1 when toggled on (and not hidden by quiz spoiler mask) */
     if (state.showPhases && state.presetId === "normal") {
-      svg.appendChild(el("text", { x: xOf(0.55), y: yOf(0.35), "text-anchor": "middle", fill: c.text, "font-size": 11.5, "font-weight": "700" }, "Phase I"));
-      svg.appendChild(el("text", { x: xOf(1.15), y: yOf(2.6), "text-anchor": "end", fill: c.text, "font-size": 11.5, "font-weight": "700" }, "Phase II"));
-      svg.appendChild(el("text", { x: xOf(2.20), y: yOf(6.15), "text-anchor": "middle", fill: c.text, "font-size": 11.5, "font-weight": "700" }, "Phase III (plateau)"));
-      svg.appendChild(el("text", { x: xOf(3.82), y: yOf(2.6), "text-anchor": "start", fill: c.text, "font-size": 11.5, "font-weight": "700" }, "Phase IV"));
+      var fsPh = compact ? "14.5" : "11.5";
+      svg.appendChild(el("text", { x: xOf(0.55), y: yOf(0.35), "text-anchor": "middle", fill: c.text, "font-size": fsPh, "font-weight": "700" }, compact ? "I" : "Phase I"));
+      svg.appendChild(el("text", { x: xOf(1.15), y: yOf(2.6), "text-anchor": "end", fill: c.text, "font-size": fsPh, "font-weight": "700" }, compact ? "II" : "Phase II"));
+      svg.appendChild(el("text", { x: compact ? xOf(2.45) : xOf(2.20), y: yOf(6.15), "text-anchor": "middle", fill: c.text, "font-size": fsPh, "font-weight": "700" }, compact ? "III" : "Phase III (plateau)"));
+      svg.appendChild(el("text", { x: xOf(3.82), y: yOf(2.6), "text-anchor": "start", fill: c.text, "font-size": fsPh, "font-weight": "700" }, compact ? "IV" : "Phase IV"));
       svg.appendChild(el("circle", { cx: xOf(3.34), cy: yOf(4.8), r: 4.5, fill: c.accent, stroke: c.bg, "stroke-width": 1.5 }));
-      svg.appendChild(el("text", { x: xOf(3.62), y: yOf(5.05), "text-anchor": "start", fill: c.accent, "font-size": 11.5, "font-weight": "700" }, "EtCO2"));
+      svg.appendChild(el("text", { x: xOf(3.62), y: yOf(5.05), "text-anchor": "start", fill: c.accent, "font-size": compact ? "14.5" : "11.5", "font-weight": "700" }, "EtCO2"));
     }
 
     /* Legend */
@@ -449,7 +457,7 @@
         var bar = document.getElementById("capnoSweepBar");
         var line = document.getElementById("capnoSweepLine");
         if (bar && line) {
-          var sx = 54 + (state.sweepX / 16) * (680 - 54 - 22);
+          var sx = geom.l + (state.sweepX / 16) * (geom.W - geom.l - geom.r);
           bar.setAttribute("x", sx.toFixed(1));
           line.setAttribute("x1", sx.toFixed(1));
           line.setAttribute("x2", sx.toFixed(1));
@@ -560,6 +568,12 @@
       renderSvg();
     });
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-scheme", "data-theme", "class"] });
+
+    var rzT = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(rzT);
+      rzT = setTimeout(function () { renderSvg(); }, 120);
+    });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
