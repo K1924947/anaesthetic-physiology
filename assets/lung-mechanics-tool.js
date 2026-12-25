@@ -253,6 +253,11 @@
     return rv + norm * (tlc - rv);
   }
 
+  /* Phone layout: narrower viewBox so chart text renders at about 10 to 12 px on a 360 px screen */
+  function isCompact() {
+    return window.innerWidth <= 540;
+  }
+
   function getPreset(id) {
     for (var i = 0; i < PV_PRESETS.length; i++) {
       if (PV_PRESETS[i].id === id) return PV_PRESETS[i];
@@ -276,8 +281,10 @@
     var norm = PV_PRESETS[0];
     var dark = isDark();
 
-    var W = 640, H = 340;
-    var padL = 58, padR = 24, padT = 22, padB = 48;
+    var compact = isCompact();
+    var W = compact ? 340 : 640, H = compact ? 300 : 340;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var padL = compact ? 44 : 58, padR = compact ? 12 : 24, padT = compact ? 16 : 22, padB = compact ? 50 : 48;
     var pW = W - padL - padR;
     var pH = H - padT - padB;
     var maxP = 40;
@@ -310,20 +317,20 @@
     /* Grid */
     for (var gp = 0; gp <= maxP; gp += 5) {
       svg.appendChild(svgEl("line", { x1: xOf(gp), y1: padT, x2: xOf(gp), y2: H - padB, stroke: gridCol, "stroke-width": "1" }));
-      svg.appendChild(svgEl("text", { x: xOf(gp), y: H - padB + 16, "text-anchor": "middle", fill: axisCol, "font-size": "11" }, String(gp)));
+      svg.appendChild(svgEl("text", { x: xOf(gp), y: H - padB + (compact ? 19 : 16), "text-anchor": "middle", fill: axisCol, "font-size": compact ? "14" : "11" }, String(gp)));
     }
     for (var gv = 0; gv <= maxV; gv += 1) {
       svg.appendChild(svgEl("line", { x1: padL, y1: yOf(gv), x2: W - padR, y2: yOf(gv), stroke: gridCol, "stroke-width": "1" }));
-      svg.appendChild(svgEl("text", { x: padL - 8, y: yOf(gv) + 4, "text-anchor": "end", fill: axisCol, "font-size": "11" }, gv.toFixed(0)));
+      svg.appendChild(svgEl("text", { x: padL - 8, y: yOf(gv) + (compact ? 5 : 4), "text-anchor": "end", fill: axisCol, "font-size": compact ? "14" : "11" }, gv.toFixed(0)));
     }
 
     /* Axes */
     svg.appendChild(svgEl("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: axisCol, "stroke-width": "1.6" }));
     svg.appendChild(svgEl("line", { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: axisCol, "stroke-width": "1.6" }));
-    svg.appendChild(svgEl("text", { x: padL + pW / 2, y: H - 8, "text-anchor": "middle", fill: textCol, "font-size": "12", "font-weight": "600" }, "Transpulmonary pressure PL = PA - Ppl (cmH2O)"));
+    svg.appendChild(svgEl("text", { x: padL + pW / 2, y: H - 8, "text-anchor": "middle", fill: textCol, "font-size": compact ? "13.5" : "12", "font-weight": "600" }, compact ? "PL = PA - Ppl (cmH2O)" : "Transpulmonary pressure PL = PA - Ppl (cmH2O)"));
     svg.appendChild(svgEl("text", {
-      x: 16, y: padT + pH / 2, "text-anchor": "middle", fill: textCol, "font-size": "12", "font-weight": "600",
-      transform: "rotate(-90 16 " + (padT + pH / 2) + ")"
+      x: compact ? 14 : 16, y: padT + pH / 2, "text-anchor": "middle", fill: textCol, "font-size": compact ? "14" : "12", "font-weight": "600",
+      transform: "rotate(-90 " + (compact ? 14 : 16) + " " + (padT + pH / 2) + ")"
     }, "Lung volume (L)"));
 
     /* Normal dotted reference loop if another preset active */
@@ -336,7 +343,7 @@
       }
       svg.appendChild(svgEl("polyline", { points: refInf.join(" "), fill: "none", stroke: colRef, "stroke-width": "1.6", "stroke-dasharray": "3 4" }));
       svg.appendChild(svgEl("polyline", { points: refDef.join(" "), fill: "none", stroke: colRef, "stroke-width": "1.4", "stroke-dasharray": "3 4", "opacity": "0.75" }));
-      svg.appendChild(svgEl("text", { x: xOf(28), y: yOf(5.9) - 6, fill: colRef, "font-size": "10.5", "font-weight": "600" }, "Normal ref"));
+      svg.appendChild(svgEl("text", { x: xOf(28), y: yOf(5.9) - 6, fill: colRef, "font-size": compact ? "13.5" : "10.5", "font-weight": "600" }, "Normal ref"));
     }
 
     /* Optional Work of Breathing shading for a 0.8 L breath from FRC */
@@ -365,15 +372,15 @@
       svg.appendChild(svgEl("path", { d: resD, fill: "url(#pvResistDots)", stroke: colB, "stroke-width": "1.4" }));
 
       /* Compact WOB callout labels inside/beside shaded tidal region */
-      var lblX = W - padR - 126;
-      var lblY = H - padB - 32;
+      var lblX = compact ? W - padR - 142 : W - padR - 126;
+      var lblY = compact ? H - padB - 40 : H - padB - 32;
       svg.appendChild(svgEl("rect", {
-        x: lblX - 4, y: lblY - 12, width: "118", height: "34", rx: "6",
+        x: lblX - 4, y: lblY - (compact ? 16 : 12), width: compact ? "144" : "118", height: compact ? "44" : "34", rx: "6",
         fill: dark ? "rgba(15,23,42,0.88)" : "rgba(255,255,255,0.92)",
         stroke: gridCol, "stroke-width": "1"
       }));
-      svg.appendChild(svgEl("text", { x: lblX + 2, y: lblY, fill: colA, "font-size": "10", "font-weight": "700" }, "Hatch: Elastic WOB"));
-      svg.appendChild(svgEl("text", { x: lblX + 2, y: lblY + 14, fill: colB, "font-size": "10", "font-weight": "700" }, "Dots: Resistive WOB"));
+      svg.appendChild(svgEl("text", { x: lblX + 2, y: lblY, fill: colA, "font-size": compact ? "13" : "10", "font-weight": "700" }, "Hatch: Elastic WOB"));
+      svg.appendChild(svgEl("text", { x: lblX + 2, y: lblY + (compact ? 19 : 14), fill: colB, "font-size": compact ? "13" : "10", "font-weight": "700" }, "Dots: Resistive WOB"));
     }
 
     /* Active inflation & deflation curves */
@@ -397,16 +404,16 @@
     /* Direction arrows / text on inflation & deflation limbs */
     var midPInf = preset.pMidInf + 1.5;
     var midVInf = sigmoidVol(midPInf, preset.rv, preset.tlc, preset.pMidInf, preset.kInf);
-    svg.appendChild(svgEl("text", { x: xOf(midPInf) + 8, y: yOf(midVInf) + 12, fill: colA, "font-size": "11", "font-weight": "700" }, "Inflation ->"));
+    svg.appendChild(svgEl("text", { x: xOf(midPInf) + 8, y: yOf(midVInf) + 12, fill: colA, "font-size": compact ? "14" : "11", "font-weight": "700" }, "Inflation ->"));
 
     var midPDef = Math.max(2.5, preset.pMidDef - 1.5);
     var midVDef = sigmoidVol(midPDef, preset.rv, preset.tlc, preset.pMidDef, preset.kDef);
-    svg.appendChild(svgEl("text", { x: Math.max(padL + 6, xOf(midPDef) - 66), y: yOf(midVDef) - 8, fill: colB, "font-size": "11", "font-weight": "700" }, "<- Deflation"));
+    svg.appendChild(svgEl("text", { x: Math.max(padL + 6, xOf(midPDef) - (compact ? 84 : 66)), y: yOf(midVDef) - 8, fill: colB, "font-size": compact ? "14" : "11", "font-weight": "700" }, "<- Deflation"));
 
     /* FRC marker */
     var frcY = yOf(preset.frc);
     svg.appendChild(svgEl("circle", { cx: xOf(preset.pFrc), cy: frcY, r: "5", fill: colC, stroke: dark ? "#0F172A" : "#FFFFFF", "stroke-width": "1.8" }));
-    svg.appendChild(svgEl("text", { x: xOf(preset.pFrc) + 8, y: frcY + 4, fill: colC, "font-size": "11", "font-weight": "700" }, "FRC " + preset.frc.toFixed(1) + " L"));
+    svg.appendChild(svgEl("text", { x: xOf(preset.pFrc) + 8, y: frcY + 4, fill: colC, "font-size": compact ? "14" : "11", "font-weight": "700" }, "FRC " + preset.frc.toFixed(1) + " L"));
 
     /* Readout strip */
     var rBox = document.getElementById("pvReadout");
@@ -437,7 +444,13 @@
     svg.innerHTML = "";
 
     var dark = isDark();
-    var W = 640, H = 320;
+    var compact = isCompact();
+    var W = compact ? 320 : 640, H = compact ? 620 : 320;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    /* Phones: lung on top, pressure profile stacked underneath (each drawn in its own group) */
+    var gLung = svgEl("g", compact ? { transform: "translate(24 0)" } : {});
+    var gProf = svgEl("g", compact ? { transform: "translate(0 302)" } : {});
+    var fsT = compact ? "15" : "12";
 
     var colA = cssVar("--series-a", dark ? "#60A5FA" : "#184A63");
     var colB = cssVar("--series-b", dark ? "#FB923C" : "#C85A17");
@@ -489,9 +502,11 @@
     clip.appendChild(svgEl("path", { d: lungPath }));
     defs.appendChild(clip);
     svg.appendChild(defs);
+    svg.appendChild(gLung);
+    svg.appendChild(gProf);
 
     /* Left side title */
-    svg.appendChild(svgEl("text", { x: 136, y: 20, "text-anchor": "middle", fill: textCol, "font-size": "12", "font-weight": "700" }, "Upright lung (30 cm height)"));
+    gLung.appendChild(svgEl("text", { x: 136, y: 20, "text-anchor": "middle", fill: textCol, "font-size": fsT, "font-weight": "700" }, "Upright lung (30 cm height)"));
 
     /* Zone fills clipped to lung shape */
     var yZ1 = yForHeight(hZ1Start);
@@ -514,35 +529,37 @@
     if (hZ3End > 0.5 && hZ3End < 29.5) {
       gZones.appendChild(svgEl("line", { x1: 40, y1: yZ3, x2: 236, y2: yZ3, stroke: colA, "stroke-width": "2", "stroke-dasharray": "5 3" }));
     }
-    svg.appendChild(gZones);
+    gLung.appendChild(gZones);
 
     /* Lung outline */
-    svg.appendChild(svgEl("path", { d: lungPath, fill: "none", stroke: axisCol, "stroke-width": "2" }));
+    gLung.appendChild(svgEl("path", { d: lungPath, fill: "none", stroke: axisCol, "stroke-width": "2" }));
 
     /* Apex / Heart / Base labels */
-    svg.appendChild(svgEl("text", { x: 38, y: lungTop + 10, "text-anchor": "end", fill: axisCol, "font-size": "10.5", "font-weight": "600" }, "Apex"));
-    svg.appendChild(svgEl("text", { x: 38, y: yForHeight(15) + 4, "text-anchor": "end", fill: axisCol, "font-size": "10" }, "Heart"));
-    svg.appendChild(svgEl("text", { x: 38, y: lungBot - 2, "text-anchor": "end", fill: axisCol, "font-size": "10.5", "font-weight": "600" }, "Base"));
+    gLung.appendChild(svgEl("text", { x: 38, y: lungTop + 10, "text-anchor": "end", fill: axisCol, "font-size": compact ? "14" : "10.5", "font-weight": "600" }, "Apex"));
+    gLung.appendChild(svgEl("text", { x: 38, y: yForHeight(15) + 4, "text-anchor": "end", fill: axisCol, "font-size": compact ? "14" : "10" }, "Heart"));
+    gLung.appendChild(svgEl("text", { x: 38, y: lungBot - 2, "text-anchor": "end", fill: axisCol, "font-size": compact ? "14" : "10.5", "font-weight": "600" }, "Base"));
 
     /* Zone labels inside lung (only where zone is tall enough) */
-    if (yZ1 - lungTop >= 26) {
+    var zMin = compact ? 40 : 26;
+    var zDy = compact ? 17 : 12;
+    if (yZ1 - lungTop >= zMin) {
       var m1 = (lungTop + yZ1) / 2;
-      svg.appendChild(svgEl("text", { x: 136, y: m1 - 1, "text-anchor": "middle", fill: textCol, "font-size": "11.5", "font-weight": "700" }, "Zone 1 (" + z1Pct + "%)"));
-      svg.appendChild(svgEl("text", { x: 136, y: m1 + 12, "text-anchor": "middle", fill: textCol, "font-size": "10" }, "PA > Pa > Pv"));
+      gLung.appendChild(svgEl("text", { x: 136, y: m1 - 1, "text-anchor": "middle", fill: textCol, "font-size": compact ? "15" : "11.5", "font-weight": "700" }, "Zone 1 (" + z1Pct + "%)"));
+      gLung.appendChild(svgEl("text", { x: 136, y: m1 + zDy, "text-anchor": "middle", fill: textCol, "font-size": compact ? "13.5" : "10" }, "PA > Pa > Pv"));
     }
-    if (yZ3 - yZ1 >= 26) {
+    if (yZ3 - yZ1 >= zMin) {
       var m2 = (yZ1 + yZ3) / 2;
-      svg.appendChild(svgEl("text", { x: 136, y: m2 - 1, "text-anchor": "middle", fill: textCol, "font-size": "11.5", "font-weight": "700" }, "Zone 2 (" + z2Pct + "%)"));
-      svg.appendChild(svgEl("text", { x: 136, y: m2 + 12, "text-anchor": "middle", fill: textCol, "font-size": "10" }, "Pa > PA > Pv"));
+      gLung.appendChild(svgEl("text", { x: 136, y: m2 - 1, "text-anchor": "middle", fill: textCol, "font-size": compact ? "15" : "11.5", "font-weight": "700" }, "Zone 2 (" + z2Pct + "%)"));
+      gLung.appendChild(svgEl("text", { x: 136, y: m2 + zDy, "text-anchor": "middle", fill: textCol, "font-size": compact ? "13.5" : "10" }, "Pa > PA > Pv"));
     }
-    if (lungBot - yZ3 >= 26) {
+    if (lungBot - yZ3 >= zMin) {
       var m3 = (yZ3 + lungBot) / 2;
-      svg.appendChild(svgEl("text", { x: 136, y: m3 - 1, "text-anchor": "middle", fill: textCol, "font-size": "11.5", "font-weight": "700" }, "Zone 3 (" + z3Pct + "%)"));
-      svg.appendChild(svgEl("text", { x: 136, y: m3 + 12, "text-anchor": "middle", fill: textCol, "font-size": "10" }, "Pa > Pv > PA"));
+      gLung.appendChild(svgEl("text", { x: 136, y: m3 - 1, "text-anchor": "middle", fill: textCol, "font-size": compact ? "15" : "11.5", "font-weight": "700" }, "Zone 3 (" + z3Pct + "%)"));
+      gLung.appendChild(svgEl("text", { x: 136, y: m3 + zDy, "text-anchor": "middle", fill: textCol, "font-size": compact ? "13.5" : "10" }, "Pa > Pv > PA"));
     }
 
     /* Right side: Hydrostatic pressure profile (cmH2O) vs lung height */
-    var gxL = 290, gxR = 616;
+    var gxL = compact ? 40 : 290, gxR = compact ? 308 : 616;
     var gW = gxR - gxL;
     var minPr = -15, maxPr = 50;
     function xPr(pr) {
@@ -550,42 +567,42 @@
       return gxL + ((clamped - minPr) / (maxPr - minPr)) * gW;
     }
 
-    svg.appendChild(svgEl("text", { x: gxL + gW / 2, y: 20, "text-anchor": "middle", fill: textCol, "font-size": "12", "font-weight": "700" }, "Pressure profile vs lung height (cmH2O)"));
+    gProf.appendChild(svgEl("text", { x: gxL + gW / 2, y: 20, "text-anchor": "middle", fill: textCol, "font-size": fsT, "font-weight": "700" }, compact ? "Pressure profile (cmH2O)" : "Pressure profile vs lung height (cmH2O)"));
 
     for (var prTick = -10; prTick <= 50; prTick += 10) {
       var tx = xPr(prTick);
-      svg.appendChild(svgEl("line", { x1: tx, y1: lungTop, x2: tx, y2: lungBot, stroke: prTick === 0 ? axisCol : gridCol, "stroke-width": prTick === 0 ? "1.3" : "1" }));
-      svg.appendChild(svgEl("text", { x: tx, y: lungBot + 16, "text-anchor": "middle", fill: axisCol, "font-size": "10.5" }, String(prTick)));
+      gProf.appendChild(svgEl("line", { x1: tx, y1: lungTop, x2: tx, y2: lungBot, stroke: prTick === 0 ? axisCol : gridCol, "stroke-width": prTick === 0 ? "1.3" : "1" }));
+      gProf.appendChild(svgEl("text", { x: tx, y: lungBot + 16, "text-anchor": "middle", fill: axisCol, "font-size": compact ? "14" : "10.5" }, String(prTick)));
     }
-    svg.appendChild(svgEl("line", { x1: gxL, y1: lungBot, x2: gxR, y2: lungBot, stroke: axisCol, "stroke-width": "1.5" }));
-    svg.appendChild(svgEl("line", { x1: gxL, y1: lungTop, x2: gxL, y2: lungBot, stroke: axisCol, "stroke-width": "1.5" }));
-    svg.appendChild(svgEl("text", { x: gxL + gW / 2, y: H - 8, "text-anchor": "middle", fill: textCol, "font-size": "11.5", "font-weight": "600" }, "Pressure (cmH2O)"));
+    gProf.appendChild(svgEl("line", { x1: gxL, y1: lungBot, x2: gxR, y2: lungBot, stroke: axisCol, "stroke-width": "1.5" }));
+    gProf.appendChild(svgEl("line", { x1: gxL, y1: lungTop, x2: gxL, y2: lungBot, stroke: axisCol, "stroke-width": "1.5" }));
+    gProf.appendChild(svgEl("text", { x: gxL + gW / 2, y: (compact ? 320 : H) - 8, "text-anchor": "middle", fill: textCol, "font-size": compact ? "14.5" : "11.5", "font-weight": "600" }, "Pressure (cmH2O)"));
 
     /* Horizontal reference lines across pressure graph for zone boundaries */
     if (hZ1Start > 0.5 && hZ1Start < 29.5) {
-      svg.appendChild(svgEl("line", { x1: gxL, y1: yZ1, x2: gxR, y2: yZ1, stroke: colC, "stroke-width": "1.2", "stroke-dasharray": "4 3", "opacity": "0.8" }));
+      gProf.appendChild(svgEl("line", { x1: gxL, y1: yZ1, x2: gxR, y2: yZ1, stroke: colC, "stroke-width": "1.2", "stroke-dasharray": "4 3", "opacity": "0.8" }));
     }
     if (hZ3End > 0.5 && hZ3End < 29.5) {
-      svg.appendChild(svgEl("line", { x1: gxL, y1: yZ3, x2: gxR, y2: yZ3, stroke: colA, "stroke-width": "1.2", "stroke-dasharray": "4 3", "opacity": "0.8" }));
+      gProf.appendChild(svgEl("line", { x1: gxL, y1: yZ3, x2: gxR, y2: yZ3, stroke: colA, "stroke-width": "1.2", "stroke-dasharray": "4 3", "opacity": "0.8" }));
     }
 
     /* PA vertical line */
-    svg.appendChild(svgEl("line", { x1: xPr(pAlv), y1: lungTop, x2: xPr(pAlv), y2: lungBot, stroke: colC, "stroke-width": "2.6" }));
-    svg.appendChild(svgEl("text", { x: xPr(pAlv) + 5, y: lungTop + 14, fill: colC, "font-size": "11", "font-weight": "700" }, "PA=" + pAlv));
+    gProf.appendChild(svgEl("line", { x1: xPr(pAlv), y1: lungTop, x2: xPr(pAlv), y2: lungBot, stroke: colC, "stroke-width": "2.6" }));
+    gProf.appendChild(svgEl("text", { x: xPr(pAlv) + 5, y: lungTop + 14, fill: colC, "font-size": compact ? "14.5" : "11", "font-weight": "700" }, "PA=" + pAlv));
 
     /* Pa hydrostatic line (apex h=30 -> paHeart-15; base h=0 -> paHeart+15) */
-    svg.appendChild(svgEl("line", {
+    gProf.appendChild(svgEl("line", {
       x1: xPr(paHeart - 15), y1: lungTop, x2: xPr(paHeart + 15), y2: lungBot,
       stroke: colA, "stroke-width": "2.6"
     }));
-    svg.appendChild(svgEl("text", { x: Math.min(gxR - 24, xPr(paHeart + 15) + 4), y: lungBot - 8, fill: colA, "font-size": "11", "font-weight": "700" }, "Pa"));
+    gProf.appendChild(svgEl("text", { x: Math.min(gxR - 24, xPr(paHeart + 15) + 4), y: lungBot - 8, fill: colA, "font-size": compact ? "14.5" : "11", "font-weight": "700" }, "Pa"));
 
     /* Pv hydrostatic line (dashed) */
-    svg.appendChild(svgEl("line", {
+    gProf.appendChild(svgEl("line", {
       x1: xPr(pvHeart - 15), y1: lungTop, x2: xPr(pvHeart + 15), y2: lungBot,
       stroke: colB, "stroke-width": "2.4", "stroke-dasharray": "6 3"
     }));
-    svg.appendChild(svgEl("text", { x: Math.max(gxL + 4, xPr(pvHeart + 15) - 22), y: lungBot - 8, fill: colB, "font-size": "11", "font-weight": "700" }, "Pv"));
+    gProf.appendChild(svgEl("text", { x: Math.max(gxL + 4, xPr(pvHeart + 15) - 22), y: lungBot - 8, fill: colB, "font-size": compact ? "14.5" : "11", "font-weight": "700" }, "Pv"));
 
     /* Readouts */
     var wr = document.getElementById("westReadout");
@@ -727,6 +744,17 @@
     syncWestSliders();
     renderPv();
     renderWest();
+
+    var rzTimer = null, rzCompact = isCompact();
+    window.addEventListener("resize", function () {
+      clearTimeout(rzTimer);
+      rzTimer = setTimeout(function () {
+        if (isCompact() === rzCompact) return;
+        rzCompact = isCompact();
+        renderPv();
+        renderWest();
+      }, 120);
+    });
 
     if (window.PhysioTool) {
       window.PhysioTool.initReviseTabs();

@@ -206,6 +206,11 @@
     return el;
   }
 
+  /* Phone layout: narrower viewBox so chart text renders at about 10 to 12 px on a 360 px screen */
+  function isCompact() {
+    return window.innerWidth <= 540;
+  }
+
   function getCo2Preset(id) {
     for (var i = 0; i < CO2_PRESETS.length; i++) {
       if (CO2_PRESETS[i].id === id) return CO2_PRESETS[i];
@@ -247,8 +252,10 @@
     var norm = CO2_PRESETS[0];
     var dark = isDark();
 
-    var W = 640, H = 330;
-    var padL = 58, padR = 24, padT = 22, padB = 48;
+    var compact = isCompact();
+    var W = compact ? 340 : 640, H = compact ? 300 : 330;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var padL = compact ? 46 : 58, padR = compact ? 12 : 24, padT = compact ? 30 : 22, padB = compact ? 50 : 48;
     var pW = W - padL - padR;
     var pH = H - padT - padB;
     var minP = 3.0, maxP = 10.0;
@@ -269,27 +276,29 @@
       x: xOf(4.7), y: padT, width: xOf(6.0) - xOf(4.7), height: pH,
       fill: colA, "fill-opacity": dark ? "0.08" : "0.06"
     }));
-    svg.appendChild(svgEl("text", { x: xOf(5.35), y: padT + 13, "text-anchor": "middle", fill: axisCol, "font-size": "10", "font-weight": "600" }, "Normal PaCO2"));
+    svg.appendChild(svgEl("text", compact ? { x: xOf(5.35), y: 18, "text-anchor": "middle", fill: axisCol, "font-size": "13", "font-weight": "600" } : { x: xOf(5.35), y: padT + 13, "text-anchor": "middle", fill: axisCol, "font-size": "10", "font-weight": "600" }, "Normal PaCO2"));
 
     /* Grid */
     for (var gp = 3; gp <= 10; gp += 1) {
+      var showGp = !compact || gp % 2 === 1;
       svg.appendChild(svgEl("line", { x1: xOf(gp), y1: padT, x2: xOf(gp), y2: H - padB, stroke: gridCol, "stroke-width": "1" }));
-      svg.appendChild(svgEl("text", { x: xOf(gp), y: H - padB + 16, "text-anchor": "middle", fill: axisCol, "font-size": "11" }, gp.toFixed(0)));
+      if (showGp) svg.appendChild(svgEl("text", { x: xOf(gp), y: H - padB + (compact ? 19 : 16), "text-anchor": "middle", fill: axisCol, "font-size": compact ? "14" : "11" }, gp.toFixed(0)));
     }
     for (var gv = 0; gv <= 60; gv += 10) {
       svg.appendChild(svgEl("line", { x1: padL, y1: yOf(gv), x2: W - padR, y2: yOf(gv), stroke: gridCol, "stroke-width": "1" }));
-      svg.appendChild(svgEl("text", { x: padL - 8, y: yOf(gv) + 4, "text-anchor": "end", fill: axisCol, "font-size": "11" }, String(gv)));
+      svg.appendChild(svgEl("text", { x: padL - 8, y: yOf(gv) + (compact ? 5 : 4), "text-anchor": "end", fill: axisCol, "font-size": compact ? "14" : "11" }, String(gv)));
     }
 
     /* Axes */
     svg.appendChild(svgEl("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: axisCol, "stroke-width": "1.6" }));
     svg.appendChild(svgEl("line", { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: axisCol, "stroke-width": "1.6" }));
-    svg.appendChild(svgEl("text", { x: padL + pW / 2, y: H - 8, "text-anchor": "middle", fill: textCol, "font-size": "12", "font-weight": "600" }, "Arterial PaCO2 (kPa)"));
+    svg.appendChild(svgEl("text", { x: padL + pW / 2, y: H - 8, "text-anchor": "middle", fill: textCol, "font-size": compact ? "14.5" : "12", "font-weight": "600" }, "Arterial PaCO2 (kPa)"));
     svg.appendChild(svgEl("text", {
-      x: 16, y: padT + pH / 2, "text-anchor": "middle", fill: textCol, "font-size": "12", "font-weight": "600",
-      transform: "rotate(-90 16 " + (padT + pH / 2) + ")"
+      x: compact ? 15 : 16, y: padT + pH / 2, "text-anchor": "middle", fill: textCol, "font-size": compact ? "14" : "12", "font-weight": "600",
+      transform: "rotate(-90 " + (compact ? 15 : 16) + " " + (padT + pH / 2) + ")"
     }, "Minute ventilation VE (L/min)"));
 
+    var refBox = null;
     /* Normal awake dashed reference line */
     if (preset.id !== "normal") {
       var refP2 = Math.min(maxP, norm.threshold + maxV / norm.slope);
@@ -300,7 +309,11 @@
       }));
       /* Label sits beside the dashed line lower down, clear of the live VE tag at the top right */
       var refLblP = Math.min(refP2, norm.threshold + 36 / norm.slope);
-      svg.appendChild(svgEl("text", { x: xOf(refLblP) + 8, y: yOf(veHypercapnic(refLblP, norm)) + 16, fill: colRef, "font-size": "10.5", "font-weight": "600" }, "Normal ref"));
+      svg.appendChild(svgEl("text", { x: xOf(refLblP) + 8, y: yOf(veHypercapnic(refLblP, norm)) + 16, fill: colRef, "font-size": compact ? "13.5" : "10.5", "font-weight": "600" }, "Normal ref"));
+      if (compact) {
+        var rbX = xOf(refLblP) + 8, rbY = yOf(veHypercapnic(refLblP, norm)) + 16;
+        refBox = { l: rbX, r: rbX + 72, t: rbY - 11, b: rbY + 4 };
+      }
     }
 
     /* Active curve */
@@ -322,9 +335,15 @@
       fill: colC, stroke: dark ? "#0F172A" : "#FFFFFF", "stroke-width": "1.4"
     }));
     svg.appendChild(svgEl("text", {
-      x: Math.min(W - padR - 70, Math.max(padL + 4, tx + 6)), y: ty - 10,
-      fill: colC, "font-size": "10.5", "font-weight": "700"
+      x: Math.min(W - padR - (compact ? 118 : 70), Math.max(padL + 4, tx + 6)), y: ty - 10,
+      fill: colC, "font-size": compact ? "13.5" : "10.5", "font-weight": "700"
     }, "Threshold " + preset.threshold.toFixed(1) + " kPa"));
+    var thrBox = null;
+    if (compact) {
+      var thrX = Math.min(W - padR - 118, Math.max(padL + 4, tx + 6));
+      var thrW = ("Threshold " + preset.threshold.toFixed(1) + " kPa").length * 7.6;
+      thrBox = { l: thrX, r: thrX + thrW, t: ty - 10 - 11, b: ty - 10 + 4 };
+    }
 
     /* Live PaCO2 marker */
     var curVe = veHypercapnic(state.paco2, preset);
@@ -333,9 +352,31 @@
     svg.appendChild(svgEl("line", { x1: mx, y1: my, x2: mx, y2: yOf(0), stroke: colA, "stroke-width": "1.2", "stroke-dasharray": "3 3", "opacity": "0.7" }));
     svg.appendChild(svgEl("circle", { cx: mx, cy: my, r: "6", fill: colA, stroke: dark ? "#0F172A" : "#FFFFFF", "stroke-width": "2" }));
 
-    var tagX = mx > W - 150 ? mx - 118 : mx + 10;
+    var tagX = mx > W - (compact ? 120 : 150) ? mx - (compact ? 96 : 118) : mx + 10;
     var tagY = Math.max(padT + 22, Math.min(H - padB - 24, my - 8));
-    svg.appendChild(svgEl("text", { x: tagX, y: tagY, fill: textCol, "font-size": "11.5", "font-weight": "700" },
+    if (compact) {
+      /* Phones: keep the live VE tag clear of the "Normal ref" and apnoeic threshold labels */
+      var tagStr = curVe <= 0.1 ? "Below threshold (apnoea)" : curVe.toFixed(1) + " L/min";
+      var tagW = tagStr.length * 8.2;
+      var boxes = [];
+      if (thrBox) boxes.push(thrBox);
+      if (refBox) boxes.push(refBox);
+      var hit = function (x, y, w) {
+        var b = { l: x, r: x + w, t: y - 12, b: y + 4 };
+        return boxes.some(function (o) { return b.l < o.r + 2 && b.r > o.l - 2 && b.t < o.b + 2 && b.b > o.t - 2; });
+      };
+      var cands = curVe <= 0.1
+        ? [[padL + 6, ty - 30], [padL + 6, ty - 48], [mx + 10, ty - 30]]
+        : [[mx + 10, my - 10], [mx - 10 - tagW, my - 10], [mx + 10, my - 28], [mx - 10 - tagW, my - 28], [mx + 10, my + 20], [mx - 10 - tagW, my + 20], [mx - tagW / 2, my - 30]];
+      var placed = false;
+      for (var ci = 0; ci < cands.length && !placed; ci++) {
+        var cx = Math.max(padL + 4, Math.min(W - padR - tagW - 2, cands[ci][0]));
+        var cy = Math.max(padT + 14, Math.min(H - padB - 6, cands[ci][1]));
+        if (!hit(cx, cy, tagW)) { tagX = cx; tagY = cy; placed = true; }
+      }
+      if (!placed && curVe <= 0.1) { tagX = padL + 6; tagY = ty - 30; }
+    }
+    svg.appendChild(svgEl("text", { x: tagX, y: tagY, fill: textCol, "font-size": compact ? "14.5" : "11.5", "font-weight": "700" },
       curVe <= 0.1 ? "Below threshold (apnoea)" : curVe.toFixed(1) + " L/min"));
 
     /* Readouts */
@@ -369,8 +410,10 @@
     var preset = getO2Preset(state.o2Id);
     var dark = isDark();
 
-    var W = 640, H = 310;
-    var padL = 58, padR = 24, padT = 22, padB = 48;
+    var compact = isCompact();
+    var W = compact ? 320 : 640, H = compact ? 300 : 310;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var padL = compact ? 44 : 58, padR = compact ? 12 : 24, padT = compact ? 30 : 22, padB = compact ? 50 : 48;
     var pW = W - padL - padR;
     var pH = H - padT - padB;
     var minP = 4.0, maxP = 16.0;
@@ -392,25 +435,25 @@
       fill: colB, "fill-opacity": dark ? "0.10" : "0.07"
     }));
     svg.appendChild(svgEl("line", { x1: xOf(8.0), y1: padT, x2: xOf(8.0), y2: H - padB, stroke: colB, "stroke-width": "1.3", "stroke-dasharray": "4 3" }));
-    svg.appendChild(svgEl("text", { x: xOf(6.0), y: padT + 14, "text-anchor": "middle", fill: colB, "font-size": "10.5", "font-weight": "700" }, "Hypoxic surge (< 8 kPa)"));
+    svg.appendChild(svgEl("text", compact ? { x: xOf(6.0), y: 18, "text-anchor": "middle", fill: colB, "font-size": "13.5", "font-weight": "700" } : { x: xOf(6.0), y: padT + 14, "text-anchor": "middle", fill: colB, "font-size": "10.5", "font-weight": "700" }, "Hypoxic surge (< 8 kPa)"));
 
     /* Grid */
     for (var gp = 4; gp <= 16; gp += 2) {
       svg.appendChild(svgEl("line", { x1: xOf(gp), y1: padT, x2: xOf(gp), y2: H - padB, stroke: gridCol, "stroke-width": "1" }));
-      svg.appendChild(svgEl("text", { x: xOf(gp), y: H - padB + 16, "text-anchor": "middle", fill: axisCol, "font-size": "11" }, String(gp)));
+      svg.appendChild(svgEl("text", { x: xOf(gp), y: H - padB + (compact ? 19 : 16), "text-anchor": "middle", fill: axisCol, "font-size": compact ? "14" : "11" }, String(gp)));
     }
     for (var gv = 0; gv <= 45; gv += 10) {
       svg.appendChild(svgEl("line", { x1: padL, y1: yOf(gv), x2: W - padR, y2: yOf(gv), stroke: gridCol, "stroke-width": "1" }));
-      svg.appendChild(svgEl("text", { x: padL - 8, y: yOf(gv) + 4, "text-anchor": "end", fill: axisCol, "font-size": "11" }, String(gv)));
+      svg.appendChild(svgEl("text", { x: padL - 8, y: yOf(gv) + (compact ? 5 : 4), "text-anchor": "end", fill: axisCol, "font-size": compact ? "14" : "11" }, String(gv)));
     }
 
     /* Axes */
     svg.appendChild(svgEl("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: axisCol, "stroke-width": "1.6" }));
     svg.appendChild(svgEl("line", { x1: padL, y1: padT, x2: padL, y2: H - padB, stroke: axisCol, "stroke-width": "1.6" }));
-    svg.appendChild(svgEl("text", { x: padL + pW / 2, y: H - 8, "text-anchor": "middle", fill: textCol, "font-size": "12", "font-weight": "600" }, "Arterial PaO2 (kPa)"));
+    svg.appendChild(svgEl("text", { x: padL + pW / 2, y: H - 8, "text-anchor": "middle", fill: textCol, "font-size": compact ? "14.5" : "12", "font-weight": "600" }, "Arterial PaO2 (kPa)"));
     svg.appendChild(svgEl("text", {
-      x: 16, y: padT + pH / 2, "text-anchor": "middle", fill: textCol, "font-size": "12", "font-weight": "600",
-      transform: "rotate(-90 16 " + (padT + pH / 2) + ")"
+      x: compact ? 15 : 16, y: padT + pH / 2, "text-anchor": "middle", fill: textCol, "font-size": compact ? "14" : "12", "font-weight": "600",
+      transform: "rotate(-90 " + (compact ? 15 : 16) + " " + (padT + pH / 2) + ")"
     }, "Minute ventilation VE (L/min)"));
 
     /* Draw all 3 comparison curves with distinct strokes + highlight active curve */
@@ -441,9 +484,9 @@
     });
 
     /* Direct right-end labels */
-    svg.appendChild(svgEl("text", { x: xOf(15.8), y: yOf(veHypoxic(15.8, "hypercapnia")) - 6, "text-anchor": "end", fill: colB, "font-size": "10.5", "font-weight": "700" }, "Hypercapnia"));
-    svg.appendChild(svgEl("text", { x: xOf(15.8), y: yOf(veHypoxic(15.8, "normocapnia")) - 6, "text-anchor": "end", fill: colA, "font-size": "10.5", "font-weight": "700" }, "Normal PaCO2"));
-    svg.appendChild(svgEl("text", { x: xOf(15.8), y: yOf(veHypoxic(15.8, "volatile_01")) + 13, "text-anchor": "end", fill: colC, "font-size": "10.5", "font-weight": "700" }, "0.1 MAC volatile"));
+    svg.appendChild(svgEl("text", { x: xOf(15.8), y: yOf(veHypoxic(15.8, "hypercapnia")) - 6, "text-anchor": "end", fill: colB, "font-size": compact ? "13.5" : "10.5", "font-weight": "700" }, "Hypercapnia"));
+    svg.appendChild(svgEl("text", { x: xOf(15.8), y: yOf(veHypoxic(15.8, "normocapnia")) - 6, "text-anchor": "end", fill: colA, "font-size": compact ? "13.5" : "10.5", "font-weight": "700" }, "Normal PaCO2"));
+    svg.appendChild(svgEl("text", { x: xOf(15.8), y: yOf(veHypoxic(15.8, "volatile_01")) + 13, "text-anchor": "end", fill: colC, "font-size": compact ? "13.5" : "10.5", "font-weight": "700" }, "0.1 MAC volatile"));
 
     /* Active PaO2 marker */
     var activeCol = state.o2Id === "hypercapnia" ? colB : (state.o2Id === "volatile_01" ? colC : colA);
@@ -577,6 +620,17 @@
     syncSliders();
     renderCo2();
     renderO2();
+
+    var rzTimer = null, rzCompact = isCompact();
+    window.addEventListener("resize", function () {
+      clearTimeout(rzTimer);
+      rzTimer = setTimeout(function () {
+        if (isCompact() === rzCompact) return;
+        rzCompact = isCompact();
+        renderCo2();
+        renderO2();
+      }, 120);
+    });
 
     if (window.PhysioTool) {
       window.PhysioTool.initReviseTabs();
