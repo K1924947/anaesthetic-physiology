@@ -502,6 +502,19 @@
     renderOhdc();
     renderVq();
 
+    /* Re-draw charts when the viewport crosses the 540 px phone breakpoint (e.g. rotation) */
+    var rzTimer = null, rzCompact = window.innerWidth <= 540;
+    window.addEventListener("resize", function () {
+      clearTimeout(rzTimer);
+      rzTimer = setTimeout(function () {
+        var nowCompact = window.innerWidth <= 540;
+        if (nowCompact === rzCompact) return;
+        rzCompact = nowCompact;
+        renderOhdc();
+        renderVq();
+      }, 120);
+    });
+
     if (window.PhysioTool) {
       window.PhysioTool.initReviseTabs();
       window.PhysioTool.initQuiz({
