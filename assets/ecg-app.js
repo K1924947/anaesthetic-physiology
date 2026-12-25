@@ -4015,7 +4015,7 @@ HIDDEN_SCENARIOS.push(
   { id: "h8", idleNudge: true, group: "Bradycardia", title: "Broad-complex complete heart block, risk of asystole",
     listTitle: "Broad-complex bradycardia",
     blurb: "A pause on telemetry, then a slow broad rhythm; awake and only a little light-headed.",
-    scene: "A 81-year-old is found to have a ventricular pause of 4 seconds on telemetry, then a slow broad rhythm. They are awake, a little light-headed, but not shocked or confused. Blood pressure is 102/60 mmHg. Monitoring and IV access are in place.",
+    scene: "An 81-year-old is found to have a ventricular pause of 4 seconds on telemetry, then a slow broad rhythm. They are awake, a little light-headed, but not shocked or confused. Blood pressure is 102/60 mmHg. Monitoring and IV access are in place.",
     start: { rhythm: { gen: "chb", opts: { broad: true, vr: 34 } }, pulse: true, vit: { pulse: "Present, regular, slow", bp: "102/60 mmHg", consc: "Awake, light-headed", threats: "None currently; recent ventricular pause greater than 3 s" } },
     req: [["expert", "Seek expert help; consider transvenous pacing", "bradyRisk"], ["pace", "Interim measure: transcutaneous pacing, or an adrenaline or isoprenaline infusion", "brady"]],
     extra: "h8_guideNote",
@@ -4260,10 +4260,10 @@ var SCN_EXTRAS = {
           airway: "Airway patent. High-flow oxygen is on. Chest is moving equally."
         } },
   s3: { kind: "brady", causes: [], harm: [], mon: { hr: 40, spo2: 94, rr: 18, sys: 78, dia: 44, trend: -1 }, labs: { k: 4.4, na: 138, ica: 1.18, hb: 124, lactate: 3.4, ph: 7.33, pco2: 4.9, po2: 9.6, glu: 6.8, temp: 36.6 } },
-  s4: { kind: "tachy", causes: [], harm: [], mon: { hr: 180, spo2: 98, rr: 18, sys: 128, dia: 78, trend: 0 } },
+  s4: { kind: "tachy", causes: [], harm: [], mon: { hr: 180, spo2: 98, rr: 18, sys: 118, dia: 76, trend: 0 } },
   s5: { kind: "tachy", causes: ["ischaemia"], harm: ["aden"], mon: { hr: 190, spo2: 93, rr: 24, sys: 76, dia: 40, trend: -1 } },
   s6: { kind: "tachy", causes: ["drugs", "hypokalaemia"], harm: [], mon: { hr: 88, spo2: 97, rr: 16, sys: 104, dia: 62, trend: 0 },
-        labs: { k: 3.1, mg: 0.7 },
+        labs: { k: 3.1, mg: 0.7, na: 138, ica: 1.20, hb: 128, lactate: 1.2, ph: 7.41, pco2: 5.1, po2: 12.0 },
         ask: {
           gas: "pH 7.41, PaCO2 5.1 kPa, PaO2 12.0 kPa, lactate 1.2 mmol/L, K+ 3.1 mmol/L, Na+ 138 mmol/L, ionised Ca 1.20 mmol/L, Hb 128 g/L.",
           history: "The drug chart includes two QT-prolonging medicines. Potassium this morning was 3.1 mmol/L."
@@ -4282,12 +4282,12 @@ var SCN_EXTRAS = {
         } },
   h3: { kind: "arrest", causes: [], harm: [], mon: { arrest: true }, labs: { k: 4.5, na: 139, ica: 1.16, hb: 130, lactate: 7.8, ph: 7.16, pco2: 6.8, po2: 8.4, glu: 7.8, temp: 36.6 } },
   h4: { kind: "arrest", causes: [], harm: [], mon: { arrest: true }, labs: { k: 4.4, na: 139, ica: 1.17, hb: 130, lactate: 6.8, ph: 7.19, pco2: 6.5, po2: 8.6, glu: 7.2, temp: 36.6 } },
-  h5: { kind: "tachy", causes: [], harm: [], mon: { hr: 170, spo2: 99, rr: 16, sys: 124, dia: 76, trend: 0 } },
-  h6: { kind: "tachy", causes: [], harm: ["aden"], mon: { hr: 160, spo2: 92, rr: 26, sys: 80, dia: 50, trend: -1 } },
-  h7: { kind: "tachy", causes: ["ischaemia"], harm: [], mon: { hr: 150, spo2: 97, rr: 16, sys: 126, dia: 80, trend: 0 } },
-  h8: { kind: "brady", causes: [], harm: [], mon: { hr: 32, spo2: 95, rr: 16, sys: 110, dia: 68, trend: 0 } },
+  h5: { kind: "tachy", causes: [], harm: [], mon: { hr: 170, spo2: 99, rr: 16, sys: 122, dia: 78, trend: 0 } },
+  h6: { kind: "tachy", causes: [], harm: ["aden"], mon: { hr: 160, spo2: 92, rr: 26, sys: 78, dia: 48, trend: -1 } },
+  h7: { kind: "tachy", causes: ["ischaemia"], harm: [], mon: { hr: 150, spo2: 97, rr: 16, sys: 118, dia: 74, trend: 0 } },
+  h8: { kind: "brady", causes: [], harm: [], mon: { hr: 34, spo2: 95, rr: 16, sys: 102, dia: 60, trend: 0 } },
   h9: { kind: "arrest", causes: ["hypokalaemia"], harm: [], mon: { arrest: true }, labs: { k: 2.8, mg: 0.65, na: 136, ica: 1.16, hb: 126, lactate: 5.4, ph: 7.26, pco2: 5.8, po2: 9.4, glu: 6.8, temp: 36.7 } },
-  h10: { kind: "tachy", causes: ["ischaemia"], harm: ["aden"], mon: { hr: 180, spo2: 91, rr: 22, sys: 82, dia: 48, trend: -1 } },
+  h10: { kind: "tachy", causes: ["ischaemia"], harm: ["aden"], mon: { hr: 180, spo2: 91, rr: 22, sys: 82, dia: 50, trend: -1 } },
   h11: { kind: "brady", causes: [], harm: [], mon: { hr: 38, spo2: 94, rr: 18, sys: 76, dia: 42, trend: -1 } },
   h12: { kind: "brady", causes: [], harm: [], mon: { hr: 36, spo2: 95, rr: 16, sys: 74, dia: 40, trend: -1 } },
   h13: { kind: "arrest", causes: [], harm: [], mon: { arrest: true }, labs: { k: 4.6, na: 138, ica: 1.15, hb: 128, lactate: 8.4, ph: 7.14, pco2: 7.0, po2: 8.2, glu: 8.1, temp: 36.5 } },
@@ -8403,8 +8403,10 @@ var ABG_SPEC = [
   { re: /pH\s+(-?[\d.]+)/i, label: "pH", unit: "", lo: 7.35, hi: 7.45 },
   { re: /PaCO2\s+(-?[\d.]+)/i, label: "PaCO2", unit: "kPa", lo: 4.7, hi: 6.0 },
   { re: /PaO2\s+(-?[\d.]+)/i, label: "PaO2", unit: "kPa", lo: 11, hi: 13 },
+  { re: /HCO3-?\s+(-?[\d.]+)/i, label: "HCO3-", unit: "mmol/L", lo: 22, hi: 26 },
   { re: /lactate\s+(-?[\d.]+)/i, label: "Lactate", unit: "mmol/L", lo: null, hi: 1.999 },
   { re: /K\+\s+(-?[\d.]+)/i, label: "K+", unit: "mmol/L", lo: 3.5, hi: 5.3 },
+  { re: /Mg2\+\s+(-?[\d.]+)/i, label: "Mg2+", unit: "mmol/L", lo: 0.7, hi: 1.0 },
   { re: /Na\+\s+(-?[\d.]+)/i, label: "Na+", unit: "mmol/L", lo: 135, hi: 145 },
   { re: /ionised Ca\s+(-?[\d.]+)/i, label: "Ionised Ca", unit: "mmol/L", lo: 1.10, hi: 1.30 },
   { re: /Hb\s+(-?[\d.]+)/i, label: "Hb", unit: "g/L", lo: 120, hi: 170 }
@@ -8908,8 +8910,10 @@ var INFO_REF = {
   "pH": "7.350 to 7.450",
   "PaCO2": "4.67 to 6.40 kPa",
   "PaO2": "11.1 to 14.4 kPa",
+  "HCO3-": "22 to 26 mmol/L",
   "Lactate": "0.5 to 1.6 mmol/L",
   "K+": "3.5 to 5.3 mmol/L",
+  "Mg2+": "0.7 to 1.0 mmol/L",
   "Na+": "133 to 146 mmol/L",
   "Ionised Ca": "1.15 to 1.29 mmol/L",
   "Hb": "135 to 170 g/L",
@@ -10506,6 +10510,12 @@ window.__scnIdeal = { paths: IDEAL_PATHS, mark: markIdealPath, render: renderIde
   document.body.classList.add("mode-scn");
   $("scnWrap").classList.remove("hidden");
   if (typeof showChooser === "function") showChooser();
-  var raw = (location.hash || "").replace(/^#/, "").split(/[?&]/)[0];
-  if (raw && typeof SCN !== "undefined" && SCN[raw]) startScenario(raw);
+  function applyScenarioHash() {
+    var raw = (location.hash || "").replace(/^#/, "").split(/[?&]/)[0];
+    if (raw === "random" && typeof randomScenario === "function") randomScenario();
+    else if (raw === "challenge" && typeof startChallenge === "function") startChallenge();
+    else if (raw && typeof SCN !== "undefined" && SCN[raw]) startScenario(raw);
+  }
+  applyScenarioHash();
+  window.addEventListener("hashchange", applyScenarioHash);
 })();
