@@ -1652,6 +1652,7 @@
       demoBtn.setAttribute("aria-pressed", demo ? "true" : "false");
       demoBtn.textContent = demo ? "Hide demo streak" : "Preview demo streak";
       $("haDemoNote").hidden = !demo;
+      paintQuick(st.activeToday);
 
       var n = weeks(), dow = (today.getDay() + 6) % 7;
       var first = haAdd(today, -dow - 7 * (n - 1));
@@ -1685,6 +1686,28 @@
       wrap.scrollLeft = wrap.scrollWidth;
     }
 
+    /* Today's quick action: next unfinished A to E case, then next unfinished OSCE station. */
+    function paintQuick(activeToday) {
+      var lab = $("haQuickLabel"), link = $("haQuickPrimary");
+      if (!lab || !link) return;
+      lab.textContent = activeToday ? "Keep going today:" : "Start today's streak:";
+      var a2eMap = readJsonLS("physiolab:v2:a2e.completed", {}), osceMap = readJsonLS("physiolab_osce_progress_v1", {});
+      var nextA = null, nextO = null;
+      A2E_CATALOG.forEach(function (it) { if (!nextA && !(a2eMap && a2eMap[it.id])) nextA = it; });
+      OSCE_CATALOG.forEach(function (it) { if (!nextO && !(osceMap && osceMap[it.id])) nextO = it; });
+      var kind = link.querySelector(".ha-quick-kind"), title = $("haQuickPrimaryTitle");
+      if (nextA) {
+        link.href = "A_to_E_Scenarios#case=" + encodeURIComponent(nextA.id);
+        kind.textContent = "Next A to E:"; title.textContent = nextA.title;
+      } else if (nextO) {
+        link.href = "OSCE_Stations#station=" + encodeURIComponent(nextO.id);
+        kind.textContent = "Next OSCE:"; title.textContent = nextO.title;
+      } else {
+        link.href = "A_to_E_Scenarios";
+        kind.textContent = "Practise again:"; title.textContent = "A to E cases";
+      }
+    }
+
     function showDay(k, days) {
       var c = days ? (days[k] || 0) : null;
       if (c == null) {
@@ -1704,7 +1727,7 @@
     demoBtn.addEventListener("click", function () { demo = !demo; selected = null; paint(); });
     var rt;
     window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (String(weeks()) !== heat.getAttribute("data-weeks")) paint(); }, 120); });
-    window.addEventListener("storage", function () { if (!demo) paint(); });
+    window.addEventListener("storage", function () { if (!demo) paint(); else paintQuick(true); });
     if (S.subscribe) S.subscribe("*", function (v, key) { if (!demo && key === "activity.days") paint(); });
     paint();
   }
