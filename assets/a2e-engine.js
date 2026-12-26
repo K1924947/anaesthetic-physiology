@@ -1382,7 +1382,7 @@
       '<span>BP <strong>' + o.sbp + '/' + o.dbp + '</strong></span>' +
       '<span>SpO2 <strong>' + o.spo2 + '%</strong></span>' +
       '<span>RR <strong>' + o.rr + '</strong></span>' +
-      '<span>' + esc(o.acvpu) + '</span>' +
+      '<span>ACVPU <strong>' + esc(o.acvpu) + '</strong></span>' +
     '</div>';
 
     return '<section class="a2e-monitor' + (appState.monitorExpanded ? " is-expanded" : " is-compact") + '" aria-label="Live bedside physiological monitor">' +
@@ -1924,6 +1924,18 @@
       } else if (btn.dataset.copyDebrief) {
         copyA2eDebrief();
       } else if (btn.dataset.finishCase) {
+        if (btn.dataset.confirmFinish !== "1") {
+          btn.dataset.confirmFinish = "1";
+          btn.dataset.origLabel = btn.textContent;
+          btn.textContent = "Tap again to end";
+          setTimeout(function () {
+            if (btn.dataset.confirmFinish === "1") {
+              delete btn.dataset.confirmFinish;
+              if (btn.dataset.origLabel) btn.textContent = btn.dataset.origLabel;
+            }
+          }, 4000);
+          return;
+        }
         finishCase();
       }
     });

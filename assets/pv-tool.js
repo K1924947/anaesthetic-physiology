@@ -832,10 +832,10 @@ function renderSVG() {
       slots: ["right", "above-right", "below-right", "far-right", "above", "above-right-far", "below-right-far"] },
     { key: "avcloses", x: paths.x_esv, y: paths.y_esp, r: 4, fill: CHROME.espvr, text: ["AV closes", "(ESP)"],
       slots: params.esv < 60
-        ? ["left", "above-left", "above", "above-right", "far-left", "above-left-far", "right"]
+        ? ["left", "below-left", "far-left", "above-left", "above", "above-left-far", "below-left-far"]
         : ["left", "above-left", "below-left", "above", "far-left", "above-left-far", "below-left-far"] },
     { key: "peakP", x: paths.x_peak, y: paths.y_peak, r: 3.5, fill: CHROME.ejection, text: "Peak P",
-      slots: ["above", "far-above", "above-right", "above-left", "above-right-far", "above-left-far", "right", "left"] }
+      slots: ["above-right", "right", "above", "far-above", "above-right-far", "below-right", "far-right", "above-left"] }
   ];
   valveDots.forEach(d => {
     const hit = el("circle", { cx: d.x, cy: d.y, r: 12, fill: "transparent", style: "cursor:pointer" }, g);

@@ -139,6 +139,13 @@
   color: var(--text);
   white-space: nowrap;
 }
+.osce-debrief-hero .osce-badge {
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  line-height: 1.35;
+  border-radius: 12px;
+}
 
 .osce-badge-blue {
   background: var(--chip-bg);

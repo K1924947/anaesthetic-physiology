@@ -334,9 +334,11 @@
       points: tx + "," + (ty - 6) + " " + (tx + 6) + "," + ty + " " + tx + "," + (ty + 6) + " " + (tx - 6) + "," + ty,
       fill: colC, stroke: dark ? "#0F172A" : "#FFFFFF", "stroke-width": "1.4"
     }));
+    var haloCol = dark ? "#0F172A" : "#FFFFFF";
     svg.appendChild(svgEl("text", {
-      x: Math.min(W - padR - (compact ? 118 : 70), Math.max(padL + 4, tx + 6)), y: ty - 10,
-      fill: colC, "font-size": compact ? "13.5" : "10.5", "font-weight": "700"
+      x: Math.min(W - padR - (compact ? 118 : 70), Math.max(padL + 4, tx + 6)), y: compact ? ty - 12 : ty - 10,
+      fill: colC, "font-size": compact ? "13" : "10.5", "font-weight": "700",
+      "paint-order": "stroke", stroke: haloCol, "stroke-width": "4.5", "stroke-linejoin": "round"
     }, "Threshold " + preset.threshold.toFixed(1) + " kPa"));
     var thrBox = null;
     if (compact) {
@@ -483,10 +485,12 @@
       }));
     });
 
-    /* Direct right-end labels */
-    svg.appendChild(svgEl("text", { x: xOf(15.8), y: yOf(veHypoxic(15.8, "hypercapnia")) - 6, "text-anchor": "end", fill: colB, "font-size": compact ? "13.5" : "10.5", "font-weight": "700" }, "Hypercapnia"));
-    svg.appendChild(svgEl("text", { x: xOf(15.8), y: yOf(veHypoxic(15.8, "normocapnia")) - 6, "text-anchor": "end", fill: colA, "font-size": compact ? "13.5" : "10.5", "font-weight": "700" }, "Normal PaCO2"));
-    svg.appendChild(svgEl("text", { x: xOf(15.8), y: yOf(veHypoxic(15.8, "volatile_01")) + 13, "text-anchor": "end", fill: colC, "font-size": compact ? "13.5" : "10.5", "font-weight": "700" }, "0.1 MAC volatile"));
+    /* Direct right-end labels with halo for phone legibility (S-267) */
+    var o2Halo = dark ? "#0F172A" : "#FFFFFF";
+    var o2LblStyle = { "text-anchor": "end", "font-size": compact ? "13" : "10.5", "font-weight": "700", "paint-order": "stroke", stroke: o2Halo, "stroke-width": "4.5", "stroke-linejoin": "round" };
+    svg.appendChild(svgEl("text", Object.assign({ x: xOf(15.8), y: yOf(veHypoxic(15.8, "hypercapnia")) - (compact ? 10 : 6), fill: colB }, o2LblStyle), "Hypercapnia"));
+    svg.appendChild(svgEl("text", Object.assign({ x: xOf(15.8), y: yOf(veHypoxic(15.8, "normocapnia")) - (compact ? 8 : 6), fill: colA }, o2LblStyle), "Normal PaCO2"));
+    svg.appendChild(svgEl("text", Object.assign({ x: xOf(15.8), y: yOf(veHypoxic(15.8, "volatile_01")) + (compact ? 16 : 13), fill: colC }, o2LblStyle), "0.1 MAC volatile"));
 
     /* Active PaO2 marker */
     var activeCol = state.o2Id === "hypercapnia" ? colB : (state.o2Id === "volatile_01" ? colC : colA);

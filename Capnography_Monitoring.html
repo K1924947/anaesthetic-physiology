@@ -40,7 +40,8 @@
 <link rel="stylesheet" href="assets/ds.css?v=20261225-12">
 <style>
 /* Hide preset spoiler text in the side rail while a Spot the Trace quiz question is unanswered */
-body.pt-quiz-hide-spoilers #capnoExplain .capno-spoiler-body {
+body.pt-quiz-hide-spoilers #capnoExplain .capno-spoiler-body,
+body.pt-quiz-hide-spoilers #capnoPresetsCard {
   display: none;
 }
 body.pt-quiz-hide-spoilers #capnoExplain .capno-spoiler-mask {
@@ -106,7 +107,7 @@ body.pt-quiz-hide-spoilers #capnoExplain .capno-spoiler-mask {
 
       <div id="quizBox" class="pt-quiz" hidden></div>
 
-      <div class="pt-controls-card" style="margin-top:12px;">
+      <div class="pt-controls-card" id="capnoPresetsCard" style="margin-top:12px;">
         <div class="pt-controls-head" style="margin-bottom:8px;">
           <h2 class="pt-controls-title" id="capnoPresetHeading" style="margin:0;">Clinical waveform presets</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">

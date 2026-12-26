@@ -412,15 +412,16 @@
 
   function renderReadoutAndExplain() {
     var p = getPreset(state.presetId);
+    var noAlveolarSample = (p.id === "oesoph" || p.id === "disconn");
     var grad = state.paco2 - p.etco2;
-    var gradLabel = grad < 0 ? "Negative (check ABG)" : (grad <= 0.7 ? "Normal (0.3 to 0.7 kPa)" : (grad <= 1.5 ? "Mildly widened" : "Marked alveolar dead space"));
+    var gradLabel = noAlveolarSample ? "No exhaled CO2 sampled" : (grad < 0 ? "Negative (check ABG)" : (grad <= 0.7 ? "Normal (0.3 to 0.7 kPa)" : (grad <= 1.5 ? "Mildly widened" : "Marked alveolar dead space")));
 
     var ro = document.getElementById("capnoReadout");
     if (ro) {
       ro.innerHTML =
         '<div class="pt-stat"><span class="pt-stat-label">EtCO2</span><span class="pt-stat-val">' + p.etco2.toFixed(1) + ' kPa</span><span class="pt-stat-sub">End-tidal reading</span></div>' +
-        '<div class="pt-stat"><span class="pt-stat-label">Arterial PaCO2</span><span class="pt-stat-val">' + state.paco2.toFixed(1) + ' kPa</span><span class="pt-stat-sub">ABG reference</span></div>' +
-        '<div class="pt-stat"><span class="pt-stat-label">PaCO2 - EtCO2</span><span class="pt-stat-val">' + grad.toFixed(1) + ' kPa</span><span class="pt-stat-sub">' + gradLabel + '</span></div>' +
+        '<div class="pt-stat"><span class="pt-stat-label">Arterial PaCO2</span><span class="pt-stat-val">' + (noAlveolarSample ? "N/A" : state.paco2.toFixed(1) + " kPa") + '</span><span class="pt-stat-sub">' + (noAlveolarSample ? "Not sampled (absent trace)" : "ABG reference") + '</span></div>' +
+        '<div class="pt-stat"><span class="pt-stat-label">PaCO2 - EtCO2</span><span class="pt-stat-val">' + (noAlveolarSample ? "N/A" : grad.toFixed(1) + " kPa") + '</span><span class="pt-stat-sub">' + gradLabel + '</span></div>' +
         '<div class="pt-stat"><span class="pt-stat-label">Phase I baseline</span><span class="pt-stat-val">' + p.baseline.toFixed(1) + ' kPa</span><span class="pt-stat-sub">' + (p.baseline > 0.1 ? "Rebreathing present" : "Normal zero") + '</span></div>';
     }
 

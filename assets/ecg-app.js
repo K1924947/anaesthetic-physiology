@@ -3491,6 +3491,10 @@ Object.assign(TXT, {
   p_procain: T("Procainamide is not the first treatment in this case.", "Tachyarrhythmia algorithm", "procain", { whyWrong: "Check the tachyarrhythmia algorithm for this rhythm and how stable the patient is." }),
   a_verap: T("Verapamil is not used in cardiac arrest.", "ALS: drugs in arrest", "alsPriority", { whyWrong: "Verapamil is not an ALS arrest drug." }),
   p_verap: T("Verapamil is not the treatment for this presentation.", "Tachyarrhythmia algorithm", "tachy", { whyWrong: "Check whether a calcium-channel blocker is indicated here." }),
+  svt_verap: T("Too early. Verapamil or a beta-blocker comes after vagal manoeuvres and adenosine 6, 12 and 18 mg have failed.", "Tachyarrhythmia: regular narrow-complex tachycardia", "narrow", { whyWrong: "Verapamil is an option on this pathway only after vagal manoeuvres and adenosine 6, 12 and 18 mg have failed.", nextStep: "Use vagal manoeuvres first, then adenosine 6, 12 and 18 mg." }),
+  h19_expert: T("Expert help called. Sedation or anaesthesia risk is too high here, so discuss drug treatment (procainamide, or amiodarone if it is unavailable or contraindicated).", "Tachyarrhythmia: procainamide if sedation risk is too high", "procain", { outcome: "Expert help called to discuss drug treatment (sedation risk is too high here)." }),
+  h20_amioRate: T("Right drug, wrong rate. After three failed synchronised shocks, give amiodarone 300 mg IV over 10 to 20 min, then repeat the synchronised shock.", "ALS: amiodarone 300 mg IV over 10 to 20 min after failed cardioversion", "tachy", { outcome: "Amiodarone given at the wrong rate after three failed shocks.", whyWrong: "After three failed shocks, give amiodarone 300 mg IV over 10 to 20 min, not a slower infusion or arrest bolus.", nextStep: "Give amiodarone 300 mg IV over 10 to 20 min, then repeat the synchronised shock." }),
+  brady_infEarly: T("Try atropine 500 micrograms IV first. An adrenaline or isoprenaline infusion is an interim measure if the response to atropine is unsatisfactory.", "Bradyarrhythmia: atropine first, then interim measures", "brady", { outcome: "Infusion started before atropine.", whyWrong: "Try atropine 500 micrograms IV first. An infusion is an interim measure if the response is unsatisfactory.", nextStep: "Give atropine 500 micrograms IV first." }),
   a_kcl: T("Potassium is not a routine cardiac arrest drug. The Resuscitation Council UK arrest bolus is for hypokalaemic cardiac arrest.", "ALS: do not routinely give other drugs; special circumstances for hypokalaemia", "special", { whyWrong: "Do not give a potassium bolus unless this is a hypokalaemic arrest." }),
   p_kcl: T("A potassium chloride arrest bolus is for hypokalaemic cardiac arrest only, not for a patient with a pulse.", "Special circumstances: hypokalaemic cardiac arrest", "special", { whyWrong: "A bolus is for cardiac arrest only." }),
   a_lido: T("Lidocaine is an alternative antiarrhythmic in a shockable arrest after the third shock, not a routine drug in this situation.", "ALS: lidocaine as an alternative to amiodarone", "lido", { whyWrong: "Lidocaine is not indicated here." }),
@@ -3897,7 +3901,7 @@ HIDDEN_SCENARIOS.push(
 
 HIDDEN_SCENARIOS.push(
   { id: "h5", idleNudge: true, group: "Tachycardia", title: "Stable SVT needing a third adenosine dose",
-    listTitle: "Stable SVT",
+    listTitle: "Palpitations: a similar episode before",
     blurb: "Sudden palpitations in a young adult who looks well, with a similar episode before.",
     scene: "A 28-year-old attends with sudden palpitations for 40 minutes. Alert and talking, no chest pain, no breathlessness, blood pressure is normal. Monitoring and a large IV cannula are in place. A previous identical episode stopped only after a third dose of adenosine.",
     start: { rhythm: { gen: "svt" }, pulse: true, vit: { pulse: "Present, regular", bp: "122/78 mmHg", consc: "Alert, talking", threats: "None" } },
@@ -3929,6 +3933,7 @@ HIDDEN_SCENARIOS.push(
         });
       }
       if (a === "sync") return O("bad", "s4_sync");
+      if (a === "verap") return O("bad", "svt_verap");
       if (a === "amio300" || a === "amioInf") return O("bad", "s4_amio");
       if (a === "observe") return O("bad", "s4_observe");
       return null;
@@ -3972,6 +3977,7 @@ HIDDEN_SCENARIOS.push(
     } },
 
   { id: "h7", idleNudge: true, group: "Tachycardia", title: "Stable broad-complex tachycardia",
+    listTitle: "Palpitations for two hours after a previous MI",
     blurb: "Palpitations for two hours in a patient who looks well, with a previous myocardial infarction.",
     scene: "A 57-year-old with a previous myocardial infarction attends with palpitations for two hours. Alert, talking, no chest pain, no breathlessness, blood pressure is 118/74 mmHg. Monitoring and IV access are in place. The patient is stable and suitable for careful sedation or anaesthesia if synchronised cardioversion is used; sedation or anaesthesia risk is not described as too high.",
     start: { rhythm: { gen: "vt" }, pulse: true, vit: { pulse: "Present, regular", bp: "118/74 mmHg", consc: "Alert, talking", threats: "None" } },
@@ -4013,7 +4019,7 @@ HIDDEN_SCENARIOS.push(
 
 HIDDEN_SCENARIOS.push(
   { id: "h8", idleNudge: true, group: "Bradycardia", title: "Broad-complex complete heart block, risk of asystole",
-    listTitle: "Broad-complex bradycardia",
+    listTitle: "Light-headed after a pause on telemetry",
     blurb: "A pause on telemetry, then a slow broad rhythm; awake and only a little light-headed.",
     scene: "An 81-year-old is found to have a ventricular pause of 4 seconds on telemetry, then a slow broad rhythm. They are awake, a little light-headed, but not shocked or confused. Blood pressure is 102/60 mmHg. Monitoring and IV access are in place.",
     start: { rhythm: { gen: "chb", opts: { broad: true, vr: 34 } }, pulse: true, vit: { pulse: "Present, regular, slow", bp: "102/60 mmHg", consc: "Awake, light-headed", threats: "None currently; recent ventricular pause greater than 3 s" } },
@@ -4049,12 +4055,12 @@ HIDDEN_SCENARIOS.push(
       }
       if (a === "adrInf") {
         if (st.did.adrInf) return O("info", "h8_adrInf");
-        st.did.adrInf = 1;
+        st.did.adrInf = 1; st.did.pace = 1;
         return done(O("ok", "h8_adrInf", { phys: "adrInf", vit: { pulse: "Present, a little faster", bp: "110/64 mmHg", threats: "Interim drug support" } }));
       }
       if (a === "iso") {
         if (st.did.iso) return O("info", "h8_iso");
-        st.did.iso = 1;
+        st.did.iso = 1; st.did.pace = 1;
         return done(O("ok", "h8_iso", { phys: "iso", vit: { pulse: "Present, a little faster", bp: "110/64 mmHg", threats: "Interim drug support" } }));
       }
       if (a === "expert") { st.did.expert = 1; return done(O("ok", "h8_expert")); }
@@ -5049,6 +5055,11 @@ function renderMonitor() {
       hrAria = "QRS rate " + (rate ? hrVal + " /min" : "not shown") + ", no pulse";
       monCaptionPush(cap, "QRS rate, no pulse");
     }
+  } else if (SIM.rhythm && SIM.rhythm.gen === "torsades") {
+    hrVal = "60";
+    hrUnit = "/min · VT run";
+    hrAria = "Sinus rate about 60 /min between polymorphic VT runs (VT run alarm)";
+    monCaptionPush(cap, "VT run alarm · ~60 /min between runs");
   } else {
     hrVal = m.hr ? String(Math.round(m.hr)) : "---";
     hrUnit = m.hr ? "/min" : "";
@@ -5338,6 +5349,10 @@ function buildAskText(aid) {
   var x = extrasFor(SIM), custom = (x.ask || {})[aid];
   var m = SIM.mon, labs = (m && m.labs) || {};
   var text = custom;
+  if (aid === "ecg12" && SIM && SIM.scn) {
+    if (SIM.scn.id === "h8" && SIM.paced) text = "12-lead ECG: ventricular paced rhythm at about 70 /min with capture after each pacing spike. Simulation simplification: this is a scripted 12-lead description for this case.";
+    else if (SIM.scn.id === "s6" && SIM.rhythm && SIM.rhythm.gen === "sinus") text = "12-lead ECG: sinus rhythm at about 62 /min. QTc remains prolonged, with no further runs of polymorphic VT. Simulation simplification: this is a scripted 12-lead description for this case.";
+  }
   if (!text) {
     if (aid === "bm") text = "Capillary glucose " + labs.glu + " mmol/L.";
     else if (aid === "gas") text = "pH " + labs.ph + ", PaCO2 " + labs.pco2 + " kPa, PaO2 " + labs.po2 + " kPa, lactate " + labs.lactate + " mmol/L, K+ " + labs.k + " mmol/L, Na+ " + labs.na + " mmol/L, ionised Ca " + labs.ica + " mmol/L, Hb " + labs.hb + " g/L.";
@@ -6620,6 +6635,7 @@ var SCENARIOS = [
     } },
 
   { id: "s4", group: "Tachycardia", title: "Stable narrow complex tachycardia",
+    listTitle: "Sudden palpitations in a young adult",
     blurb: "Sudden palpitations in a young adult who looks well.",
     scene: "A 32-year-old attends with sudden-onset palpitations that started an hour ago. Alert and talking, no chest pain, no breathlessness. Monitoring and a large IV cannula are in place.",
     start: { rhythm: { gen: "svt" }, pulse: true, vit: { pulse: "Present, regular", bp: "118/76 mmHg", consc: "Alert, talking", threats: "None" } },
@@ -6639,12 +6655,14 @@ var SCENARIOS = [
         });
       }
       if (a === "sync") return O("bad", "s4_sync");
+      if (a === "verap") return O("bad", "svt_verap");
       if (a === "amio300") return O("bad", "s4_amio");
       if (a === "observe") return O("bad", "s4_observe");
       return null;
     } },
 
   { id: "s5", group: "Tachycardia", title: "Unstable broad complex tachycardia",
+    listTitle: "Chest pain and light-headedness on the cardiology ward",
     blurb: "Chest pain, hypotension and a fast regular broad rhythm.",
     scene: "A 63-year-old with a previous myocardial infarction has chest pain and light-headedness on the cardiology ward. Conscious but pale and clammy. Monitoring, oxygen and IV access are in place; defibrillator pads are on.",
     start: { rhythm: { gen: "vt" }, pulse: true, vit: { pulse: "Present, weak, regular", bp: "76/40 mmHg", consc: "Conscious, clammy, chest pain", threats: "Shock; myocardial ischaemia" } },
@@ -6739,7 +6757,7 @@ HIDDEN_SCENARIOS.push(
       if (a === "adrInf" || a === "iso") {
         if (st.did[a]) return O("info", a === "iso" ? "s3_isoAgain" : "s3_adrInfAgain");
         st.did[a] = 1;
-        return O(st.did.atro ? "ok" : "part", a === "iso" ? "s3_iso" : "s3_adrInf", { vit: { pulse: "Present, a little faster", bp: "92/56 mmHg", threats: "Interim drug support" } });
+        return O(st.did.atro ? "ok" : "part", st.did.atro ? (a === "iso" ? "s3_iso" : "s3_adrInf") : "brady_infEarly", { vit: { pulse: "Present, a little faster", bp: "92/56 mmHg", threats: "Interim drug support" } });
       }
       if (a === "causes") return O("ok", "s3_causes");
       if (a === "aden") return O("bad", "s3_aden");
@@ -6772,7 +6790,7 @@ HIDDEN_SCENARIOS.push(
       if (a === "adrInf" || a === "iso") {
         if (st.did[a]) return O("info", a === "iso" ? "s3_isoAgain" : "s3_adrInfAgain");
         st.did[a] = 1;
-        return O(st.did.atro ? "ok" : "part", a === "iso" ? "s3_iso" : "s3_adrInf");
+        return O(st.did.atro ? "ok" : "part", st.did.atro ? (a === "iso" ? "s3_iso" : "s3_adrInf") : "brady_infEarly");
       }
       if (a === "causes") return O("ok", "s3_causes");
       if (a === "observe") return O("bad", "s3_observe");
@@ -7192,7 +7210,7 @@ HIDDEN_SCENARIOS.push(
 
 HIDDEN_SCENARIOS.push(
   { id: "h19", idleNudge: true, group: "Tachycardia", title: "Stable broad-complex tachycardia when sedation or anaesthesia risk is too high",
-    listTitle: "Regular broad-complex tachycardia in a frail patient",
+    listTitle: "Palpitations in a frail patient",
     blurb: "A frail patient with palpitations who looks well, but sedation or anaesthesia would be high risk.",
     scene: "An 84-year-old with a previous myocardial infarction attends with palpitations for two hours. Alert, talking, no chest pain, no breathlessness, blood pressure is 124/72 mmHg. They are frail, had a full meal an hour ago, and the airway looks difficult. The team judges that sedation or anaesthesia risk is too high. Monitoring and IV access are in place.",
     start: { rhythm: { gen: "vt" }, pulse: true, vit: { pulse: "Present, regular", bp: "124/72 mmHg", consc: "Alert, talking", threats: "None; sedation or anaesthesia risk is too high" } },
@@ -7211,7 +7229,7 @@ HIDDEN_SCENARIOS.push(
         return null;
       }
       if (a === "assess") { if (st.checked) return O("info", "a_assessAgain"); st.checked = true; return O("ok", "h19_assess"); }
-      if (a === "expert") { st.did.expert = 1; return O("ok", "s5_expert"); }
+      if (a === "expert") { st.expert = true; st.did.expert = 1; return O("ok", "h19_expert"); }
       if (a === "procain") {
         st.did.procain = 1;
         return O("ok", "h19_procain", { end: true, rhythm: { gen: "sinus", opts: { rate: 86 } }, vit: { pulse: "Present, regular", bp: "118/70 mmHg", threats: "None; now in sinus rhythm" } });
@@ -7232,7 +7250,7 @@ HIDDEN_SCENARIOS.push(
     } },
 
   { id: "h20", idleNudge: true, group: "Tachycardia", title: "Unstable VT after three failed synchronised shocks",
-    listTitle: "Unstable broad-complex tachycardia that persists",
+    listTitle: "Persistent chest pain and light-headedness",
     blurb: "Chest pain and a fast regular broad rhythm that does not correct with the first shocks.",
     scene: "A 61-year-old with a previous myocardial infarction has chest pain and light-headedness. Conscious but pale and clammy. Blood pressure is 78/42 mmHg. Monitoring, oxygen and IV access are in place; defibrillator pads are on.",
     start: { rhythm: { gen: "vt" }, pulse: true, vit: { pulse: "Present, weak, regular", bp: "78/42 mmHg", consc: "Conscious, clammy, chest pain", threats: "Shock; myocardial ischaemia" } },
@@ -7273,14 +7291,14 @@ HIDDEN_SCENARIOS.push(
         if (a === "procain") { st.did.procain = 1; st.did.amio1020 = 1; }
         return O("ok", "h20_drug");
       }
-      if (a === "amioInf" || a === "amio300") return O("part", "h10_amio");
+      if (a === "amioInf" || a === "amio300") return O("part", (st.sync || 0) >= 3 ? "h20_amioRate" : "h10_amio");
       if (a === "shock") { st.arrest = true; return O("bad", "s5_unsync", { pulse: false, rhythm: { gen: "vf" }, phys: "ront", vit: { pulse: "Absent", bp: "Not recordable", consc: "Unresponsive", threats: "Cardiac arrest" } }); }
       if (a === "aden") return O("bad", "s5_aden");
       return null;
     } },
 
   { id: "h21", idleNudge: true, group: "Tachycardia", title: "Pre-excited atrial fibrillation",
-    listTitle: "An irregular broad-complex tachycardia",
+    listTitle: "Palpitations and an extra pathway",
     blurb: "A young adult with palpitations and an irregular broad rhythm, looking reasonably well.",
     scene: "A 24-year-old with a history of an 'extra pathway' attends with sudden palpitations for 40 minutes. Alert and talking, no chest pain. Blood pressure is 108/70 mmHg. Monitoring and IV access are in place; defibrillator pads are on.",
     start: { rhythm: { gen: "pre_af", opts: { lo: 180, hi: 230 } }, pulse: true, vit: { pulse: "Present, irregular, rapid", bp: "108/70 mmHg", consc: "Alert, talking", threats: "None currently" } },
@@ -7317,7 +7335,7 @@ HIDDEN_SCENARIOS.push(
     } },
 
   { id: "h22", idleNudge: true, group: "Tachycardia", title: "Known SVT: stable regular narrow-complex tachycardia",
-    listTitle: "Regular narrow-complex tachycardia in a patient with known SVT",
+    listTitle: "Sudden palpitations with a previous diagnosis",
     blurb: "Sudden palpitations in someone with known SVT, alert and stable.",
     scene: "A 29-year-old with known SVT attends with sudden palpitations. Alert and talking, no chest pain, no breathlessness. Blood pressure is 122/76 mmHg. Monitoring and a large IV cannula are in place.",
     start: { rhythm: { gen: "svt", opts: { rate: 180, avnrt: true } }, pulse: true, vit: { pulse: "Present, regular", bp: "122/76 mmHg", consc: "Alert, talking", threats: "None" } },
@@ -7347,6 +7365,7 @@ HIDDEN_SCENARIOS.push(
         return O("part", "h22_partVT", { end: true, rhythm: { gen: "sinus", opts: { rate: 84 } }, vit: { threats: "None; now in sinus rhythm" } });
       }
       if (a === "shock") { return O("bad", "s5_unsync", { pulse: false, rhythm: { gen: "vf" }, phys: "ront", end: true, vit: { pulse: "Absent", bp: "Not recordable", consc: "Unresponsive", threats: "Cardiac arrest" } }); }
+      if (a === "verap") return O("bad", "svt_verap");
       if (a === "observe") return O("bad", "s4_observe");
       return null;
     } }
@@ -7950,7 +7969,7 @@ function actionClearsDue(a) {
 }
 function preparingDueShock(a, due) {
   if (a !== "charge" && a !== "clear") return false;
-  return (due || []).some(function (d) { return d && (d.id === "sync" || d.id === "sync2" || d.id === "shock"); });
+  return (due || []).some(function (d) { return d && (d.id === "sync" || d.id === "sync2" || d.id === "shock" || (d.id === "procain" && SIM && SIM.scn && SIM.scn.id === "h21")); });
 }
 function isZeroTimeRequest(a, o) {
   if (!a) return false;

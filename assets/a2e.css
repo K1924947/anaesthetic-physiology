@@ -1772,6 +1772,18 @@ html[data-scheme="dark"] {
   justify-content: space-between;
   gap: 8px;
 }
+.a2e-compact-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #e2e8f0;
+}
+.a2e-compact-strip > span {
+  white-space: nowrap;
+}
 .a2e-mon-actions {
   display: flex;
   flex-wrap: wrap;

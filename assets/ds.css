@@ -304,7 +304,8 @@ html[data-scheme="dark"] .app-brand img { filter: invert(1) brightness(1.6); }
 /* ---------- App frame: phone tab bar ---------- */
 .app-tabbar { display: none; }
 @media (max-width: 720px) {
-  .app-topbar__inner { padding: 0 var(--ds-s2); gap: 4px; }
+  .app-topbar__inner { padding: 0 4px; gap: 2px; }
+  .app-actions { gap: 0; }
   .app-topbar .cb-toggle { display: none; }
   .app-brand-name { font-size: 15px; }
   html.app-frame .page { padding-bottom: calc(var(--ds-tab-h) + var(--ds-safe-b) + 32px); }
@@ -378,8 +379,11 @@ html[data-scheme="dark"][data-ds="app"] textarea { background: var(--surface-2);
 @media (max-width: 720px) {
   .app-back + .app-brand--wide { display: none; }
   .app-brand + .app-title { margin-left: 2px; }
-  /* Long page titles wrap onto a second line on phones instead of being cut off (S-125, S-126) */
-  .app-title { white-space: normal; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  /* Long page titles wrap onto a second line on phones instead of being cut off (S-125, S-126, S-266) */
+  .app-title { white-space: normal; font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+}
+@media (max-width: 420px) {
+  .app-title { font-size: 13px; line-height: 1.15; }
   .app-brand--icon .app-brand-name { display: none; }
 }
 :root { --pl-tab-h: var(--ds-tab-h); --pl-safe-b: var(--ds-safe-b); }
@@ -656,7 +660,7 @@ html[data-scheme="dark"] .page-ecg3d .lead-explain .le-head { color: var(--text)
 
 /* ---------- Phone tool layouts (720 px or less) ---------- */
 @media (max-width: 720px) {
-  html.app-frame .page-tool { padding-left: 12px; padding-right: 12px; overflow-x: hidden; }
+  html.app-frame .page-tool { padding-left: 12px; padding-right: 12px; overflow-x: clip; }
   html.app-frame .page-tool .tool-hero,
   html.app-frame .page-tool .tool-view { display: flex; flex-direction: column; gap: 12px; }
   html.app-frame .page-tool .tool-stage { order: 0; min-width: 0; width: 100%; }

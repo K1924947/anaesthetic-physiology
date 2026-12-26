@@ -725,6 +725,7 @@
 
     startTimer();
     render();
+    try { global.scrollTo({ top: 0, behavior: "instant" }); } catch (e) { try { global.scrollTo(0, 0); } catch (e2) {} }
     speakText(found.openingLine);
     announce("Started OSCE station: " + found.title);
   }
@@ -1608,6 +1609,19 @@
       return;
     }
     if (btn.dataset.endStation) {
+      if (state.remainingSec > 0 && btn.dataset.confirmEnd !== "1") {
+        btn.dataset.confirmEnd = "1";
+        btn.dataset.origLabel = btn.textContent;
+        btn.textContent = "Tap again to finish";
+        announce("Tap again to finish the station and open the mark scheme.");
+        setTimeout(function () {
+          if (btn.dataset.confirmEnd === "1") {
+            delete btn.dataset.confirmEnd;
+            if (btn.dataset.origLabel) btn.textContent = btn.dataset.origLabel;
+          }
+        }, 4000);
+        return;
+      }
       endStation();
       return;
     }

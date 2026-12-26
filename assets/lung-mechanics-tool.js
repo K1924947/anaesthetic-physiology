@@ -412,8 +412,9 @@
 
     /* FRC marker */
     var frcY = yOf(preset.frc);
-    svg.appendChild(svgEl("circle", { cx: xOf(preset.pFrc), cy: frcY, r: "5", fill: colC, stroke: dark ? "#0F172A" : "#FFFFFF", "stroke-width": "1.8" }));
-    svg.appendChild(svgEl("text", { x: xOf(preset.pFrc) + 8, y: frcY + 4, fill: colC, "font-size": compact ? "14" : "11", "font-weight": "700" }, "FRC " + preset.frc.toFixed(1) + " L"));
+    var pvHalo = dark ? "#0F172A" : "#FFFFFF";
+    svg.appendChild(svgEl("circle", { cx: xOf(preset.pFrc), cy: frcY, r: "5", fill: colC, stroke: pvHalo, "stroke-width": "1.8" }));
+    svg.appendChild(svgEl("text", { x: xOf(preset.pFrc) + 9, y: frcY + (compact ? 14 : 4), fill: colC, "font-size": compact ? "13.5" : "11", "font-weight": "700", "paint-order": "stroke", stroke: pvHalo, "stroke-width": "4.5", "stroke-linejoin": "round" }, "FRC " + preset.frc.toFixed(1) + " L"));
 
     /* Readout strip */
     var rBox = document.getElementById("pvReadout");
@@ -549,8 +550,9 @@
     }
     if (yZ3 - yZ1 >= zMin) {
       var m2 = (yZ1 + yZ3) / 2;
-      gLung.appendChild(svgEl("text", { x: 136, y: m2 - 1, "text-anchor": "middle", fill: textCol, "font-size": compact ? "15" : "11.5", "font-weight": "700" }, "Zone 2 (" + z2Pct + "%)"));
-      gLung.appendChild(svgEl("text", { x: 136, y: m2 + zDy, "text-anchor": "middle", fill: textCol, "font-size": compact ? "13.5" : "10" }, "Pa > PA > Pv"));
+      var wHalo = dark ? "#0F172A" : "#FFFFFF";
+      gLung.appendChild(svgEl("text", { x: 136, y: m2 - 1, "text-anchor": "middle", fill: textCol, "font-size": compact ? "13.5" : "11.5", "font-weight": "700", "paint-order": "stroke", stroke: wHalo, "stroke-width": "4.5", "stroke-linejoin": "round" }, "Zone 2 (" + z2Pct + "%)"));
+      gLung.appendChild(svgEl("text", { x: 136, y: m2 + zDy, "text-anchor": "middle", fill: textCol, "font-size": compact ? "12.5" : "10", "paint-order": "stroke", stroke: wHalo, "stroke-width": "4.5", "stroke-linejoin": "round" }, "Pa > PA > Pv"));
     }
     if (lungBot - yZ3 >= zMin) {
       var m3 = (yZ3 + lungBot) / 2;
@@ -588,7 +590,8 @@
 
     /* PA vertical line */
     gProf.appendChild(svgEl("line", { x1: xPr(pAlv), y1: lungTop, x2: xPr(pAlv), y2: lungBot, stroke: colC, "stroke-width": "2.6" }));
-    gProf.appendChild(svgEl("text", { x: xPr(pAlv) + 5, y: lungTop + 14, fill: colC, "font-size": compact ? "14.5" : "11", "font-weight": "700" }, "PA=" + pAlv));
+    var pHalo = dark ? "#0F172A" : "#FFFFFF";
+    gProf.appendChild(svgEl("text", { x: xPr(pAlv) + 5, y: lungTop + 14, fill: colC, "font-size": compact ? "13.5" : "11", "font-weight": "700", "paint-order": "stroke", stroke: pHalo, "stroke-width": "4.5", "stroke-linejoin": "round" }, "PA=" + pAlv));
 
     /* Pa hydrostatic line (apex h=30 -> paHeart-15; base h=0 -> paHeart+15) */
     gProf.appendChild(svgEl("line", {
@@ -602,7 +605,7 @@
       x1: xPr(pvHeart - 15), y1: lungTop, x2: xPr(pvHeart + 15), y2: lungBot,
       stroke: colB, "stroke-width": "2.4", "stroke-dasharray": "6 3"
     }));
-    gProf.appendChild(svgEl("text", { x: Math.max(gxL + 4, xPr(pvHeart + 15) - 22), y: lungBot - 8, fill: colB, "font-size": compact ? "14.5" : "11", "font-weight": "700" }, "Pv"));
+    gProf.appendChild(svgEl("text", { x: Math.max(gxL + 4, xPr(pvHeart + 15) - 24), y: lungBot - 8, fill: colB, "font-size": compact ? "13.5" : "11", "font-weight": "700", "paint-order": "stroke", stroke: pHalo, "stroke-width": "4.5", "stroke-linejoin": "round" }, "Pv"));
 
     /* Readouts */
     var wr = document.getElementById("westReadout");
