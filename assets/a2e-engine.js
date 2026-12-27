@@ -689,6 +689,10 @@
     render();
   }
 
+  function finishConfirmActive() {
+    return !!appState.finishConfirmUntil && Date.now() < appState.finishConfirmUntil;
+  }
+
   function finishCase() {
     if (appState.view === "debrief") return; // already finished: never log the same run twice
     clearTimers();
@@ -1612,7 +1616,7 @@
             '<input type="search" id="a2eSearch" class="a2e-search" placeholder="Search actions, drugs or tests (e.g. naloxone, terlipressin, ABG)..." value="' + esc(appState.searchQuery) + '" aria-label="Search clinical actions">' +
             (appState.searchQuery ? '<button type="button" class="a2e-btn-mini" data-clear-search="1">Clear</button>' : '') +
           '</div>' +
-          '<button type="button" class="a2e-btn a2e-btn--finish" data-finish-case="1">End &amp; Debrief</button>' +
+          '<button type="button" class="a2e-btn a2e-btn--finish" data-finish-case="1"' + (finishConfirmActive() ? ' data-confirm-finish="1"' : '') + '>' + (finishConfirmActive() ? 'Tap again to end' : 'End &amp; Debrief') + '</button>' +
         '</div>' +
         '<div class="a2e-tabs" role="tablist" aria-label="ABCDE assessment phases">' + tabsHtml + '</div>' +
         (appState.activeTab === "ESC" && appState.sbarOpen ? renderSbarPanel() : "") +
@@ -1924,18 +1928,24 @@
       } else if (btn.dataset.copyDebrief) {
         copyA2eDebrief();
       } else if (btn.dataset.finishCase) {
-        if (btn.dataset.confirmFinish !== "1") {
+        /* S-287: keep the confirm state in appState so a redraw (e.g. a pending test finishing) cannot reset it. */
+        if (!finishConfirmActive()) {
+          appState.finishConfirmUntil = Date.now() + 4000;
           btn.dataset.confirmFinish = "1";
-          btn.dataset.origLabel = btn.textContent;
           btn.textContent = "Tap again to end";
-          setTimeout(function () {
-            if (btn.dataset.confirmFinish === "1") {
-              delete btn.dataset.confirmFinish;
-              if (btn.dataset.origLabel) btn.textContent = btn.dataset.origLabel;
+          clearTimeout(appState.finishConfirmTimer);
+          appState.finishConfirmTimer = setTimeout(function () {
+            appState.finishConfirmUntil = 0;
+            var b = rootEl.querySelector('[data-finish-case="1"]');
+            if (b && b.dataset.confirmFinish === "1") {
+              delete b.dataset.confirmFinish;
+              b.textContent = "End & Debrief";
             }
           }, 4000);
           return;
         }
+        appState.finishConfirmUntil = 0;
+        clearTimeout(appState.finishConfirmTimer);
         finishCase();
       }
     });

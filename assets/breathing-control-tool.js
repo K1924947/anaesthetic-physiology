@@ -335,11 +335,6 @@
       fill: colC, stroke: dark ? "#0F172A" : "#FFFFFF", "stroke-width": "1.4"
     }));
     var haloCol = dark ? "#0F172A" : "#FFFFFF";
-    svg.appendChild(svgEl("text", {
-      x: Math.min(W - padR - (compact ? 118 : 70), Math.max(padL + 4, tx + 6)), y: compact ? ty - 12 : ty - 10,
-      fill: colC, "font-size": compact ? "13" : "10.5", "font-weight": "700",
-      "paint-order": "stroke", stroke: haloCol, "stroke-width": "4.5", "stroke-linejoin": "round"
-    }, "Threshold " + preset.threshold.toFixed(1) + " kPa"));
     var thrBox = null;
     if (compact) {
       var thrX = Math.min(W - padR - 118, Math.max(padL + 4, tx + 6));
@@ -378,8 +373,15 @@
       }
       if (!placed && curVe <= 0.1) { tagX = padL + 6; tagY = ty - 30; }
     }
-    svg.appendChild(svgEl("text", { x: tagX, y: tagY, fill: textCol, "font-size": compact ? "14.5" : "11.5", "font-weight": "700" },
+    svg.appendChild(svgEl("text", { x: tagX, y: tagY, fill: textCol, "font-size": compact ? "14.5" : "11.5", "font-weight": "700",
+      "paint-order": "stroke", stroke: haloCol, "stroke-width": "4.5", "stroke-linejoin": "round" },
       curVe <= 0.1 ? "Below threshold (apnoea)" : curVe.toFixed(1) + " L/min"));
+    /* S-289: draw the threshold label after the curves and the live marker so presets cannot cover it; lift it clear of the diamond. */
+    svg.appendChild(svgEl("text", {
+      x: Math.min(W - padR - (compact ? 118 : 70), Math.max(padL + 4, tx + 6)), y: compact ? ty - 16 : ty - 10,
+      fill: colC, "font-size": compact ? "13" : "10.5", "font-weight": "700",
+      "paint-order": "stroke", stroke: haloCol, "stroke-width": "4.5", "stroke-linejoin": "round"
+    }, "Threshold " + preset.threshold.toFixed(1) + " kPa"));
 
     /* Readouts */
     var rBox = document.getElementById("co2Readout");

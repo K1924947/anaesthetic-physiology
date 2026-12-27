@@ -751,6 +751,10 @@
     }, 1500);
   }
 
+  function endConfirmActive() {
+    return !!state.endConfirmUntil && Date.now() < state.endConfirmUntil;
+  }
+
   function endStation() {
     if (!state.station) return;
     if (state.view === "debrief") return; // already finished: never log the same run twice
@@ -1192,7 +1196,7 @@
         '<button type="button" class="osce-btn" data-toggle-voice="1" aria-pressed="' + state.voiceEnabled + '">Voice: ' + (state.voiceEnabled ? 'On' : 'Off') + '</button>' +
         '<button type="button" class="osce-btn" data-cycle-speed="1" aria-label="Patient speech speed">' + 'Speed: ' + state.speechRate.toFixed(state.speechRate === 1.15 ? 2 : 1) + 'x</button>' +
         renderReplayButton() +
-        '<button type="button" class="osce-btn osce-btn-accent" data-end-station="1">End station</button>' +
+        '<button type="button" class="osce-btn osce-btn-accent" data-end-station="1"' + (endConfirmActive() ? ' data-confirm-end="1"' : '') + '>' + (endConfirmActive() && state.remainingSec > 0 ? 'Tap again to finish' : 'End station') + '</button>' +
       '</div>' +
     '</div>' +
 
@@ -1211,7 +1215,7 @@
         '<button type="button" role="tab" id="osceTabTalk" class="osce-tab" data-switch-tab="talk" aria-selected="' + (state.tab === "talk") + '" aria-controls="oscePanelTalk" tabindex="' + (state.tab === "talk" ? "0" : "-1") + '">1. Talk</button>' +
         '<button type="button" role="tab" id="osceTabExam" class="osce-tab" data-switch-tab="exam" aria-selected="' + (state.tab === "exam") + '" aria-controls="oscePanelExam" tabindex="' + (state.tab === "exam" ? "0" : "-1") + '">2. Obs &amp; Exam (' + examCount + '/' + st.exams.length + ')</button>' +
       '</div>' +
-      '<button type="button" class="osce-btn osce-btn-accent osce-finish-btn" data-end-station="1">Finish &amp; Mark Scheme</button>' +
+      '<button type="button" class="osce-btn osce-btn-accent osce-finish-btn" data-end-station="1"' + (endConfirmActive() ? ' data-confirm-end="1"' : '') + '>' + (endConfirmActive() && state.remainingSec > 0 ? 'Tap again to finish' : 'Finish &amp; Mark Scheme') + '</button>' +
     '</div>' +
 
     renderProgressStrip(st) +
@@ -1609,19 +1613,27 @@
       return;
     }
     if (btn.dataset.endStation) {
-      if (state.remainingSec > 0 && btn.dataset.confirmEnd !== "1") {
+      /* S-287: keep the confirm state in state so a redraw cannot reset it. */
+      if (state.remainingSec > 0 && !endConfirmActive()) {
+        state.endConfirmUntil = Date.now() + 4000;
         btn.dataset.confirmEnd = "1";
         btn.dataset.origLabel = btn.textContent;
         btn.textContent = "Tap again to finish";
         announce("Tap again to finish the station and open the mark scheme.");
-        setTimeout(function () {
-          if (btn.dataset.confirmEnd === "1") {
-            delete btn.dataset.confirmEnd;
-            if (btn.dataset.origLabel) btn.textContent = btn.dataset.origLabel;
-          }
+        clearTimeout(state.endConfirmTimer);
+        state.endConfirmTimer = setTimeout(function () {
+          state.endConfirmUntil = 0;
+          Array.prototype.forEach.call(document.querySelectorAll('[data-end-station="1"]'), function (b) {
+            if (b.dataset.confirmEnd === "1") {
+              delete b.dataset.confirmEnd;
+              if (b.dataset.origLabel) b.textContent = b.dataset.origLabel;
+            }
+          });
         }, 4000);
         return;
       }
+      state.endConfirmUntil = 0;
+      clearTimeout(state.endConfirmTimer);
       endStation();
       return;
     }

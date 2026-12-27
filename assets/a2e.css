@@ -68,6 +68,10 @@
   background: var(--ds-orange);
   border-color: var(--ds-orange);
   color: #fff;
+  /* S-287: wide enough for "Tap again to end" so the button stays under the thumb when the label changes. */
+  min-width: 146px;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 .a2e-btn-mini {
   display: inline-flex;

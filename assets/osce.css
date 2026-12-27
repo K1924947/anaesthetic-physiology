@@ -113,6 +113,11 @@
   border-color: var(--ds-orange);
   color: var(--on-accent);
 }
+/* S-287: End station stays wide enough for "Tap again to finish", so it does not jump to a new line. */
+.osce-topbar-controls .osce-btn-accent[data-end-station] {
+  min-width: 168px;
+  white-space: nowrap;
+}
 
 .osce-btn-ghost {
   background: transparent;
@@ -349,6 +354,27 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* S-288: let long station names wrap on phones instead of ending in an ellipsis. */
+@media (max-width: 540px) {
+  .osce-topbar-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+    line-height: 1.3;
+  }
+  /* S-288: the NEWS2 band label beside Baseline Observations (NEWS2) wraps instead of running off the screen. */
+  .osce-domain-head {
+    flex-wrap: wrap;
+  }
+  .osce-domain-head .osce-badge {
+    white-space: normal;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    line-height: 1.35;
+    border-radius: 12px;
+  }
 }
 
 .osce-topbar-controls {

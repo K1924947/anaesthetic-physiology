@@ -352,7 +352,6 @@
 
     svg.appendChild(el("line", { x1: pad.l, y1: pad.t, x2: pad.l, y2: H - pad.b, stroke: c.axis, "stroke-width": 1.5 }));
     svg.appendChild(el("text", { x: pad.l + pw / 2, y: H - (compact ? 12 : 8), "text-anchor": "middle", fill: c.text, "font-size": compact ? "15.5" : "12.5", "font-weight": "600" }, "Time (seconds)"));
-    svg.appendChild(el("text", { x: W - pad.r - 4, y: yOf(5.5) - 5, "text-anchor": "end", fill: c.muted, "font-size": compact ? "14" : "11" }, compact ? "Normal EtCO2 band" : "Normal EtCO2 band (4.5 to 5.5 kPa)"));
 
     /* Build waveform points */
     var traceCol = p.alert ? c.alert : c.trace;
@@ -389,6 +388,10 @@
         stroke: c.accent, "stroke-width": 1.6, id: "capnoSweepLine"
       }));
     }
+
+    /* S-289: band label drawn after the trace, with a halo, so preset traces cannot run through the words. */
+    svg.appendChild(el("text", { x: W - pad.r - 4, y: yOf(5.5) - 5, "text-anchor": "end", fill: c.muted, "font-size": compact ? "14" : "11",
+      "paint-order": "stroke", stroke: c.bg, "stroke-width": "4", "stroke-linejoin": "round" }, compact ? "Normal EtCO2 band" : "Normal EtCO2 band (4.5 to 5.5 kPa)"));
 
     /* Phase labels on Breath 1 when toggled on (and not hidden by quiz spoiler mask) */
     if (state.showPhases && state.presetId === "normal") {
