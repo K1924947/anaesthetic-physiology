@@ -451,6 +451,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* S-302: let long lines such as the oxygen device wrap on narrow phones instead of ending in an ellipsis. */
+@media (max-width: 380px) {
+  .a2e-vital-sub { white-space: normal; text-overflow: clip; }
+}
 
 /* Active treatment & pending test chips */
 .a2e-chips-row {

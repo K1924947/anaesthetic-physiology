@@ -7298,7 +7298,7 @@ HIDDEN_SCENARIOS.push(
     } },
 
   { id: "h21", idleNudge: true, group: "Tachycardia", title: "Pre-excited atrial fibrillation",
-    listTitle: "Palpitations and an extra pathway",
+    listTitle: "Palpitations for 40 minutes in a young adult",
     blurb: "A young adult with palpitations and an irregular broad rhythm, looking reasonably well.",
     scene: "A 24-year-old with a history of an 'extra pathway' attends with sudden palpitations for 40 minutes. Alert and talking, no chest pain. Blood pressure is 108/70 mmHg. Monitoring and IV access are in place; defibrillator pads are on.",
     start: { rhythm: { gen: "pre_af", opts: { lo: 180, hi: 230 } }, pulse: true, vit: { pulse: "Present, irregular, rapid", bp: "108/70 mmHg", consc: "Alert, talking", threats: "None currently" } },

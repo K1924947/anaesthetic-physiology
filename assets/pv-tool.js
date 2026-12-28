@@ -1057,7 +1057,9 @@ function renderPredictHTML() {
   const curIdx = activeOrder.indexOf(pendingId);
   const allDone = activeOrder.every(id => !!predictRecords[id]);
   const nextUnans = firstUnansweredPv();
-  let html = '<p class="explain-kicker">Test yourself! \u00b7 Scenario ' + (curIdx + 1) + " of " + activeOrder.length + (activeOrder.length < SCENARIO_ORDER.length ? " (Missed only)" : "") + "</p>";
+  let html = curIdx < 0
+    ? '<p class="explain-kicker">Test yourself! \u00b7 ' + s.label + " is not in this Missed only round. Choose a numbered scenario to carry on.</p>"
+    : '<p class="explain-kicker">Test yourself! \u00b7 Scenario ' + (curIdx + 1) + " of " + activeOrder.length + (activeOrder.length < SCENARIO_ORDER.length ? " (Missed only)" : "") + "</p>";
   html += renderPvNavHTML();
   html += '<h2 class="explain-title">' + s.label + "</h2>";
   if (!predictLoopShown) {
@@ -1146,12 +1148,11 @@ function wirePredict() {
       renderPanel();
     });
   });
-  const jumpSum = document.getElementById("pvJumpSummary") || document.getElementById("pvGoSummary");
-  if (jumpSum) jumpSum.addEventListener("click", () => {
+  document.querySelectorAll("#pvJumpSummary, #pvGoSummary").forEach(jumpSum => jumpSum.addEventListener("click", () => {
     quizComplete = true;
     pendingId = null;
     renderPanel();
-  });
+  }));
   const prev = document.getElementById("predictPrev");
   if (prev) prev.addEventListener("click", () => {
     const i = activeOrder.indexOf(pendingId);
@@ -1282,6 +1283,9 @@ function syncTestBanner() {
   tog.removeAttribute("aria-labelledby");
   const lab = tog.querySelector(".test-cta-label");
   if (lab) lab.textContent = predictOn ? "Exit" : "Start";
+  /* S-304: Try this states some answers, so hide it while Test yourself runs. */
+  const tryHead = document.getElementById("try-heading");
+  if (tryHead && tryHead.parentElement) tryHead.parentElement.style.display = predictOn ? "none" : "";
   tog.setAttribute("aria-label", predictOn ? "Exit Test yourself" : "Start Test yourself");
   const score = document.getElementById("testBannerScore");
   if (score) {

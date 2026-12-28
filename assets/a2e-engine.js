@@ -455,7 +455,8 @@
     if (typeof t.onReady === "function") t.onReady(appState);
     addLog("Result ready: " + t.name + " (" + t.summary + ")", "good");
     showToast("Result ready: " + t.name);
-    appState.showTestsPanel = true;
+    /* S-300: on phones, do not open the results panel by itself (it pushes the action list down under the thumb); the toast and the Results (n) count show the result is ready. */
+    if (!(window.matchMedia && window.matchMedia("(max-width: 639px)").matches)) appState.showTestsPanel = true;
   }
 
   function fastForwardTests() {
@@ -1064,8 +1065,8 @@
       // Hospital bed with raised backrest
       bedSvg =
         '<rect x="34" y="166" width="292" height="14" rx="5" class="a2e-svg-bedframe"/>' +
-        '<rect x="52" y="180" width="12" height="22" rx="3" class="a2e-svg-bedleg"/>' +
-        '<rect x="296" y="180" width="12" height="22" rx="3" class="a2e-svg-bedleg"/>' +
+        '<rect x="52" y="180" width="12" height="12" rx="3" class="a2e-svg-bedleg"/>' +
+        '<rect x="296" y="180" width="12" height="12" rx="3" class="a2e-svg-bedleg"/>' +
         '<path d="M58 164 L106 58 L120 64 L78 164 Z" class="a2e-svg-mattress"/>' +
         '<rect x="74" y="148" width="242" height="18" rx="6" class="a2e-svg-mattress"/>';
 
