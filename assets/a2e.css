@@ -1404,6 +1404,9 @@ html[data-scheme="dark"] {
   white-space: nowrap;
 }
 
+@media (max-width: 380px) {
+  .a2e-exam-status { white-space: normal; text-align: right; } /* S-311: status wraps instead of overflowing at 360 px */
+}
 .a2e-exam-pill.is-done .a2e-exam-status { color: var(--ds-blue); }
 .a2e-exam-pill.is-done-abn .a2e-exam-status { color: var(--ds-orange); }
 

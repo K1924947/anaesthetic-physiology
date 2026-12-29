@@ -845,8 +845,8 @@
     renderLegend(md, masked);
     var key = $("mmTraceKey");
     if (key) key.textContent = quizStrip
-      ? "Solid black: S1, and S2 when it is heard on the recording. The murmur is not shown."
-      : "Solid black: heart sounds (S1, S2). Hatched: murmur.";
+      ? "Solid shape: S1, and S2 when it is heard on the recording. The murmur is not shown."
+      : "Solid shape: heart sounds (S1, S2). Hatched: murmur.";
     $("mm-svg-desc").textContent = describe(md, masked);
     var disc = $("mmDisclaimer");
     if (disc) {
@@ -1607,8 +1607,8 @@
         renderExplain();
       });
     });
-    var jSum = $("mqJumpSummary") || $("tqSummary");
-    if (jSum) jSum.addEventListener("click", function () { jumpMurQuestion(S.test.order.length); });
+    /* S-307: both the Summary pill and the View summary button open the summary. */
+    ["mqJumpSummary", "tqSummary"].forEach(function (sid) { var jSum = $(sid); if (jSum) jSum.addEventListener("click", function () { jumpMurQuestion(S.test.order.length); }); });
     var prev = $("tqPrev");
     if (prev) prev.addEventListener("click", function () { if (S.test.i > 0) jumpMurQuestion(S.test.i - 1); });
     var backU = $("tqBackUnans");

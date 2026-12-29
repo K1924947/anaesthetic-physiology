@@ -968,6 +968,14 @@ html[data-theme="colour-blind"] {
 }
 html[data-scheme="dark"] {
   --btn-primary-on: #0E1116;
+  --btn-secondary: #F2A65A; /* S-308: readable outline button on dark surfaces */
+}
+/* S-308: chosen wave button stays legible in the dark theme (fill, border and underline, not colour alone). */
+html[data-scheme="dark"] .part-btns .t-btn[aria-pressed="true"],
+html[data-scheme="dark"] .read-controls .t-btn[aria-pressed="true"] {
+  color: #EEF1F5;
+  border-color: #EEF1F5;
+  box-shadow: inset 0 -3px 0 #EEF1F5;
 }
 .t-btn-primary,
 .t-btn-secondary {
@@ -1102,6 +1110,7 @@ html[data-scheme="dark"] {
 #rhythmControls .caliper-nudges,
 .quiz-controls .caliper-nudges {
   width: 100%;
+  grid-column: 1 / -1; /* S-310: nudges take a full row so Mark all R waves is not stretched */
 }
 
 .quiz-strip-wrap {
