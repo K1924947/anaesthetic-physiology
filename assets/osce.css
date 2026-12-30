@@ -968,6 +968,10 @@
   gap: 10px;
 }
 
+/* S-323: the Perform check button keeps its full width and padding. */
+.osce-exam-head > .osce-btn { flex: none; }
+.osce-exam-head > div:first-child { min-width: 0; }
+
 .osce-exam-title {
   margin: 0;
   font-size: 15.5px;

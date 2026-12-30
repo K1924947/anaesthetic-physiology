@@ -544,6 +544,12 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
     padding-bottom: calc(var(--pl-dock-h, 170px) + var(--pl-tab-h, 60px) + var(--pl-safe-b, 0px) + var(--scn-toast-h, 72px) + 32px);
   }
 }
+/* S-321: on phones the feedback buttons sit on their own row below the text. */
+@media (max-width: 390px) {
+  .scn-toast { flex-wrap: wrap; row-gap: 8px; }
+  .scn-toast__body { flex: 1 1 calc(100% - 38px); overflow-wrap: anywhere; }
+  .scn-toast__body + .scn-toast__close { margin-left: auto; }
+}
 @media (min-width: 900px) {
   .scn-toast:not(.scn-toast--abg) { display: none !important; }
 }

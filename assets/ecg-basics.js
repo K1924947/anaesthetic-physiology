@@ -176,7 +176,7 @@
   }
 
   function wrapAxis(deg) {
-    var d = ((Number(deg) + 180) % 360) - 180;
+    var d = (((Number(deg) + 180) % 360) + 360) % 360 - 180;
     if (isNaN(d)) return 0;
     if (d === -180) d = 180;
     return d;
@@ -2363,10 +2363,17 @@
         sh += "<details class='qr-rev-item " + (rec.ok ? "is-correct" : "is-wrong") + "'" + (rec.ok ? "" : " open") + ">";
         sh += "<summary class='qr-rev-sum'><span class='qr-badge " + (rec.ok ? "is-correct" : "is-wrong") + "'>" + (rec.ok ? "\u2713 Q" + (idx + 1) + " Correct" : "\u2715 Q" + (idx + 1) + " Missed") + "</span><span>" + esc(it.q) + "</span></summary>";
         sh += "<div class='qr-rev-body'>";
-        if (it.why) sh += "<p>" + esc(it.why) + "</p>";
+        if (it.type === "calipers") {
+          /* S-326: summarise caliper items with the same values and verdicts as the drill feedback. */
+          var calSummary = it.measure === "QT"
+            ? "QTc " + it.qtcMs + " ms: " + verdictPhrase(it.verdict, it) + " (" + (it.sex === "woman" ? "woman" : "man") + ", limit " + qtcCutoff(it.sex) + " ms)"
+            : (it.measure === "PRi" ? "PR" : "QRS") + " " + (Math.round((it.t1 - it.t0) * 1000) / 1000).toFixed(2) + " s: " + verdictPhrase(it.verdict, it);
+          sh += "<p>" + esc(calSummary) + "</p>";
+        }
+        else if (it.why) sh += "<p>" + esc(it.why) + "</p>";
         else if (it.targetName) sh += "<p><strong>Correct answer:</strong> " + esc(it.targetName) + "</p>";
         else if (it.rate) sh += "<p><strong>Rate:</strong> " + esc(String(it.rate)) + " /min</p>";
-        else if (it.trueAxis != null) sh += "<p><strong>Axis:</strong> " + esc(String(it.trueAxis)) + "\u00b0 (" + esc(it.category || "") + ")</p>";
+        else if (it.trueAxis != null) sh += "<p><strong>Axis:</strong> " + esc(String(it.trueAxis)) + "\u00b0 (" + esc(axisLabel(it.trueAxis).name) + ")</p>";
         sh += "<div class='action-row'>" + secondaryBtn("ebInspect" + idx, "Inspect drill") + "</div>";
         sh += "</div></details>";
       });
@@ -2479,8 +2486,8 @@
     root.querySelectorAll("[data-eb-jump]").forEach(function (b) {
       b.addEventListener("click", function () { loadEbDrill(parseInt(b.getAttribute("data-eb-jump"), 10)); });
     });
-    var jSum = $("ebJumpSummary") || $("quizGoSummary");
-    if (jSum) jSum.addEventListener("click", function () { loadEbDrill(QZ.items.length); });
+    /* S-325: both the Summary pill and the View summary button open the summary. */
+    ["ebJumpSummary", "quizGoSummary"].forEach(function (sid) { var jSum = $(sid); if (jSum) jSum.addEventListener("click", function () { loadEbDrill(QZ.items.length); }); });
     var prevB = $("quizPrev");
     if (prevB) prevB.addEventListener("click", function () { if (QZ.i > 0) loadEbDrill(QZ.i - 1); });
     var backU = $("quizBackUnans");
@@ -3319,8 +3326,8 @@
     }
     var deg = wrapAxis(chosen.deg);
     cat = axisRegionKey(deg);
-    var startGuess = (cat === "normal") ? 180 : 60;
-    if (axisRegionKey(startGuess) === cat) startGuess = wrapAxis(startGuess + 120);
+    /* S-327: the starting angle is chosen at random, independently of the answer. */
+    var startGuess = pickOne([60, -60, 135, 180]);
     return {
       deg: deg,
       category: cat,
@@ -3364,7 +3371,7 @@
   /* Boundaries follow the usual ranges already taught on this page:
      -30° and +90° are normal; -90° and ±180° are extreme. */
   function axisLabel(deg) {
-    var d = ((deg + 180) % 360) - 180;
+    var d = (((deg + 180) % 360 + 360) % 360) - 180;
     if (d === -180) d = 180;
     var name;
     if (d >= -30 && d <= 90) name = "normal axis";
@@ -3716,13 +3723,28 @@
     var sI = leadSign(info.deg, 0), sII = leadSign(info.deg, 60), sAVF = leadSign(info.deg, 90);
     var elr = $("axisReadout"), leadR = $("axisLeadReadout"), live = $("axisLive");
     var shown = (info.deg > 0 ? "+" : "") + Math.round(info.deg) + "°";
-    if (elr) elr.textContent = "Axis " + shown + " (" + info.name + ").";
+    if (elr) elr.textContent = "Axis " + shown + ". Axis " + shown + ": " + info.name + ".";
     var q = "Lead I is " + sI + ", lead aVF is " + sAVF + ", and lead II is " + sII + ".";
     if (sI === "positive" && sAVF === "positive") q += " Both I and aVF are positive, so the quadrant is 0° to +90° (normal).";
     else if (sI === "positive" && sAVF === "negative") {
-      if (sII !== "negative") q += " Lead I is positive and aVF is negative, but lead II is not negative, so the axis is still in the usual range (about -30° to 0°).";
+      if (sII === "isoelectric") {
+        q += " Lead II is near-isoelectric, so the axis is about -30°, on the border between normal and left axis deviation.";
+        if (info.deg < -30) q += " At " + shown + " this is left axis deviation (less than -30°).";
+        else q += " At " + shown + " this is a normal axis (usual normal range -30° to +90°).";
+      }
+      else if (sII !== "negative") q += " Lead I is positive and aVF is negative, but lead II is not negative, so the axis is still in the usual range (about -30° to 0°).";
       else q += " Lead I is positive and both aVF and lead II are negative, so this is left axis deviation (less than -30°).";
     } else if (sI === "negative" && sAVF === "positive") q += " Lead I is negative and aVF is positive, so this is right axis deviation (greater than +90°).";
+    else if (sI === "isoelectric" || sAVF === "isoelectric") {
+      /* S-324: use an isoelectric lead and the same category as the heading. */
+      if (info.deg === 90) q += " Lead I is isoelectric and aVF is positive, so the axis is at right angles to lead I, at about +90° (upper limit of normal).";
+      else if (info.deg === 0) q += " aVF is isoelectric and lead I is positive, so the axis is about 0° (normal).";
+      else {
+        var isoLead = sI === "isoelectric" ? "I" : "aVF";
+        var isoText = sI === "isoelectric" ? "Lead I is isoelectric and aVF is " + sAVF : "aVF is isoelectric and lead I is " + sI;
+        q += " " + isoText + ", so the axis is roughly at right angles to lead " + isoLead + ". Axis " + shown + ": " + info.name + ".";
+      }
+    }
     else q += " Leads I and aVF are both negative, so this is an extreme (northwest) axis.";
     if (leadR) leadR.textContent = q;
     if (live) live.textContent = "Axis " + shown + ", " + info.name + ". " + q;
@@ -3731,7 +3753,7 @@
   }
 
   function setAxis(deg) {
-    var d = ((Number(deg) + 180) % 360) - 180;
+    var d = (((Number(deg) + 180) % 360) + 360) % 360 - 180;
     if (isNaN(d)) return;
     if (d === -180) d = 180;
     RS.axis = d;
