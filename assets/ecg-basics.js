@@ -3723,7 +3723,7 @@
     var sI = leadSign(info.deg, 0), sII = leadSign(info.deg, 60), sAVF = leadSign(info.deg, 90);
     var elr = $("axisReadout"), leadR = $("axisLeadReadout"), live = $("axisLive");
     var shown = (info.deg > 0 ? "+" : "") + Math.round(info.deg) + "°";
-    if (elr) elr.textContent = "Axis " + shown + ". Axis " + shown + ": " + info.name + ".";
+    if (elr) elr.textContent = "Axis " + shown + " (" + info.name + ").";
     var q = "Lead I is " + sI + ", lead aVF is " + sAVF + ", and lead II is " + sII + ".";
     if (sI === "positive" && sAVF === "positive") q += " Both I and aVF are positive, so the quadrant is 0° to +90° (normal).";
     else if (sI === "positive" && sAVF === "negative") {
