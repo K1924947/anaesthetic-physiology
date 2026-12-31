@@ -1027,6 +1027,12 @@ html[data-scheme="dark"] .read-controls .t-btn[aria-pressed="true"] {
   align-items: center;
 }
 .quiz-nav.action-row { margin-top: 12px; }
+/* S-331: keep the icon and label of the return-to-unanswered button inside the button. */
+.quiz-nav #quizBackUnans { height: auto; max-width: 100%; box-sizing: border-box; white-space: normal; }
+.quiz-nav #quizBackUnans > span { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .quiz-nav #quizBackUnans { flex: 1 1 100%; }
+}
 #rateControls .action-row,
 #rhythmControls .action-row { width: auto; flex: 1 0 100%; }
 

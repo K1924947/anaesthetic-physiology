@@ -374,6 +374,11 @@
       /* Compact WOB callout labels inside/beside shaded tidal region */
       var lblX = compact ? W - padR - 142 : W - padR - 126;
       var lblY = compact ? H - padB - 40 : H - padB - 32;
+      /* S-334: NRDS occupies the lower right; keep its key in the clear upper left. */
+      if (preset.id === "nrds") {
+        lblX = padL + 8;
+        lblY = padT + (compact ? 20 : 16);
+      }
       svg.appendChild(svgEl("rect", {
         x: lblX - 4, y: lblY - (compact ? 16 : 12), width: compact ? "144" : "118", height: compact ? "44" : "34", rx: "6",
         fill: dark ? "rgba(15,23,42,0.88)" : "rgba(255,255,255,0.92)",

@@ -708,10 +708,18 @@
     var p = project(v, L);
     return Math.abs(p) < .03 ? "side-on to " + L + ", so it barely moves the trace" : p > 0 ? "towards " + L + ", so the trace goes up" : "away from " + L + ", so the trace goes down";
   }
+  function biphasicP(arr) {
+    var up = 0, down = 0;
+    for (var i = 1; i <= 100; i++) {
+      if (arr[i] > arr[up]) up = i;
+      if (arr[i] < arr[down]) down = i;
+    }
+    return down < up ? "biphasic (down then up)" : "biphasic (up then down)";
+  }
   function stepsFor(c, L) {
     var M = MODEL[c], E = M.ev, arr = SAMPLES[c][L], steps = [];
     var pmax = 0, pmin = 0; for (var t = 0; t <= 100; t++) { pmax = Math.max(pmax, arr[t]); pmin = Math.min(pmin, arr[t]); }
-    var pw = pmax > .02 && pmin < -.02 ? "biphasic (up then down)" : pmax >= -pmin ? "small upward" : "small downward";
+    var pw = pmax > .02 && pmin < -.02 ? biphasicP(arr) : pmax >= -pmin ? "small upward" : "small downward";
     function add(id, t, text) { steps.push({ id: id, t: Math.max(0, Math.min(CYCLE - 1, Math.round(t))), text: text }); }
     add("sa", 4, "The SA node fires, high in the right atrium where the SVC joins. Too little tissue to show on the ECG yet.");
     add("atria", 50, "Watch " + L + ": the atria depolarise cell to cell, heading down and to the left, so " + L + " shows a " + pw + " P wave.");
@@ -1512,7 +1520,7 @@
     }
     if (sg === "P") {
       var pmax = 0, pmin = 0; for (var a = 0; a <= 100; a++) { pmax = Math.max(pmax, arr[a]); pmin = Math.min(pmin, arr[a]); }
-      return "P wave in " + L + ": " + (pmax > .02 && pmin < -.02 ? "biphasic (up then down)" : pmax >= -pmin ? "upright" : "inverted") + ".";
+      return "P wave in " + L + ": " + (pmax > .02 && pmin < -.02 ? biphasicP(arr) : pmax >= -pmin ? "upright" : "inverted") + ".";
     }
     if (sg === "PR") return "PR segment: flat. The PR interval is 160 ms here (normal 120 to 200 ms).";
     var qa = 0; for (var q = M.qon; q <= M.qend; q++) qa += arr[q];

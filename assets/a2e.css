@@ -73,6 +73,8 @@
   white-space: nowrap;
   flex: 0 0 auto;
 }
+/* S-333: dark text on the light orange button in the dark theme, as in OSCE Stations. */
+html[data-scheme="dark"] .a2e-btn--finish { color: var(--on-accent, #1A0E00); }
 .a2e-btn-mini {
   display: inline-flex;
   align-items: center;
