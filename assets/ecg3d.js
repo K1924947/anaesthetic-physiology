@@ -3656,7 +3656,7 @@ function buildShowPanel() {
   labSec.className = 'show-section';
   labSec.setAttribute('aria-labelledby', 'showLabelsTitle');
   const labHead = document.createElement('div'); labHead.className = 'show-section-head';
-  const labTitle = document.createElement('h3'); labTitle.className = 'show-section-title'; labTitle.id = 'showLabelsTitle'; labTitle.textContent = 'Labels';
+  const labTitle = document.createElement('h2'); labTitle.className = 'show-section-title'; labTitle.id = 'showLabelsTitle'; labTitle.textContent = 'Labels';
   labHead.appendChild(makeSwitch('showLabelsAll', 'All labels', 'All label groups'));
   labHead.appendChild(labTitle);
   labSec.appendChild(labHead);
