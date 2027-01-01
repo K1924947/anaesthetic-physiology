@@ -1990,7 +1990,7 @@
   }
   function reviewItems(which) {
     var m = syncReviewSchedule(), today = todayKey();
-    return Object.keys(m).map(function (k) { var e = m[k]; if (e && typeof e === "object") { e = Object.assign({ key: k }, e); } return e; })
+    return Object.keys(m).map(function (k) { var e = m[k]; if (e && typeof e === "object") { e = Object.assign({ key: k }, e); if (!e.title && PAGES[e.slug]) e.title = PAGES[e.slug].title; } return e; })
       .filter(function (e) {
         if (!e || !Array.isArray(e.options) || !e.options.length || typeof e.prompt !== "string") return false;
         var scheduled = Number(e.box) >= 1;
