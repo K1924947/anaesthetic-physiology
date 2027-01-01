@@ -1771,6 +1771,17 @@
       var t = $("psToday");
       t.textContent = st.activeToday ? "Yes" : "Not yet";
       t.setAttribute("data-active", st.activeToday ? "true" : "false");
+      var det = $("psDetail");
+      if (det) {
+        if (st.current > 0) {
+          var end = st.activeToday ? today : haAdd(today, -1);
+          var start = haAdd(end, -(st.current - 1));
+          var range = st.current === 1 ? haLabel(haKey(end)) : haLabel(haKey(start)) + " to " + haLabel(haKey(end));
+          det.textContent = "Current streak: " + range + ". " + (st.activeToday ? "You have studied today, so it continues tomorrow." : "Study today to keep it going.");
+        } else {
+          det.textContent = "No streak right now. Complete 1 activity today to start one.";
+        }
+      }
     }
     window.addEventListener("storage", paintStreak);
     if (S.subscribe) S.subscribe("*", function (v, key) { if (key === "activity.days") paintStreak(); });
