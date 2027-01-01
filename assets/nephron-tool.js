@@ -1486,6 +1486,7 @@
     if (!flows.length) return;
     var n = flows.length;
     var gap = n >= 3 ? (compact ? 22 : 23) : (compact ? 23 : 25);
+    if (compact && t.id === "para-camg") gap = 30;
 
     flows.forEach(function (f, i) {
       var ion = f[0], dir = f[1];
@@ -1770,9 +1771,9 @@
       return !!((drugs.a && drugs.a.targetIds.indexOf(t.id) !== -1) || (drugs.b && drugs.b.targetIds.indexOf(t.id) !== -1));
     }
     var paraReduced = !!(paraItem && drugTargets(paraItem));
-    var paraCy = compact ? 70 : 58;
+    var paraCy = compact ? 74 : 58;
     var paraTitleY = compact ? 42 : 25;
-    var paraLabelY = compact ? 94 : 82;
+    var paraLabelY = compact ? 110 : 82;
     var paraEnd = paraLabelY + (paraReduced ? 35 : 11);
     var tjCorridorH = hasParaSlot ? paraEnd : (showVolt ? 40 : 18);
     var cellY = topHeaderH + tjCorridorH;
@@ -1918,8 +1919,8 @@
       if (isApical && !isPara) hitX = memX - 24;
       if (!isApical && !isPara) hitX = memX - hitW + 24;
       var bounds = isPara ? null : rowBounds(t);
-      var hitY = isPara ? cy - 23 : cy - bounds.top;
-      var hitH = isPara ? 46 : bounds.top + bounds.bottom;
+      var hitY = isPara ? cy - (compact ? 28 : 23) : cy - bounds.top;
+      var hitH = isPara ? (compact ? 56 : 46) : bounds.top + bounds.bottom;
 
       node.appendChild(el("rect", {
         class: "nt-tr-focus",
@@ -2062,7 +2063,7 @@
       return '<div class="nt-sum-row">' +
         '<span class="nt-sum-ion">' + esc(b.ion) + '</span>' +
         '<span class="nt-sum-track" aria-hidden="true"><span class="nt-sum-fill" style="width:' + Math.max(4, Math.min(100, b.pct)) + '%"></span></span>' +
-        '<span class="nt-sum-val">' + esc(b.text) + ' <span class="nt-sum-dir">' + arrow + ' ' + esc(b.dir) + '</span></span>' +
+        '<span class="nt-sum-val">' + esc(b.text.indexOf(b.ion + " ") === 0 ? b.text.slice(b.ion.length + 1) : b.text) + ' <span class="nt-sum-dir">' + arrow + ' ' + esc(b.dir) + '</span></span>' +
       '</div>';
     }).join("");
     var chips = sum.chips.map(function (c) {
