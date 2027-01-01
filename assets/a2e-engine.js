@@ -284,7 +284,8 @@
     appState.posturePending = null;
     appState.timerPaused = true;
     render();
-    showToast("Case resumed where you left off. The timer is paused; tap Resume to continue.");
+    showToast("Case resumed where you left off. The case is paused; press Resume case to continue.");
+    focusPauseResume();
     return true;
   }
 
@@ -306,9 +307,30 @@
     if (!toastEl) return;
     toastEl.textContent = msg;
     toastEl.hidden = false;
+    placeToast();
     if (liveEl) liveEl.textContent = msg;
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toastEl.hidden = true; }, 3800);
+  }
+
+  /* On phones, show the toast just under the sticky monitor so it does not cover the action list. */
+  function placeToast() {
+    if (!toastEl) return;
+    toastEl.style.top = "";
+    toastEl.style.bottom = "";
+    if (window.innerWidth > 700 || appState.view !== "active") return;
+    var sticky = rootEl && rootEl.querySelector(".a2e-monitor");
+    if (!sticky || getComputedStyle(sticky).position !== "sticky") return;
+    var bottom = sticky.getBoundingClientRect().bottom;
+    if (bottom > 0 && bottom < window.innerHeight - 160) {
+      toastEl.style.top = Math.round(bottom + 8) + "px";
+      toastEl.style.bottom = "auto";
+    }
+  }
+
+  function hideToast() {
+    if (toastTimer) clearTimeout(toastTimer);
+    if (toastEl) toastEl.hidden = true;
   }
 
   function addLog(text, kind) {
@@ -545,6 +567,16 @@
     ringTimer = setInterval(function () {
       var now = Date.now();
       var finished = false;
+
+      if (appState.timerPaused) {
+        /* Hold timed exams and posture changes while the case is paused. */
+        var held = Math.max(0, now - (appState.ringLastTs || now));
+        if (appState.activeExam) appState.activeExam.startedAt += held;
+        if (appState.posturePending) appState.posturePending.startedAt += held;
+        appState.ringLastTs = now;
+        return;
+      }
+      appState.ringLastTs = now;
 
       if (appState.activeExam) {
         var ex = appState.activeExam;
@@ -788,6 +820,7 @@
     clearTimers();
     recordSnapshot("End of station");
     appState.view = "debrief";
+    hideToast();
     clearSession();
     var sc = scoreCase();
     saveCompleted(appState.caseObj.id, {
@@ -1713,7 +1746,42 @@
         '<div class="a2e-tabs" role="tablist" aria-label="ABCDE assessment phases">' + tabsHtml + '</div>' +
         (appState.activeTab === "ESC" && appState.sbarOpen ? renderSbarPanel() : "") +
         '<div class="a2e-action-list" id="a2eActionList" role="tabpanel"' + (appState.searchQuery.trim() ? '' : ' aria-labelledby="a2eTab-' + esc(appState.activeTab) + '"') + '>' + actionsHtml + '</div>' +
-      '</section>';
+      '</section>' +
+      (appState.timerPaused
+        ? '<div class="a2e-pause-overlay" id="a2ePauseOverlay">' +
+            '<div class="a2e-pause-card" role="dialog" aria-modal="true" aria-labelledby="a2ePauseTitle" aria-describedby="a2ePauseText">' +
+              '<p class="a2e-pause-title" id="a2ePauseTitle"><span aria-hidden="true">\u275A\u275A</span> Case paused</p>' +
+              '<p class="a2e-pause-text" id="a2ePauseText">The station timer, investigations and the patient are on hold. Nothing you do counts until you resume.</p>' +
+              '<button type="button" class="a2e-btn a2e-btn--primary a2e-pause-resume" data-toggle-pause="1" id="a2ePauseResume">\u25B6 Resume case</button>' +
+            '</div>' +
+          '</div>'
+        : '');
+  }
+
+  function casePaused() {
+    return appState.view === "active" && !!appState.timerPaused;
+  }
+
+  function blockWhilePaused(e) {
+    if (!casePaused()) return;
+    var t = e.target;
+    if (t && t.closest && t.closest("#a2ePauseResume")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var rb = document.getElementById("a2ePauseResume");
+    if (rb && e.type !== "input") { try { rb.focus({ preventScroll: true }); } catch (err) {} }
+  }
+
+  function trapPauseFocus(e) {
+    if (!casePaused() || e.key !== "Tab") return;
+    e.preventDefault();
+    var rb = document.getElementById("a2ePauseResume");
+    if (rb) rb.focus({ preventScroll: true });
+  }
+
+  function focusPauseResume() {
+    var rb = document.getElementById("a2ePauseResume");
+    if (rb) { try { rb.focus({ preventScroll: true }); } catch (e) { rb.focus(); } }
   }
 
   /* -------------------------------------------------------------------------
@@ -1994,6 +2062,9 @@
   var keepTabFocus = false;
 
   function bindEvents() {
+    rootEl.addEventListener("click", blockWhilePaused, true);
+    rootEl.addEventListener("change", blockWhilePaused, true);
+    rootEl.addEventListener("keydown", trapPauseFocus, true);
     rootEl.addEventListener("click", function (e) {
       var btn = e.target.closest("button");
       if (!btn) return;
@@ -2030,8 +2101,14 @@
         render();
       } else if (btn.dataset.togglePause) {
         appState.timerPaused = !appState.timerPaused;
-        showToast(appState.timerPaused ? "Station timer paused." : "Station timer resumed.");
+        showToast(appState.timerPaused ? "Case paused. Actions are blocked until you resume." : "Case resumed.");
         render();
+        if (appState.timerPaused) {
+          focusPauseResume();
+        } else {
+          var pb = rootEl.querySelector('.a2e-btn-mini[data-toggle-pause="1"]');
+          if (pb) pb.focus({ preventScroll: true });
+        }
       } else if (btn.dataset.resetStation || btn.dataset.restartAsk) {
         appState.restartConfirm = true;
         render();

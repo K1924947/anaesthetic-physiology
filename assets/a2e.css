@@ -989,6 +989,9 @@ html[data-scheme="dark"] .a2e-btn--finish { color: var(--on-accent, #1A0E00); }
 .a2e-toast {
   position: fixed;
   bottom: 76px;
+  pointer-events: none;
+  max-height: 34vh;
+  overflow: auto;
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
@@ -1976,3 +1979,28 @@ html[data-scheme="dark"] {
   font-size: 1.05rem;
 }
 .a2e-debrief-log-details > summary:focus-visible { outline: 3px solid var(--accent, #1d5f8a); outline-offset: 2px; }
+
+/* Friday run: pause overlay blocks the case until Resume */
+.a2e-pause-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.62);
+}
+.a2e-pause-card {
+  width: min(360px, 100%);
+  padding: 18px 18px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface, #fff);
+  color: var(--text, #111);
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35);
+}
+.a2e-pause-title { margin: 0 0 6px; font-size: 1.15rem; font-weight: 700; }
+.a2e-pause-text { margin: 0 0 14px; font-size: 0.98rem; }
+.a2e-pause-resume { min-height: 48px; min-width: 180px; }
