@@ -980,6 +980,9 @@ html[data-monitor="bedside"] .defib-mon .ds-seg input:checked + label { backgrou
   .scn-random { min-height: 40px; padding: 6px 10px; }
   .scn-random-sub { margin-top: 0; font-size: 13px; }
 }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .scn-guide > summary { min-height: 44px; }
+}
 .scn-modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; }
 .scn-modal[hidden] { display: none !important; }
 .scn-modal-backdrop { position: absolute; inset: 0; background: rgba(17, 17, 17, 0.45); }

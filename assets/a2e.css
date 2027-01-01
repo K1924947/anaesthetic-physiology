@@ -612,7 +612,7 @@ html[data-scheme="dark"] .a2e-btn--finish { color: var(--on-accent, #1A0E00); }
 .a2e-spark-thresh--med { stroke: var(--ds-orange); stroke-width: 1.2; }
 .a2e-spark-axis { font-size: 10px; fill: var(--muted); font-weight: 700; }
 .a2e-spark-val { font-size: 11px; fill: var(--text); font-weight: 700; }
-.a2e-spark-time { font-size: 9px; fill: var(--muted); }
+.a2e-spark-time, .a2e-spark-t { font-size: 11px; fill: var(--muted); }
 .a2e-spark-dot { fill: var(--ds-blue); stroke: var(--surface); stroke-width: 1.5; }
 .a2e-spark-dot--high { fill: var(--ds-magenta); }
 .a2e-spark-dot--medium, .a2e-spark-dot--low-medium { fill: var(--ds-orange); }
@@ -1015,7 +1015,10 @@ html[data-scheme="dark"] .a2e-btn--finish { color: var(--on-accent, #1A0E00); }
 @media (max-width: 540px) {
   .a2e-spark-axis { font-size: 15px; }
   .a2e-spark-val { font-size: 15px; }
-  .a2e-spark-time { font-size: 14.5px; }
+  .a2e-spark-time, .a2e-spark-t { font-size: 14.5px; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .a2e-spark-time, .a2e-spark-t, .a2e-spark-axis, .a2e-spark-val { font-size: 12px; }
 }
 
 
@@ -1320,6 +1323,9 @@ html[data-scheme="dark"] {
 .a2e-svg-rash { fill: var(--ds-magenta); }
 .a2e-svg-tag { font-size: 11px; font-weight: 700; fill: var(--ds-blue); }
 .a2e-svg-caption { font-size: 11px; font-weight: 600; fill: var(--muted); }
+@media (max-width: 540px) {
+  .a2e-svg-caption, .a2e-svg-tag { font-size: 13px; }
+}
 
 .a2e-svg-target-outer {
   fill: none;
