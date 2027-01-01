@@ -31,6 +31,7 @@
     "cardiac": { title: "Cardiac", section: "learn", parent: "learn" },
     "respiratory": { title: "Respiratory", section: "learn", parent: "learn" },
     "anaesthetics": { title: "Anaesthetics", section: "learn", parent: "learn" },
+    "renal": { title: "Renal", section: "learn", parent: "learn" },
     "privacy": { title: "Privacy", section: "profile", parent: "profile" },
     "install": { title: "Use it like an app", section: "profile", parent: "" },
     "ECG_Basics": { title: "ECG Basics", desc: "Waves, intervals and rate", icon: "ecg", section: "learn", parent: "learn", tool: 1 },
@@ -56,7 +57,8 @@
     "Control_Of_Breathing": { title: "Control of Breathing and Drive", short: "Control of Breathing", desc: "CO2 and O2 drive curves, opioids, volatiles and COPD", icon: "lungs", section: "learn", parent: "respiratory", tool: 1 },
     "Airway_Ventilation": { title: "Airway, Pre-Oxygenation and Ventilation", short: "Airway & Vent", desc: "Safe apnoea time, VCV vs PCV waveforms and DAS plans", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
     "Local_Anaesthetics": { title: "Local Anaesthetics, pKa and LAST", short: "Local Anaesthetics", desc: "Unionised fraction, max dose calculator and Intralipid rescue", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
-    "Capnography_Monitoring": { title: "Capnography and Monitoring", short: "Capnography", desc: "Live kPa capnograph traces, PaCO2-EtCO2 gradient and presets", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 }
+    "Capnography_Monitoring": { title: "Capnography and Monitoring", short: "Capnography", desc: "Live kPa capnograph traces, PaCO2-EtCO2 gradient and presets", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
+    "Nephron_Transport": { title: "Nephron Transport and Diuretics", short: "Nephron & Diuretics", desc: "Segment transporters, cell diagrams and diuretic sites", icon: "kidney", section: "learn", parent: "renal", tool: 1 }
   };
   var TABS = [
     { id: "home", label: "Home", href: "./", icon: "home" },
@@ -82,6 +84,7 @@
     loop: '<path d="M6 18V8c0-2 1-3 3-3h7c1.5 0 2 1 2 2.5V18z"/>',
     lungs: '<path d="M12 4v8"/><path d="M12 10c-1 0-2 1-3 1-3 0-5 3-5 7 0 1.5 1 2 2.5 2 3 0 5.5-2 5.5-5"/><path d="M12 10c1 0 2 1 3 1 3 0 5 3 5 7 0 1.5-1 2-2.5 2-3 0-5.5-2-5.5-5"/>',
     syringe: '<path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/><path d="m14 4 6 6"/>',
+    kidney: '<path d="M9.5 4.5C6 4.5 4 7.5 4 11.5c0 4.5 2.5 8 6 8 2.2 0 3.5-1.4 3.5-3.3 0-1.4-.9-2.3-1.8-3-.7-.5-.7-1.9 0-2.4.9-.7 1.8-1.6 1.8-3 0-1.9-1.3-3.3-4-3.3z"/><path d="M13.5 12h4.5a2 2 0 0 1 2 2v5.5"/>',
     saved: '<path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
     star: '<path class="app-fill" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
@@ -194,6 +197,7 @@
     if (p.parent === "cardiac") return "Cardiac";
     if (p.parent === "respiratory") return "Respiratory";
     if (p.parent === "anaesthetics") return "Anaesthetics";
+    if (p.parent === "renal") return "Renal";
     if (p.section === "resus") return "Resus";
     if (p.parent === "practise" || p.section === "practise") return "Practise";
     if (/^(ECG_|Cardiac_|PV_Loop)/.test(slug)) return "Cardiac";
@@ -1286,7 +1290,8 @@
     "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery",
     "Lung_Mechanics", "Control_Of_Breathing",
     "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade",
-    "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring"
+    "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring",
+    "Nephron_Transport"
   ];
 
   function readJsonLS(key, fallback) {
@@ -1537,6 +1542,7 @@
     { title: "Cardiac Hub", sub: "10 interactive ECG, loop and cardiac physiology tools", href: "cardiac", cat: "Learn", badge: "Learn", kw: "cardiac heart ecg hub physiology" },
     { title: "Respiratory Hub", sub: "5 interactive tools: ABG, spirometry, V/Q, lung mechanics and breathing drive", href: "respiratory", cat: "Learn", badge: "Learn", kw: "respiratory lungs ventilation gas exchange compliance west zones chemoreceptor hub" },
     { title: "Anaesthetics Hub", sub: "6 interactive tools: MAC, IV kinetics, NMB, airway, local anaesthetics and capnography", href: "anaesthetics", cat: "Learn", badge: "Learn", kw: "anaesthetics anaesthesia pharmacology volatile tiva tof airway local anaesthetics last capnography hub" },
+    { title: "Renal Hub", sub: "Interactive renal physiology: nephron transporters, cell diagrams and diuretics", href: "renal", cat: "Learn", badge: "Learn", kw: "renal kidney nephron diuretics transporters hub physiology" },
 
     /* Learn interactive tools */
     { title: "ECG Basics", sub: "Waves, intervals, QTc and rate on standard 25 mm/s paper", href: "ECG_Basics", cat: "Learn", badge: "Learn", kw: "ecg waves intervals pr qrs qt qtc bazett rate paper axis st segment" },
@@ -1558,6 +1564,7 @@
     { title: "Neuromuscular Blockade and TOF", sub: "TOF ratio, PTC, receptor occupancy and sugammadex/neostigmine", href: "Neuromuscular_Blockade", cat: "Learn", badge: "Learn", kw: "neuromuscular blockade nmb tof train of four ptc rocuronium suxamethonium sugammadex neostigmine fade reversal" },
     { title: "Airway, Pre-Oxygenation and Ventilation", sub: "Safe apnoea time, THRIVE, VCV vs PCV waveforms and DAS Plan A to D", href: "Airway_Ventilation", cat: "Learn", badge: "Learn", kw: "airway pre-oxygenation preoxygenation ventilation safe apnoea thrive vcv pcv waveforms compliance resistance peep das 2015 2025 plan a b c d" },
     { title: "Local Anaesthetics, pKa and LAST", sub: "Henderson-Hasselbalch unionised curve, BNF max dose calculator and AoA Intralipid rescue", href: "Local_Anaesthetics", cat: "Learn", badge: "Learn", kw: "local anaesthetics pka last toxicity intralipid lipid rescue aoa 2023 henderson-hasselbalch unionised lidocaine bupivacaine levobupivacaine ropivacaine prilocaine max dose methaemoglobinaemia" },
+    { title: "Nephron Transport and Diuretics", sub: "Segment transporters, cell diagrams, diuretic sites and compare mode", href: "Nephron_Transport", cat: "Learn", badge: "Learn", kw: "nephron renal kidney pct tal dct collecting duct nkcc2 ncc enac romk sglt2 nhe3 aqp2 pendrin furosemide bumetanide bendroflumethiazide indapamide amiloride spironolactone eplerenone acetazolamide mannitol dapagliflozin empagliflozin tolvaptan desmopressin diuretics" },
     { title: "Capnography and Monitoring", sub: "Live kPa capnograph across 9 presets, PaCO2-EtCO2 gradient and spot-the-trace quiz", href: "Capnography_Monitoring", cat: "Learn", badge: "Learn", kw: "capnography monitoring etco2 paco2 gradient kpa shark fin bronchospasm oesophageal intubation disconnection rebreathing curare cleft rosc malignant hyperthermia pe" },
 
     /* Practise modules */
@@ -2042,7 +2049,7 @@
   }
 
   /* ---------- Topic hubs: per-system quiz progress and tool-card best scores ---------- */
-  var HUB_SYSTEMS = { cardiac: "Cardiac", respiratory: "Respiratory", anaesthetics: "Anaesthetics" };
+  var HUB_SYSTEMS = { cardiac: "Cardiac", respiratory: "Respiratory", anaesthetics: "Anaesthetics", renal: "Renal" };
   function hubToolSlug(href) {
     var h = String(href || "").split("#")[0].split("?")[0];
     h = h.split("/").pop() || "";
@@ -2116,7 +2123,8 @@
   var LEARN_SYSTEM_QUIZZES = {
     cardiac: ["ECG_Basics", "ECG_Conduction", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Arterial_Waveform", "HF_Notes", "MI_Timeline"],
     respiratory: ["ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery", "Lung_Mechanics", "Control_Of_Breathing"],
-    anaesthetics: ["Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade", "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring"]
+    anaesthetics: ["Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade", "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring"],
+    renal: ["Nephron_Transport"]
   };
   function pillCount(map, catalog) {
     var n = 0;
@@ -2188,7 +2196,7 @@
   var REVIEW_QUIZ_SLUGS = ["Arterial_Waveform", "HF_Notes", "MI_Timeline", "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery",
     "Lung_Mechanics", "Control_Of_Breathing", "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade",
     "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring",
-    "ECG_Basics", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs"];
+    "ECG_Basics", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Nephron_Transport"];
   function readGoal() {
     var g = Number(get(GOAL_KEY, GOAL_DEFAULT));
     return g >= 1 && g <= 7 ? Math.round(g) : GOAL_DEFAULT;
@@ -2595,7 +2603,7 @@
       if (!open.length) {
         html = counts + '<p class="rq-empty">' + (laterAll.length ? "\u2713 Nothing due today. " + laterAll.length + (laterAll.length === 1 ? " question is" : " questions are") + " coming up, next " + esc(dueLabel(laterAll[0].due)) + "." : all.length ? "\u2713 All caught up. No missed questions are waiting for review." : "No missed questions yet. When you get a question wrong in a study quiz, it is saved here and comes back for spaced review.") + "</p>" + laterHtml + earlyBtn(laterAll);
       } else {
-        var sysKeys = ["cardiac", "respiratory", "anaesthetics"].filter(function (k) { return openAll.some(function (e) { return systemOfSlug(e.slug) === k; }); });
+        var sysKeys = ["cardiac", "respiratory", "anaesthetics", "renal"].filter(function (k) { return openAll.some(function (e) { return systemOfSlug(e.slug) === k; }); });
         var chips = sysKeys.length > 1 ? '<div class="rq-filters" role="group" aria-label="Filter review questions by system">' +
           [["all", "All"]].concat(sysKeys.map(function (k) { return [k, HUB_SYSTEMS[k]]; })).map(function (f) {
             var n = f[0] === "all" ? openAll.length : openAll.filter(function (e) { return systemOfSlug(e.slug) === f[0]; }).length;
@@ -2609,7 +2617,7 @@
           }).join("") + "</ul>" + (open.length > 5 ? (st.showAll ? '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="fewer">Show fewer</button></div>' : '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="more">Show all ' + open.length + " questions</button></div>") : "");
       }
       if (open.length) html += laterHtml + earlyBtn(laterAll);
-      html += '<details class="rq-help"><summary>How spaced review works</summary><p class="ds-small rq-note">Spaced review uses five boxes. A correct answer moves a question up a box, and it comes back after 1, 3, 7, 14 or 30 days. A wrong answer sends it back to box 1. Saved on this device from these study quizzes: Arterial Waveform, HF Notes, MI Timeline, ABG and Acid-Base, Spirometry, V/Q and Oxygen Delivery, Lung Mechanics, Control of Breathing, Inhalational Agents and MAC, IV Kinetics and CSHT, Neuromuscular Blockade, Airway and Ventilation, Local Anaesthetics, Capnography and Monitoring, ECG Basics, Cardiac Action Potential, PV Loop, and Cardiac Murmurs. Questions that depend on a chart or trace are shown as text only, so open the tool to see it.</p></details>';
+      html += '<details class="rq-help"><summary>How spaced review works</summary><p class="ds-small rq-note">Spaced review uses five boxes. A correct answer moves a question up a box, and it comes back after 1, 3, 7, 14 or 30 days. A wrong answer sends it back to box 1. Saved on this device from these study quizzes: Arterial Waveform, HF Notes, MI Timeline, ABG and Acid-Base, Spirometry, V/Q and Oxygen Delivery, Lung Mechanics, Control of Breathing, Inhalational Agents and MAC, IV Kinetics and CSHT, Neuromuscular Blockade, Airway and Ventilation, Local Anaesthetics, Capnography and Monitoring, ECG Basics, Cardiac Action Potential, PV Loop, Cardiac Murmurs, and Nephron Transport and Diuretics. Questions that depend on a chart or trace are shown as text only, so open the tool to see it.</p></details>';
       host.innerHTML = html;
     }
     function saveResult(e, correct, early) {
@@ -2656,7 +2664,7 @@
     function paint() {
       var summary = readStudyQuizSummary(), records = summary.records || {};
       var html = '<div class="ins-systems">';
-      ["cardiac", "respiratory", "anaesthetics"].forEach(function (sys) {
+      ["cardiac", "respiratory", "anaesthetics", "renal"].forEach(function (sys) {
         var group = LEARN_SYSTEM_QUIZZES[sys], done = 0, sum = 0;
         group.forEach(function (s) { var r = records[s]; if (r && typeof r.pct === "number") { done++; sum += r.pct; } });
         var pct = Math.round(done / group.length * 100);

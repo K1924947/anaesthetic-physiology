@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-ds="app">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Nephron Transport and Diuretics · The Physio Lab</title>
+<meta name="description" content="Interactive nephron segment explorer showing apical and basolateral transporters, sodium and water handling, and where diuretics and renal drugs act.">
+<link rel="canonical" href="https://thephysiolab.co.uk/Nephron_Transport">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Nephron Transport and Diuretics · The Physio Lab">
+<meta property="og:description" content="Explore nephron segment transporters, tubular cell diagrams and how diuretics, SGLT2 inhibitors, tolvaptan and desmopressin act along the nephron.">
+<meta property="og:url" content="https://thephysiolab.co.uk/Nephron_Transport">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Nephron Transport and Diuretics · The Physio Lab">
+<meta name="twitter:description" content="Interactive nephron segment explorer showing apical and basolateral transporters, cell diagrams and diuretic sites of action.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20270101-34"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=20261202-1">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/pv-core.css?v=20261118">
+<link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
+<link rel="stylesheet" href="assets/physio-tool.css?v=20261225-12">
+<link rel="stylesheet" href="assets/nephron-tool.css?v=20270101-37">
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<link rel="stylesheet" href="assets/ds.css?v=20270101-35">
+<script src="assets/store.js?v=20270101-33" defer></script>
+<script src="assets/app.js?v=20270101-37" defer></script>
+<script src="assets/physio-tool.js?v=20270101-2" defer></script>
+<script src="assets/nephron-tool.js?v=20270101-37" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to the nephron transport and diuretics tool</a>
+<div class="page page-wide page-tool">
+  <header class="site-header tool-view-header">
+    <div class="site-header-top">
+      <a class="site-mark" href="./">
+        <img class="site-logo" src="assets/logo.svg?v=20261118" width="20" height="20" alt="">
+        <span class="site-mark-name">The Physio Lab</span>
+      </a>
+      <div class="header-actions">
+        <a class="header-link" href="./#about">About</a>
+        <button type="button" id="colour-blind-toggle" class="cb-toggle" aria-pressed="false">
+          <span class="cb-switch" aria-hidden="true"></span>
+          <span class="cb-toggle-text">Colour-blind mode</span>
+        </button>
+      </div>
+    </div>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="./">Home</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a href="renal">Renal</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">Nephron Transport and Diuretics</span>
+    </nav>
+
+    <h1>Nephron Transport and Diuretics</h1>
+    <p class="subtitle">Select a nephron segment to inspect its apical and basolateral transporters, sodium share and water permeability, then overlay a diuretic or renal drug to see its site of action and downstream effects.</p>
+  </header>
+
+  <main class="pt-main">
+    <section id="tool" aria-label="Interactive nephron transport and diuretics explorer">
+      <div class="test-banner" id="testBanner">
+        <span class="test-banner-icon" aria-hidden="true">?</span>
+        <div class="test-banner-copy">
+          <h2 class="test-banner-title" id="predict-label">Test yourself!</h2>
+          <p class="test-banner-tag">10 questions on nephron transporters, diuretic sites, electrolyte shifts and downstream compensation.</p>
+        </div>
+        <p class="test-banner-score" id="testBannerScore" hidden></p>
+        <button type="button" class="test-banner-cta" id="predictToggle" role="switch" aria-checked="false" aria-pressed="false" aria-label="Start Test yourself">
+          <span class="test-cta-label">Start</span>
+        </button>
+      </div>
+
+      <div id="quizBox" class="pt-quiz" hidden></div>
+
+      <div class="nt-card" style="margin-top:12px;">
+        <div class="nt-card-head">
+          <h2 class="nt-card-title" id="segHeading">1. Pick a nephron segment</h2>
+          <span class="nt-badge nt-badge--accent" id="activeSegBadge">Proximal convoluted tubule</span>
+        </div>
+        <div class="nt-seg-pills" id="segPills" role="group" aria-labelledby="segHeading"></div>
+      </div>
+
+      <div class="nt-grid" style="margin-top:12px;">
+        <div class="nt-card">
+          <div class="nt-card-head">
+            <h2 class="nt-card-title">Nephron overview</h2>
+            <span class="nt-badge" id="nephronDrugBadge">No drug selected</span>
+          </div>
+          <div class="nt-svg-wrap">
+            <svg id="nephronSvg" viewBox="0 0 720 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="nephron-svg-title nephron-svg-desc"></svg>
+            <p id="nephron-svg-title" class="visually-hidden">Interactive nephron diagram across cortex and medulla</p>
+            <p id="nephron-svg-desc" class="visually-hidden">Shows the glomerulus, proximal convoluted tubule, thin descending limb, thin and thick ascending limbs, macula densa, distal convoluted tubule, cortical and medullary collecting ducts, peritubular capillaries, and cortex to inner medulla osmolality gradient.</p>
+          </div>
+          <div class="pt-legend" aria-label="Nephron diagram key" style="margin-top:10px;">
+            <span class="pt-legend-item"><span class="pt-swatch" style="border-top-color:var(--nt-blue);"></span>Selected segment (solid thick)</span>
+            <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dashed" style="border-top-color:var(--nt-orange);"></span>Drug A site (dashed + badge A)</span>
+            <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dotted" style="border-top-color:var(--nt-magenta);"></span>Drug B site (dotted + badge B)</span>
+          </div>
+        </div>
+
+        <aside class="nt-card" id="segmentDetail" aria-live="polite">
+          <div class="nt-card-head">
+            <h2 class="nt-card-title" id="segDetailTitle">Proximal convoluted tubule (PCT)</h2>
+            <span class="nt-badge" id="segNaBadge">~65% filtered Na+</span>
+          </div>
+          <div class="nt-svg-wrap">
+            <svg id="cellSvg" viewBox="0 0 520 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="cell-svg-title cell-svg-desc"></svg>
+            <p id="cell-svg-title" class="visually-hidden">Tubular cell transporter diagram</p>
+            <p id="cell-svg-desc" class="visually-hidden">Diagram of a tubular epithelial cell showing the apical luminal membrane on the left and basolateral peritubular membrane on the right, with each transporter labelled by name and shape.</p>
+          </div>
+          <div class="nt-shape-legend" aria-label="Transporter shape key">
+            <span class="nt-shape-item"><strong>Circle</strong> = Cotransporter</span>
+            <span class="nt-shape-item"><strong>Diamond</strong> = Exchanger</span>
+            <span class="nt-shape-item"><strong>Square</strong> = ATPase pump</span>
+            <span class="nt-shape-item"><strong>Capsule</strong> = Channel</span>
+            <span class="nt-shape-item"><strong>Hexagon</strong> = Enzyme / paracellular</span>
+          </div>
+          <div id="segFacts"></div>
+          <div id="segTransporters"></div>
+        </aside>
+      </div>
+
+      <div class="nt-card" style="margin-top:14px;">
+        <div class="nt-drug-controls">
+          <div>
+            <h2 class="nt-card-title" id="drugHeading">2. Overlay a drug (or compare two)</h2>
+          </div>
+          <div class="nt-drug-mode-row">
+            <button type="button" class="pt-btn pt-btn--secondary" id="compareToggle" aria-pressed="false">Compare two drugs</button>
+            <button type="button" class="pt-btn pt-btn--secondary" id="clearDrugBtn">Clear drug</button>
+          </div>
+        </div>
+
+        <div id="singleDrugBar">
+          <div class="nt-drug-pills" id="drugPills" role="group" aria-labelledby="drugHeading"></div>
+        </div>
+
+        <div id="compareDrugBar" class="nt-drug-select-row" hidden>
+          <div class="nt-select-field">
+            <label for="compareSelectA">Drug A (dashed marker A)</label>
+            <select id="compareSelectA" class="nt-select"></select>
+          </div>
+          <div class="nt-select-field">
+            <label for="compareSelectB">Drug B (dotted marker B)</label>
+            <select id="compareSelectB" class="nt-select"></select>
+          </div>
+        </div>
+
+        <div id="drugDetail" aria-live="polite" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <section class="revise-section" aria-labelledby="revise-heading">
+      <h2 id="revise-heading" class="revise-title">Revise this topic</h2>
+      <div class="revise-tabs" role="tablist" aria-label="Revision sections">
+        <button type="button" role="tab" id="tab-summary" aria-selected="true" aria-controls="panel-summary" tabindex="0">One-screen summary</button>
+        <button type="button" role="tab" id="tab-viva" aria-selected="false" aria-controls="panel-viva" tabindex="-1">Viva questions</button>
+        <button type="button" role="tab" id="tab-numbers" aria-selected="false" aria-controls="panel-numbers" tabindex="-1">Key numbers</button>
+      </div>
+      <div class="revise-panels">
+        <div id="panel-summary" class="revise-panel" role="tabpanel" aria-labelledby="tab-summary">
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">The engine: basolateral Na+/K+ ATPase</div>
+              <ul>
+                <li>Almost every tubular segment depends on the basolateral <strong>Na+/K+ ATPase</strong> pumping 3 Na+ out into the interstitium and 2 K+ into the cell.</li>
+                <li>This keeps intracellular Na+ low and the cell interior electrically negative, creating the inward electrochemical gradient that drives apical Na+ entry via NHE3, SGLT2, NKCC2, NCC and ENaC.</li>
+                <li>Water follows solute osmotically only where aquaporins are open: constitutively in the <strong>PCT and thin descending limb</strong> (AQP1), and under <strong>ADH control</strong> in the collecting duct (AQP2).</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Thick ascending limb: the diluting segment</div>
+              <ul>
+                <li><strong>NKCC2</strong> reabsorbs Na+, K+ and 2 Cl- while the wall stays impermeable to water, diluting tubular fluid and building the medullary osmotic gradient.</li>
+                <li><strong>ROMK</strong> recycles K+ back into the lumen, creating a lumen-positive potential (~+8 to +10 mV) that pushes <strong>Ca2+ and Mg2+</strong> between cells (paracellular).</li>
+                <li>Loop diuretics block NKCC2, abolish this lumen-positive voltage, and therefore increase urinary Ca2+ and Mg2+ loss.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Why the downstream segment matters</div>
+              <ul>
+                <li>Blocking Na+ reabsorption upstream (PCT, TAL or DCT) sends extra Na+ and water to the <strong>cortical collecting duct</strong>.</li>
+                <li>Principal cells take up more Na+ through <strong>ENaC</strong>, making the lumen more negative and driving K+ secretion through <strong>ROMK and BK</strong> channels.</li>
+                <li>Volume depletion also activates <strong>aldosterone</strong>, which upregulates ENaC, ROMK and alpha-intercalated <strong>H+ ATPase</strong>, producing hypokalaemic metabolic alkalosis.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Potassium-sparing drugs and water handlers</div>
+              <ul>
+                <li><strong>Amiloride</strong> blocks ENaC directly; <strong>spironolactone and eplerenone</strong> block the mineralocorticoid receptor. Both reduce lumen negativity and spare K+ and H+.</li>
+                <li><strong>Tolvaptan</strong> blocks basolateral V2 receptors, preventing AQP2 insertion and producing free-water excretion (aquaresis) without major natriuresis.</li>
+                <li><strong>Desmopressin (DDAVP)</strong> is a selective V2 agonist that inserts AQP2 and concentrates urine, risking dilutional hyponatraemia if fluid intake is not restricted.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-viva" class="revise-panel" role="tabpanel" aria-labelledby="tab-viva" hidden>
+          <div class="viva-list">
+            <details class="viva-item">
+              <summary>Why do loop diuretics cause hypocalcaemia whereas thiazides can cause hypercalcaemia?</summary>
+              <div class="viva-body">
+                <p>In the thick ascending limb, NKCC2 plus apical K+ recycling via ROMK generates a lumen-positive electrical potential that drives paracellular Ca2+ and Mg2+ reabsorption. Loop diuretics abolish this potential, so Ca2+ is lost in the urine. In the early DCT, thiazides block NCC, which lowers intracellular Na+ and enhances basolateral Na+/Ca2+ exchange (NCX1), pulling more Ca2+ into the cell via apical TRPV5. Thiazide-induced mild volume depletion also increases proximal Ca2+ reabsorption.</p>
+              </div>
+            </details>
+            <details class="viva-item">
+              <summary>Why does acetazolamide cause a metabolic acidosis while loop and thiazide diuretics cause a metabolic alkalosis?</summary>
+              <div class="viva-body">
+                <p>Acetazolamide inhibits carbonic anhydrase (luminal CA IV and intracellular CA II) in the PCT, impairing bicarbonate reabsorption so HCO3- is lost in the urine (hyperchloraemic non-anion-gap metabolic acidosis). Loop and thiazide diuretics spare proximal HCO3- reabsorption, cause volume contraction (activating RAAS), and increase distal Na+ delivery to the collecting duct where aldosterone stimulates ENaC and alpha-intercalated H+ ATPase, generating net H+ loss and HCO3- retention.</p>
+              </div>
+            </details>
+            <details class="viva-item">
+              <summary>How do loop and thiazide diuretics reach their site of action, and why do NSAIDs blunt their effect?</summary>
+              <div class="viva-body">
+                <p>Both classes are heavily protein-bound in plasma, so very little is filtered at the glomerulus. They enter the tubular lumen via active secretion through organic anion transporters (OAT1/OAT3) in the proximal tubule. NSAIDs compete for OAT secretion and also inhibit renal prostaglandin synthesis (which normally maintains afferent arteriolar vasodilation and medullary blood flow), blunting the diuretic response.</p>
+              </div>
+            </details>
+            <details class="viva-item">
+              <summary>How do SGLT2 inhibitors protect the glomerulus via the macula densa?</summary>
+              <div class="viva-body">
+                <p>By blocking SGLT2 in the early PCT, dapagliflozin and empagliflozin reduce proximal Na+ and glucose reabsorption. More NaCl reaches the macula densa, which senses it via NKCC2 and releases adenosine. Adenosine constricts the afferent arteriole (tubuloglomerular feedback), lowering intraglomerular pressure and reducing hyperfiltration.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div id="panel-numbers" class="revise-panel" role="tabpanel" aria-labelledby="tab-numbers" hidden>
+          <div class="card numbers-card">
+            <table class="numbers-table">
+              <thead>
+                <tr>
+                  <th scope="col">Segment / parameter</th>
+                  <th scope="col">Approximate value</th>
+                  <th scope="col">Physiological note</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Filtered load (normal GFR)</td><td>~180 L/day (~25,000 mmol Na+/day)</td><td>Over 99% of filtered water and Na+ is reabsorbed</td></tr>
+                <tr><td>PCT Na+ reabsorption</td><td>Approximately 65% of filtered Na+</td><td>Isosmotic (~300 mOsm/kg); ~80 to 85% of HCO3- and ~100% of glucose</td></tr>
+                <tr><td>Thick ascending limb Na+</td><td>Approximately 25% of filtered Na+</td><td>Water-impermeable diluting segment; lumen-positive (~+8 to +10 mV)</td></tr>
+                <tr><td>Distal convoluted tubule Na+</td><td>Approximately 5% of filtered Na+</td><td>Water-impermeable; fine Ca2+ (TRPV5) and Mg2+ (TRPM6) handling</td></tr>
+                <tr><td>Collecting duct Na+</td><td>Approximately 2 to 5% of filtered Na+</td><td>Aldosterone-regulated (ENaC); ADH-regulated water reabsorption (AQP2)</td></tr>
+                <tr><td>Cortical to inner medullary osmolality</td><td>~300 to ~1200 mOsm/kg</td><td>Built by countercurrent multiplication (TAL) and urea recycling (MCD)</td></tr>
+                <tr><td>Urine osmolality range</td><td>~50 to ~1200 mOsm/kg</td><td>Dilute without ADH; concentrated with maximal ADH</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sources-section" aria-labelledby="sources-heading">
+      <h2 id="sources-heading" class="sources-title">Sources and clinical review</h2>
+      <ul class="sources-list">
+        <li>Eaton DC, Pooler JP. <em>Vander's Renal Physiology</em>, 9th ed. McGraw-Hill. (Segmental Na+, K+, Ca2+, Mg2+, acid-base and water transport.)</li>
+        <li>Hall JE, Hall ME. <em>Guyton and Hall Textbook of Medical Physiology</em>, 14th ed. Elsevier. (Tubular reabsorption, countercurrent mechanism and diuretic physiology.)</li>
+        <li>Boron WF, Boulpaep EL. <em>Medical Physiology</em>, 3rd ed. Elsevier. (Transporter stoichiometry, intercalated cell subtypes and tubuloglomerular feedback.)</li>
+        <li>Barrett KE, Barman SM, Brooks HL, Yuan JXJ. <em>Ganong's Review of Medical Physiology</em>, 26th ed. McGraw-Hill.</li>
+        <li><a href="https://bnf.nice.org.uk/" target="_blank" rel="noopener" aria-label="British National Formulary (BNF), opens in a new tab">British National Formulary (BNF)</a>: diuretics, SGLT2 inhibitors, tolvaptan and desmopressin (UK drug names, mechanisms and adverse effects).</li>
+        <li><a href="https://www.nice.org.uk/guidance/ng106" target="_blank" rel="noopener" aria-label="NICE NG106 Chronic heart failure in adults, opens in a new tab">NICE NG106</a> (chronic heart failure) and <a href="https://www.nice.org.uk/guidance/ng136" target="_blank" rel="noopener" aria-label="NICE NG136 Hypertension in adults, opens in a new tab">NICE NG136</a> (hypertension).</li>
+      </ul>
+
+      <div class="nt-review-box" role="note" aria-label="Senior and anaesthetist review checklist">
+        <h3>For anaesthetist / senior review</h3>
+        <p>This tool is on staging for educational review. Please check the following clinical claims before any live release:</p>
+        <ul>
+          <li>Approximate segmental Na+ reabsorption shares (~65% PCT, ~25% TAL, ~5% DCT, ~2 to 5% collecting duct) and transporter stoichiometry (NHE3, SGLT2/1, NBCe1, NKCC2, ROMK, CLC-Kb, NCC, TRPV5/6, ENaC, BK, H+ ATPase, H+/K+ ATPase, pendrin, AQP1/2).</li>
+          <li>BNF-aligned drug effect summaries and adverse effects for acetazolamide, mannitol, furosemide/bumetanide, bendroflumethiazide/indapamide, amiloride, spironolactone/eplerenone, dapagliflozin/empagliflozin, tolvaptan and desmopressin (especially euglycaemic DKA, tolvaptan hepatotoxicity and rapid Na+ overcorrection, mannitol volume overload, and loop ototoxicity).</li>
+          <li>Clinical pearls on OAT competition with NSAIDs/urate, thiazide hypocalciuria, distal Na+ delivery driving K+ and H+ loss, and macula densa tubuloglomerular feedback under SGLT2 inhibitors.</li>
+          <li>All 10 quiz questions and explanations.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-copy">© 2026 Edward Kim. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>
