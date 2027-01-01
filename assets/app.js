@@ -393,7 +393,7 @@
       if (recHost) {
         recHost.innerHTML = rec.length
           ? '<ul class="ds-grid ds-grid--2" role="list" style="list-style:none;margin:0;padding:0">' + rec.slice(0, recHost.hasAttribute("data-max") ? Number(recHost.getAttribute("data-max")) : 8).map(function (r) { return "<li>" + toolCard(r.slug, "", { showCat: true }) + "</li>"; }).join("") + "</ul>"
-          : '<p class="app-empty">Tools you open will appear here.</p>';
+          : '<p class="app-empty">' + (SLUG === "saved" ? "Open any tool and it will be listed here, newest first, so you can return to it." : "Tools you open will appear here.") + '</p>';
       }
       var clr = $("appClearRecent");
       if (clr) clr.hidden = !rec.length;
@@ -2090,7 +2090,8 @@
       });
       var avg = done ? Math.round(sum / done) : null;
       host.innerHTML =
-        '<p class="hub-sys-progress__label" id="hubSysProgressTitle">' + esc(name) + ' quizzes: <strong>' + done + ' / ' + total + ' completed</strong></p>' +
+        '<p class="hub-sys-progress__label" id="hubSysProgressTitle">' + esc(name) + ' quizzes: <strong>' + (done ? done + ' / ' + total + ' completed' : 'none tried yet') + '</strong></p>' +
+        (done ? '' : '<p class="hub-sys-progress__start">Choose a tool below and try its quiz to start tracking your progress.</p>') +
         '<div class="hub-sys-progress__track" role="progressbar" aria-labelledby="hubSysProgressTitle" aria-valuenow="' + done + '" aria-valuemin="0" aria-valuemax="' + total + '">' +
         '<span class="hub-sys-progress__fill" style="width:' + (total ? Math.round(done / total * 100) : 0) + '%"></span></div>' +
         (avg != null ? '<p class="hub-sys-progress__avg">Average best score: <strong>' + avg + '%</strong></p>' : '') +
@@ -2130,7 +2131,7 @@
       else host.appendChild(pill);
     }
     pill.classList.toggle("is-done", done > 0);
-    pill.innerHTML = (done > 0 ? '<span class="hub-done-pill__icon" aria-hidden="true">\u2713</span> ' : '') + done + ' / ' + total + ' ' + noun;
+    pill.innerHTML = (done > 0 && done >= total ? '<span class="hub-done-pill__icon" aria-hidden="true">\u2713</span> ' : '') + done + ' / ' + total + ' ' + noun;
   }
   function buildCompletionPills() {
     var sysCards = Array.prototype.slice.call(document.querySelectorAll(".learn-system-grid a.jcard--system[href]"));
@@ -2338,7 +2339,7 @@
     }
     if (withContinue && last) {
       var title = (PAGES[last.slug] && PAGES[last.slug].title) || last.slug;
-      html += '<a class="hn-card hn-card--continue" href="' + esc(href(last.slug)) + '"><span class="hn-kind">Continue where you left off</span>' +
+      html += '<a class="hn-card hn-card--continue" href="' + esc(href(last.slug)) + '">' + ((SLUG === "saved" || SLUG === "learn") ? "" : '<span class="hn-kind">Continue where you left off</span>') +
         '<span class="hn-title">' + esc(title) + '</span>' + (last.at ? '<span class="hn-sub">Opened ' + esc(relDay(last.at)) + '</span>' : '') +
         '<span class="hn-go" aria-hidden="true">Continue \u2192</span></a>';
     }
@@ -2351,7 +2352,11 @@
   function buildStudyCards(id, withContinue) {
     var host = $(id);
     if (!host) return;
-    function paint() { host.innerHTML = studyCardsHtml(withContinue); }
+    function paint() {
+      host.innerHTML = studyCardsHtml(withContinue);
+      var h = $(id === "savedStudy" ? "savedStudyH" : id === "learnStudy" ? "learnStudyH" : "");
+      if (h) h.textContent = recent().length ? "Pick up where you left off" : "Get started";
+    }
     window.addEventListener("storage", paint);
     window.addEventListener("pageshow", paint);
     if (S && S.subscribe) S.subscribe("*", paint);
@@ -2373,7 +2378,8 @@
       '<a class="ds-btn first-visit-btn" href="A_to_E_Scenarios#case=urosepsis">Try an A to E case</a>' +
       '<a class="ds-btn first-visit-btn" href="learn">Browse all tools</a>' +
       '</div>' +
-      '<p class="first-visit-demo">Curious what a few weeks of study looks like? Use <strong>Preview demo streak</strong>' + (withHeading ? ' on Home' : ' above') + '.</p>';
+      '<p class="first-visit-demo">Curious what a few weeks of study looks like? Use <strong>Preview demo streak</strong>' + (withHeading ? ' on Home' : ' above') + '.</p>' +
+      '<p class="first-visit-demo">Used The Physio Lab on another device? <a class="ds-link first-visit-restore" href="profile#profData">Restore a backup</a></p>';
   }
   /* Progress: Your week. Days active Monday to Sunday, with what was recorded on each day
      (latest study quiz scores, A to E and OSCE completions, Resus attempts). Days whose
@@ -2430,11 +2436,11 @@
           '<span class="yw-mark" aria-hidden="true">' + (future ? "\u00b7" : n ? "\u2713" : "\u25cb") + '</span>' +
           '<span class="yw-body"><span class="yw-date">' + esc(label) + (k === haKey(today) ? " (today)" : "") + '</span>' +
           '<span class="yw-state">' + esc(state) + '</span>' +
-          (items.length ? '<span class="yw-items">' + items.map(esc).join(" \u00b7 ") + '</span>' : (n ? '<span class="yw-items">Study activity</span>' : "")) +
+          (items.length ? '<span class="yw-items">' + items.map(esc).join(" \u00b7 ") + '</span>' : (n ? "" : "")) +
           '</span></li>';
       }
       var goal = readGoal();
-      host.innerHTML = '<p class="yw-summary"><strong>' + active + " of " + goal + (goal === 1 ? " goal day" : " goal days") + '</strong> active this week \u00b7 ' + haPlural(total, "activity", "activities") + (active >= goal ? " \u00b7 \u2713 weekly goal met" : "") + '</p>' +
+      host.innerHTML = '<p class="yw-summary"><strong>' + haPlural(active, "active day", "active days") + '</strong> this week (weekly goal: ' + goal + (goal === 1 ? " day" : " days") + ")" + ' \u00b7 ' + haPlural(total, "activity", "activities") + (active >= goal ? " \u00b7 \u2713 weekly goal met" : "") + '</p>' +
         '<ul class="yw-list" role="list">' + rows + "</ul>" +
         '<p class="ds-small yw-note">\u2713 active day, \u25cb no activity. Quiz entries show the latest attempt for each quiz, so earlier attempts in the same week are counted but not listed.</p>';
     }
@@ -2575,7 +2581,7 @@
         return;
       }
       if (!open.length) {
-        html = counts + '<p class="rq-empty">' + (laterAll.length ? "\u2713 Nothing due today. " + laterAll.length + (laterAll.length === 1 ? " question is" : " questions are") + " coming up, next " + esc(dueLabel(laterAll[0].due)) + "." : all.length ? "\u2713 All caught up. No missed questions are waiting for review." : "No missed questions yet. When you get a question wrong in a study quiz, it is saved here and comes back for spaced review: after 1, 3, 7, 14 and 30 days as you keep getting it right.") + "</p>" + laterHtml + earlyBtn(laterAll);
+        html = counts + '<p class="rq-empty">' + (laterAll.length ? "\u2713 Nothing due today. " + laterAll.length + (laterAll.length === 1 ? " question is" : " questions are") + " coming up, next " + esc(dueLabel(laterAll[0].due)) + "." : all.length ? "\u2713 All caught up. No missed questions are waiting for review." : "No missed questions yet. When you get a question wrong in a study quiz, it is saved here and comes back for spaced review.") + "</p>" + laterHtml + earlyBtn(laterAll);
       } else {
         var sysKeys = ["cardiac", "respiratory", "anaesthetics"].filter(function (k) { return openAll.some(function (e) { return systemOfSlug(e.slug) === k; }); });
         var chips = sysKeys.length > 1 ? '<div class="rq-filters" role="group" aria-label="Filter review questions by system">' +
@@ -2591,7 +2597,7 @@
           }).join("") + "</ul>" + (open.length > 5 ? (st.showAll ? '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="fewer">Show fewer</button></div>' : '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="more">Show all ' + open.length + " questions</button></div>") : "");
       }
       if (open.length) html += laterHtml + earlyBtn(laterAll);
-      html += '<p class="ds-small rq-note">Spaced review uses five boxes. A correct answer moves a question up a box, and it comes back after 1, 3, 7, 14 or 30 days. A wrong answer sends it back to box 1. Saved on this device from these study quizzes: Arterial Waveform, HF Notes, MI Timeline, ABG and Acid-Base, Spirometry, V/Q and Oxygen Delivery, Lung Mechanics, Control of Breathing, Inhalational Agents and MAC, IV Kinetics and CSHT, Neuromuscular Blockade, Airway and Ventilation, Local Anaesthetics, and Capnography and Monitoring. Questions that depend on a chart or trace are shown as text only, so open the tool to see it.</p>';
+      html += '<details class="rq-help"><summary>How spaced review works</summary><p class="ds-small rq-note">Spaced review uses five boxes. A correct answer moves a question up a box, and it comes back after 1, 3, 7, 14 or 30 days. A wrong answer sends it back to box 1. Saved on this device from these study quizzes: Arterial Waveform, HF Notes, MI Timeline, ABG and Acid-Base, Spirometry, V/Q and Oxygen Delivery, Lung Mechanics, Control of Breathing, Inhalational Agents and MAC, IV Kinetics and CSHT, Neuromuscular Blockade, Airway and Ventilation, Local Anaesthetics, and Capnography and Monitoring. Questions that depend on a chart or trace are shown as text only, so open the tool to see it.</p></details>';
       host.innerHTML = html;
     }
     function saveResult(e, correct, early) {
@@ -2643,7 +2649,7 @@
         group.forEach(function (s) { var r = records[s]; if (r && typeof r.pct === "number") { done++; sum += r.pct; } });
         var pct = Math.round(done / group.length * 100);
         html += '<div class="ins-sys"><p class="ins-sys-name">' + esc(HUB_SYSTEMS[sys]) + '</p>' +
-          '<p class="ins-sys-val">' + (done > 0 ? "\u2713 " : "") + done + " / " + group.length + ' quizzes done</p>' +
+          '<p class="ins-sys-val">' + (done > 0 && done >= group.length ? "\u2713 " : "") + done + " / " + group.length + ' quizzes done</p>' +
           '<div class="ins-bar" role="progressbar" aria-label="' + esc(HUB_SYSTEMS[sys]) + ' quizzes done" aria-valuemin="0" aria-valuemax="' + group.length + '" aria-valuenow="' + done + '"><span style="width:' + pct + '%"></span></div>' +
           '<p class="ins-sys-avg">' + (done ? "Average best score " + Math.round(sum / done) + "%" : "No quizzes completed yet") + '</p>' +
           '<a class="ds-link ins-sys-link" href="' + sys + '">Open ' + esc(HUB_SYSTEMS[sys]) + "</a></div>";
