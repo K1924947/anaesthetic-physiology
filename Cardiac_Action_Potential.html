@@ -1786,6 +1786,7 @@ function scorePending() {
     total: P.qs.length,
     perfect: got === P.qs.length
   };
+  if (window.PhysioStore && PhysioStore.recordCustomQuiz) PhysioStore.recordCustomQuiz("Cardiac_Action_Potential", function () { return { id: id, P: P, m: MODS[id], choices: A.choices }; });
   recomputeCapScore();
   maybeRecordCapBest();
 }
