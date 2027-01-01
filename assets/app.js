@@ -2669,7 +2669,8 @@
       html += '<dl class="ins-list">';
       html += '<div class="ins-row"><dt>Weakest quiz</dt><dd>' + (weakest ? '<a class="ds-link" href="' + esc(weakest.id) + '">' + esc((PAGES[weakest.id] && PAGES[weakest.id].title) || weakest.title) + "</a> \u00b7 best score " + Math.round(weakest.pct) + "%" : "Complete a study quiz to see this.") + "</dd></div>";
       var missed = reviewItems(false).filter(function (e) { return Number(e.wrong) > 0; });
-      html += '<div class="ins-row"><dt>Most missed question</dt><dd>' + (missed.length ? esc(missed[0].prompt) + '<span class="ins-sub">' + esc(missed[0].title || missed[0].slug) + " \u00b7 missed " + Number(missed[0].wrong) + (Number(missed[0].wrong) === 1 ? " time" : " times") + (missed[0].open ? " \u00b7 still to review" : " \u00b7 since answered correctly") + "</span>" : "No missed questions recorded yet.") + "</dd></div>";
+      missed.sort(function (a, b) { return (Number(b.wrong) || 0) - (Number(a.wrong) || 0); });
+      html += '<div class="ins-row"><dt>Most missed question</dt><dd>' + (missed.length ? esc(missed[0].prompt) + '<span class="ins-sub">' + esc(missed[0].title || missed[0].slug) + " \u00b7 missed " + Number(missed[0].wrong) + (Number(missed[0].wrong) === 1 ? " time" : " times") + ((typeof missed[0].correct === "boolean" ? missed[0].correct : !missed[0].open) ? " \u00b7 last answered correctly" : " \u00b7 last answered incorrectly") + "</span>" : "No missed questions recorded yet.") + "</dd></div>";
       var byTopic = {};
       reviewItems(true).forEach(function (e) { byTopic[e.slug] = (byTopic[e.slug] || 0) + 1; });
       var topTopic = Object.keys(byTopic).sort(function (a, b) { return byTopic[b] - byTopic[a]; })[0];
