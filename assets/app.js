@@ -1787,7 +1787,7 @@
   }
   /* Topic hubs: missed questions from this system waiting in the review queue. */
   function hubReviewHtml(name) {
-    var open = reviewItems(true).filter(function (e) { return HUB_SYSTEMS[systemOfSlug(e.slug)] === name; });
+    var open = reviewItems("due").filter(function (e) { return HUB_SYSTEMS[systemOfSlug(e.slug)] === name; });
     var tracked = REVIEW_QUIZ_SLUGS.some(function (s) { return HUB_SYSTEMS[systemOfSlug(s)] === name; });
     if (!tracked) return "";
     return '<p class="hub-sys-progress__review"><a class="ds-link" href="progress#progReviewSec">' +
@@ -1936,11 +1936,65 @@
     var m = readJsonLS(REVIEW_LS, null);
     return m && typeof m === "object" && !Array.isArray(m) ? m : {};
   }
-  function reviewItems(onlyOpen) {
-    var m = readReviewMap();
+  /* Spaced review (Leitner boxes). Each missed question has a box 1 to 5.
+     A correct review answer moves it up one box and it returns after the
+     interval of the new box: 1, 3, 7, 14 or 30 days. A wrong answer sends it
+     back to box 1, due again tomorrow. Answers given later in the tool quiz
+     itself count too: wrong sends it to box 1 (due today), correct moves it up.
+     Fields added to each study.review entry: box, due ("YYYY-MM-DD"), seenAt
+     (the entry.at value when the schedule was last set). */
+  var LEITNER_DAYS = [1, 3, 7, 14, 30];
+  function todayKey() { var d = new Date(); return haKey(new Date(d.getFullYear(), d.getMonth(), d.getDate())); }
+  function addDaysKey(k, n) { return haKey(haAdd(haDate(k), n)); }
+  function keyOfTs(ts) { var d = new Date(Number(ts) || Date.now()); return haKey(d); }
+  function scheduleReview(e, box, due) { e.box = box; e.due = due; e.seenAt = Number(e.at) || 0; e.open = true; }
+  function promoteReview(e, fromKey) {
+    var box = Math.min(5, (Number(e.box) || 1) + 1);
+    scheduleReview(e, box, addDaysKey(fromKey, LEITNER_DAYS[box - 1]));
+  }
+  /* Brings stored entries up to date: migrates older entries and applies answers given in the tool quizzes since. */
+  function syncReviewSchedule() {
+    var m = readReviewMap(), changed = false, today = todayKey();
+    Object.keys(m).forEach(function (k) {
+      var e = m[k];
+      if (!e || typeof e !== "object") return;
+      var at = Number(e.at) || 0;
+      if (!(Number(e.box) >= 1 && Number(e.box) <= 5) || typeof e.due !== "string") {
+        if (e.open) scheduleReview(e, 1, today);
+        else if (Number(e.wrong) > 0) scheduleReview(e, 2, addDaysKey(keyOfTs(at), 3));
+        else { e.box = 0; e.due = ""; e.seenAt = at; }
+        changed = true;
+        return;
+      }
+      if (at > (Number(e.seenAt) || 0)) {
+        if (!e.correct) scheduleReview(e, 1, keyOfTs(at));
+        else if (Number(e.box) >= 1) promoteReview(e, keyOfTs(at));
+        else e.seenAt = at;
+        changed = true;
+      }
+    });
+    if (changed) { try { localStorage.setItem(REVIEW_LS, JSON.stringify(m)); } catch (x) {} }
+    return m;
+  }
+  function reviewItems(which) {
+    var m = syncReviewSchedule(), today = todayKey();
     return Object.keys(m).map(function (k) { var e = m[k]; if (e && typeof e === "object") { e = Object.assign({ key: k }, e); } return e; })
-      .filter(function (e) { return e && Array.isArray(e.options) && e.options.length && typeof e.prompt === "string" && (!onlyOpen || e.open); })
-      .sort(function (a, b) { return (Number(b.wrong) || 0) - (Number(a.wrong) || 0) || (Number(a.at) || 0) - (Number(b.at) || 0); });
+      .filter(function (e) {
+        if (!e || !Array.isArray(e.options) || !e.options.length || typeof e.prompt !== "string") return false;
+        var scheduled = Number(e.box) >= 1;
+        if (which === "due") return scheduled && e.due <= today;
+        if (which === "later") return scheduled && e.due > today;
+        if (which === true) return scheduled;
+        return Number(e.wrong) > 0;
+      })
+      .sort(function (a, b) { return String(a.due).localeCompare(String(b.due)) || (Number(b.wrong) || 0) - (Number(a.wrong) || 0) || (Number(a.at) || 0) - (Number(b.at) || 0); });
+  }
+  function dueLabel(k) {
+    var today = todayKey();
+    if (k <= today) return "due today";
+    if (k === addDaysKey(today, 1)) return "due tomorrow";
+    var d = haDate(k);
+    return "due " + HA_DAYS[(d.getDay() + 6) % 7] + " " + d.getDate() + " " + HA_MONTHS[d.getMonth()];
   }
   function systemOfSlug(slug) {
     var keys = Object.keys(LEARN_SYSTEM_QUIZZES);
@@ -1982,11 +2036,17 @@
     if (diff < 7) return diff + " days ago";
     return "on " + d.getDate() + " " + HA_MONTHS[d.getMonth()];
   }
+  function reviewCardText() {
+    var due = reviewItems("due").length, later = reviewItems("later"), all = reviewItems(true).length;
+    if (due) return { title: due + (due === 1 ? " question" : " questions") + " due today", sub: "Spaced review: questions you got wrong come back at increasing intervals." + (later.length ? " " + later.length + " more coming up." : ""), go: "Start review \u2192" };
+    if (all) return { title: "Nothing due today", sub: "All caught up for today. " + later.length + (later.length === 1 ? " question is" : " questions are") + " coming up" + (later.length ? ", next " + dueLabel(later[0].due) : "") + ".", go: "See review \u2192" };
+    return { title: "Nothing to review yet", sub: "Questions you get wrong in the study quizzes are collected here for spaced review.", go: "See review \u2192" };
+  }
   function buildHomeNext() {
     var host = $("haNext");
     if (!host) return;
     function paint() {
-      var last = recent()[0], open = reviewItems(true), html = "";
+      var last = recent()[0], rc = reviewCardText(), html = "";
       if (last) {
         var title = (PAGES[last.slug] && PAGES[last.slug].title) || last.slug;
         html += '<a class="hn-card hn-card--continue" href="' + esc(href(last.slug)) + '"><span class="hn-kind">Continue where you left off</span>' +
@@ -1999,9 +2059,9 @@
           '<span class="hn-go" aria-hidden="true">Open Learn \u2192</span></a>';
       }
       html += '<a class="hn-card hn-card--review" href="progress#progReviewSec"><span class="hn-kind">Review missed questions</span>' +
-        '<span class="hn-title">' + (open.length ? open.length + (open.length === 1 ? " question" : " questions") + " to review" : "Nothing to review yet") + '</span>' +
-        '<span class="hn-sub">' + (open.length ? "Questions you got wrong come back here, with the answer and explanation." : "Questions you get wrong in the study quizzes are collected here.") + '</span>' +
-        '<span class="hn-go" aria-hidden="true">' + (open.length ? "Start review \u2192" : "See review \u2192") + '</span></a>';
+        '<span class="hn-title">' + esc(rc.title) + '</span>' +
+        '<span class="hn-sub">' + esc(rc.sub) + '</span>' +
+        '<span class="hn-go" aria-hidden="true">' + rc.go + '</span></a>';
       host.innerHTML = html;
     }
     window.addEventListener("storage", paint);
@@ -2011,7 +2071,7 @@
   }
   /* Practise and Saved: review queue and continue cards (same data as Home). */
   function studyCardsHtml(withContinue) {
-    var open = reviewItems(true), last = recent()[0], html = "";
+    var rc = reviewCardText(), last = recent()[0], html = "";
     if (withContinue && last) {
       var title = (PAGES[last.slug] && PAGES[last.slug].title) || last.slug;
       html += '<a class="hn-card hn-card--continue" href="' + esc(href(last.slug)) + '"><span class="hn-kind">Continue where you left off</span>' +
@@ -2019,9 +2079,9 @@
         '<span class="hn-go" aria-hidden="true">Continue \u2192</span></a>';
     }
     html += '<a class="hn-card hn-card--review" href="progress#progReviewSec"><span class="hn-kind">Review missed questions</span>' +
-      '<span class="hn-title">' + (open.length ? open.length + (open.length === 1 ? " question" : " questions") + " to review" : "Nothing to review yet") + '</span>' +
-      '<span class="hn-sub">' + (open.length ? "Questions you got wrong come back here, with the answer and explanation." : "Questions you get wrong in the study quizzes are collected here.") + '</span>' +
-      '<span class="hn-go" aria-hidden="true">' + (open.length ? "Start review \u2192" : "See review \u2192") + '</span></a>';
+      '<span class="hn-title">' + esc(rc.title) + '</span>' +
+      '<span class="hn-sub">' + esc(rc.sub) + '</span>' +
+      '<span class="hn-go" aria-hidden="true">' + rc.go + '</span></a>';
     return html;
   }
   function buildStudyCards(id, withContinue) {
@@ -2082,20 +2142,24 @@
     if (!host) return;
     function quizLink(e) { return esc(e.slug); }
     function paint() {
-      var openAll = reviewItems(true), all = reviewItems(false), st = reviewState, html = "";
+      var openAll = reviewItems("due"), laterAll = reviewItems("later"), all = reviewItems(false), st = reviewState, html = "";
+      var counts = '<dl class="rq-counts"><div class="rq-count"><dt>Due today</dt><dd>' + openAll.length + '</dd></div><div class="rq-count"><dt>Coming up</dt><dd>' + laterAll.length + '</dd></div></dl>';
+      var laterHtml = laterAll.length ? '<details class="rq-later"><summary>Coming up (' + laterAll.length + ')</summary><ul class="rq-list" role="list">' + laterAll.map(function (e) {
+        return '<li class="rq-item"><span class="rq-item-topic">' + esc(e.title || e.slug) + ' \u00b7 box ' + Number(e.box) + ' of 5 \u00b7 ' + esc(dueLabel(e.due)) + '</span><span class="rq-item-q">' + esc(e.prompt) + '</span></li>';
+      }).join("") + "</ul></details>" : "";
       if (st.filter !== "all" && !openAll.some(function (e) { return systemOfSlug(e.slug) === st.filter; })) st.filter = "all";
       var open = st.filter === "all" ? openAll : openAll.filter(function (e) { return systemOfSlug(e.slug) === st.filter; });
       if (st.queue) {
         if (st.pos >= st.queue.length) {
           html = '<div class="rq-card rq-done"><p class="rq-title">Review finished</p>' +
-            '<p class="rq-sub">' + (st.answered ? st.right + " of " + st.answered + " answered correctly this round. " : "No questions were answered this round. ") + (st.queue.length > st.answered ? st.queue.length - st.answered + (st.queue.length - st.answered === 1 ? " answer was" : " answers were") + " only shown, so " + (st.queue.length - st.answered === 1 ? "it stays" : "they stay") + " in the queue. " : "") + "Questions you get right leave the queue; the others stay for next time.</p>" +
+            '<p class="rq-sub">' + (st.answered ? st.right + " of " + st.answered + " answered correctly this round. " : "No questions were answered this round. ") + (st.queue.length > st.answered ? st.queue.length - st.answered + (st.queue.length - st.answered === 1 ? " answer was" : " answers were") + " only shown, so " + (st.queue.length - st.answered === 1 ? "it stays" : "they stay") + " in the queue. " : "") + "Questions you get right move up a box and come back later; wrong answers go back to box 1 and return tomorrow.</p>" +
             '<button type="button" class="ds-btn ds-btn--primary rq-btn" data-rq="back">Back to review list</button></div>';
           host.innerHTML = html;
           return;
         }
         var e = st.queue[st.pos], done = st.picked != null || st.revealed;
         html = '<div class="rq-card"><p class="rq-meta">Question ' + (st.pos + 1) + " of " + st.queue.length + ' \u00b7 ' + esc(e.title || e.slug) +
-          (Number(e.wrong) > 1 ? ' \u00b7 missed ' + Number(e.wrong) + " times" : "") + '</p>' +
+          (Number(e.wrong) > 1 ? ' \u00b7 missed ' + Number(e.wrong) + " times" : "") + ' \u00b7 box ' + (Number(e.box) || 1) + ' of 5</p>' +
           '<p class="rq-prompt">' + esc(e.prompt) + '</p>' + (e.stem ? '<p class="rq-stem">' + esc(e.stem) + '</p>' : "") +
           '<div class="rq-opts" role="group" aria-label="Answer choices">' + e.options.map(function (o, i) {
             var cls = "rq-opt", tag = "";
@@ -2108,10 +2172,12 @@
           }).join("") + "</div>";
         if (done) {
           var ok = st.picked != null && st.picked === e.answer;
-          html += '<div class="rq-fb" role="status"><p class="rq-verdict">' + (st.picked == null ? "Answer shown." : ok ? "\u2713 Correct." : "\u2715 Not quite.") +
+          var fresh = readReviewMap()[e.key] || e;
+        var sched = st.picked == null ? "" : '<p class="rq-sched">' + (ok ? (Number(fresh.box) >= 5 ? "Stays in box 5 of 5. " : "Moved up to box " + Number(fresh.box) + " of 5. ") + "It comes back " + esc(dueLabel(fresh.due).replace(/^due /, "")) + "." : "Back to box 1. It comes back " + esc(dueLabel(fresh.due).replace(/^due /, "")) + ".") + "</p>";
+        html += '<div class="rq-fb" role="status"><p class="rq-verdict">' + (st.picked == null ? "Answer shown." : ok ? "\u2713 Correct." : "\u2715 Not quite.") +
             (st.picked == null && typeof e.choice === "number" && e.options[e.choice] != null ? " Last time you chose: " + esc(e.options[e.choice]) + "." : "") + "</p>" +
             (e.explain ? '<p class="rq-explain">' + esc(e.explain) + "</p>" : "") +
-            (e.takeaway ? '<p class="rq-explain"><strong>Key takeaway:</strong> ' + esc(e.takeaway) + "</p>" : "") + "</div>" +
+            (e.takeaway ? '<p class="rq-explain"><strong>Key takeaway:</strong> ' + esc(e.takeaway) + "</p>" : "") + sched + "</div>" +
             '<div class="rq-actions"><button type="button" class="ds-btn ds-btn--primary rq-btn" data-rq="next">' + (st.pos + 1 < st.queue.length ? "Next question" : "Finish review") + '</button>' +
             '<a class="ds-btn rq-btn" href="' + quizLink(e) + '">Open ' + esc(e.title || e.slug) + "</a></div>";
         } else {
@@ -2123,7 +2189,7 @@
         return;
       }
       if (!open.length) {
-        html = '<p class="rq-empty">' + (all.length ? "\u2713 All caught up. No missed questions are waiting for review." : "No missed questions yet. When you get a question wrong in a study quiz, it is saved here so you can review it later.") + "</p>";
+        html = counts + '<p class="rq-empty">' + (laterAll.length ? "\u2713 Nothing due today. " + laterAll.length + (laterAll.length === 1 ? " question is" : " questions are") + " coming up, next " + esc(dueLabel(laterAll[0].due)) + "." : all.length ? "\u2713 All caught up. No missed questions are waiting for review." : "No missed questions yet. When you get a question wrong in a study quiz, it is saved here and comes back for spaced review: after 1, 3, 7, 14 and 30 days as you keep getting it right.") + "</p>" + laterHtml;
       } else {
         var sysKeys = ["cardiac", "respiratory", "anaesthetics"].filter(function (k) { return openAll.some(function (e) { return systemOfSlug(e.slug) === k; }); });
         var chips = sysKeys.length > 1 ? '<div class="rq-filters" role="group" aria-label="Filter review questions by system">' +
@@ -2132,28 +2198,31 @@
             return '<button type="button" class="rq-chip" data-rq="filter" data-sys="' + f[0] + '" aria-pressed="' + (st.filter === f[0] ? "true" : "false") + '">' + (st.filter === f[0] ? "\u2713 " : "") + esc(f[1]) + " (" + n + ")</button>";
           }).join("") + "</div>" : "";
         var limit = st.showAll ? open.length : 5;
-        html = chips + '<p class="rq-sub">' + open.length + (open.length === 1 ? " question" : " questions") + ' to review. Answer each one again; a correct answer clears it from the queue.</p>' +
+        html = counts + chips + '<p class="rq-sub">' + open.length + (open.length === 1 ? " question" : " questions") + ' due today. Answer each one again; a correct answer moves it up a box, a wrong answer sends it back to box 1.</p>' +
           '<div class="rq-actions"><button type="button" class="ds-btn ds-btn--primary rq-btn" data-rq="start">Start review (' + open.length + ")</button></div>" +
           '<ul class="rq-list" role="list">' + open.slice(0, limit).map(function (e) {
-            return '<li class="rq-item"><span class="rq-item-topic">' + esc(e.title || e.slug) + (Number(e.wrong) > 1 ? ' \u00b7 missed ' + Number(e.wrong) + " times" : "") + '</span><span class="rq-item-q">' + esc(e.prompt) + "</span></li>";
+            return '<li class="rq-item"><span class="rq-item-topic">' + esc(e.title || e.slug) + (Number(e.wrong) > 1 ? ' \u00b7 missed ' + Number(e.wrong) + " times" : "") + ' \u00b7 box ' + (Number(e.box) || 1) + ' of 5</span><span class="rq-item-q">' + esc(e.prompt) + "</span></li>";
           }).join("") + "</ul>" + (open.length > 5 ? (st.showAll ? '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="fewer">Show fewer</button></div>' : '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="more">Show all ' + open.length + " questions</button></div>") : "");
       }
-      html += '<p class="ds-small rq-note">Saved on this device from these study quizzes: Arterial Waveform, HF Notes, MI Timeline, ABG and Acid-Base, Spirometry, V/Q and Oxygen Delivery, Lung Mechanics, Control of Breathing, Inhalational Agents and MAC, IV Kinetics and CSHT, Neuromuscular Blockade, Airway and Ventilation, Local Anaesthetics, and Capnography and Monitoring. Questions that depend on a chart or trace are shown as text only, so open the tool to see it.</p>';
+      if (open.length) html += laterHtml;
+      html += '<p class="ds-small rq-note">Spaced review uses five boxes. A correct answer moves a question up a box, and it comes back after 1, 3, 7, 14 or 30 days. A wrong answer sends it back to box 1. Saved on this device from these study quizzes: Arterial Waveform, HF Notes, MI Timeline, ABG and Acid-Base, Spirometry, V/Q and Oxygen Delivery, Lung Mechanics, Control of Breathing, Inhalational Agents and MAC, IV Kinetics and CSHT, Neuromuscular Blockade, Airway and Ventilation, Local Anaesthetics, and Capnography and Monitoring. Questions that depend on a chart or trace are shown as text only, so open the tool to see it.</p>';
       host.innerHTML = html;
     }
     function saveResult(e, correct) {
       var m = readReviewMap(), rec = m[e.key];
       if (!rec) return;
       rec.at = Date.now();
-      if (correct) { rec.right = (Number(rec.right) || 0) + 1; rec.open = false; rec.correct = true; }
-      else { rec.wrong = (Number(rec.wrong) || 0) + 1; rec.open = true; }
+      rec.correct = !!correct;
+      if (!(Number(rec.box) >= 1)) rec.box = 1;
+      if (correct) { rec.right = (Number(rec.right) || 0) + 1; promoteReview(rec, todayKey()); }
+      else { rec.wrong = (Number(rec.wrong) || 0) + 1; scheduleReview(rec, 1, addDaysKey(todayKey(), 1)); }
       try { localStorage.setItem(REVIEW_LS, JSON.stringify(m)); } catch (x) {}
     }
     host.addEventListener("click", function (ev) {
       var b = ev.target.closest && ev.target.closest("[data-rq]");
       if (!b) return;
       var act = b.getAttribute("data-rq"), st = reviewState;
-      if (act === "start") { st.queue = reviewItems(true); st.pos = 0; st.picked = null; st.revealed = false; st.right = 0; st.answered = 0; }
+      if (act === "start") { st.queue = reviewItems("due").filter(function (x) { return st.filter === "all" || systemOfSlug(x.slug) === st.filter; }); st.pos = 0; st.picked = null; st.revealed = false; st.right = 0; st.answered = 0; }
       else if (act === "pick" && st.queue && st.picked == null && !st.revealed) {
         var e = st.queue[st.pos], i = Number(b.getAttribute("data-i"));
         st.picked = i; st.answered++;

@@ -1360,3 +1360,12 @@ html[data-scheme="dark"] .wg-track { stroke: #2A3A4C; }
 .rq-chip { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font-family: var(--font-sans); font-size: 15px; font-weight: 700; cursor: pointer; }
 .rq-chip[aria-pressed="true"] { border-color: var(--primary); background: var(--chip-bg, #E8EEF0); box-shadow: inset 0 -3px 0 var(--primary); }
 .rq-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.rq-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+.rq-count { padding: 10px 12px; border-radius: 12px; background: var(--chip-bg, #E8EEF0); }
+.rq-count dt { font-size: 13px; font-weight: 700; color: var(--muted); }
+.rq-count dd { margin: 0; font-size: 26px; font-weight: 700; color: var(--text); }
+.rq-count:first-child { border-left: 5px solid var(--primary); }
+.rq-count:last-child { border-left: 5px dashed var(--muted); }
+.rq-later { margin-top: 12px; }
+.rq-later summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.rq-sched { margin: 6px 0 0; font-weight: 700; }
