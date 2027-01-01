@@ -547,10 +547,10 @@
   }
 
   function srcPair(a, au, b, bu) {
-    return '<a href="' + au + '" target="_blank" rel="noopener">' + esc(a) + '</a> · <a href="' + bu + '" target="_blank" rel="noopener">' + esc(b) + '</a>.';
+    return '<a href="' + au + '" target="_blank" rel="noopener">' + esc(a) + '<span class="visually-hidden"> (opens in a new tab)</span></a> · <a href="' + bu + '" target="_blank" rel="noopener">' + esc(b) + '<span class="visually-hidden"> (opens in a new tab)</span></a>.';
   }
   function srcTrio(a, au, b, bu, c, cu) {
-    return '<a href="' + au + '" target="_blank" rel="noopener">' + esc(a) + '</a> · <a href="' + bu + '" target="_blank" rel="noopener">' + esc(b) + '</a> · <a href="' + cu + '" target="_blank" rel="noopener">' + esc(c) + '</a>.';
+    return '<a href="' + au + '" target="_blank" rel="noopener">' + esc(a) + '<span class="visually-hidden"> (opens in a new tab)</span></a> · <a href="' + bu + '" target="_blank" rel="noopener">' + esc(b) + '<span class="visually-hidden"> (opens in a new tab)</span></a> · <a href="' + cu + '" target="_blank" rel="noopener">' + esc(c) + '<span class="visually-hidden"> (opens in a new tab)</span></a>.';
   }
 
   function activeKey() { return displayedPart(); }
