@@ -1174,7 +1174,7 @@ button.ha-cell:focus-visible { outline: 3px solid var(--focus); outline-offset: 
 .ps-today { font-size: 18px; font-weight: 700; }
 .ps-today[data-active="true"]::before { content: "\2713 "; }
 .ps-today[data-active="false"]::before { content: "\25CB "; }
-@media (min-width: 720px) { .ps-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 720px) { .ps-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 
 /* ---------- Topic hubs: per-system quiz progress and tool-card best-score badges (tick + text, colour-blind safe) ---------- */
 .hub-sys-progress {
@@ -1460,3 +1460,11 @@ html[data-scheme="dark"] .wg-track { stroke: #2A3A4C; }
 }
 
 .hub-sys-progress__start { margin: 4px 0 8px; font-family: var(--font-sans); font-size: 14px; line-height: 1.45; color: var(--muted); white-space: normal; }
+
+/* Progress: jump links across the long page */
+.prog-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.prog-jump[hidden] { display: none; }
+.prog-jump a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-family: var(--font-sans); font-size: 14px; font-weight: 700; text-decoration: none; }
+.prog-jump a:hover { border-color: var(--text); text-decoration: underline; }
+#progWeekSec, #progReviewSec, #progInsightsSec, #appProgOverviewSec, #progSumSec { scroll-margin-top: 80px; }
+@media (max-width: 420px) { .prog-jump { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .prog-jump a { padding: 0 4px; text-align: center; line-height: 1.2; } }
