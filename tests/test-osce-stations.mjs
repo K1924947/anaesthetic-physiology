@@ -875,6 +875,8 @@ try {
     check("Mobile " + scheme + " Cauda Equina debrief: >= 10 items covered & zero overflow", mDebrief.covered >= 10 && mDebrief.sw <= mDebrief.vw, mDebrief);
 
     await page.click('[data-back-lobby="1"]');
+    /* Leaving an active station asks for a second tap to confirm. */
+    if (await page.locator('[data-back-lobby="1"]').first().innerText({ timeout: 1000 }).catch(() => "") === "Tap again to leave") await page.locator('[data-back-lobby="1"]').first().click();
     await page.waitForTimeout(150);
     const badgeVisible = await page.locator('[data-station-id="cauda-equina"] .osce-completion-badge').count();
     check("Mobile " + scheme + " lobby: completion badge persisted", badgeVisible === 1, { badgeVisible });
@@ -899,6 +901,8 @@ try {
     check("Mobile " + scheme + " Duty of Candour NLU: >= 8 checklist items covered", candourCov >= 8, { candourCov });
 
     await page.click('[data-back-lobby="1"]');
+    /* Leaving an active station asks for a second tap to confirm. */
+    if (await page.locator('[data-back-lobby="1"]').first().innerText({ timeout: 1000 }).catch(() => "") === "Tap again to leave") await page.locator('[data-back-lobby="1"]').first().click();
     await page.waitForTimeout(100);
     check("Mobile " + scheme + ": zero console/page errors", errors.length === 0, errors);
 
@@ -929,6 +933,8 @@ try {
     check("Desktop " + scheme + " Exam mode: Live Domain Progress Strip hidden", examStripHidden, { examStripHidden });
 
     await page.click('[data-back-lobby="1"]');
+    /* Leaving an active station asks for a second tap to confirm. */
+    if (await page.locator('[data-back-lobby="1"]').first().innerText({ timeout: 1000 }).catch(() => "") === "Tap again to leave") await page.locator('[data-back-lobby="1"]').first().click();
     await page.waitForTimeout(120);
     await page.click('[data-set-mode="practice"]');
     await page.waitForTimeout(120);
@@ -1013,6 +1019,8 @@ try {
 
     /* Return to lobby and capture lobby screenshot with 15 stations + filter pills + persisted badge */
     await page.click('[data-back-lobby="1"]');
+    /* Leaving an active station asks for a second tap to confirm. */
+    if (await page.locator('[data-back-lobby="1"]').first().innerText({ timeout: 1000 }).catch(() => "") === "Tap again to leave") await page.locator('[data-back-lobby="1"]').first().click();
     await page.waitForTimeout(180);
     if (scheme === "light") {
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -1030,6 +1038,10 @@ try {
       const ok = await page.evaluate(() => window.OSCEEngine.getState().messages.length >= 3);
       check("Desktop " + scheme + " smoke " + sid + ": loads & responds", ok, { sid });
       await page.click('[data-back-lobby="1"]');
+    /* Leaving an active station asks for a second tap to confirm. */
+    if (await page.locator('[data-back-lobby="1"]').first().innerText({ timeout: 1000 }).catch(() => "") === "Tap again to leave") await page.locator('[data-back-lobby="1"]').first().click();
+      /* Leaving an active station asks for a second tap to confirm. */
+      if (await page.locator('[data-back-lobby="1"]').first().innerText({ timeout: 1000 }).catch(() => "") === "Tap again to leave") await page.locator('[data-back-lobby="1"]').first().click();
       await page.waitForTimeout(80);
     }
 
@@ -1070,6 +1082,10 @@ try {
       const cov = await page.evaluate((id) => !!window.OSCEEngine.getState().covered[id], expectedId);
       if (!cov) nluMisses.push({ sid, expectedId, utterance });
       await page.click('[data-back-lobby="1"]');
+    /* Leaving an active station asks for a second tap to confirm. */
+    if (await page.locator('[data-back-lobby="1"]').first().innerText({ timeout: 1000 }).catch(() => "") === "Tap again to leave") await page.locator('[data-back-lobby="1"]').first().click();
+      /* Leaving an active station asks for a second tap to confirm. */
+      if (await page.locator('[data-back-lobby="1"]').first().innerText({ timeout: 1000 }).catch(() => "") === "Tap again to leave") await page.locator('[data-back-lobby="1"]').first().click();
       await page.waitForTimeout(30);
     }
     check("Desktop " + scheme + " NLU spoken stress-test: 24/24 natural phrasings across all 15 stations",

@@ -220,8 +220,73 @@
     activeExam: null,  // { zoneId, startedAt, durationMs }
     deteriorationStage: 0,
     showActionLog: false,
-    restartConfirm: false
+    restartConfirm: false,
+    leaveConfirm: false
   };
+
+  /* Reload resume: the active case is kept in sessionStorage (this tab only) so an accidental reload does not lose the attempt. */
+  var SESSION_KEY = "physiolab:v2:a2e.session";
+  var SESSION_FIELDS = ["obs", "measured", "flags", "doneActions", "activeChips", "pendingTests", "readyTests", "harms", "log", "snapshots", "activeTab", "searchQuery", "feedback", "monitorExpanded", "showNewsDrawer", "showTrendPanel", "showTestsPanel", "sbarOpen", "sbarChecks", "sbarDelivered", "sbarResponse", "briefingOpen", "stationSec", "elapsedSec", "oneMinWarned", "timeUp", "instantMode", "posture", "postureApplied", "examinedZones", "examFindings", "deteriorationStage", "showActionLog"];
+
+  function stripTestFns(list) {
+    return (list || []).map(function (t) {
+      var o = {};
+      Object.keys(t).forEach(function (k) { if (typeof t[k] !== "function") o[k] = t[k]; });
+      return o;
+    });
+  }
+
+  function saveSession() {
+    try {
+      if (appState.view !== "active" || !appState.caseObj) { sessionStorage.removeItem(SESSION_KEY); return; }
+      var data = { v: 1, caseId: appState.caseObj.id, savedAt: Date.now(), timerPaused: !!appState.timerPaused };
+      SESSION_FIELDS.forEach(function (k) { data[k] = appState[k]; });
+      data.pendingTests = stripTestFns(appState.pendingTests);
+      data.readyTests = stripTestFns(appState.readyTests);
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+
+  function clearSession() {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+  }
+
+  /* Pending or ready investigations carry an onReady callback that cannot be saved. Find it again by asking the case actions which test they schedule (on a scratch copy, so nothing changes). */
+  function findTestCallback(testId) {
+    var c = appState.caseObj;
+    if (!c || !c.actions) return null;
+    var found = null;
+    var ctx = {};
+    Object.keys(actionCtx).forEach(function (k) { ctx[k] = actionCtx[k]; });
+    ctx.scheduleTest = function (st, cfg) { if (cfg && cfg.id === testId && typeof cfg.onReady === "function") found = cfg.onReady; };
+    ctx.triggerHarm = function () {};
+    ctx.openSbar = function () {};
+    for (var i = 0; i < c.actions.length && !found; i++) {
+      try {
+        var scratch = JSON.parse(JSON.stringify(appState));
+        scratch.pendingTests = [];
+        scratch.readyTests = [];
+        c.actions[i].run(scratch, ctx);
+      } catch (e) {}
+    }
+    return found;
+  }
+
+  function restoreSession(caseId) {
+    var data = null;
+    try { data = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch (e) { data = null; }
+    if (!data || data.v !== 1 || data.caseId !== caseId) return false;
+    startCase(caseId);
+    SESSION_FIELDS.forEach(function (k) { if (data[k] !== undefined) appState[k] = data[k]; });
+    appState.pendingTests = (appState.pendingTests || []).map(function (t) { t.onReady = findTestCallback(t.id); return t; });
+    appState.readyTests = (appState.readyTests || []).map(function (t) { t.onReady = null; return t; });
+    appState.activeExam = null;
+    appState.posturePending = null;
+    appState.timerPaused = true;
+    render();
+    showToast("Case resumed where you left off. The timer is paused; tap Resume to continue.");
+    return true;
+  }
 
   var rootEl, toastEl, liveEl;
   var clockTimer = null;
@@ -723,6 +788,7 @@
     clearTimers();
     recordSnapshot("End of station");
     appState.view = "debrief";
+    clearSession();
     var sc = scoreCase();
     saveCompleted(appState.caseObj.id, {
       pct: sc.pct,
@@ -1012,7 +1078,7 @@
     return '<section class="a2e-cpx-briefing" aria-label="Scenario briefing and station timer">' +
       '<div class="a2e-cpx-topbar">' +
         '<div class="a2e-cpx-id">' +
-          '<button type="button" class="a2e-btn-mini" data-back-chooser="1">← Cases</button>' +
+          '<button type="button" class="a2e-btn-mini" data-back-chooser="1">' + (appState.leaveConfirm ? 'Tap again to leave' : '← Cases') + '</button>' +
           '<div class="a2e-cpx-title-wrap">' +
             '<h2 class="a2e-cpx-title">' + esc(pm.name) + (pm.age ? ' <span class="a2e-cpx-age">(' + esc(pm.age) + ')</span>' : '') + '</h2>' +
             '<span class="a2e-cpx-sub">' + esc(c.setting) + ' · Start NEWS2 ' + startNews + (o.spo2Scale === 2 ? ' (Scale 2)' : '') + '</span>' +
@@ -1935,6 +2001,22 @@
       } else if (btn.dataset.startCase) {
         startCase(btn.dataset.startCase);
       } else if (btn.dataset.backChooser) {
+        /* Leaving an active case loses the attempt, so ask for a second tap once anything has been done. */
+        if (appState.view === "active" && appState.log.length > 1 && !appState.leaveConfirm) {
+          appState.leaveConfirm = true;
+          render();
+          var lb = rootEl.querySelector('[data-back-chooser="1"]');
+          if (lb) lb.focus({ preventScroll: true });
+          showToast("Tap again to leave this case. Your progress in this attempt will be lost.");
+          clearTimeout(appState.leaveConfirmTimer);
+          appState.leaveConfirmTimer = setTimeout(function () {
+            appState.leaveConfirm = false;
+            if (appState.view === "active") render();
+          }, 4000);
+          return;
+        }
+        appState.leaveConfirm = false;
+        clearSession();
         backToChooser();
       } else if (btn.dataset.nextCase) {
         var nid = appState.caseObj ? nextCaseId(appState.caseObj.id) : null;
@@ -2104,6 +2186,7 @@
     if (appState.view === "active" && appState.caseObj && appState.caseObj.id === match.id) {
       return true;
     }
+    if (appState.view === "chooser" && restoreSession(match.id)) return true;
     startCase(match.id);
     return true;
   }
@@ -2115,6 +2198,8 @@
     if (!rootEl) return;
     bindEvents();
     window.addEventListener("hashchange", applyDeepLink);
+    window.addEventListener("pagehide", saveSession);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") saveSession(); });
     if (!applyDeepLink()) render();
   }
 
