@@ -2375,7 +2375,8 @@
       paint();
       var focus = host.querySelector(".rq-prompt, .rq-title, [data-rq='start']");
       if (act === "filter") focus = host.querySelector('.rq-chip[data-sys="' + st.filter + '"]');
-      if (focus && act !== "pick" && act !== "reveal") { focus.setAttribute("tabindex", "-1"); try { focus.focus({ preventScroll: true }); } catch (x) {} }
+      if (act === "pick" || act === "reveal") focus = host.querySelector(".rq-fb");
+      if (focus) { focus.setAttribute("tabindex", "-1"); try { focus.focus({ preventScroll: act === "pick" || act === "reveal" }); } catch (x) {} }
     });
     window.addEventListener("storage", function () { if (!reviewState.queue) paint(); });
     paint();
