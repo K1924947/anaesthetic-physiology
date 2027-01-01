@@ -862,9 +862,9 @@ try {
     const scanDone = await page.evaluate(() => !!window.OSCEEngine.getState().examsDone["ex-bladder-scan"]);
     check("Mobile " + scheme + " Cauda Equina exam: Post-void bladder scan completed", scanDone, { scanDone });
 
-    /* End station & check debrief + persisted lobby badge */
+    /* Finish & mark, then check debrief + persisted lobby badge */
     await page.click('[data-end-station="1"]');
-    /* End station asks for a second tap to confirm. */
+    /* Finish & mark asks for a second tap to confirm. */
     if (await page.locator('[data-end-station="1"][data-confirm-end="1"]').count()) await page.locator('[data-end-station="1"]').first().click();
     await page.waitForTimeout(180);
     const mDebrief = await page.evaluate(() => ({
@@ -1005,7 +1005,7 @@ try {
     await page.waitForTimeout(1650);
 
     await page.click('[data-end-station="1"]');
-    /* End station asks for a second tap to confirm. */
+    /* Finish & mark asks for a second tap to confirm. */
     if (await page.locator('[data-end-station="1"][data-confirm-end="1"]').count()) await page.locator('[data-end-station="1"]').first().click();
     await page.waitForTimeout(180);
     const dDebrief = await page.evaluate(() => ({
@@ -1101,7 +1101,7 @@ try {
     await page.click('#osceTextForm button[type="submit"]');
     await page.waitForTimeout(40);
     await page.click('[data-end-station="1"]');
-    /* End station asks for a second tap to confirm. */
+    /* Finish & mark asks for a second tap to confirm. */
     if (await page.locator('[data-end-station="1"][data-confirm-end="1"]').count()) await page.locator('[data-end-station="1"]').first().click();
     await page.waitForTimeout(140);
 

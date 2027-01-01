@@ -648,7 +648,7 @@
         }
         if (state.remainingSec === 0) {
           playWarningChime();
-          showToast("Time is up (8:00). Select Finish & Mark Scheme, or End station, to review your debrief.");
+          showToast("Time is up (8:00). Select Finish & mark to review your debrief.");
           announce("Time is up.");
         }
         var tEl = document.getElementById("osceTimerVal");
@@ -754,14 +754,18 @@
     state.examsRunning[examId] = true;
     render();
 
-    setTimeout(function () {
+    var examStation = state.station;
+    var finishExamCheck = function () {
+      if (state.station !== examStation || state.view !== "station") return;
+      if (state.paused) { setTimeout(finishExamCheck, 250); return; }
       state.examsRunning[examId] = false;
       state.examsDone[examId] = true;
       state.covered[exam.checklistId] = true;
       render();
       showToast("Completed: " + exam.title);
       announce(exam.title + " completed. " + exam.finding);
-    }, 1500);
+    };
+    setTimeout(finishExamCheck, 1500);
   }
 
   function endConfirmActive() {
@@ -1194,7 +1198,8 @@
       (state.remainingSec === 0 ? " is-expired" : "");
     var examCount = Object.keys(state.examsDone).length;
 
-    return '<div class="osce-topbar">' +
+    return '<div class="osce-station-shell">' +
+      '<div class="osce-topbar">' +
       '<div class="osce-topbar-left">' +
         '<button type="button" class="osce-btn" data-back-lobby="1">' + (state.leaveConfirm ? 'Tap again to leave' : 'Stations') + '</button>' +
         '<h2 class="osce-topbar-title">' + esc(st.title) + '</h2>' +
@@ -1211,7 +1216,6 @@
         '<button type="button" class="osce-btn" data-toggle-voice="1" aria-pressed="' + state.voiceEnabled + '">Voice: ' + (state.voiceEnabled ? 'On' : 'Off') + '</button>' +
         '<button type="button" class="osce-btn" data-cycle-speed="1" aria-label="Patient speech speed">' + 'Speed: ' + state.speechRate.toFixed(state.speechRate === 1.15 ? 2 : 1) + 'x</button>' +
         renderReplayButton() +
-        '<button type="button" class="osce-btn osce-btn-accent" data-end-station="1"' + (endConfirmActive() ? ' data-confirm-end="1"' : '') + '>' + (endConfirmActive() && state.remainingSec > 0 ? 'Tap again to finish' : 'End station') + '</button>' +
       '</div>' +
     '</div>' +
 
@@ -1230,7 +1234,7 @@
         '<button type="button" role="tab" id="osceTabTalk" class="osce-tab" data-switch-tab="talk" aria-selected="' + (state.tab === "talk") + '" aria-controls="oscePanelTalk" tabindex="' + (state.tab === "talk" ? "0" : "-1") + '">1. Talk</button>' +
         '<button type="button" role="tab" id="osceTabExam" class="osce-tab" data-switch-tab="exam" aria-selected="' + (state.tab === "exam") + '" aria-controls="oscePanelExam" tabindex="' + (state.tab === "exam" ? "0" : "-1") + '">2. Obs &amp; Exam (' + examCount + '/' + st.exams.length + ')</button>' +
       '</div>' +
-      '<button type="button" class="osce-btn osce-btn-accent osce-finish-btn" data-end-station="1"' + (endConfirmActive() ? ' data-confirm-end="1"' : '') + '>' + (endConfirmActive() && state.remainingSec > 0 ? 'Tap again to finish' : 'Finish &amp; Mark Scheme') + '</button>' +
+      '<button type="button" class="osce-btn osce-btn-accent osce-finish-btn" data-end-station="1"' + (endConfirmActive() ? ' data-confirm-end="1"' : '') + '>' + (endConfirmActive() && state.remainingSec > 0 ? 'Tap again to finish' : 'Finish &amp; mark') + '</button>' +
     '</div>' +
 
     renderProgressStrip(st) +
@@ -1239,6 +1243,16 @@
     '</div>' +
     '<div id="oscePanelExam" class="osce-tabpanel" role="tabpanel" aria-labelledby="osceTabExam" tabindex="0"' + (state.tab === "exam" ? "" : " hidden") + '>' +
       renderExamPhase(st) +
+    '</div>' +
+    (state.paused
+      ? '<div class="osce-pause-overlay" id="oscePauseOverlay">' +
+          '<div class="osce-pause-card" role="dialog" aria-modal="true" aria-labelledby="oscePauseTitle" aria-describedby="oscePauseText">' +
+            '<p class="osce-pause-title" id="oscePauseTitle"><span aria-hidden="true">\u275A\u275A</span> Station paused</p>' +
+            '<p class="osce-pause-text" id="oscePauseText">The timer and the conversation are on hold. Nothing you do counts until you resume.</p>' +
+            '<button type="button" class="osce-btn osce-btn-primary osce-pause-resume" data-toggle-pause="1" id="oscePauseResume">\u25B6 Resume station</button>' +
+          '</div>' +
+        '</div>'
+      : '') +
     '</div>';
   }
 
@@ -1524,6 +1538,35 @@
     }
   }
 
+  function stationPaused() {
+    return state.view === "station" && !!state.paused;
+  }
+
+  function blockWhilePaused(e) {
+    if (!stationPaused()) return;
+    var t = e.target;
+    if (t && t.closest && t.closest("#oscePauseResume")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var rb = document.getElementById("oscePauseResume");
+    if (rb && e.type !== "submit") rb.focus({ preventScroll: true });
+  }
+
+  function trapPauseFocus(e) {
+    if (!stationPaused()) return;
+    if (e.key === "Tab") {
+      e.preventDefault();
+      var rb = document.getElementById("oscePauseResume");
+      if (rb) rb.focus({ preventScroll: true });
+    }
+  }
+
+  function focusPauseResume() {
+    if (!stationPaused()) return;
+    var rb = document.getElementById("oscePauseResume");
+    if (rb) { try { rb.focus({ preventScroll: true }); } catch (err) { rb.focus(); } }
+  }
+
   function onRootClick(e) {
     var btn = e.target.closest("button");
     if (!btn) return;
@@ -1599,10 +1642,18 @@
     }
     if (btn.dataset.togglePause) {
       state.paused = !state.paused;
+      if (state.paused) {
+        stopListening();
+        stopSpeaking();
+      }
       render();
-      announce(state.paused ? "Timer paused at " + formatTime(state.remainingSec) + "." : "Timer resumed.");
-      var pb = document.querySelector('[data-toggle-pause="1"]');
-      if (pb && pb.focus) pb.focus();
+      announce(state.paused ? "Station paused at " + formatTime(state.remainingSec) + " remaining. Actions are blocked until you resume." : "Station resumed.");
+      if (state.paused) {
+        focusPauseResume();
+      } else {
+        var pb = document.querySelector('.osce-pause-btn[data-toggle-pause="1"]');
+        if (pb && pb.focus) pb.focus();
+      }
       return;
     }
     if (btn.dataset.toggleStuck) {
@@ -1728,8 +1779,9 @@
     state.paused = true;
     stopSpeaking();
     render();
-    showToast("Station resumed where you left off. The timer is paused; tap Resume to continue.");
-    announce("Station resumed. The timer is paused.");
+    showToast("Station resumed where you left off. The station is paused; press Resume station to continue.");
+    announce("Station resumed where you left off. It is paused, and actions are blocked until you resume.");
+    focusPauseResume();
     return true;
   }
 
@@ -1769,7 +1821,12 @@
   function init() {
     initSpeechRecognition();
     var root = document.getElementById("osceApp");
-    if (root) root.addEventListener("click", onRootClick);
+    if (root) {
+      root.addEventListener("click", onRootClick);
+      root.addEventListener("click", blockWhilePaused, true);
+      root.addEventListener("submit", blockWhilePaused, true);
+      root.addEventListener("keydown", trapPauseFocus, true);
+    }
     /* Warm up voices list in Chrome/Safari */
     try {
       if (global.speechSynthesis && global.speechSynthesis.getVoices) {
