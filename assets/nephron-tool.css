@@ -565,3 +565,17 @@
 }
 .nt-flow-actions .pt-btn { min-width: 96px; min-height: 44px; }
 .nt-arrow-note { margin: 8px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--text); }
+
+.nt-seg-hit.is-hot .nt-seg-focus {
+  stroke: var(--nt-blue, #184A63);
+  stroke-dasharray: 6 3;
+}
+.nt-label {
+  cursor: pointer;
+  outline: none;
+}
+.nt-label:focus-visible,
+.nt-label.is-hot {
+  font-weight: 700;
+  text-decoration: underline;
+}
