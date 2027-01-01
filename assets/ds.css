@@ -1470,3 +1470,9 @@ html[data-scheme="dark"] .wg-track { stroke: #2A3A4C; }
 @media (max-width: 420px) { .prog-jump { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .prog-jump a { padding: 0 4px; text-align: center; line-height: 1.2; } }
 
 .profile-backup-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Friday sweep wave 2: the focused skip link sat behind the sticky top bar (z-index 55). */
+.skip-link:focus,
+.skip-link:focus-visible { z-index: 80; }
+/* Friday sweep wave 2: scrollable tables that can take keyboard focus show a focus ring. */
+.nums-table-wrap[tabindex="0"]:focus-visible { outline: 3px solid var(--focus, #005A9E); outline-offset: 2px; }
