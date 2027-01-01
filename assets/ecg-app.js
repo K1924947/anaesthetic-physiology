@@ -8726,7 +8726,7 @@ function renderActions() {
   host.querySelectorAll(".act-btn").forEach(function (b) { b.addEventListener("click", function () { if (b.dataset.a === "shock") { openShockChooser(b); return; } if (b.dataset.a === "assess") { assessFromButton(); return; } doAction(b.dataset.a); }); });
   var skipHost = $("scnSkipHost");
   if (skipHost) {
-    skipHost.innerHTML = "<button type='button' class='scn-skip' id='scnSkip' aria-label='Skip time, advances the clock by 1 minute, not an algorithm action'" + (SIM.done ? " disabled" : "") + ">Skip time</button>";
+    skipHost.innerHTML = "<button type='button' class='scn-skip' id='scnSkip' aria-label='Skip time, advances the clock by 1 minute, not an algorithm action'" + (SIM.done ? " disabled" : "") + ">Skip 1 min</button>";
     $("scnSkip").addEventListener("click", function () { doAction("skip"); });
   }
   var ffHost = $("scnFfHost");
@@ -9123,6 +9123,26 @@ function renderVitals() {
   var cells = [["Pulse", (v.pulse || "") + (SIM.pulse && !/Not yet/.test(v.pulse) ? rate : "")], ["Blood pressure", v.bp], ["Conscious level", v.consc], ["Life-threatening features", v.threats]];
   $("scnVitals").innerHTML = cells.map(function (c) { return "<div class='stat'><div class='stat-val'>" + esc(c[1]) + "</div><div class='stat-label'>" + c[0] + "</div></div>"; }).join("");
 }
+
+/* Round 3: phones show compact chips for total time and shocks. The full status text stays in #scnClock for screen readers. */
+function paintPhoneTimeChips() {
+  var row = document.querySelector(".scn-clock-row");
+  if (!row || !SIM) return;
+  var el = $("scnTimeChips");
+  if (!el) {
+    el = document.createElement("span");
+    el.id = "scnTimeChips";
+    el.className = "scn-time-chips";
+    el.setAttribute("aria-hidden", "true");
+    var skip = $("scnSkipHost");
+    if (skip && skip.parentNode === row) row.insertBefore(el, skip);
+    else row.appendChild(el);
+  }
+  var clockIcon = "<svg class='scn-time-chip-icon' viewBox='0 0 16 16' width='14' height='14' aria-hidden='true' focusable='false'><circle cx='8' cy='8' r='6.2' fill='none' stroke='currentColor' stroke-width='1.6'/><path d='M8 4.6 V8 L10.4 9.4' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round'/></svg>";
+  var shockIcon = "<svg class='scn-time-chip-icon' viewBox='0 0 16 16' width='14' height='14' aria-hidden='true' focusable='false'><path d='M9.2 1.4 L3.6 8.6 H7.4 L6.6 14.6 L12.6 6.8 H8.6 Z' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linejoin='round'/></svg>";
+  el.innerHTML = "<span class='scn-time-chip'>" + clockIcon + "<span>Time " + esc(mmss(SIM.clock)) + "</span></span>"
+    + "<span class='scn-time-chip'>" + shockIcon + "<span>Shocks " + esc(String(SIM.nShocks)) + "</span></span>";
+}
 function renderClock() {
   if (!SIM) return;
   var txt = "Time " + mmss(SIM.clock);
@@ -9134,6 +9154,7 @@ function renderClock() {
     if (shot) {
       shot.hidden = false;
       shot.textContent = left > 0 ? mmss(left) : "0:00";
+      shot.setAttribute("data-cycle", "CPR cycle " + SIM.cycleCount);
       shot.setAttribute("aria-label", left > 0 ? "CPR cycle time remaining " + mmss(left) : "CPR cycle complete");
     }
   } else {
@@ -9142,6 +9163,7 @@ function renderClock() {
   }
   txt += " · Shocks delivered " + SIM.nShocks;
   $("scnClock").textContent = txt;
+  paintPhoneTimeChips();
   document.querySelectorAll(".act-btn[data-a='ff']").forEach(function (btn) {
     var lab = ffButtonLabel();
     var off = !cprCycleRunning();

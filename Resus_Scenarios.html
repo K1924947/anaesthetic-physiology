@@ -1676,6 +1676,43 @@ body.scn-case-running .scn-about .scn-review-note { display: none; }
 .scn-glance-time { font-variant-numeric: tabular-nums; font-weight: 700; margin-right: 2px; }
 .scn-glance-empty, .scn-glance-more, .scn-glance-nr { margin: 4px 0 0; font-size: 14px; }
 .scn-glance-nr { grid-column: 1 / -1; }
+
+/* Round 3: phone running case. One time hierarchy, less space above the monitor, compact dock. */
+.scn-time-chips { display: none; }
+@media (max-width: 720px) {
+  body.scn-case-running .page { padding-top: 4px; }
+  body.scn-case-running .site-header.tool-view-header { margin-bottom: 0; padding-top: 0; }
+  body.scn-case-running .graph-card.scn-card-main { padding: 8px 10px; }
+  body.scn-case-running .scn-card-main .strip-title { font-size: 17px; line-height: 1.2; }
+  body.scn-case-running .scn-card-main > .strip-head { margin-bottom: 2px; }
+  body.scn-case-running #scnClock.scn-clock {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  body.scn-case-running .scn-clock-row { flex-wrap: nowrap; align-items: center; gap: 6px; margin: 4px 0 0; }
+  body.scn-case-running .scn-clock-row .scn-shot-clock {
+    flex: none; flex-direction: column; align-items: flex-start; justify-content: center;
+    min-width: 0; min-height: 44px; padding: 2px 10px; border-radius: 12px; gap: 1px;
+    font-size: 26px; line-height: 1;
+  }
+  body.scn-case-running .scn-clock-row .scn-shot-clock::after {
+    content: attr(data-cycle); font-size: 11px; font-weight: 700; line-height: 1.1; letter-spacing: 0;
+  }
+  body.scn-case-running .scn-time-chips { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+  body.scn-case-running .scn-time-chip {
+    display: inline-flex; align-items: center; gap: 3px; min-height: 28px; padding: 2px 7px;
+    border: 1.5px solid var(--text); border-radius: 999px; background: var(--surface); color: var(--text);
+    font-family: var(--font-sans); font-size: 12px; font-weight: 700; line-height: 1.1; white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  body.scn-case-running .scn-time-chip-icon { flex: none; display: block; width: 14px; height: 14px; max-width: 14px; max-height: 14px; }
+  body.scn-case-running .scn-clock-row .scn-skip { flex: none; min-height: 44px; padding: 4px 8px; font-size: 13px; white-space: nowrap; }
+  body.scn-case-running .scn-last-fb { margin-top: 4px; padding: 3px 8px; font-size: 13px; line-height: 1.25; }
+  body.scn-case-running .scn-card-main > .defib-mon { margin-top: 4px; }
+  body.scn-case-running .scn-actions-card.pl-dock { padding: 4px 8px; }
+  body.scn-case-running .pl-dock .act-ff-primary { min-height: 44px; }
+  body.scn-case-running .pl-dock .pl-act-tabs { margin-top: 4px; }
+}
 /* Round 2: missed key steps beside the debrief score, and the latest feedback kept under the clock on phones */
 .scn-score-missed { display: flex; align-items: baseline; gap: 6px; margin: -4px 0 10px; font-family: var(--font-sans); font-size: 17px; font-weight: 700; }
 .scn-score-missed-mark { flex: none; }
