@@ -2031,7 +2031,7 @@
         '<div class="nt-facts">' +
           '<div class="nt-fact"><span class="nt-fact-label">Reabsorbs</span><span class="nt-fact-value">' + esc(seg.reabsorbs) + '</span></div>' +
           '<div class="nt-fact"><span class="nt-fact-label">Secretes</span><span class="nt-fact-value">' + esc(seg.secretes) + '</span></div>' +
-          '<div class="nt-fact"><span class="nt-fact-label">Water permeability</span><span class="nt-fact-value">' + esc(seg.water) + '</span></div>' +
+          '<div class="nt-fact"><span class="nt-fact-label">Water permeability</span><span class="nt-fact-value">' + esc(seg.waterPerm) + '</span></div>' +
           '<div class="nt-fact"><span class="nt-fact-label">Hormonal control</span><span class="nt-fact-value">' + esc(seg.hormones) + '</span></div>' +
         '</div>' +
         '<p class="nt-pearl"><strong>Clinical pearl:</strong> ' + esc(seg.pearl) + '</p>';
