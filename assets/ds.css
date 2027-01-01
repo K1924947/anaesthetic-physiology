@@ -1247,3 +1247,21 @@ button.ha-cell:focus-visible { outline: 3px solid var(--focus); outline-offset: 
   font-weight: 700;
 }
 .hub-done-pill__icon { color: var(--primary); font-weight: 700; }
+
+/* Friday sweep: phones held sideways are wider than 720 px, so repeat the phone
+   44 px tap targets for landscape touch screens with a short viewport. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  html.app-frame .page-tool .try-btn,
+  html.app-frame .page-tool .tool-btn,
+  html.app-frame .page-tool .ecgc-btn,
+  html.app-frame .page-tool .phase-btn,
+  html.app-frame .page-tool .mm-btn,
+  html.app-frame .page-tool .test-banner-cta,
+  html.app-frame .page-tool .seg button,
+  html.app-frame .page-tool .revise-tabs [role="tab"],
+  html.app-frame .page-tool .lead-btn,
+  html.app-frame .page-tool select,
+  html.app-frame .page-tool input[type="range"] {
+    min-height: 44px;
+  }
+}

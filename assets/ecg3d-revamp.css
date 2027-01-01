@@ -735,3 +735,30 @@ body.ecg3d-fs-fallback #tool .lead-closeup-gain {
     color: #111;
   }
 }
+
+/* Friday sweep: the invisible 44 px hit area round each lead pill, also on phones held sideways. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .page-ecg3d-revamp button.lbl.lead::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    transform: translate(-50%, -50%);
+    background: transparent;
+  }
+  .page-ecg3d-revamp .stage-bar .show-btn,
+  .page-ecg3d-revamp .fs-btn,
+  .page-ecg3d-revamp .fs-exit-btn,
+  .page-ecg3d-revamp .stage-info-btn,
+  .page-ecg3d-revamp .step-nav,
+  .page-ecg3d-revamp .step-chip,
+  .page-ecg3d-revamp .key-open-btn,
+  .page-ecg3d-revamp .ecg12-hit,
+  .page-ecg3d-revamp .view-btn,
+  .page-ecg3d-revamp .toggle-btn,
+  .page-ecg3d-revamp select,
+  .page-ecg3d-revamp .ecg12-about summary,
+  .page-ecg3d-revamp .revise-sources summary { min-height: 44px; }
+}

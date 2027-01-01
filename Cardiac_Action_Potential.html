@@ -301,7 +301,7 @@ html[data-scheme="dark"] .qr-badge.is-wrong { color: #160912; }
 .qr-rev-exp p { margin: 4px 0; font-size: 13.5px; line-height: 1.45; }
 
 /* Phone touch targets (mobile polish): scenario and Try this buttons reach 44 px tall. */
-@media (max-width: 699px) {
+@media (max-width: 699px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .scen-btn, .try-btn { min-height: 44px; }
 }
 @media (max-width: 699px) {
