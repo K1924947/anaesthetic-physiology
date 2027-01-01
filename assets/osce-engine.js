@@ -697,6 +697,7 @@
     stopListening();
     stopSpeaking();
     state.station = found;
+    state.leaveConfirm = false;
     state.view = "station";
     try {
       var targetHash = "#station=" + encodeURIComponent(found.id);
@@ -770,6 +771,7 @@
   function endStation() {
     if (!state.station) return;
     if (state.view === "debrief") return; // already finished: never log the same run twice
+    clearOsceSession();
     stopListening();
     stopSpeaking();
     clearTimer();
@@ -787,6 +789,7 @@
   }
 
   function returnToLobby() {
+    clearOsceSession();
     stopListening();
     stopSpeaking();
     clearTimer();
@@ -1193,7 +1196,7 @@
 
     return '<div class="osce-topbar">' +
       '<div class="osce-topbar-left">' +
-        '<button type="button" class="osce-btn" data-back-lobby="1">Stations</button>' +
+        '<button type="button" class="osce-btn" data-back-lobby="1">' + (state.leaveConfirm ? 'Tap again to leave' : 'Stations') + '</button>' +
         '<h2 class="osce-topbar-title">' + esc(st.title) + '</h2>' +
       '</div>' +
       '<div class="osce-topbar-controls">' +
@@ -1565,6 +1568,22 @@
       return;
     }
     if (btn.dataset.backLobby) {
+      /* Leaving an active station loses the conversation, so ask for a second tap once the student has said or done something. */
+      var osceProgress = state.view === "station" && (state.messages.length > 1 || Object.keys(state.examsDone || {}).length > 0);
+      if (osceProgress && !state.leaveConfirm) {
+        state.leaveConfirm = true;
+        render();
+        var lv = document.querySelector('[data-back-lobby="1"]');
+        if (lv && lv.focus) lv.focus({ preventScroll: true });
+        showToast("Tap again to leave this station. Your progress in this attempt will be lost.");
+        clearTimeout(state.leaveConfirmTimer);
+        state.leaveConfirmTimer = setTimeout(function () {
+          state.leaveConfirm = false;
+          if (state.view === "station") render();
+        }, 4000);
+        return;
+      }
+      state.leaveConfirm = false;
       returnToLobby();
       return;
     }
@@ -1682,6 +1701,38 @@
     return null;
   }
 
+  /* Reload resume: the active station is kept in sessionStorage (this tab only) so an accidental reload does not lose the conversation. */
+  var OSCE_SESSION_KEY = "physiolab:v1:osce.session";
+  var OSCE_SESSION_FIELDS = ["mode", "tab", "briefOpen", "hintsOpen", "progressStripOpen", "expression", "remainingSec", "warnedOneMin", "messages", "covered", "usedPrompts", "examsDone", "fallbackIdx", "stuckHintsOpen"];
+
+  function saveOsceSession() {
+    try {
+      if (state.view !== "station" || !state.station) { sessionStorage.removeItem(OSCE_SESSION_KEY); return; }
+      var data = { v: 1, stationId: state.station.id, savedAt: Date.now() };
+      OSCE_SESSION_FIELDS.forEach(function (k) { data[k] = state[k]; });
+      sessionStorage.setItem(OSCE_SESSION_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+
+  function clearOsceSession() {
+    try { sessionStorage.removeItem(OSCE_SESSION_KEY); } catch (e) {}
+  }
+
+  function restoreOsceSession(stationId) {
+    var data = null;
+    try { data = JSON.parse(sessionStorage.getItem(OSCE_SESSION_KEY) || "null"); } catch (e) { data = null; }
+    if (!data || data.v !== 1 || data.stationId !== stationId) return false;
+    startStation(stationId);
+    OSCE_SESSION_FIELDS.forEach(function (k) { if (data[k] !== undefined) state[k] = data[k]; });
+    state.examsRunning = {};
+    state.paused = true;
+    stopSpeaking();
+    render();
+    showToast("Station resumed where you left off. The timer is paused; tap Resume to continue.");
+    announce("Station resumed. The timer is paused.");
+    return true;
+  }
+
   function applyDeepLink() {
     var id = getDeepLinkStationId();
     if (!id) {
@@ -1710,6 +1761,7 @@
     if (state.view === "station" && state.station && state.station.id === match.id) {
       return true;
     }
+    if (state.view === "lobby" && restoreOsceSession(match.id)) return true;
     startStation(match.id);
     return true;
   }
@@ -1725,6 +1777,8 @@
       }
     } catch (e) {}
     global.addEventListener("hashchange", applyDeepLink);
+    global.addEventListener("pagehide", saveOsceSession);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") saveOsceSession(); });
     if (!applyDeepLink()) render();
   }
 
