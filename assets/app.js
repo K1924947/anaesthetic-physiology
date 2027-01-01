@@ -2273,11 +2273,12 @@
   }
 
   /* Review session state lives only while the Progress page is open. */
-  var reviewState = { queue: null, pos: 0, picked: null, revealed: false, right: 0, answered: 0, filter: "all", showAll: false };
+  var reviewState = { queue: null, pos: 0, picked: null, revealed: false, right: 0, answered: 0, filter: "all", showAll: false, early: false };
   function buildReviewQueue() {
     var host = $("progReview");
     if (!host) return;
     function quizLink(e) { return esc(e.slug); }
+    function earlyBtn(later) { return later.length ? '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="early">Practise coming up early (' + later.length + ')</button></div>' : ""; }
     function paint() {
       var openAll = reviewItems("due"), laterAll = reviewItems("later"), all = reviewItems(false), st = reviewState, html = "";
       var counts = all.length ? '<dl class="rq-counts"><div class="rq-count"><dt>Due today</dt><dd>' + openAll.length + '</dd></div><div class="rq-count"><dt>Coming up</dt><dd>' + laterAll.length + '</dd></div></dl>' : "";
@@ -2289,14 +2290,14 @@
       if (st.queue) {
         if (st.pos >= st.queue.length) {
           html = '<div class="rq-card rq-done"><p class="rq-title">Review finished</p>' +
-            '<p class="rq-sub">' + (st.answered ? st.right + " of " + st.answered + " answered correctly this round. " : "No questions were answered this round. ") + (st.queue.length > st.answered ? st.queue.length - st.answered + (st.queue.length - st.answered === 1 ? " answer was" : " answers were") + " only shown, so " + (st.queue.length - st.answered === 1 ? "it stays" : "they stay") + " in the queue. " : "") + "Questions you get right move up a box and come back later; wrong answers go back to box 1 and return tomorrow.</p>" +
+            '<p class="rq-sub">' + (st.answered ? st.right + " of " + st.answered + " answered correctly this round. " : "No questions were answered this round. ") + (st.queue.length > st.answered ? st.queue.length - st.answered + (st.queue.length - st.answered === 1 ? " answer was" : " answers were") + " only shown, so " + (st.queue.length - st.answered === 1 ? "it stays" : "they stay") + " in the queue. " : "") + (st.early ? "Early practice: questions you get right keep their box and due date; wrong answers go back to box 1 and return tomorrow." : "Questions you get right move up a box and come back later; wrong answers go back to box 1 and return tomorrow.") + "</p>" +
             '<button type="button" class="ds-btn ds-btn--primary rq-btn" data-rq="back">Back to review list</button></div>';
           host.innerHTML = html;
           return;
         }
         var e = st.queue[st.pos], done = st.picked != null || st.revealed;
         html = '<div class="rq-card"><p class="rq-meta">Question ' + (st.pos + 1) + " of " + st.queue.length + ' \u00b7 ' + esc(e.title || e.slug) +
-          (Number(e.wrong) > 1 ? ' \u00b7 missed ' + Number(e.wrong) + " times" : "") + ' \u00b7 box ' + (Number(e.box) || 1) + ' of 5</p>' +
+          (Number(e.wrong) > 1 ? ' \u00b7 missed ' + Number(e.wrong) + " times" : "") + ' \u00b7 box ' + (Number(e.box) || 1) + ' of 5' + (st.early ? ' \u00b7 early practice' : '') + '</p>' +
           '<p class="rq-prompt">' + esc(e.prompt) + '</p>' + (e.stem ? '<p class="rq-stem">' + esc(e.stem) + '</p>' : "") +
           '<div class="rq-opts" role="group" aria-label="Answer choices">' + e.options.map(function (o, i) {
             var cls = "rq-opt", tag = "";
@@ -2310,7 +2311,8 @@
         if (done) {
           var ok = st.picked != null && st.picked === e.answer;
           var fresh = readReviewMap()[e.key] || e;
-        var sched = st.picked == null ? "" : '<p class="rq-sched">' + (ok ? (Number(fresh.box) >= 5 ? "Stays in box 5 of 5. " : "Moved up to box " + Number(fresh.box) + " of 5. ") + "It comes back " + esc(dueLabel(fresh.due).replace(/^due /, "")) + "." : "Back to box 1. It comes back " + esc(dueLabel(fresh.due).replace(/^due /, "")) + ".") + "</p>";
+        var earlyOk = st.early && ok;
+        var sched = st.picked == null ? "" : earlyOk ? '<p class="rq-sched">Early practice: it stays in box ' + (Number(fresh.box) || 1) + ' of 5 and still comes back ' + esc(dueLabel(fresh.due).replace(/^due /, "")) + '.</p>' : '<p class="rq-sched">' + (ok ? (Number(fresh.box) >= 5 ? "Stays in box 5 of 5. " : "Moved up to box " + Number(fresh.box) + " of 5. ") + "It comes back " + esc(dueLabel(fresh.due).replace(/^due /, "")) + "." : "Back to box 1. It comes back " + esc(dueLabel(fresh.due).replace(/^due /, "")) + ".") + "</p>";
         html += '<div class="rq-fb" role="status"><p class="rq-verdict">' + (st.picked == null ? "Answer shown." : ok ? "\u2713 Correct." : "\u2715 Not quite.") +
             (st.picked == null && typeof e.choice === "number" && e.options[e.choice] != null ? " Last time you chose: " + esc(e.options[e.choice]) + "." : "") + "</p>" +
             (e.explain ? '<p class="rq-explain">' + esc(e.explain) + "</p>" : "") +
@@ -2326,7 +2328,7 @@
         return;
       }
       if (!open.length) {
-        html = counts + '<p class="rq-empty">' + (laterAll.length ? "\u2713 Nothing due today. " + laterAll.length + (laterAll.length === 1 ? " question is" : " questions are") + " coming up, next " + esc(dueLabel(laterAll[0].due)) + "." : all.length ? "\u2713 All caught up. No missed questions are waiting for review." : "No missed questions yet. When you get a question wrong in a study quiz, it is saved here and comes back for spaced review: after 1, 3, 7, 14 and 30 days as you keep getting it right.") + "</p>" + laterHtml;
+        html = counts + '<p class="rq-empty">' + (laterAll.length ? "\u2713 Nothing due today. " + laterAll.length + (laterAll.length === 1 ? " question is" : " questions are") + " coming up, next " + esc(dueLabel(laterAll[0].due)) + "." : all.length ? "\u2713 All caught up. No missed questions are waiting for review." : "No missed questions yet. When you get a question wrong in a study quiz, it is saved here and comes back for spaced review: after 1, 3, 7, 14 and 30 days as you keep getting it right.") + "</p>" + laterHtml + earlyBtn(laterAll);
       } else {
         var sysKeys = ["cardiac", "respiratory", "anaesthetics"].filter(function (k) { return openAll.some(function (e) { return systemOfSlug(e.slug) === k; }); });
         var chips = sysKeys.length > 1 ? '<div class="rq-filters" role="group" aria-label="Filter review questions by system">' +
@@ -2341,17 +2343,18 @@
             return '<li class="rq-item"><span class="rq-item-topic">' + esc(e.title || e.slug) + (Number(e.wrong) > 1 ? ' \u00b7 missed ' + Number(e.wrong) + " times" : "") + ' \u00b7 box ' + (Number(e.box) || 1) + ' of 5</span><span class="rq-item-q">' + esc(e.prompt) + "</span></li>";
           }).join("") + "</ul>" + (open.length > 5 ? (st.showAll ? '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="fewer">Show fewer</button></div>' : '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="more">Show all ' + open.length + " questions</button></div>") : "");
       }
-      if (open.length) html += laterHtml;
+      if (open.length) html += laterHtml + earlyBtn(laterAll);
       html += '<p class="ds-small rq-note">Spaced review uses five boxes. A correct answer moves a question up a box, and it comes back after 1, 3, 7, 14 or 30 days. A wrong answer sends it back to box 1. Saved on this device from these study quizzes: Arterial Waveform, HF Notes, MI Timeline, ABG and Acid-Base, Spirometry, V/Q and Oxygen Delivery, Lung Mechanics, Control of Breathing, Inhalational Agents and MAC, IV Kinetics and CSHT, Neuromuscular Blockade, Airway and Ventilation, Local Anaesthetics, and Capnography and Monitoring. Questions that depend on a chart or trace are shown as text only, so open the tool to see it.</p>';
       host.innerHTML = html;
     }
-    function saveResult(e, correct) {
+    function saveResult(e, correct, early) {
       var m = readReviewMap(), rec = m[e.key];
       if (!rec) return;
       rec.at = Date.now();
       rec.correct = !!correct;
       if (!(Number(rec.box) >= 1)) rec.box = 1;
-      if (correct) { rec.right = (Number(rec.right) || 0) + 1; promoteReview(rec, todayKey()); }
+      if (correct && early) { rec.right = (Number(rec.right) || 0) + 1; rec.seenAt = rec.at; }
+      else if (correct) { rec.right = (Number(rec.right) || 0) + 1; promoteReview(rec, todayKey()); }
       else { rec.wrong = (Number(rec.wrong) || 0) + 1; scheduleReview(rec, 1, addDaysKey(todayKey(), 1)); }
       try { localStorage.setItem(REVIEW_LS, JSON.stringify(m)); } catch (x) {}
     }
@@ -2359,16 +2362,17 @@
       var b = ev.target.closest && ev.target.closest("[data-rq]");
       if (!b) return;
       var act = b.getAttribute("data-rq"), st = reviewState;
-      if (act === "start") { st.queue = reviewItems("due").filter(function (x) { return st.filter === "all" || systemOfSlug(x.slug) === st.filter; }); st.pos = 0; st.picked = null; st.revealed = false; st.right = 0; st.answered = 0; }
+      if (act === "start") { st.early = false; st.queue = reviewItems("due").filter(function (x) { return st.filter === "all" || systemOfSlug(x.slug) === st.filter; }); st.pos = 0; st.picked = null; st.revealed = false; st.right = 0; st.answered = 0; }
       else if (act === "pick" && st.queue && st.picked == null && !st.revealed) {
         var e = st.queue[st.pos], i = Number(b.getAttribute("data-i"));
         st.picked = i; st.answered++;
         var ok = i === e.answer;
         if (ok) st.right++;
-        saveResult(e, ok);
+        saveResult(e, ok, st.early);
       } else if (act === "reveal") { st.revealed = true; }
       else if (act === "next") { st.pos++; st.picked = null; st.revealed = false; }
-      else if (act === "back") { st.queue = null; }
+      else if (act === "early") { st.early = true; st.queue = reviewItems("later").slice(); st.pos = 0; st.picked = null; st.revealed = false; st.right = 0; st.answered = 0; }
+      else if (act === "back") { st.queue = null; st.early = false; }
       else if (act === "filter") { st.filter = b.getAttribute("data-sys") || "all"; }
       else if (act === "more") { st.showAll = true; }
       else if (act === "fewer") { st.showAll = false; }
