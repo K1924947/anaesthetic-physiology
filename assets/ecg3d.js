@@ -743,6 +743,8 @@ function ecgSheetSize() {
     ECG.botPad = padN.overDown;
     hmm = ecgHmm(30, false);
     px = Math.max((frame.clientWidth || 280) - 2, 200) / wmm;
+    // Phones: keep the lead names clear of the calibration pulses; the sheet scrolls sideways instead.
+    if (px < 2.2) px = 2.2;
   }
   return { frame, compact, wmm, hmm, px, cssW: wmm * px, cssH: Math.round(hmm * px) };
 }
@@ -752,6 +754,14 @@ function drawECG() {
   const { compact, wmm, hmm, px, cssW, cssH } = ecgSheetSize();
   frame.style.width = '';
   frame.style.overflow = 'hidden';
+  if (!compact && cssW > frame.clientWidth + 1) {
+    frame.style.overflowX = 'auto';
+    ecgCanvas.style.maxWidth = 'none';
+    if (!frame.hasAttribute('tabindex')) frame.setAttribute('tabindex', '0');
+  } else {
+    ecgCanvas.style.removeProperty('max-width');
+    if (frame.getAttribute('tabindex') === '0' && !frame.dataset.hadTabindex) frame.removeAttribute('tabindex');
+  }
   frame.style.removeProperty('--ecg-w');
   if (ecgCanvas.dataset) {
     ecgCanvas.dataset.px = px.toFixed(3);
