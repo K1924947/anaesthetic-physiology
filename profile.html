@@ -113,7 +113,20 @@
 
     <section class="ds-section" aria-labelledby="profDataH">
       <h2 class="ds-h2" id="profDataH">Your data</h2>
-      <p class="ds-small" style="font-size:15px">Clear everything this site has stored in this browser: Resus history, saved and recent tools, and your display settings.</p>
+      <p class="ds-small" style="font-size:15px">This browser stores your quiz progress, study streak and activity, weekly goal, review queue, A to E and OSCE progress, Resus history, saved and recent tools, and display settings. This data stays on this device only.</p>
+      <div class="bk-box">
+        <h3 class="ds-h3">Move to another device</h3>
+        <p class="ds-small" style="font-size:15px" id="appBackupHelp">Back up all of this data as a file, then restore that file on another phone or computer. No account is needed, and the file is not sent anywhere.</p>
+        <div class="bk-actions">
+          <button type="button" class="ds-btn ds-btn--primary" id="appBackup" aria-describedby="appBackupHelp">Back up progress</button>
+          <button type="button" class="ds-btn" id="appRestore" aria-describedby="appBackupHelp" aria-controls="appRestorePanel">Restore progress</button>
+          <input type="file" id="appRestoreFile" accept=".json,application/json" aria-label="Choose a Physio Lab backup file" tabindex="-1" hidden>
+        </div>
+        <p class="bk-msg" id="appBackupMsg" role="status" aria-live="polite" aria-atomic="true"></p>
+        <div class="bk-panel" id="appRestorePanel" role="region" aria-labelledby="appRestoreTitle" hidden></div>
+      </div>
+      <h3 class="ds-h3">Clear data</h3>
+      <p class="ds-small" style="font-size:15px">This removes all of the data listed above from this browser. Back it up first if you may want it again.</p>
       <p><button type="button" class="ds-btn ds-btn--danger" id="appClearData"><svg class="app-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg><span>Clear data on this device</span></button></p>
       <p class="ds-small" id="appClearMsg" role="status" hidden></p>
     </section>

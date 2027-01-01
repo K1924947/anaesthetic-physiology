@@ -660,6 +660,248 @@
       if (msg) { msg.hidden = false; msg.textContent = "Cleared. This device now has no saved progress or settings."; }
       window.dispatchEvent(new CustomEvent("schemechange"));
     });
+
+    /* ---------- Profile: back up and restore progress ---------- */
+    (function () {
+      var backupBtn = $("appBackup"), restoreBtn = $("appRestore"), fileInput = $("appRestoreFile");
+      var panel = $("appRestorePanel"), status = $("appBackupMsg");
+      if (!backupBtn || !restoreBtn || !fileInput || !panel || !status) return;
+      var legacy = ["physiolab-recent", "physiolab-saved", "physiolab-install-tip-hidden", "physiolab-murmurs-volume",
+        "anaesthetic-physiology-colour-blind", "anaesthetic-physiology-scn-guide", "anaesthetic-physiology-scn-hints", "physioResusChallengeBest"];
+      var MAX_BYTES = 10 * 1024 * 1024;
+      var pending = null, stage = 0, readId = 0, armedAt = 0;
+      function owned(k) { return typeof k === "string" && k !== "physiolab:probe" && (k.indexOf("physiolab:") === 0 || k.indexOf("physiolab_") === 0 || legacy.indexOf(k) !== -1); }
+      function isObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+      function snapshot() {
+        var out = Object.create(null);
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (owned(k)) out[k] = localStorage.getItem(k);
+        }
+        return out;
+      }
+      function say(text, error) {
+        status.hidden = !text;
+        status.textContent = text || "";
+        status.classList.toggle("bk-error", !!error);
+      }
+      function focusEl(el) { if (el) { try { el.focus({ preventScroll: false }); } catch (e) { el.focus(); } } }
+      function fmtDate(d) {
+        try { return d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
+        catch (e) { return d.toLocaleString(); }
+      }
+      function plural(n, one, many) { return n + " " + (n === 1 ? one : (many || one + "s")); }
+      function parsed(m, k) { try { return Object.prototype.hasOwnProperty.call(m, k) && m[k] != null ? JSON.parse(m[k]) : null; } catch (e) { return null; } }
+      function count(v) { return Array.isArray(v) ? v.length : isObj(v) ? Object.keys(v).length : 0; }
+
+      backupBtn.addEventListener("click", function () {
+        try {
+          var data = snapshot(), d = new Date();
+          var meaningful = Object.keys(data).filter(function (k) { return k !== "physiolab:schema"; });
+          if (!meaningful.length) { say("There is no saved progress or settings on this device to back up yet."); return; }
+          var payload = { format: "physiolab-backup", version: 1, date: d.toISOString(), data: data };
+          var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+          var url = URL.createObjectURL(blob), a = document.createElement("a");
+          var day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+          a.href = url; a.download = "physiolab-backup-" + day + ".json";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+          say("Backup downloaded. Keep the file somewhere safe, and open it with Restore progress on your other device.");
+        } catch (e) {
+          say("Could not create a backup. This browser may be blocking storage or downloads.", true);
+        }
+      });
+
+      function validate(text) {
+        var b;
+        try { b = JSON.parse(String(text).replace(/^\uFEFF/, "")); }
+        catch (e) { throw new Error("This file could not be read as a backup. Choose a JSON file downloaded with Back up progress."); }
+        if (!isObj(b) || b.format !== "physiolab-backup") throw new Error("This is not a Physio Lab backup file.");
+        if (typeof b.version !== "number" || b.version !== 1) {
+          if (typeof b.version === "number" && b.version > 1) throw new Error("This backup was made by a newer version of The Physio Lab. Reload the site and try again.");
+          throw new Error("This backup has an unsupported version.");
+        }
+        if (typeof b.date !== "string" || !isFinite(Date.parse(b.date))) throw new Error("This backup does not have a valid date.");
+        if (!isObj(b.data)) throw new Error("This backup does not contain any readable data.");
+        var keys = Object.keys(b.data);
+        if (keys.length > 1000) throw new Error("This backup contains too many items.");
+        var objects = ["physiolab:v1:study.quizzes", "physiolab_quiz_progress_v1", "physiolab:v1:quiz.results", "physiolab:v1:study.review",
+          "physiolab:v1:activity.days", "physiolab:v2:a2e.completed", "physiolab_osce_progress_v1", "physiolab:v1:osce.completed"];
+        var arrays = ["physiolab:v1:tools.recent", "physiolab:v1:tools.saved", "physiolab:v1:resus.attempts"];
+        var out = Object.create(null);
+        keys.forEach(function (k) {
+          if (!owned(k) || k.length > 200) throw new Error("This backup contains data that does not belong to The Physio Lab.");
+          var raw = b.data[k];
+          if (typeof raw !== "string") throw new Error("This backup is damaged: one of its items is not readable.");
+          var v;
+          if (objects.indexOf(k) !== -1 || arrays.indexOf(k) !== -1) {
+            try { v = JSON.parse(raw); } catch (e) { throw new Error("This backup is damaged: some of its progress data could not be read."); }
+            if (objects.indexOf(k) !== -1 && !isObj(v)) throw new Error("This backup is damaged: some of its progress data has the wrong format.");
+            if (arrays.indexOf(k) !== -1 && !Array.isArray(v)) throw new Error("This backup is damaged: some of its lists have the wrong format.");
+            if (k === "physiolab:v1:activity.days") {
+              Object.keys(v).forEach(function (day) {
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || typeof v[day] !== "number" || !isFinite(v[day]) || v[day] < 0) throw new Error("This backup is damaged: its study activity could not be read.");
+              });
+            }
+            if (k === "physiolab:v1:resus.attempts" && v.some(function (x) { return !isObj(x); })) throw new Error("This backup is damaged: its Resus history could not be read.");
+            if (k === "physiolab:v1:study.review") {
+              Object.keys(v).forEach(function (id) {
+                var e = v[id];
+                if (!isObj(e)) throw new Error("This backup is damaged: its review queue could not be read.");
+                if (e.options != null && (!Array.isArray(e.options) || e.options.some(function (o) { return typeof o !== "string" && typeof o !== "number"; }))) throw new Error("This backup is damaged: its review queue could not be read.");
+              });
+            }
+          }
+          if (k === "physiolab:v1:study.weeklyGoal") {
+            var g;
+            try { g = JSON.parse(raw); } catch (e) { g = null; }
+            if (typeof g !== "number" || g < 1 || g > 7 || Math.round(g) !== g) throw new Error("This backup is damaged: its weekly goal is not valid.");
+          }
+          if (k === "physiolab:schema" && raw !== "1") throw new Error("This backup uses an unsupported storage version.");
+          out[k] = raw;
+        });
+        if (!Object.prototype.hasOwnProperty.call(out, "physiolab:schema")) out["physiolab:schema"] = "1";
+        return { date: new Date(b.date), data: out };
+      }
+
+      function categories() {
+        return [
+          ["Quiz progress", function (m) {
+            var seen = {};
+            ["physiolab:v1:study.quizzes", "physiolab_quiz_progress_v1", "physiolab:v1:quiz.results"].forEach(function (k) { var v = parsed(m, k); if (isObj(v)) Object.keys(v).forEach(function (id) { seen[id] = 1; }); });
+            return plural(Object.keys(seen).length, "quiz", "quizzes");
+          }],
+          ["Study activity", function (m) { var v = parsed(m, "physiolab:v1:activity.days"), n = 0; if (isObj(v)) Object.keys(v).forEach(function (k) { if (Number(v[k]) > 0) n++; }); return plural(n, "recorded day"); }],
+          ["Weekly goal", function (m) { var g = parsed(m, "physiolab:v1:study.weeklyGoal"); return typeof g === "number" ? plural(g, "day") : "5 days (default)"; }],
+          ["Review queue", function (m) {
+            var v = parsed(m, "physiolab:v1:study.review"), n = 0;
+            if (isObj(v)) Object.keys(v).forEach(function (k) { var e = v[k]; if (isObj(e) && (Number(e.box) >= 1 || (e.box == null && (e.open || Number(e.wrong) > 0)))) n++; });
+            return plural(n, "question");
+          }],
+          ["A to E Scenarios", function (m) { return plural(count(parsed(m, "physiolab:v2:a2e.completed")), "case"); }],
+          ["OSCE Stations", function (m) { return plural(count(parsed(m, "physiolab_osce_progress_v1")) + count(parsed(m, "physiolab:v1:osce.completed")), "station"); }],
+          ["Resus history", function (m) { return plural(count(parsed(m, "physiolab:v1:resus.attempts")), "attempt"); }],
+          ["Saved tools", function (m) { return plural(count(parsed(m, "physiolab:v1:tools.saved")), "tool"); }],
+          ["Recent tools", function (m) { return plural(count(parsed(m, "physiolab:v1:tools.recent")), "tool"); }],
+          ["Display settings", function (m) {
+            var t = parsed(m, "physiolab:v1:prefs.theme");
+            var theme = t === "dark" ? "Dark" : t === "light" ? "Light" : "System";
+            return theme + " theme" + (m["anaesthetic-physiology-colour-blind"] === "1" ? ", colour-blind palette" : "");
+          }],
+          ["All stored items", function (m) { return String(Object.keys(m).filter(function (k) { return k !== "physiolab:schema"; }).length); }]
+        ];
+      }
+
+      function closePanel(returnFocus) {
+        readId++;
+        pending = null; stage = 0;
+        panel.hidden = true; panel.innerHTML = "";
+        fileInput.value = "";
+        if (returnFocus) focusEl(restoreBtn);
+      }
+      function render() {
+        if (!pending) return;
+        var current;
+        try { current = snapshot(); }
+        catch (e) { closePanel(false); say("This browser is blocking access to storage, so the backup cannot be restored.", true); return; }
+        var rows = categories().map(function (c) {
+          return '<tr><th scope="row">' + esc(c[0]) + '</th><td>' + esc(c[1](current)) + '</td><td>' + esc(c[1](pending.data)) + '</td></tr>';
+        }).join("");
+        var html = '<h3 class="bk-title" id="appRestoreTitle" tabindex="-1">' + (stage === 0 ? "Check this backup" : "Are you sure you want to replace your data?") + '</h3>' +
+          '<p>Backup from <strong>' + esc(fmtDate(pending.date)) + '</strong>.</p>' +
+          '<p>Restoring replaces all the progress and settings currently on this device. It does not merge them. Any progress on this device that is not in the backup will be removed.</p>' +
+          '<table class="bk-table"><caption class="visually-hidden">Current data on this device compared with the backup</caption><thead><tr><th scope="col">Data</th><th scope="col">Now</th><th scope="col">After restore</th></tr></thead><tbody>' + rows + '</tbody></table>';
+        var incoming = Object.keys(pending.data).filter(function (k) { return k !== "physiolab:schema"; }).length;
+        var removed = Object.keys(current).filter(function (k) { return k !== "physiolab:schema" && !Object.prototype.hasOwnProperty.call(pending.data, k); }).length;
+        html += '<p>' + plural(incoming, "stored item") + ' will be loaded from the backup.' + (removed ? ' ' + plural(removed, "stored item") + ' on this device ' + (removed === 1 ? "is" : "are") + ' not in the backup and will be removed.' : '') + '</p>';
+        if (stage === 0) {
+          html += '<div class="bk-actions"><button type="button" class="ds-btn ds-btn--primary" id="appRestoreNext">Continue to replace</button><button type="button" class="ds-btn" id="appRestoreCancel">Cancel</button></div>';
+        } else {
+          html += '<p class="bk-warning">This cannot be undone. If you may want the current data later, cancel and back up this device first.</p>' +
+            '<div class="bk-actions"><button type="button" class="ds-btn ds-btn--danger" id="appRestoreConfirm">Confirm and replace my data</button><button type="button" class="ds-btn" id="appRestoreCancel">Cancel</button></div>';
+        }
+        panel.innerHTML = html;
+        panel.hidden = false;
+        focusEl($("appRestoreTitle"));
+      }
+
+      function writeAll(data) {
+        var existing = Object.keys(snapshot());
+        existing.forEach(function (k) { localStorage.removeItem(k); });
+        Object.keys(data).forEach(function (k) { localStorage.setItem(k, data[k]); });
+      }
+      function applyRestore() {
+        var before;
+        try { before = snapshot(); }
+        catch (e) { closePanel(true); say("This browser is blocking access to storage. Nothing was changed.", true); return; }
+        var incoming = pending.data, when = pending.date;
+        try { writeAll(incoming); }
+        catch (e) {
+          var recovered = true;
+          try { writeAll(before); } catch (x) { recovered = false; }
+          closePanel(true);
+          say(recovered ? "Could not restore the backup. This device may be out of storage or blocking storage. Your previous data has been kept." :
+            "Could not restore the backup, and the previous data could not be fully put back. Keep your backup file and try again.", true);
+          return;
+        }
+        closePanel(false);
+        var message = "Restore complete. Your progress and settings from the backup of " + fmtDate(when) + " are now on this device.";
+        try {
+          sessionStorage.setItem("physiolab-restore-message", message);
+          location.reload();
+        } catch (e) {
+          say(message + " Reload the page to see all changes.");
+        }
+      }
+
+      restoreBtn.addEventListener("click", function () { fileInput.value = ""; fileInput.click(); });
+      fileInput.addEventListener("change", function () {
+        var f = fileInput.files && fileInput.files[0];
+        if (!f) return;
+        closePanel(false);
+        say("");
+        if (!f.size) { say("This file is empty. Nothing was changed.", true); return; }
+        if (f.size > MAX_BYTES) { say("This file is too large to be a Physio Lab backup. Nothing was changed.", true); return; }
+        var id = ++readId;
+        function load(text) {
+          if (id !== readId) return;
+          try { pending = validate(text); stage = 0; render(); }
+          catch (e) { closePanel(true); say((e && e.message ? e.message : "This file could not be read.") + " Nothing was changed.", true); }
+        }
+        try {
+          var reader = new FileReader();
+          reader.onload = function () { load(reader.result); };
+          reader.onerror = reader.onabort = function () { if (id === readId) { closePanel(true); say("Could not read this file. Nothing was changed.", true); } };
+          reader.readAsText(f);
+        } catch (e) { closePanel(true); say("Could not read this file. Nothing was changed.", true); }
+      });
+      panel.addEventListener("click", function (ev) {
+        var t = ev.target.closest("button");
+        if (!t || !pending) return;
+        if (t.id === "appRestoreCancel") { closePanel(true); say("Restore cancelled. Nothing was changed."); }
+        else if (t.id === "appRestoreNext" && stage === 0) { stage = 1; armedAt = Date.now(); render(); }
+        else if (t.id === "appRestoreConfirm" && stage === 1) {
+          if (Date.now() - armedAt < 500) return;
+          applyRestore();
+        }
+      });
+      panel.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && pending) { ev.preventDefault(); closePanel(true); say("Restore cancelled. Nothing was changed."); }
+      });
+      var clrBtn = $("appClearData");
+      if (clrBtn) clrBtn.addEventListener("click", function () {
+        try { if (!Object.keys(snapshot()).filter(function (k) { return k !== "physiolab:schema"; }).length) closePanel(false); } catch (e) {}
+      });
+      try {
+        var restored = sessionStorage.getItem("physiolab-restore-message");
+        if (restored) {
+          sessionStorage.removeItem("physiolab-restore-message");
+          say(restored);
+          var sec = backupBtn.closest("section");
+          if (sec) setTimeout(function () { sec.scrollIntoView({ block: "start" }); }, 0);
+        }
+      } catch (e) {}
+    })();
     var store = $("appStoreInfo");
     if (store && S) {
       var paintInfo = function () {
