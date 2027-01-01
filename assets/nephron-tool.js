@@ -1515,12 +1515,12 @@
       }));
       arrowHead(parent, x2, y, headDir, isBlocked ? p.grey : colour);
 
-      var midX = (x1 + x2) / 2;
+      var midX = dir === "lb" ? cellX / 2 : (x1 + x2) / 2;
 
       if (isBlocked) {
         /* Halted ion token with muted stroke */
-        var halted = drawIonToken(parent, midX, y, ion, p, compact, p.grey);
-        halted.setAttribute("opacity", "0.75");
+        var halted = drawIonToken(parent, midX, y, ion, p, compact, dir === "lb" ? null : p.grey);
+        if (dir !== "lb") halted.setAttribute("opacity", "0.75");
         return;
       }
 
@@ -1756,18 +1756,70 @@
     var hasParaSlot = !!paraItem;
     var topHeaderH = 44;
     var showVolt = seg.id === "tal-thick" && (!visibleIds || visibleIds["romk-tal"]);
-    var tjCorridorH = hasParaSlot ? 150 : (showVolt ? 48 : 22);
+    function cellLabelLines(name) {
+      var bracket = name.indexOf(" (");
+      if (compact && bracket > 0 && (name.length > 13 || name.indexOf(" ", bracket + 1) !== -1)) {
+        var rest = name.slice(bracket + 1);
+        if (name.slice(0, bracket).length <= 14) {
+          if (rest.length <= 14) return [name.slice(0, bracket), rest];
+        }
+      }
+      return wrapShortLabel(name, compact ? 14 : 22);
+    }
+    function drugTargets(t) {
+      return !!((drugs.a && drugs.a.targetIds.indexOf(t.id) !== -1) || (drugs.b && drugs.b.targetIds.indexOf(t.id) !== -1));
+    }
+    var paraReduced = !!(paraItem && drugTargets(paraItem));
+    var paraCy = compact ? 68 : 55;
+    var paraTitleY = compact ? 42 : 25;
+    var paraLabelY = compact ? 92 : 79;
+    var paraEnd = paraLabelY + (paraReduced ? 35 : 11);
+    var tjCorridorH = hasParaSlot ? paraEnd : (showVolt ? 40 : 18);
     var cellY = topHeaderH + tjCorridorH;
-    var rowStep = compact ? 90 : 94;
 
-    var rowCount = compact
-      ? Math.max(apical.length + baso.length, 1)
-      : Math.max(apical.length, baso.length, 1);
-    var cellH = rowCount * rowStep + 26;
+    function rowBounds(t) {
+      var n = (ION_FLOW[t.id] || []).length;
+      var gap = n >= 3 ? (compact ? 22 : 23) : (compact ? 23 : 25);
+      var flow = n ? (n - 1) / 2 * gap + 11 : 0;
+      var lines = cellLabelLines(t.name).length;
+      var base = -((lines - 1) * 7) + 4;
+      var top = Math.max(21, flow, -base + 14);
+      var bottom = Math.max(21, flow, base + (lines - 1) * 15 + 4);
+      if ((TR_META[t.id] || {}).kind === "pump") bottom = Math.max(bottom, 35);
+      if (drugTargets(t)) bottom = Math.max(bottom, base + lines * 15 + 16);
+      if (compact) {
+        top = Math.max(top, 26);
+        bottom = Math.max(bottom, 26);
+      }
+      return { top: top, bottom: bottom };
+    }
+
+    /* Pack each membrane tightly, giving each transporter only the height it needs. */
+    var placed = [];
+    var apicalGaps = [];
+    var basoGaps = [];
+    function placeSide(items, initial) {
+      var cursor = initial;
+      items.forEach(function (it) {
+        var b = rowBounds(it.t);
+        var cy = cellY + cursor + b.top;
+        placed.push({ t: it.t, apical: it.apical, cy: cy });
+        if (it.apical) apicalGaps.push(cy); else basoGaps.push(cy);
+        cursor += b.top + b.bottom + (compact ? 5 : 9);
+      });
+      return cursor;
+    }
+    var apicalItems = apical.map(function (t) { return { t: t, apical: true }; });
+    var basoItems = baso.map(function (t) { return { t: t, apical: false }; });
+    var usedH = compact
+      ? placeSide(apicalItems.concat(basoItems), 6)
+      : Math.max(placeSide(apicalItems, 6), placeSide(basoItems, 6));
+    var cellH = Math.max(52, usedH + 2);
     var cellBottom = cellY + cellH;
-    var H = cellBottom + 28;
+    var H = cellBottom + 21;
 
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.style.setProperty("--nt-cell-ratio", (W / H).toFixed(4));
     svg.innerHTML = "";
 
     /* Defs: diagonal hatch patterns for blocked transporters */
@@ -1788,11 +1840,11 @@
 
     /* Neighbouring epithelial cell caps above & below to frame tight junctions */
     svg.appendChild(el("rect", {
-      x: cellX, y: topHeaderH, width: cellW, height: 10, rx: 4,
+      x: cellX, y: topHeaderH, width: cellW, height: 4, rx: 2,
       fill: p.cellFill, stroke: p.grey, "stroke-width": 1.2, opacity: "0.55"
     }));
     svg.appendChild(el("rect", {
-      x: cellX, y: cellBottom + 14, width: cellW, height: 12, rx: 4,
+      x: cellX, y: cellBottom + 14, width: cellW, height: 5, rx: 2,
       fill: p.cellFill, stroke: p.grey, "stroke-width": 1.2, opacity: "0.55"
     }));
 
@@ -1811,33 +1863,6 @@
     svg.appendChild(el("text", { x: rMid, y: 20, "text-anchor": "middle", fill: p.text, "font-size": hFs, "font-weight": "700" }, compact ? "Blood" : "Interstitium / Blood"));
     svg.appendChild(el("text", { x: rMid, y: 35, "text-anchor": "middle", fill: p.muted, "font-size": compact ? 12.2 : 12.5 }, "(Basolateral)"));
 
-    /* Compute row positions for apical and basolateral transporters */
-    var placed = [];
-    var apicalGaps = [];
-    var basoGaps = [];
-
-    if (compact) {
-      var stacked = apical.map(function (t) { return { t: t, apical: true }; })
-        .concat(baso.map(function (t) { return { t: t, apical: false }; }));
-      stacked.forEach(function (it, idx) {
-        var cy = cellY + 46 + idx * rowStep;
-        placed.push({ t: it.t, apical: it.apical, cy: cy });
-        if (it.apical) apicalGaps.push(cy);
-        else basoGaps.push(cy);
-      });
-    } else {
-      apical.forEach(function (t, idx) {
-        var cy = cellY + 48 + idx * rowStep;
-        placed.push({ t: t, apical: true, cy: cy });
-        apicalGaps.push(cy);
-      });
-      baso.forEach(function (t, idx) {
-        var cy = cellY + 48 + idx * rowStep;
-        placed.push({ t: t, apical: false, cy: cy });
-        basoGaps.push(cy);
-      });
-    }
-
     /* Draw phospholipid bilayers & tight junctions */
     drawLipidBilayer(svg, cellX, cellY + 6, cellBottom - 6, apicalGaps, p);
     drawLipidBilayer(svg, cellRight, cellY + 6, cellBottom - 6, basoGaps, p);
@@ -1850,14 +1875,14 @@
       var vCol = loopOn ? p.grey : p.blue;
       var vTxt = loopOn ? "Lumen +ve voltage lost" : "Lumen +ve voltage (+8 mV)";
       var vw = loopOn ? 184 : 200;
-      var vy = topHeaderH + 16;
+      var vy = topHeaderH + (compact ? 7 : 9);
       svg.appendChild(el("rect", { x: 8, y: vy, width: vw, height: 22, rx: 11, fill: p.surface, stroke: vCol, "stroke-width": 1.5 }));
       svg.appendChild(el("text", { x: 8 + vw / 2, y: vy + 15, "text-anchor": "middle", fill: vCol, "font-size": 12.2, "font-weight": "700" }, vTxt));
     }
 
     /* Render paracellular transporter in top tight junction corridor (TAL Ca2+/Mg2+) */
     if (paraItem) {
-      renderOneTransporter(svg, paraItem, true, topHeaderH + 84, cellX + cellW / 2, true);
+      renderOneTransporter(svg, paraItem, true, topHeaderH + paraCy, cellX + cellW / 2, true);
     }
 
     /* Render membrane transporters */
@@ -1893,8 +1918,9 @@
       var hitW = isPara ? cellW - 16 : (compact ? 132 : 138);
       if (isApical && !isPara) hitX = memX - 24;
       if (!isApical && !isPara) hitX = memX - hitW + 24;
-      var hitY = cy - (isPara ? 22 : 28);
-      var hitH = isPara ? 44 : 58;
+      var bounds = isPara ? null : rowBounds(t);
+      var hitY = isPara ? cy - 23 : cy - bounds.top;
+      var hitH = isPara ? 46 : bounds.top + bounds.bottom;
 
       node.appendChild(el("rect", {
         class: "nt-tr-focus",
@@ -1902,20 +1928,21 @@
         fill: "transparent", stroke: "transparent", "stroke-width": 2, opacity: "0"
       }));
 
-      /* Ion arrows and animated tokens */
-      drawIonFlows(node, t, memX, cy, isApical, arrowCol, compact, p, W, cellX, cellRight, isBlocked, isActivated);
+      /* Ion arrows and animated tokens. Draw paracellular ions above the junction marker so their labels remain readable. */
+      if (!isPara) drawIonFlows(node, t, memX, cy, isApical, arrowCol, compact, p, W, cellX, cellRight, isBlocked, isActivated);
 
       /* Transporter icon. Furosemide reduces paracellular transport indirectly, so keep its hatched route without a blocking cross. */
       drawTransporterIcon(node, kind, memX, cy, isApical, strokeCol, p.surface, p, hatchId, isBlocked && !isPara, isActivated);
+      if (isPara) drawIonFlows(node, t, memX, cy, isApical, arrowCol, compact, p, W, cellX, cellRight, isBlocked, isActivated);
 
       /* Label inside cell (or centred above tight junction for paracellular) */
       var nameLines = isPara
         ? [compact ? "Paracellular Ca2+/Mg2+" : "Paracellular Ca2+ & Mg2+ (tight junction)"]
-        : wrapShortLabel(t.name, compact ? 15 : 19);
-      var labelX = isPara ? (cellX + cellW / 2) : (isApical ? cellX + 24 : cellRight - 24);
-      var anchor = isPara ? "middle" : (isApical ? "start" : "end");
+        : cellLabelLines(t.name);
+      var labelX = isPara ? (compact ? W / 2 : W - 8) : (isApical ? cellX + 24 : cellRight - 24);
+      var anchor = isPara ? (compact ? "middle" : "end") : (isApical ? "start" : "end");
       var fs = compact ? 12.5 : 13.5;
-      var baseTextY = isPara ? (topHeaderH + 54) : (cy - ((nameLines.length - 1) * 7) + 4);
+      var baseTextY = isPara ? (topHeaderH + paraTitleY) : (cy - ((nameLines.length - 1) * 7) + 4);
 
       nameLines.forEach(function (ln, li) {
         node.appendChild(el("text", {
@@ -1933,7 +1960,7 @@
         var reducedTxt = "Less Ca2+/Mg2+ reabsorbed";
         var rw = 204;
         var rx0 = cellX + cellW / 2 - rw / 2;
-        var ry0 = topHeaderH + 111;
+        var ry0 = topHeaderH + paraLabelY;
         var rCol = hitA ? p.orange : p.magenta;
         node.appendChild(el("rect", { x: rx0, y: ry0, width: rw, height: 22, rx: 9, fill: p.surface, stroke: rCol, "stroke-width": 1.5, "stroke-dasharray": "4 2" }));
         node.appendChild(el("text", { x: cellX + cellW / 2, y: ry0 + 15, "text-anchor": "middle", fill: rCol, "font-size": 12.2, "font-weight": "700" }, reducedTxt));
@@ -1951,6 +1978,21 @@
         node.appendChild(el("text", { x: rectX + bw / 2, y: badgeY + 14, "text-anchor": "middle", fill: bInk, "font-size": bFs, "font-weight": "700" }, badgeTxt));
       }
 
+      svgRoot.appendChild(node);
+      if (!isPara) {
+        /* Extend the selection outline around long names and ATP badges. */
+        var focusRect = node.querySelector(".nt-tr-focus");
+        var left = hitX, right = hitX + hitW;
+        Array.prototype.forEach.call(node.querySelectorAll(":scope > text, :scope > rect:not(.nt-tr-focus), .nt-tr-icon > rect, .nt-tr-icon > text"), function (child) {
+          var box = child.getBBox();
+          left = Math.min(left, box.x - 12);
+          right = Math.max(right, box.x + box.width + 12);
+        });
+        left = Math.max(left, isApical ? hitX : cellX + 4);
+        right = Math.min(right, isApical ? cellRight - 4 : hitX + hitW);
+        focusRect.setAttribute("x", left.toFixed(1));
+        focusRect.setAttribute("width", (right - left).toFixed(1));
+      }
       node.addEventListener("click", function () { selectTransporter(t.id); });
       node.addEventListener("keydown", function (ev) {
         if (ev.key === "Enter" || ev.key === " ") {
@@ -1959,7 +2001,6 @@
         }
       });
 
-      svgRoot.appendChild(node);
     }
 
     syncCellAnimClass();
@@ -2207,7 +2248,64 @@
   }
 
   /* ===================== INIT ===================== */
+  var cellLayoutDesktop = null;
+  function arrangeCellLayout() {
+    var detail = document.getElementById("segmentDetail");
+    var drugDetail = document.getElementById("drugDetail");
+    if (!detail || !drugDetail) return;
+    var desktop = window.innerWidth >= 900;
+    if (cellLayoutDesktop === desktop) return;
+    cellLayoutDesktop = desktop;
+    var drugCard = drugDetail.parentElement;
+    var layout = document.getElementById("cellLayout");
+    if (!layout) {
+      layout = document.createElement("div");
+      layout.id = "cellLayout";
+      layout.className = "nt-cell-layout";
+      var main = document.createElement("div");
+      main.className = "nt-cell-main";
+      var side = document.createElement("div");
+      side.className = "nt-cell-side";
+      var heading = document.createElement("div");
+      heading.className = "nt-cell-heading";
+      var picker = document.createElement("div");
+      picker.className = "nt-drug-picker";
+      heading.appendChild(document.getElementById("segDetailTitle").parentElement);
+      heading.appendChild(detail.querySelector(".nt-cell-toolbar"));
+      [drugCard.querySelector(".nt-drug-controls"), document.getElementById("singleDrugBar"), document.getElementById("compareDrugBar")].forEach(function (node) {
+        if (node) picker.appendChild(node);
+      });
+      layout.appendChild(main);
+      layout.appendChild(side);
+      detail.insertBefore(layout, detail.firstChild);
+      document.getElementById("segPills").parentElement.classList.add("nt-seg-card");
+      drugCard.classList.add("nt-drug-card");
+      /* Keep the picker in the layout even before the first arrangement. */
+      main.appendChild(heading);
+      side.appendChild(picker);
+    }
+    var mainCol = layout.querySelector(".nt-cell-main");
+    var sideCol = layout.querySelector(".nt-cell-side");
+    var pickerEl = detail.querySelector(".nt-drug-picker") || drugCard.querySelector(".nt-drug-picker");
+    var build = document.getElementById("cellBuildBar");
+    var diagram = detail.querySelector(".nt-cell-svg-wrap");
+    var info = document.getElementById("trInfoCard");
+    var legend = document.getElementById("cellIconLegend");
+    var headingEl = detail.querySelector(".nt-cell-heading");
+    var focused = document.activeElement;
+    if (desktop) {
+      layout.insertBefore(headingEl, mainCol);
+      [diagram, legend].forEach(function (node) { mainCol.appendChild(node); });
+      [build, info, pickerEl].forEach(function (node) { sideCol.appendChild(node); });
+    } else {
+      [headingEl, build, diagram, info, pickerEl, legend].forEach(function (node) { mainCol.appendChild(node); });
+    }
+    if (focused && focused !== document.activeElement && focused.focus) focused.focus({ preventScroll: true });
+  }
+
   function init() {
+    arrangeCellLayout();
+    window.addEventListener("resize", arrangeCellLayout);
     var segPills = document.getElementById("segPills");
     if (segPills) {
       segPills.innerHTML = "";

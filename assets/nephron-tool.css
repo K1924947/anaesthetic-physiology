@@ -813,3 +813,101 @@
     opacity: 1 !important;
   }
 }
+
+
+/* Compact cell workspace */
+.nt-cell-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+.nt-cell-heading > .nt-card-head { margin: 0; justify-content: flex-start; gap: 4px 8px; }
+.nt-cell-heading > .nt-cell-toolbar { margin: 0 0 0 auto; }
+#segmentDetail.nt-card { padding: 10px 12px; }
+.nt-seg-card.nt-card { padding: 10px 12px; }
+.nt-seg-card > .nt-card-head { margin-bottom: 6px; }
+.nt-drug-picker { margin-top: 10px; min-width: 0; }
+#cellSvg { width: 100%; max-width: 100%; margin-inline: auto; }
+
+@media (min-width: 900px) {
+  html body .page.nt-page { max-width: 1440px; }
+  .nt-grid--detail { max-width: none; margin-top: 8px !important; }
+  .nt-seg-card.nt-card { display: flex; align-items: center; gap: 8px 12px; padding: 7px 12px; }
+  .nt-seg-card > .nt-card-head { display: contents; }
+  .nt-seg-card .nt-card-title { font-size: 15px; white-space: nowrap; }
+  #tool .nt-seg-card > #segPills { display: flex; flex: 1 1 auto; gap: 4px; flex-wrap: wrap; }
+  #tool .nt-seg-card #activeSegBadge { display: none; }
+  #tool .nt-seg-card .nt-pill { min-height: 34px; padding: 4px 9px; font-size: 13px; border-radius: 9px; }
+
+  .nt-cell-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .nt-cell-main, .nt-cell-side { min-width: 0; }
+  .nt-cell-side { position: sticky; top: calc(var(--ds-topbar-h, 58px) + 8px); }
+  #tool .nt-cell-heading { margin-bottom: 6px; }
+  #tool .nt-cell-heading .nt-card-title { font-size: 17px; }
+  #tool .nt-cell-heading .nt-tool-btn { min-height: 34px; padding: 4px 10px; font-size: 13px; }
+  #tool #cellSvg { width: min(100%, calc(62vh * var(--nt-cell-ratio, 1.5))); height: auto; max-height: 62vh; }
+  #tool #cellIconLegend { gap: 4px 12px; margin-top: 6px; padding: 4px 8px; font-size: 12px; }
+  #tool #cellIconLegend svg { width: 20px; height: 20px; }
+
+  #tool #trInfoCard { margin-top: 0; padding: 9px 11px; line-height: 1.3; }
+  #tool .nt-tr-info-head { gap: 4px 8px; margin-bottom: 6px; justify-content: flex-start; }
+  #tool .nt-tr-info-name { font-size: 16px; width: 100%; }
+  #tool .nt-tr-info-head .nt-badge { font-size: 11.5px; padding: 1px 7px; }
+  #tool .nt-tr-info-grid { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  #tool .nt-tr-info-item { font-size: 13px; line-height: 1.3; }
+  #tool .nt-tr-info-label { display: inline; margin-right: 5px; font-size: 11px; letter-spacing: .02em; }
+  #tool .nt-tr-info-drug-row { margin-top: 6px; }
+  #tool #trInfoCard .nt-tool-btn { min-height: 32px; padding: 3px 10px; font-size: 12.5px; }
+
+  #tool .nt-drug-picker { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; }
+  #tool .nt-drug-picker .nt-drug-controls { gap: 4px 8px; margin-bottom: 6px; }
+  #tool .nt-drug-picker #drugHeading { font-size: 15px; }
+  #tool .nt-drug-picker .nt-drug-mode-row { gap: 4px; }
+  #tool .nt-drug-picker .nt-drug-mode-row .pt-btn { min-height: 30px; padding: 3px 8px; font-size: 12px; border-radius: 8px; }
+  #tool .nt-drug-picker #drugPills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  #tool .nt-drug-picker .nt-pill--drug { min-height: 36px; padding: 3px 6px; font-size: 12px; line-height: 1.15; border-radius: 8px; text-align: center; overflow-wrap: anywhere; }
+  #tool .nt-drug-picker .nt-pill-tag { display: none; }
+  #tool .nt-drug-picker .nt-drug-select-row { margin: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+
+  #tool #cellBuildBar { padding: 8px 10px; margin-bottom: 8px; }
+  #tool #cellBuildBar .nt-build-text { margin: 4px 0 6px; font-size: 13px; line-height: 1.3; }
+  #tool #cellBuildBar .nt-tool-btn { min-height: 32px; min-width: 0; padding: 3px 8px; font-size: 12.5px; }
+}
+
+@media (max-width: 899px) {
+  .nt-cell-side { display: none; }
+  #segmentDetail.nt-card, .nt-seg-card.nt-card { padding: 8px 6px; }
+  .nt-cell-heading { padding-inline: 4px; gap: 4px 8px; margin-bottom: 4px; }
+  #tool .nt-cell-heading .nt-card-title { font-size: 17px; }
+  #tool .nt-cell-toolbar { width: 100%; margin: 0; gap: 6px; }
+  #tool .nt-cell-toolbar .nt-tool-btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 8px; font-size: 13px; }
+  #tool #segPills { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 2px 1px 4px; scroll-snap-type: x proximity; }
+  #tool #segPills .nt-pill { flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 4px 10px; scroll-snap-align: start; }
+  #tool #trInfoCard { margin-top: 6px; padding: 8px 10px; }
+  #tool .nt-tr-info-head { margin-bottom: 5px; }
+  #tool #cellIconLegend { gap: 4px 10px; padding: 6px 8px; margin-top: 6px; }
+  #tool .nt-drug-picker { margin-top: 8px; padding: 8px; border: 1px solid var(--border); border-radius: 12px; }
+  #tool .nt-drug-picker .nt-drug-controls { gap: 4px; margin-bottom: 6px; }
+  #tool .nt-drug-picker #drugPills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  #tool .nt-drug-picker .nt-pill--drug { min-width: 0; min-height: 44px; padding: 4px 6px; font-size: 12.5px; justify-content: center; text-align: center; overflow-wrap: anywhere; }
+  #tool .nt-drug-picker .nt-pill-tag { display: none; }
+  #tool #cellBuildBar { padding: 8px; margin-bottom: 6px; }
+}
+
+@media (min-width: 900px) {
+  #tool .nt-cell-layout > .nt-cell-heading { grid-column: 1 / -1; margin-bottom: 0; }
+  #tool .nt-cell-layout { row-gap: 8px; }
+}
+@media (min-width: 900px) and (max-width: 1100px) {
+  .nt-cell-layout { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+  #tool .nt-drug-picker #drugPills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  #tool #trInfoCard { line-height: 1.3; }
+  #tool .nt-tr-info-grid { gap: 4px; }
+  #tool .nt-tr-info-label { display: inline; margin-right: 5px; }
+  #tool .nt-tr-info-drug-row { margin-top: 6px; }
+  #tool .nt-tr-info-head .nt-tr-hit { margin-left: 0; }
+}
+
+@media (max-width: 540px) {
+  #tool .nt-cell-heading > .nt-card-head { width: 100%; flex-wrap: wrap; gap: 2px 6px; }
+  #tool .nt-cell-heading #segDetailTitle { width: auto; flex: 0 1 auto; font-size: 14px; margin: 0; }
+  #tool .nt-cell-heading #segNaBadge { font-size: 11px; padding: 2px 6px; }
+}
