@@ -2199,12 +2199,17 @@
       if (prog) {
         prog.hidden = !empty;
         if (empty && !prog.innerHTML) prog.innerHTML = firstVisitHtml(true);
-        var ps = $("progStreak");
-        if (ps) ps.hidden = empty;
-        var ins = $("progInsightsSec");
-        if (ins) ins.hidden = empty;
-        var wk = $("progWeekSec");
-        if (wk) wk.hidden = empty;
+        ["progStreak", "progInsightsSec", "progWeekSec", "appProgOverviewSec", "appProgNextSec", "progSumSec", "progBestSec", "history"].forEach(function (id) {
+          var sec = $(id);
+          if (!sec) return;
+          if (empty) {
+            if (!sec.hidden) sec.setAttribute("data-fv-hid", "true");
+            sec.hidden = true;
+          } else if (sec.getAttribute("data-fv-hid") === "true") {
+            sec.hidden = false;
+            sec.removeAttribute("data-fv-hid");
+          }
+        });
       }
     }
     window.addEventListener("storage", paint);
