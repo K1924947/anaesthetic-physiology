@@ -1801,8 +1801,9 @@
     var open = reviewItems("due").filter(function (e) { return HUB_SYSTEMS[systemOfSlug(e.slug)] === name; });
     var tracked = REVIEW_QUIZ_SLUGS.some(function (s) { return HUB_SYSTEMS[systemOfSlug(s)] === name; });
     if (!tracked) return "";
+    if (!open.length && !reviewItems(true).some(function (e) { return HUB_SYSTEMS[systemOfSlug(e.slug)] === name; })) return "";
     return '<p class="hub-sys-progress__review"><a class="ds-link" href="progress#progReviewSec">' +
-      (open.length ? "Review missed questions: " + open.length + (open.length === 1 ? " question" : " questions") + " from " + esc(name) : "Review missed questions") +
+      (open.length ? "Review missed questions: " + open.length + (open.length === 1 ? " question" : " questions") + " from " + esc(name) : "Review missed questions: nothing due today") +
       "</a></p>";
   }
 
