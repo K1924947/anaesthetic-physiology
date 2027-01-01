@@ -558,8 +558,6 @@
     var zFs = compact ? 13 : 15;
     var zX = compact ? 8 : 14;
     svg.appendChild(el("text", { x: zX, y: compact ? 18 : 22, fill: p.muted, "font-size": zFs, "font-weight": "700" }, "Cortex (~300 mOsm/kg)"));
-    svg.appendChild(el("text", { x: zX, y: band1Y + (compact ? 17 : 20), fill: p.muted, "font-size": zFs, "font-weight": "700" }, compact ? "Outer medulla (~600)" : "Outer medulla (~600 mOsm/kg)"));
-    svg.appendChild(el("text", { x: zX, y: band2Y + (compact ? 17 : 20), fill: p.muted, "font-size": zFs, "font-weight": "700" }, compact ? "Inner medulla (~1200)" : "Inner medulla (~1200 mOsm/kg)"));
 
     /* Peritubular capillary / vasa recta subtle context */
     var capPath = compact
@@ -570,7 +568,7 @@
       "stroke-dasharray": "4 5", opacity: "0.55"
     }));
     svg.appendChild(el("text", {
-      x: compact ? 16 : 24, y: compact ? 378 : 412,
+      x: compact ? 16 : 24, y: compact ? 366 : 412,
       fill: p.muted, "font-size": compact ? 12.5 : 15
     }, "Dashed grey: peritubular capillary / vasa recta"));
 
@@ -732,6 +730,14 @@
       });
       svg.appendChild(group);
     });
+
+    /* Zone labels drawn last, with a halo in the band colour, so the tubule does not strike through the text. */
+    [[band1Y, p.outerMedBg, compact ? "Outer medulla (~600)" : "Outer medulla (~600 mOsm/kg)"], [band2Y, p.innerMedBg, compact ? "Inner medulla (~1200)" : "Inner medulla (~1200 mOsm/kg)"]].forEach(function (z) {
+      var zt = el("text", { x: zX, y: z[0] + (compact ? 17 : 20), fill: p.muted, "font-size": zFs, "font-weight": "700" }, z[2]);
+      svg.appendChild(zt);
+      var bb = zt.getBBox();
+      svg.insertBefore(el("rect", { x: bb.x - 3, y: bb.y - 1, width: bb.width + 6, height: bb.height + 2, rx: 3, fill: z[1] }), zt);
+    });
   }
 
   /* ===================== RENDER TUBULAR CELL SVG ===================== */
@@ -773,15 +779,21 @@
 
     var W = compact ? 360 : 520;
     var rowStep = compact ? 56 : 52;
+    /* Give each transporter its own row so apical and basolateral names cannot run into each other. */
+    maxRows = Math.max(apical.length ? (apical.length - 1) * 2 + 1 : 0, baso.length ? (baso.length - 1) * 2 + 2 : 0, 2);
+    rowStep = compact ? 44 : 40;
     var topPad = compact ? 56 : 54;
-    var H = Math.max(compact ? 250 : 260, topPad + maxRows * rowStep + 26);
+    /* Desktop: a long cell title gets its own line above the column headers. */
+    var titleAbove = !compact && seg.cellLabel && seg.cellLabel.length > 30;
+    var titleShift = titleAbove ? 18 : 0;
+    var H = Math.max(compact ? 250 : 260, topPad + maxRows * rowStep + 26) + titleShift;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.innerHTML = "";
 
     var drugs = activeDrugs();
     var cellX = compact ? 92 : 136;
     var cellW = compact ? 176 : 248;
-    var cellY = 40;
+    var cellY = 40 + titleShift;
     var cellH = H - 54;
 
     /* Three columns: Lumen (left), Tubular cell (centre), Interstitium/Blood (right) */
@@ -791,20 +803,21 @@
 
     /* Column headers */
     var hFs = compact ? 13 : 14.5;
-    svg.appendChild(el("text", { x: cellX / 2, y: 24, "text-anchor": "middle", fill: p.text, "font-size": hFs, "font-weight": "700" }, compact ? "Lumen" : "Tubular lumen"));
-    svg.appendChild(el("text", { x: cellX / 2, y: 38, "text-anchor": "middle", fill: p.muted, "font-size": compact ? 12.5 : 13.5 }, "(Apical)"));
+    svg.appendChild(el("text", { x: cellX / 2, y: 24 + titleShift, "text-anchor": "middle", fill: p.text, "font-size": hFs, "font-weight": "700" }, compact ? "Lumen" : "Tubular lumen"));
+    svg.appendChild(el("text", { x: cellX / 2, y: 38 + titleShift, "text-anchor": "middle", fill: p.muted, "font-size": compact ? 12.5 : 13.5 }, "(Apical)"));
 
-    svg.appendChild(el("text", { x: cellX + cellW / 2, y: 24, "text-anchor": "middle", fill: p.blue, "font-size": hFs, "font-weight": "700" }, compact ? seg.short + " cell" : seg.cellLabel));
+    svg.appendChild(el("text", { x: titleAbove ? W / 2 : cellX + cellW / 2, y: titleAbove ? 18 : 24, "text-anchor": "middle", fill: p.blue, "font-size": hFs, "font-weight": "700" }, compact ? seg.short + " cell" : seg.cellLabel));
 
     var rMid = cellX + cellW + (W - (cellX + cellW)) / 2;
-    svg.appendChild(el("text", { x: rMid, y: 24, "text-anchor": "middle", fill: p.text, "font-size": hFs, "font-weight": "700" }, compact ? "Blood" : "Interstitium"));
-    svg.appendChild(el("text", { x: rMid, y: 38, "text-anchor": "middle", fill: p.muted, "font-size": compact ? 12.5 : 13.5 }, "(Basolateral)"));
+    svg.appendChild(el("text", { x: rMid, y: 24 + titleShift, "text-anchor": "middle", fill: p.text, "font-size": hFs, "font-weight": "700" }, compact ? "Blood" : "Interstitium"));
+    svg.appendChild(el("text", { x: rMid, y: 38 + titleShift, "text-anchor": "middle", fill: p.muted, "font-size": compact ? 12.5 : 13.5 }, "(Basolateral)"));
 
     function renderSide(list, isApical) {
       var memX = isApical ? cellX : cellX + cellW;
       var fs = compact ? 12.5 : 14;
       list.forEach(function (t, idx) {
-        var cy = topPad + 20 + idx * rowStep;
+        var cy = topPad + 20 + idx * rowStep + titleShift;
+        cy = topPad + 20 + (isApical ? idx * 2 : idx * 2 + 1) * rowStep;
         var hitA = drugs.a && drugs.a.targetIds.indexOf(t.id) !== -1;
         var hitB = drugs.b && drugs.b.targetIds.indexOf(t.id) !== -1;
 
