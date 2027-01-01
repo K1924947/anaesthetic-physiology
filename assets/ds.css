@@ -1353,3 +1353,5 @@ html[data-scheme="dark"] .wg-track { stroke: #2A3A4C; }
 
 .home-welcome-back { margin: 6px 0 0; font-family: var(--font-sans); font-size: 16px; font-weight: 600; color: var(--text); }
 #pracReviewSec .ha-next, #savedStudySec .ha-next { margin-top: 8px; }
+.hub-sys-progress__review { margin: 4px 0 0; }
+.hub-sys-progress__review .ds-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }

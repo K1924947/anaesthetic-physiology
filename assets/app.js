@@ -1785,6 +1785,16 @@
     h = h.split("/").pop() || "";
     return h.replace(/\.html$/i, "");
   }
+  /* Topic hubs: missed questions from this system waiting in the review queue. */
+  function hubReviewHtml(name) {
+    var open = reviewItems(true).filter(function (e) { return HUB_SYSTEMS[systemOfSlug(e.slug)] === name; });
+    var tracked = REVIEW_QUIZ_SLUGS.some(function (s) { return HUB_SYSTEMS[systemOfSlug(s)] === name; });
+    if (!tracked) return "";
+    return '<p class="hub-sys-progress__review"><a class="ds-link" href="progress#progReviewSec">' +
+      (open.length ? "Review missed questions: " + open.length + (open.length === 1 ? " question" : " questions") + " from " + esc(name) : "Review missed questions") +
+      "</a></p>";
+  }
+
   function buildHubProgress() {
     var name = HUB_SYSTEMS[SLUG];
     var main = $("main");
@@ -1828,7 +1838,8 @@
         '<p class="hub-sys-progress__label" id="hubSysProgressTitle">' + esc(name) + ' quizzes: <strong>' + done + ' / ' + total + ' completed</strong></p>' +
         '<div class="hub-sys-progress__track" role="progressbar" aria-labelledby="hubSysProgressTitle" aria-valuenow="' + done + '" aria-valuemin="0" aria-valuemax="' + total + '">' +
         '<span class="hub-sys-progress__fill" style="width:' + (total ? Math.round(done / total * 100) : 0) + '%"></span></div>' +
-        (avg != null ? '<p class="hub-sys-progress__avg">Average best score: <strong>' + avg + '%</strong></p>' : '');
+        (avg != null ? '<p class="hub-sys-progress__avg">Average best score: <strong>' + avg + '%</strong></p>' : '') +
+        hubReviewHtml(name);
     }
     window.addEventListener("storage", paint);
     if (window.PhysioStore && window.PhysioStore.subscribe) window.PhysioStore.subscribe("*", function (v, key) { if (key === "study.quizzes") paint(); });
