@@ -906,7 +906,13 @@
     if (store && S) {
       var paintInfo = function () {
         var n = window.PhysioProgress ? window.PhysioProgress.attempts().length : 0;
-        store.textContent = n + " Resus attempt" + (n === 1 ? "" : "s") + ", " + saved().length + " saved tool" + (saved().length === 1 ? "" : "s") + " on this device.";
+        var days = S.activityDays ? S.activityDays() : {};
+        var active = Object.keys(days).filter(function (k) { return Number(days[k]) > 0; }).length;
+        var sv = saved().length, parts = [];
+        if (active) parts.push(active + " active study day" + (active === 1 ? "" : "s"));
+        if (n) parts.push(n + " Resus attempt" + (n === 1 ? "" : "s"));
+        if (sv) parts.push(sv + " saved tool" + (sv === 1 ? "" : "s"));
+        store.textContent = parts.length ? parts.join(", ") + " on this device." : "No study activity recorded on this device yet.";
       };
       paintInfo();
       S.subscribe("*", paintInfo);
