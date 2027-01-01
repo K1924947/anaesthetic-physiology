@@ -510,3 +510,58 @@
 .nt-jump-btn {
   margin-top: 10px;
 }
+
+/* Hero nephron: full width, and on phones the drawing fills the card */
+.nt-hero-svg svg { width: 100%; height: auto; }
+@media (min-width: 961px) {
+  .nt-hero-svg { max-width: 980px; margin-inline: auto; }
+}
+@media (max-width: 540px) {
+  .nt-hero { padding: 10px 6px 12px; }
+  .nt-hero .nt-card-head { padding-inline: 6px; }
+  .nt-hero .pt-legend { padding-inline: 6px; }
+}
+.nt-grid--detail { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 961px) {
+  .nt-grid--detail { max-width: 760px; }
+}
+
+.nt-flow {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+}
+.nt-flow-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.nt-flow-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  color: var(--text);
+}
+.nt-flow-step {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.nt-flow-text {
+  margin: 8px 0 10px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.nt-flow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nt-flow-actions .pt-btn { min-width: 96px; min-height: 44px; }
+.nt-arrow-note { margin: 8px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--text); }

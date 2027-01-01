@@ -91,6 +91,34 @@
 
       <div id="quizBox" class="pt-quiz" hidden></div>
 
+      <div class="nt-card nt-hero" style="margin-top:12px;">
+        <div class="nt-card-head">
+          <h2 class="nt-card-title">Nephron overview</h2>
+          <span class="nt-badge" id="nephronDrugBadge">No drug selected</span>
+        </div>
+        <div class="nt-svg-wrap nt-hero-svg">
+          <svg id="nephronSvg" viewBox="0 0 960 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="nephron-svg-title nephron-svg-desc"></svg>
+          <p id="nephron-svg-title" class="visually-hidden">Interactive nephron diagram across cortex and medulla</p>
+          <p id="nephron-svg-desc" class="visually-hidden">Anatomical nephron: glomerulus in Bowman's capsule, tortuous proximal convoluted tubule, hairpin loop of Henle with a thicker ascending limb, macula densa where the thick ascending limb meets the glomerulus, distal convoluted tubule, and collecting ducts merging downward through the medulla.</p>
+        </div>
+        <div class="pt-legend" aria-label="Nephron diagram key" style="margin-top:10px;">
+          <span class="pt-legend-item"><span class="pt-swatch" style="border-top-color:var(--nt-blue);"></span>Selected segment (solid thick)</span>
+          <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dashed" style="border-top-color:var(--nt-orange);"></span>Drug A site (dashed, labelled marker)</span>
+          <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dotted" style="border-top-color:var(--nt-magenta);"></span>Drug B site (dotted, labelled marker)</span>
+        </div>
+        <div class="nt-flow" id="flowPanel">
+          <div class="nt-flow-head">
+            <h3 class="nt-flow-title" id="flowHeading">Follow the filtrate</h3>
+            <p class="nt-flow-step" id="flowStepLabel">Not started</p>
+          </div>
+          <p class="nt-flow-text" id="flowText">Walk from the glomerulus to the collecting duct. Each step highlights one segment and says what changes in the tubular fluid.</p>
+          <div class="nt-flow-actions">
+            <button type="button" class="pt-btn pt-btn--secondary" id="flowBack" disabled>Back</button>
+            <button type="button" class="pt-btn" id="flowNext">Start</button>
+          </div>
+        </div>
+      </div>
+
       <div class="nt-card" style="margin-top:12px;">
         <div class="nt-card-head">
           <h2 class="nt-card-title" id="segHeading">1. Pick a nephron segment</h2>
@@ -99,24 +127,7 @@
         <div class="nt-seg-pills" id="segPills" role="group" aria-labelledby="segHeading"></div>
       </div>
 
-      <div class="nt-grid" style="margin-top:12px;">
-        <div class="nt-card">
-          <div class="nt-card-head">
-            <h2 class="nt-card-title">Nephron overview</h2>
-            <span class="nt-badge" id="nephronDrugBadge">No drug selected</span>
-          </div>
-          <div class="nt-svg-wrap">
-            <svg id="nephronSvg" viewBox="0 0 720 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="nephron-svg-title nephron-svg-desc"></svg>
-            <p id="nephron-svg-title" class="visually-hidden">Interactive nephron diagram across cortex and medulla</p>
-            <p id="nephron-svg-desc" class="visually-hidden">Shows the glomerulus, proximal convoluted tubule, thin descending limb, thin and thick ascending limbs, macula densa, distal convoluted tubule, cortical and medullary collecting ducts, peritubular capillaries, and cortex to inner medulla osmolality gradient.</p>
-          </div>
-          <div class="pt-legend" aria-label="Nephron diagram key" style="margin-top:10px;">
-            <span class="pt-legend-item"><span class="pt-swatch" style="border-top-color:var(--nt-blue);"></span>Selected segment (solid thick)</span>
-            <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dashed" style="border-top-color:var(--nt-orange);"></span>Drug A site (dashed + badge A)</span>
-            <span class="pt-legend-item"><span class="pt-swatch pt-swatch--dotted" style="border-top-color:var(--nt-magenta);"></span>Drug B site (dotted + badge B)</span>
-          </div>
-        </div>
-
+      <div class="nt-grid nt-grid--detail" style="margin-top:12px;">
         <aside class="nt-card" id="segmentDetail" aria-live="polite">
           <div class="nt-card-head">
             <h2 class="nt-card-title" id="segDetailTitle">Proximal convoluted tubule (PCT)</h2>
@@ -127,6 +138,7 @@
             <p id="cell-svg-title" class="visually-hidden">Tubular cell transporter diagram</p>
             <p id="cell-svg-desc" class="visually-hidden">Diagram of a tubular epithelial cell showing the apical luminal membrane on the left and basolateral peritubular membrane on the right, with each transporter labelled by name and shape.</p>
           </div>
+          <p class="nt-arrow-note">Arrows show which way each substance moves. An arrow pointing right goes towards the blood (reabsorption). An arrow pointing left goes towards the lumen (secretion).</p>
           <div class="nt-shape-legend" aria-label="Transporter shape key">
             <span class="nt-shape-item"><strong>Circle</strong> = Cotransporter</span>
             <span class="nt-shape-item"><strong>Diamond</strong> = Exchanger</span>
