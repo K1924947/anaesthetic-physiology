@@ -307,9 +307,30 @@
     if (!toastEl) return;
     toastEl.textContent = msg;
     toastEl.hidden = false;
+    placeToast();
     if (liveEl) liveEl.textContent = msg;
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toastEl.hidden = true; }, 3800);
+  }
+
+  /* On phones, show the toast just under the sticky monitor so it does not cover the action list. */
+  function placeToast() {
+    if (!toastEl) return;
+    toastEl.style.top = "";
+    toastEl.style.bottom = "";
+    if (window.innerWidth > 700 || appState.view !== "active") return;
+    var sticky = rootEl && rootEl.querySelector(".a2e-monitor");
+    if (!sticky || getComputedStyle(sticky).position !== "sticky") return;
+    var bottom = sticky.getBoundingClientRect().bottom;
+    if (bottom > 0 && bottom < window.innerHeight - 160) {
+      toastEl.style.top = Math.round(bottom + 8) + "px";
+      toastEl.style.bottom = "auto";
+    }
+  }
+
+  function hideToast() {
+    if (toastTimer) clearTimeout(toastTimer);
+    if (toastEl) toastEl.hidden = true;
   }
 
   function addLog(text, kind) {
@@ -799,6 +820,7 @@
     clearTimers();
     recordSnapshot("End of station");
     appState.view = "debrief";
+    hideToast();
     clearSession();
     var sc = scoreCase();
     saveCompleted(appState.caseObj.id, {
