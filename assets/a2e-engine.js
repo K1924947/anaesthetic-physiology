@@ -737,7 +737,7 @@
     }
 
     appState.feedback = res;
-    addLog(res.title + (res.text ? " · " + res.text.slice(0, 90) : ""), res.tone || "info");
+    addLog(res.title + (res.text ? " · " + res.text : ""), res.tone || "info");
     if (res.tone === "harm") showToast("Clinical safety alert: " + res.title);
     render();
     if (res.tone !== "harm") revealActionFeedback(res);
