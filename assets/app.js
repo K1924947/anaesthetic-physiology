@@ -1998,6 +1998,51 @@
     if (S && S.subscribe) S.subscribe("*", paint);
     paint();
   }
+  /* Practise and Saved: review queue and continue cards (same data as Home). */
+  function studyCardsHtml(withContinue) {
+    var open = reviewItems(true), last = recent()[0], html = "";
+    if (withContinue && last) {
+      var title = (PAGES[last.slug] && PAGES[last.slug].title) || last.slug;
+      html += '<a class="hn-card hn-card--continue" href="' + esc(href(last.slug)) + '"><span class="hn-kind">Continue where you left off</span>' +
+        '<span class="hn-title">' + esc(title) + '</span>' + (last.at ? '<span class="hn-sub">Opened ' + esc(relDay(last.at)) + '</span>' : '') +
+        '<span class="hn-go" aria-hidden="true">Continue \u2192</span></a>';
+    }
+    html += '<a class="hn-card hn-card--review" href="progress#progReviewSec"><span class="hn-kind">Review missed questions</span>' +
+      '<span class="hn-title">' + (open.length ? open.length + (open.length === 1 ? " question" : " questions") + " to review" : "Nothing to review yet") + '</span>' +
+      '<span class="hn-sub">' + (open.length ? "Questions you got wrong come back here, with the answer and explanation." : "Questions you get wrong in the study quizzes are collected here.") + '</span>' +
+      '<span class="hn-go" aria-hidden="true">' + (open.length ? "Start review \u2192" : "See review \u2192") + '</span></a>';
+    return html;
+  }
+  function buildStudyCards(id, withContinue) {
+    var host = $(id);
+    if (!host) return;
+    function paint() { host.innerHTML = studyCardsHtml(withContinue); }
+    window.addEventListener("storage", paint);
+    window.addEventListener("pageshow", paint);
+    if (S && S.subscribe) S.subscribe("*", paint);
+    paint();
+  }
+  function buildWelcomeBack() {
+    var el = $("homeWelcomeBack");
+    if (!el || !S) return;
+    function paint() {
+      var today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      var days = S.activityDays ? S.activityDays() : {};
+      var st = haStats(days, today), wk = weekDaysActive(days, today), goal = readGoal();
+      var any = Object.keys(days).length > 0 || recent().length > 0;
+      if (!any) { el.hidden = true; return; }
+      var bits = [];
+      bits.push(st.current > 0 ? "You are on a " + st.current + " day streak" + (st.activeToday ? "" : ", and today is still open") + "." : "No streak yet. One activity today starts one.");
+      bits.push("This week: " + wk + " of your " + goal + " day weekly goal" + (wk >= goal ? " (goal met)" : "") + ".");
+      el.textContent = "Welcome back. " + bits.join(" ");
+      el.hidden = false;
+    }
+    window.addEventListener("storage", paint);
+    window.addEventListener("pageshow", paint);
+    if (S.subscribe) S.subscribe("*", paint);
+    paint();
+  }
+
   function buildSystemProgress() {
     var tabs = Array.prototype.slice.call(document.querySelectorAll(".sys-tab[data-system]"));
     if (!tabs.length) return;
@@ -2170,6 +2215,9 @@
     buildSystemProgress();
     buildReviewQueue();
     buildInsights();
+    buildStudyCards("pracReview", false);
+    buildStudyCards("savedStudy", true);
+    buildWelcomeBack();
     buildProfile();
     bindMonitorStyle();
     buildResusAbout();
