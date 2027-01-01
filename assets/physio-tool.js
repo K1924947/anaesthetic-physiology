@@ -136,6 +136,31 @@
     return fallback();
   }
 
+  /* Review queue (Home and Progress): remember each answered question in
+     physiolab:v1:study.review so questions answered wrongly can resurface.
+     Shape: { "Slug:index": { slug, title, idx, prompt, stem, options, answer,
+     explain, takeaway, choice, correct, wrong, right, open, at } }
+     open = still to review (set by a wrong answer, cleared by a later correct one). */
+  var REVIEW_KEY = "physiolab:v1:study.review";
+  function noteReviewAnswer(slug, title, idx, q, choice, correct) {
+    try {
+      var map = JSON.parse(localStorage.getItem(REVIEW_KEY) || "null");
+      if (!map || typeof map !== "object" || Array.isArray(map)) map = {};
+      var k = slug + ":" + idx;
+      var e = map[k] && typeof map[k] === "object" ? map[k] : { wrong: 0, right: 0 };
+      e.slug = slug; e.title = title || slug; e.idx = idx;
+      e.prompt = plainText(q.prompt); e.stem = q.stem ? plainText(q.stem) : "";
+      e.options = (q.options || []).map(function (o) { return plainText(o); });
+      e.answer = q.answer;
+      e.explain = plainText(q.explain); e.takeaway = q.takeaway ? plainText(q.takeaway) : "";
+      e.choice = choice; e.correct = !!correct; e.at = Date.now();
+      if (correct) { e.right = (Number(e.right) || 0) + 1; if (e.open) e.open = false; }
+      else { e.wrong = (Number(e.wrong) || 0) + 1; e.open = true; }
+      map[k] = e;
+      localStorage.setItem(REVIEW_KEY, JSON.stringify(map));
+    } catch (err) {}
+  }
+
   function initQuiz(opts) {
     var toggleBtn = document.getElementById(opts.toggleId || "predictToggle");
     var scoreEl = document.getElementById(opts.scoreId || "testBannerScore");
@@ -368,6 +393,7 @@
             if (answers[origIdx]) return; // never double-score (S-218)
             var isRight = oi === q.answer;
             answers[origIdx] = { choice: oi, correct: isRight };
+            noteReviewAnswer(slug, topicTitle, origIdx, q, oi, isRight);
             maybeRecordFullRun();
             updateBanner();
             renderQuestion();

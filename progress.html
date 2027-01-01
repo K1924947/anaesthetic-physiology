@@ -75,10 +75,37 @@
         <dl class="ps-stats">
           <div class="ps-stat"><dt>Current streak</dt><dd><span class="ps-num" id="psCurrent">0</span> <span id="psCurrentUnit">days</span></dd></div>
           <div class="ps-stat"><dt>Best streak</dt><dd><span class="ps-num" id="psBest">0</span> <span id="psBestUnit">days</span></dd></div>
+          <div class="ps-stat"><dt>This week</dt><dd><span class="ps-num" id="psWeek">0</span> <span id="psWeekUnit">days active</span></dd></div>
           <div class="ps-stat"><dt>Active today</dt><dd class="ps-today" id="psToday" data-active="false">Not yet</dd></div>
           <div class="ps-stat"><dt>Last 12 weeks</dt><dd><span class="ps-num" id="psTotal">0</span> <span id="psTotalUnit">activities</span></dd></div>
         </dl>
       </div>
+      <div class="ha-goal ps-goal" id="psGoal">
+        <div class="wg-ring" id="psGoalRing" role="img" aria-label="Weekly goal">
+          <svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true" focusable="false"><circle class="wg-track" cx="36" cy="36" r="30"/><circle class="wg-prog" id="psGoalArc" cx="36" cy="36" r="30"/></svg>
+          <span class="wg-ring-text" id="psGoalRingText" aria-hidden="true">0/5</span>
+        </div>
+        <div class="wg-body">
+          <p class="wg-title">Weekly goal</p>
+          <p class="wg-text" id="psGoalText">0 of 5 days active this week</p>
+          <div class="wg-target" role="group" aria-label="Weekly goal, days active per week">
+            <span class="wg-target-label" id="psGoalLabel">Goal:</span>
+            <button type="button" class="wg-step" id="psGoalMinus" aria-label="Lower weekly goal by 1 day">&#8722;</button>
+            <output class="wg-target-val" id="psGoalTarget" aria-labelledby="psGoalLabel">5 days</output>
+            <button type="button" class="wg-step" id="psGoalPlus" aria-label="Raise weekly goal by 1 day">+</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ds-section" id="progReviewSec" aria-labelledby="progReviewH">
+      <h2 class="ds-h2" id="progReviewH">Review missed questions</h2>
+      <div id="progReview"></div>
+    </section>
+
+    <section class="ds-section" id="progInsightsSec" aria-labelledby="progInsightsH">
+      <h2 class="ds-h2" id="progInsightsH">Insights</h2>
+      <div id="progInsights"></div>
     </section>
 
     <section class="ds-section" id="appProgOverviewSec" aria-labelledby="progOverH">

@@ -98,6 +98,11 @@
             <dd><span class="ha-stat-num" id="haBest">0</span> <span class="ha-stat-unit" id="haBestUnit">days</span></dd>
           </div>
           <div class="ha-stat">
+            <dt>This week</dt>
+            <dd><span class="ha-stat-num" id="haWeek">0</span> <span class="ha-stat-unit" id="haWeekUnit">days active</span></dd>
+            <dd class="ha-stat-note" id="haWeekNote">Monday to Sunday</dd>
+          </div>
+          <div class="ha-stat">
             <dt>Last 12 weeks</dt>
             <dd><span class="ha-stat-num" id="haTotal">0</span> <span class="ha-stat-unit" id="haTotalUnit">activities</span></dd>
             <dd class="ha-stat-note"><a class="ds-link ha-progress-link" href="progress">View progress</a></dd>
@@ -108,9 +113,26 @@
         </div>
         <div class="ha-foot">
           <p class="ha-readout" id="haReadout" aria-live="polite">Tap any day to see activity</p>
-          <p class="ha-legend" aria-hidden="true"><span>Less</span><span class="ha-cell" data-level="0"></span><span class="ha-cell" data-level="1"></span><span class="ha-cell" data-level="2"></span><span class="ha-cell" data-level="3"></span><span class="ha-cell" data-level="4"></span><span>More</span></p>
+          <p class="ha-legend ha-legend--counts" aria-hidden="true"><span>Activities:</span><span class="ha-cell" data-level="0">0</span><span class="ha-cell" data-level="1">1</span><span class="ha-cell" data-level="2">2</span><span class="ha-cell" data-level="3">3</span><span class="ha-cell" data-level="4">4+</span></p>
         </div>
-        <p class="ha-sr-legend">Activity levels: none, 1, 2, 3, and 4 or more study activities in a day.</p>
+        <p class="ha-sr-legend">Activity levels, shown as a number in the key: 0 (none), 1, 2, 3, and 4 or more study activities in a day. Today is outlined.</p>
+        <div class="ha-goal" id="haGoal">
+          <div class="wg-ring" id="haGoalRing" role="img" aria-label="Weekly goal">
+            <svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true" focusable="false"><circle class="wg-track" cx="36" cy="36" r="30"/><circle class="wg-prog" id="haGoalArc" cx="36" cy="36" r="30"/></svg>
+            <span class="wg-ring-text" id="haGoalRingText" aria-hidden="true">0/5</span>
+          </div>
+          <div class="wg-body">
+            <p class="wg-title">Weekly goal</p>
+            <p class="wg-text" id="haGoalText">0 of 5 days active this week</p>
+            <div class="wg-target" role="group" aria-label="Weekly goal, days active per week">
+              <span class="wg-target-label" id="haGoalLabel">Goal:</span>
+              <button type="button" class="wg-step" id="haGoalMinus" aria-label="Lower weekly goal by 1 day">&#8722;</button>
+              <output class="wg-target-val" id="haGoalTarget" aria-labelledby="haGoalLabel">5 days</output>
+              <button type="button" class="wg-step" id="haGoalPlus" aria-label="Raise weekly goal by 1 day">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="ha-next" id="haNext"></div>
         <div class="ha-quick" id="haQuick" role="group" aria-labelledby="haQuickLabel">
           <p class="ha-quick-label" id="haQuickLabel">Start today's streak:</p>
           <div class="ha-quick-links">

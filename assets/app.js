@@ -1234,7 +1234,7 @@
 
   /* ---------- Two-step Reset progress (Progress) ---------- */
   var PROGRESS_KEYS = ["physiolab:v2:a2e.completed", "physiolab_osce_progress_v1", "physiolab:v1:resus.attempts", "physioResusChallengeBest",
-    "physiolab:v1:study.quizzes", "physiolab_quiz_progress_v1", "physiolab:v1:quiz.results", "physiolab:v1:activity.days"];
+    "physiolab:v1:study.quizzes", "physiolab_quiz_progress_v1", "physiolab:v1:quiz.results", "physiolab:v1:activity.days", "physiolab:v1:study.review"];
   function clearAllProgress() {
     if (window.PhysioProgress && window.PhysioProgress.clear) window.PhysioProgress.clear();
     var keys = [], i, k;
@@ -1660,6 +1660,11 @@
       $("haBest").textContent = String(st.best);
       $("haBestUnit").textContent = st.best === 1 ? "day" : "days";
       $("haTotal").textContent = String(st.total);
+      if ($("haWeek")) {
+        var wk = weekDaysActive(days, today);
+        $("haWeek").textContent = String(wk);
+        paintGoal("ha", days, today);
+      }
       $("haTotalUnit").textContent = st.total === 1 ? "activity" : "activities";
       $("haCurrentNote").textContent = st.activeToday ? "Active today" : (st.current > 0 ? "Complete 1 activity today to keep your streak" : "Complete 1 activity today to start a streak");
       root.setAttribute("data-demo", demo ? "true" : "false");
@@ -1758,6 +1763,10 @@
       $("psBest").textContent = String(st.best);
       $("psBestUnit").textContent = st.best === 1 ? "day" : "days";
       $("psTotal").textContent = String(st.total);
+      if ($("psWeek")) {
+        $("psWeek").textContent = String(weekDaysActive(S.activityDays ? S.activityDays() : {}, today));
+        paintGoal("ps", S.activityDays ? S.activityDays() : {}, today);
+      }
       $("psTotalUnit").textContent = st.total === 1 ? "activity" : "activities";
       var t = $("psToday");
       t.textContent = st.activeToday ? "Yes" : "Not yet";
@@ -1898,6 +1907,244 @@
     paint();
   }
 
+  /* ---------- Study dashboard: weekly goal, continue, review queue, insights (Home and Progress) ---------- */
+  var GOAL_KEY = "study.weeklyGoal", REVIEW_LS = "physiolab:v1:study.review", GOAL_DEFAULT = 5;
+  var REVIEW_QUIZ_SLUGS = ["Arterial_Waveform", "HF_Notes", "MI_Timeline", "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery",
+    "Lung_Mechanics", "Control_Of_Breathing", "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade",
+    "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring"];
+  function readGoal() {
+    var g = Number(get(GOAL_KEY, GOAL_DEFAULT));
+    return g >= 1 && g <= 7 ? Math.round(g) : GOAL_DEFAULT;
+  }
+  function weekDaysActive(days, today) {
+    var dow = (today.getDay() + 6) % 7, n = 0;
+    for (var i = 0; i <= dow; i++) if (days[haKey(haAdd(today, -dow + i))]) n++;
+    return n;
+  }
+  function readReviewMap() {
+    var m = readJsonLS(REVIEW_LS, null);
+    return m && typeof m === "object" && !Array.isArray(m) ? m : {};
+  }
+  function reviewItems(onlyOpen) {
+    var m = readReviewMap();
+    return Object.keys(m).map(function (k) { var e = m[k]; if (e && typeof e === "object") { e = Object.assign({ key: k }, e); } return e; })
+      .filter(function (e) { return e && Array.isArray(e.options) && e.options.length && typeof e.prompt === "string" && (!onlyOpen || e.open); })
+      .sort(function (a, b) { return (Number(b.wrong) || 0) - (Number(a.wrong) || 0) || (Number(a.at) || 0) - (Number(b.at) || 0); });
+  }
+  function systemOfSlug(slug) {
+    var keys = Object.keys(LEARN_SYSTEM_QUIZZES);
+    for (var i = 0; i < keys.length; i++) if (LEARN_SYSTEM_QUIZZES[keys[i]].indexOf(slug) !== -1) return keys[i];
+    return null;
+  }
+  function paintGoal(prefix, days, today) {
+    var ring = $(prefix + "GoalRing");
+    if (!ring) return;
+    var goal = readGoal(), n = weekDaysActive(days, today), shown = Math.min(n, goal);
+    var arc = $(prefix + "GoalArc"), C = 2 * Math.PI * 30;
+    if (arc) {
+      arc.style.strokeDasharray = C.toFixed(2);
+      arc.style.strokeDashoffset = (C * (1 - shown / goal)).toFixed(2);
+    }
+    ring.classList.toggle("is-met", n >= goal);
+    var msg = n + " of " + goal + " days active this week" + (n >= goal ? ". Goal met" : "");
+    ring.setAttribute("aria-label", "Weekly goal: " + msg);
+    $(prefix + "GoalRingText").textContent = n + "/" + goal + (n >= goal ? " \u2713" : "");
+    $(prefix + "GoalText").textContent = msg;
+    $(prefix + "GoalTarget").textContent = goal + (goal === 1 ? " day" : " days");
+    $(prefix + "GoalMinus").disabled = goal <= 1;
+    $(prefix + "GoalPlus").disabled = goal >= 7;
+  }
+  function bindGoal(prefix, repaint) {
+    var minus = $(prefix + "GoalMinus"), plus = $(prefix + "GoalPlus");
+    if (!minus || !plus) return;
+    function change(d) { set(GOAL_KEY, Math.max(1, Math.min(7, readGoal() + d))); repaint(); }
+    minus.addEventListener("click", function () { change(-1); });
+    plus.addEventListener("click", function () { change(1); });
+  }
+  function relDay(ts) {
+    if (!ts) return "";
+    var d = new Date(ts), today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    var that = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var diff = Math.round((today - that) / 86400000);
+    if (diff <= 0) return "today";
+    if (diff === 1) return "yesterday";
+    if (diff < 7) return diff + " days ago";
+    return "on " + d.getDate() + " " + HA_MONTHS[d.getMonth()];
+  }
+  function buildHomeNext() {
+    var host = $("haNext");
+    if (!host) return;
+    function paint() {
+      var last = recent()[0], open = reviewItems(true), html = "";
+      if (last) {
+        var title = (PAGES[last.slug] && PAGES[last.slug].title) || last.slug;
+        html += '<a class="hn-card hn-card--continue" href="' + esc(href(last.slug)) + '"><span class="hn-kind">Continue where you left off</span>' +
+          '<span class="hn-title">' + esc(title) + '</span>' +
+          (last.at ? '<span class="hn-sub">Opened ' + esc(relDay(last.at)) + '</span>' : '') +
+          '<span class="hn-go" aria-hidden="true">Continue \u2192</span></a>';
+      } else {
+        html += '<a class="hn-card hn-card--continue" href="learn"><span class="hn-kind">Start learning</span>' +
+          '<span class="hn-title">Browse the tool library</span><span class="hn-sub">Tools you open will show here so you can pick up where you left off.</span>' +
+          '<span class="hn-go" aria-hidden="true">Open Learn \u2192</span></a>';
+      }
+      html += '<a class="hn-card hn-card--review" href="progress#progReviewSec"><span class="hn-kind">Review missed questions</span>' +
+        '<span class="hn-title">' + (open.length ? open.length + (open.length === 1 ? " question" : " questions") + " to review" : "Nothing to review yet") + '</span>' +
+        '<span class="hn-sub">' + (open.length ? "Questions you got wrong come back here, with the answer and explanation." : "Questions you get wrong in the study quizzes are collected here.") + '</span>' +
+        '<span class="hn-go" aria-hidden="true">' + (open.length ? "Start review \u2192" : "See review \u2192") + '</span></a>';
+      host.innerHTML = html;
+    }
+    window.addEventListener("storage", paint);
+    window.addEventListener("pageshow", paint);
+    if (S && S.subscribe) S.subscribe("*", paint);
+    paint();
+  }
+  function buildSystemProgress() {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll(".sys-tab[data-system]"));
+    if (!tabs.length) return;
+    function paint() {
+      var records = readStudyQuizSummary().records || {};
+      tabs.forEach(function (tab) {
+        var group = LEARN_SYSTEM_QUIZZES[tab.getAttribute("data-system")] || [];
+        if (!group.length) return;
+        var done = group.filter(function (s) { return records[s] && typeof records[s].pct === "number"; }).length;
+        var el = tab.querySelector(".sys-tab-prog");
+        if (!el) { el = document.createElement("span"); el.className = "sys-tab-prog"; tab.appendChild(el); }
+        el.textContent = done + " / " + group.length + " quizzes";
+        el.classList.toggle("is-done", done > 0);
+      });
+    }
+    window.addEventListener("storage", paint);
+    window.addEventListener("pageshow", paint);
+    if (S && S.subscribe) S.subscribe("*", paint);
+    paint();
+  }
+
+  /* Review session state lives only while the Progress page is open. */
+  var reviewState = { queue: null, pos: 0, picked: null, revealed: false, right: 0, answered: 0 };
+  function buildReviewQueue() {
+    var host = $("progReview");
+    if (!host) return;
+    function quizLink(e) { return esc(e.slug) + "?quiz=1"; }
+    function paint() {
+      var open = reviewItems(true), all = reviewItems(false), st = reviewState, html = "";
+      if (st.queue) {
+        if (st.pos >= st.queue.length) {
+          html = '<div class="rq-card rq-done"><p class="rq-title">Review finished</p>' +
+            '<p class="rq-sub">' + st.right + " of " + st.answered + " answered correctly this round. Questions you get right leave the queue; the others stay for next time.</p>" +
+            '<button type="button" class="ds-btn ds-btn--primary rq-btn" data-rq="back">Back to review list</button></div>';
+          host.innerHTML = html;
+          return;
+        }
+        var e = st.queue[st.pos], done = st.picked != null || st.revealed;
+        html = '<div class="rq-card"><p class="rq-meta">Question ' + (st.pos + 1) + " of " + st.queue.length + ' \u00b7 ' + esc(e.title || e.slug) +
+          (Number(e.wrong) > 1 ? ' \u00b7 missed ' + Number(e.wrong) + " times" : "") + '</p>' +
+          '<p class="rq-prompt">' + esc(e.prompt) + '</p>' + (e.stem ? '<p class="rq-stem">' + esc(e.stem) + '</p>' : "") +
+          '<div class="rq-opts" role="group" aria-label="Answer choices">' + e.options.map(function (o, i) {
+            var cls = "rq-opt", tag = "";
+            if (done) {
+              if (i === e.answer) { cls += " is-answer"; tag = '<span class="rq-tag">\u2713 Correct answer</span>'; }
+              if (st.picked === i && i !== e.answer) { cls += " is-wrong"; tag = '<span class="rq-tag">\u2715 Your answer</span>'; }
+              else if (st.picked === i) tag = '<span class="rq-tag">\u2713 Your answer</span>';
+            }
+            return '<button type="button" class="' + cls + '" data-rq="pick" data-i="' + i + '"' + (done ? " disabled" : "") + '><span>' + esc(o) + "</span>" + tag + "</button>";
+          }).join("") + "</div>";
+        if (done) {
+          var ok = st.picked != null && st.picked === e.answer;
+          html += '<div class="rq-fb" role="status"><p class="rq-verdict">' + (st.picked == null ? "Answer shown." : ok ? "\u2713 Correct." : "\u2715 Not quite.") +
+            (st.picked == null && typeof e.choice === "number" && e.options[e.choice] != null ? " Last time you chose: " + esc(e.options[e.choice]) + "." : "") + "</p>" +
+            (e.explain ? '<p class="rq-explain">' + esc(e.explain) + "</p>" : "") +
+            (e.takeaway ? '<p class="rq-explain"><strong>Key takeaway:</strong> ' + esc(e.takeaway) + "</p>" : "") + "</div>" +
+            '<div class="rq-actions"><button type="button" class="ds-btn ds-btn--primary rq-btn" data-rq="next">' + (st.pos + 1 < st.queue.length ? "Next question" : "Finish review") + '</button>' +
+            '<a class="ds-btn rq-btn" href="' + quizLink(e) + '">Open ' + esc(e.title || e.slug) + "</a></div>";
+        } else {
+          html += '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="reveal">Show answer</button>' +
+            '<button type="button" class="ds-btn rq-btn" data-rq="back">Stop review</button></div>';
+        }
+        html += "</div>";
+        host.innerHTML = html;
+        return;
+      }
+      if (!open.length) {
+        html = '<p class="rq-empty">' + (all.length ? "\u2713 All caught up. No missed questions are waiting for review." : "No missed questions yet. When you get a question wrong in a study quiz, it is saved here so you can review it later.") + "</p>";
+      } else {
+        html = '<p class="rq-sub">' + open.length + (open.length === 1 ? " question" : " questions") + ' to review. Answer each one again; a correct answer clears it from the queue.</p>' +
+          '<div class="rq-actions"><button type="button" class="ds-btn ds-btn--primary rq-btn" data-rq="start">Start review (' + open.length + ")</button></div>" +
+          '<ul class="rq-list" role="list">' + open.slice(0, 5).map(function (e) {
+            return '<li class="rq-item"><span class="rq-item-topic">' + esc(e.title || e.slug) + (Number(e.wrong) > 1 ? ' \u00b7 missed ' + Number(e.wrong) + " times" : "") + '</span><span class="rq-item-q">' + esc(e.prompt) + "</span></li>";
+          }).join("") + "</ul>" + (open.length > 5 ? '<p class="rq-sub">And ' + (open.length - 5) + " more.</p>" : "");
+      }
+      html += '<p class="ds-small rq-note">Saved on this device from the study quizzes on Arterial Waveform, HF Notes, MI Timeline, ABG and Acid-Base, Spirometry, V/Q and Oxygen Delivery, Lung Mechanics, Control of Breathing, Inhalational Agents and MAC, IV Kinetics and CSHT, Neuromuscular Blockade, Airway and Ventilation, Local Anaesthetics, and Capnography and Monitoring.</p>';
+      host.innerHTML = html;
+    }
+    function saveResult(e, correct) {
+      var m = readReviewMap(), rec = m[e.key];
+      if (!rec) return;
+      rec.at = Date.now();
+      if (correct) { rec.right = (Number(rec.right) || 0) + 1; rec.open = false; rec.correct = true; }
+      else { rec.wrong = (Number(rec.wrong) || 0) + 1; rec.open = true; }
+      try { localStorage.setItem(REVIEW_LS, JSON.stringify(m)); } catch (x) {}
+    }
+    host.addEventListener("click", function (ev) {
+      var b = ev.target.closest && ev.target.closest("[data-rq]");
+      if (!b) return;
+      var act = b.getAttribute("data-rq"), st = reviewState;
+      if (act === "start") { st.queue = reviewItems(true); st.pos = 0; st.picked = null; st.revealed = false; st.right = 0; st.answered = 0; }
+      else if (act === "pick" && st.queue && st.picked == null && !st.revealed) {
+        var e = st.queue[st.pos], i = Number(b.getAttribute("data-i"));
+        st.picked = i; st.answered++;
+        var ok = i === e.answer;
+        if (ok) st.right++;
+        saveResult(e, ok);
+      } else if (act === "reveal") { st.revealed = true; }
+      else if (act === "next") { st.pos++; st.picked = null; st.revealed = false; }
+      else if (act === "back") { st.queue = null; }
+      paint();
+      var focus = host.querySelector(".rq-prompt, .rq-title, [data-rq='start']");
+      if (focus && act !== "pick" && act !== "reveal") { focus.setAttribute("tabindex", "-1"); try { focus.focus({ preventScroll: true }); } catch (x) {} }
+    });
+    window.addEventListener("storage", function () { if (!reviewState.queue) paint(); });
+    paint();
+  }
+  function buildInsights() {
+    var host = $("progInsights");
+    if (!host) return;
+    function paint() {
+      var summary = readStudyQuizSummary(), records = summary.records || {};
+      var html = '<div class="ins-systems">';
+      ["cardiac", "respiratory", "anaesthetics"].forEach(function (sys) {
+        var group = LEARN_SYSTEM_QUIZZES[sys], done = 0, sum = 0;
+        group.forEach(function (s) { var r = records[s]; if (r && typeof r.pct === "number") { done++; sum += r.pct; } });
+        var pct = Math.round(done / group.length * 100);
+        html += '<div class="ins-sys"><p class="ins-sys-name">' + esc(HUB_SYSTEMS[sys]) + '</p>' +
+          '<p class="ins-sys-val">' + (done > 0 ? "\u2713 " : "") + done + " / " + group.length + ' quizzes done</p>' +
+          '<div class="ins-bar" role="progressbar" aria-label="' + esc(HUB_SYSTEMS[sys]) + ' quizzes done" aria-valuemin="0" aria-valuemax="' + group.length + '" aria-valuenow="' + done + '"><span style="width:' + pct + '%"></span></div>' +
+          '<p class="ins-sys-avg">' + (done ? "Average best score " + Math.round(sum / done) + "%" : "No quizzes completed yet") + '</p>' +
+          '<a class="ds-link ins-sys-link" href="' + sys + '">Open ' + esc(HUB_SYSTEMS[sys]) + "</a></div>";
+      });
+      html += "</div>";
+      var weakest = null;
+      Object.keys(records).forEach(function (id) {
+        var r = records[id];
+        if (STUDY_QUIZ_SLUGS.indexOf(id) === -1) return;
+        if (!weakest || r.pct < weakest.pct) weakest = { id: id, pct: r.pct, title: r.title };
+      });
+      html += '<dl class="ins-list">';
+      html += '<div class="ins-row"><dt>Weakest quiz</dt><dd>' + (weakest ? '<a class="ds-link" href="' + esc(weakest.id) + '">' + esc((PAGES[weakest.id] && PAGES[weakest.id].title) || weakest.title) + "</a> \u00b7 best score " + Math.round(weakest.pct) + "%" : "Complete a study quiz to see this.") + "</dd></div>";
+      var missed = reviewItems(false).filter(function (e) { return Number(e.wrong) > 0; });
+      html += '<div class="ins-row"><dt>Most missed question</dt><dd>' + (missed.length ? esc(missed[0].prompt) + '<span class="ins-sub">' + esc(missed[0].title || missed[0].slug) + " \u00b7 missed " + Number(missed[0].wrong) + (Number(missed[0].wrong) === 1 ? " time" : " times") + (missed[0].open ? " \u00b7 still to review" : " \u00b7 since answered correctly") + "</span>" : "No missed questions recorded yet.") + "</dd></div>";
+      var byTopic = {};
+      reviewItems(true).forEach(function (e) { byTopic[e.slug] = (byTopic[e.slug] || 0) + 1; });
+      var topTopic = Object.keys(byTopic).sort(function (a, b) { return byTopic[b] - byTopic[a]; })[0];
+      html += '<div class="ins-row"><dt>Topic with most to review</dt><dd>' + (topTopic ? '<a class="ds-link" href="' + esc(topTopic) + '">' + esc((PAGES[topTopic] && PAGES[topTopic].title) || topTopic) + "</a> \u00b7 " + byTopic[topTopic] + (byTopic[topTopic] === 1 ? " question" : " questions") : "Nothing waiting for review.") + "</dd></div>";
+      html += "</dl>";
+      host.innerHTML = html;
+    }
+    window.addEventListener("storage", paint);
+    window.addEventListener("pageshow", paint);
+    if (S && S.subscribe) S.subscribe("*", paint);
+    paint();
+  }
+
   function init() {
     document.documentElement.classList.add("app-frame");
     remember();
@@ -1917,6 +2164,12 @@
     }
     buildHubProgress();
     buildCompletionPills();
+    bindGoal("ha", function () { window.dispatchEvent(new Event("storage")); });
+    bindGoal("ps", function () { window.dispatchEvent(new Event("storage")); });
+    buildHomeNext();
+    buildSystemProgress();
+    buildReviewQueue();
+    buildInsights();
     buildProfile();
     bindMonitorStyle();
     buildResusAbout();
