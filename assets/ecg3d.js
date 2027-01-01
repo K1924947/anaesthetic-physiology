@@ -743,6 +743,8 @@ function ecgSheetSize() {
     ECG.botPad = padN.overDown;
     hmm = ecgHmm(30, false);
     px = Math.max((frame.clientWidth || 280) - 2, 200) / wmm;
+    // Phones: keep the lead names clear of the calibration pulses; the sheet scrolls sideways instead.
+    if (px < 2.2) px = 2.2;
   }
   return { frame, compact, wmm, hmm, px, cssW: wmm * px, cssH: Math.round(hmm * px) };
 }
@@ -752,6 +754,14 @@ function drawECG() {
   const { compact, wmm, hmm, px, cssW, cssH } = ecgSheetSize();
   frame.style.width = '';
   frame.style.overflow = 'hidden';
+  if (!compact && cssW > frame.clientWidth + 1) {
+    frame.style.overflowX = 'auto';
+    ecgCanvas.style.maxWidth = 'none';
+    if (!frame.hasAttribute('tabindex')) frame.setAttribute('tabindex', '0');
+  } else {
+    ecgCanvas.style.removeProperty('max-width');
+    if (frame.getAttribute('tabindex') === '0' && !frame.dataset.hadTabindex) frame.removeAttribute('tabindex');
+  }
   frame.style.removeProperty('--ecg-w');
   if (ecgCanvas.dataset) {
     ecgCanvas.dataset.px = px.toFixed(3);
@@ -2343,7 +2353,6 @@ function buildScene() {
   frontLabel = addLabel('Front of chest', 'heart', () => new THREE.Vector3(-2.2, 0, TORSO_C.z + TORSO_R.z + 0.45));
   if (frontLabel) frontLabel.visible = false;
 
-  buildHeart(); buildConduction();
 
   for (const L of LEADS) {
     const grp = new THREE.Group(); grp.userData.lead = L.id;
@@ -2785,6 +2794,7 @@ function initInteraction() {
   }
 }
 function resize() {
+  if (renderer && !camera) return;
   if (renderer) {
     const w = stage.clientWidth, h = stage.clientHeight; const dpr = Math.min(2, window.devicePixelRatio || 1);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -3395,6 +3405,15 @@ function applySimDerived() {
 function modelPhase() {
   return Math.max(0, Math.min(BEAT_MS - 1e-6, state.t));
 }
+function canvasOffscreen(cv) {
+  if (!cv) return true;
+  const r = cv.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return true;
+  const vh = window.innerHeight || document.documentElement.clientHeight;
+  const vw = window.innerWidth || document.documentElement.clientWidth;
+  return r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw;
+}
+let ecgDrawnOnce = false, zoomDrawnOnce = false;
 function applyTime(announce) {
   applySimDerived();
   if (scrub) {
@@ -3405,7 +3424,12 @@ function applyTime(announce) {
     scrub.setAttribute('aria-valuetext', `${Math.round(state.t)} milliseconds, ${ph.title}`);
   }
   if (timeOut) timeOut.textContent = `${Math.round(state.t)} ms`;
-  updateScene(); drawECG(); drawMini(); drawZoom(); updateText(announce);
+  updateScene();
+  if (!ecgDrawnOnce || !canvasOffscreen(ecgCanvas)) { drawECG(); ecgDrawnOnce = true; }
+  drawMini();
+  const closeup = $('leadCloseup');
+  if (!zoomDrawnOnce || !canvasOffscreen(closeup)) { drawZoom(); zoomDrawnOnce = true; }
+  updateText(announce);
 }
 function setSimTime(ms, announce) {
   const T = Number(ms);
@@ -3770,8 +3794,16 @@ if ($('fsStepNext')) $('fsStepNext').addEventListener('click', stepNext);
 ONE_SCREEN.addEventListener && ONE_SCREEN.addEventListener('change', () => { resize(); refit(); });
 let rzT = null; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { resize(); refit(); }, 60); });
 
+function startEcg3d() {
 MODEL = computeModel(); buildTraces(); initRecording(); buildPhases(); buildActiveRanges();
-if (renderer) { buildScene(); applyMuscleTimes(); applyConductionTimes(); initInteraction(); }
+setTimeout(finishEcg3dStart, 0);
+}
+function finishEcg3dStart() {
+if (renderer) buildScene();
+setTimeout(finishEcg3dHeart, 0);
+}
+function finishEcg3dHeart() {
+if (renderer) { buildHeart(); buildConduction(); applyMuscleTimes(); applyConductionTimes(); initInteraction(); }
 resize();
 goView('frontal', true);
 setCut(true); // cut-away by default: the His bundle and bundle branches are seen on the septum
@@ -3784,7 +3816,14 @@ setT(250);
 applyColourTheme();
 window.addEventListener('themechange', applyColourTheme);
 
+let frameQueued = false;
+function scheduleFrame() {
+  if (document.hidden || frameQueued) return;
+  frameQueued = true;
+  requestAnimationFrame(now => { frameQueued = false; frame(now); });
+}
 function frame(now) {
+  if (document.hidden) { frameQueued = false; return; }
   const dt = Math.min(100, Math.max(0, now - lastClock)); lastClock = now;
   if (state.playing) setSimTime(state.simTime + dt * state.speed);
   if (camAnim && renderer) {
@@ -3794,10 +3833,19 @@ function frame(now) {
   }
   if (renderer && labelsDirty) { labelsDirty = false; updateLabels(); }
   if (renderer && needsRender) { renderer.render(scene, camera); needsRender = false; }
-  requestAnimationFrame(frame);
+  scheduleFrame();
 }
-requestAnimationFrame(frame);
+scheduleFrame();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncClock(); scheduleFrame(); } });
+function redrawVisibleSheets() {
+  if (!canvasOffscreen(ecgCanvas)) { drawECG(); ecgDrawnOnce = true; }
+  const closeup = $('leadCloseup');
+  if (!canvasOffscreen(closeup)) { drawZoom(); zoomDrawnOnce = true; }
+}
+window.addEventListener('scroll', redrawVisibleSheets, { passive: true });
 if (!REDUCED) setPlaying(true);
+}
+requestAnimationFrame(() => requestAnimationFrame(startEcg3d));
 
 const fsRoot = $('tool');
 const fsBtn = $('fsBtn');

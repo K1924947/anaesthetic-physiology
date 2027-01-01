@@ -26,12 +26,10 @@
 <script src="assets/boot.js?v=20270101-34"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118f">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118f">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/source-sans-3.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/source-serif-4.woff2">
 
-<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/site.css?v=20261202-1">
 <link rel="stylesheet" href="assets/layout.css?v=20261215-1">
 <link rel="stylesheet" href="assets/pv-core.css?v=20261118f">
@@ -1632,6 +1630,16 @@ body.scn-case-running .scn-about .scn-review-note { display: none; }
   body.scn-case-running #scnVitals.defib-mon-nums .defib-num-val,
   body.scn-case-running .scn-card-main .defib-num-val { font-size: clamp(24px, 2.3vw, 38px); }
 }
+/* Friday run: resume prompt on the scenario chooser */
+.scn-resume { margin: 0 0 14px; padding: 14px 16px; border: 2px solid var(--ds-blue, #1d4e89); border-radius: 14px; background: var(--surface, #fff); }
+.scn-resume h2 { margin: 0 0 6px; font-size: 1.15rem; }
+.scn-resume p { margin: 0 0 8px; }
+.scn-resume-kicker { font-weight: 700; }
+.scn-resume-log { margin: 0 0 10px; padding-left: 18px; }
+.scn-resume-log li { margin: 2px 0; }
+.scn-resume-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.scn-resume-actions button { min-height: 44px; padding: 8px 16px; border-radius: 10px; font-weight: 700; }
+.scn-resume-go { background: #1d4e89; color: #fff; border: 2px solid #1d4e89; }
 </style>
 </head>
 <body>
@@ -1972,6 +1980,6 @@ body.scn-case-running .scn-about .scn-review-note { display: none; }
     <p class="footer-disc">I really appreciate feedback: spotted an error in a case, a step that felt unfair, have an idea, or just want to say how useful you found it? Use Give feedback and name the case number. Teaching simulation based on Resus Council UK 2025 adult ALS algorithms and the BNF. Not clinical guidance; follow local protocols and current guidelines.</p>
   </footer>
 </div>
-<script src="assets/ecg-app.js?v=20270101-9" defer></script>
+<script src="assets/ecg-app.js?v=20270101-37" defer></script>
 </body>
 </html>

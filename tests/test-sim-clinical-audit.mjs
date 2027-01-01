@@ -1,5 +1,5 @@
 /* Clinical accuracy, NEWS2 arithmetic, blood-gas coherence, and Playwright smoke audit
-   for all 12 A to E Scenarios (assets/a2e-cases.js) and all 15 OSCE Stations (assets/osce-cases.js). */
+   for all 13 A to E Scenarios (assets/a2e-cases.js) and all 15 OSCE Stations (assets/osce-cases.js). */
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -73,7 +73,7 @@ const a2eBox = { window: {}, console };
 vm.runInNewContext(a2eSrc, a2eBox);
 const A2E = a2eBox.window.A2E_CASES;
 
-check(Array.isArray(A2E) && A2E.length === 12, "A2E: 12 cases loaded");
+check(Array.isArray(A2E) && A2E.length === 13, "A2E: 13 cases loaded");
 check(!/\u2014|\u2013/.test(a2eSrc), "A2E: zero em dashes and zero en dashes");
 check(!/\bmcg\b/i.test(a2eSrc), "A2E: zero mcg abbreviations");
 check(!/IV cannula flushed and retained/i.test(a2eSrc), "A2E Case 4: no unsafe allergen cannula flush");
@@ -89,6 +89,26 @@ for (let i = 0; i < A2E.length; i++) {
   const surname = (c.patientMeta?.name || "").split(/\s+/).pop();
   check(surname && c.handover.includes(surname), `A2E #${c.number} [${c.id}]: patientMeta (${c.patientMeta?.name}) matches handover`);
   check(c.actions.some(a => a.isSbar === true), `A2E #${c.number} [${c.id}]: has isSbar action`);
+}
+
+// Case 13: Acute Kidney Injury with Hyperkalaemia (UKKA 2023, NICE NG148)
+const aki = A2E.find(c => c.id === "aki-hyperkalaemia");
+check(!!aki && aki.number === 13, "A2E Case 13: aki-hyperkalaemia present as case 13");
+if (aki) {
+  const ids = aki.actions.map(a => a.id);
+  for (const need of ["ecg_aki", "vbg_aki", "fluid_assess_aki", "iv_calcium_aki", "iv_insulin_glucose_aki", "neb_salbutamol_aki", "stop_drugs_aki", "fluid_challenge_aki", "catheter_aki", "stage_aki", "escalate_aki"]) {
+    const a = aki.actions.find(x => x.id === need);
+    check(!!a && a.essential === true, `A2E Case 13: essential action ${need}`);
+  }
+  const txt = JSON.stringify(aki);
+  check(/30 mL over 10 min/.test(txt) && /10 mL over 5 min/.test(txt), "A2E Case 13: UKKA 2023 IV calcium doses");
+  check(/10 units in 25 g glucose/.test(txt), "A2E Case 13: UKKA 2023 insulin-glucose dose");
+  check(/salbutamol 10 to 20 mg/.test(txt), "A2E Case 13: UKKA 2023 salbutamol adjunct dose");
+  check(/0\.5 mL\/kg\/hour/.test(txt) && /26 micromol\/L/.test(txt), "A2E Case 13: NICE NG148 AKI detection criteria");
+  check(/July 2026/.test(aki.debrief.references.join(" ")) && /senior/.test(aki.debrief.references.join(" ")), "A2E Case 13: source line notes UKKA 2026 update and senior dose check");
+  check(/NICE NG148/.test(aki.debrief.references.join(" ")), "A2E Case 13: cites NICE NG148");
+  check(aki.actions.some(a => a.harmful), "A2E Case 13: has a harmful option");
+  check(!!aki.examZones && aki.examZones.length === 7 && !!aki.patientMeta, "A2E Case 13: CPX profile and 7 exam zones");
 }
 
 // Blood gas Henderson-Hasselbalch coherence checks
