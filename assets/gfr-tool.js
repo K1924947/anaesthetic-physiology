@@ -563,6 +563,8 @@
       var labelM = candidates.filter(function (m) { return Math.abs(m - state.map) >= 20; })[0] || 140;
       var lp = points.filter(function (pt) { return pt.m === labelM; })[0];
       var ly = y(lp[cfg.key]);
+      var above = ly - 11;
+      var below = ly + 21;
       var useAbove = above > top + 34;
       if (cfg.passive && below < bottom - 5) useAbove = false;
       if (below > bottom - 5) useAbove = true;
