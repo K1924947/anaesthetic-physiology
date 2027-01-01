@@ -506,3 +506,5 @@
 [hidden] {
   display: none !important;
 }
+
+.gf-leg-item .gf-swatch { flex: 0 0 auto; }

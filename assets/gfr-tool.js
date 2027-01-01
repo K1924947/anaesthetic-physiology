@@ -42,8 +42,8 @@
 
   /* ===================== HAEMODYNAMIC MODEL ===================== */
   /* Qualitative teaching model normalised to Guyton & Hall approximate baseline:
-     MAP 100 mmHg, P_GC ~60 mmHg, P_BS ~18 mmHg, pi_GC ~28 rising to ~36 mmHg,
-     mean NFP ~10 mmHg, K_f ~12.5 mL/min/mmHg, GFR ~125 mL/min, RPF ~625 mL/min, FF ~20%. */
+     MAP 100 mmHg, PGC ~60 mmHg, PBS ~18 mmHg, πGC ~28 rising to ~36 mmHg,
+     mean NFP ~10 mmHg, Kf ~12.5 mL/min/mmHg, GFR ~125 mL/min, RPF ~625 mL/min, FF ~20%. */
   var BASE = { map: 100, raPct: 0, rePct: 0, piA: 28, pbs: 18, myo: true, tgf: true };
 
   function simulate(opts) {
@@ -69,7 +69,7 @@
     var pgcStart = PV + dP * (RE / (RA + RE));
 
     /* Calibrated Kf so baseline (100, 0, 0, 28, 18) gives GFR ~125 mL/min, FF ~20%, piEnd ~36 mmHg */
-    var Kf = 13.65;
+    var Kf = 13.5;
     var Q = Math.max(15, rpf);
     var gfr = 0;
     var steps = 40;
@@ -127,7 +127,7 @@
       badge: "Baseline (Guyton & Hall approx.)",
       badgeKind: "",
       vals: { map: 100, raPct: 0, rePct: 0, piA: 28, pbs: 18, myo: true, tgf: true },
-      note: "<strong>Healthy baseline:</strong> MAP ~100 mmHg, P_GC ~60 mmHg, Bowman's pressure ~18 mmHg, and plasma oncotic pressure rising from ~28 to ~36 mmHg along the capillary. Mean net filtration pressure is ~10 mmHg, giving GFR ~125 mL/min and filtration fraction ~20%."
+      note: "<strong>Healthy baseline:</strong> MAP ~100 mmHg, PGC ~60 mmHg, Bowman's pressure ~18 mmHg, and plasma oncotic pressure rising from ~28 to ~36 mmHg along the capillary. Mean net filtration pressure is ~10 mmHg, giving GFR ~125 mL/min and filtration fraction ~20%."
     },
     {
       id: "nsaid",
@@ -135,7 +135,7 @@
       badge: "Afferent constriction · GFR falls",
       badgeKind: "warn",
       vals: { map: 84, raPct: 24, rePct: 0, piA: 28, pbs: 18, myo: true, tgf: true },
-      note: "<strong>NSAIDs in volume depletion:</strong> When renal perfusion is threatened, vasodilator prostaglandins (PGE2, PGI2) normally keep the afferent arteriole dilated. NSAIDs block COX and remove this protection, constricting the afferent arteriole so RPF, P_GC and GFR all fall (NICE NG148)."
+      note: "<strong>NSAIDs in volume depletion:</strong> When renal perfusion is threatened, vasodilator prostaglandins (PGE2, PGI2) normally keep the afferent arteriole dilated. NSAIDs block COX and remove this protection, constricting the afferent arteriole so RPF, PGC and GFR all fall (NICE NG148)."
     },
     {
       id: "acei",
@@ -143,15 +143,15 @@
       badge: "Efferent dilation · GFR & FF fall",
       badgeKind: "warn",
       vals: { map: 92, raPct: 0, rePct: -20, piA: 28, pbs: 18, myo: true, tgf: true },
-      note: "<strong>ACE inhibitor or ARB:</strong> Blocking angiotensin II dilates the efferent arteriole, lowering P_GC, GFR and filtration fraction while RPF is preserved or rises. In bilateral renal artery stenosis (or a solitary stenotic kidney), GFR depends heavily on efferent tone, so ACEi/ARB can precipitate acute renal failure."
+      note: "<strong>ACE inhibitor or ARB:</strong> Blocking angiotensin II dilates the efferent arteriole, lowering PGC, GFR and filtration fraction while RPF is preserved or rises. In bilateral renal artery stenosis (or a solitary stenotic kidney), GFR depends heavily on efferent tone, so ACEi/ARB can precipitate acute renal failure."
     },
     {
       id: "triple",
       label: "Triple whammy",
-      badge: "High AKI risk · P_GC collapses",
+      badge: "High AKI risk · PGC collapses",
       badgeKind: "alert",
       vals: { map: 72, raPct: 28, rePct: -18, piA: 28, pbs: 18, myo: true, tgf: true },
-      note: "<strong>The triple whammy (diuretic + NSAID + ACEi/ARB):</strong> Diuretic-induced volume depletion drops MAP, the NSAID blocks compensatory afferent dilation, and the ACEi/ARB removes efferent constriction. P_GC drops from both sides at once, sharply cutting GFR and risking AKI (NICE NG148)."
+      note: "<strong>The triple whammy (diuretic + NSAID + ACEi/ARB):</strong> Diuretic-induced volume depletion drops MAP, the NSAID blocks compensatory afferent dilation, and the ACEi/ARB removes efferent constriction. PGC drops from both sides at once, sharply cutting GFR and risking AKI (NICE NG148)."
     },
     {
       id: "hypotension",
@@ -159,7 +159,7 @@
       badge: "Below ~80 mmHg · Perioperative AKI risk",
       badgeKind: "alert",
       vals: { map: 64, raPct: 0, rePct: 0, piA: 28, pbs: 18, myo: true, tgf: true },
-      note: "<strong>Hypotension below the autoregulatory threshold:</strong> Below roughly 80 mmHg MAP (and higher in chronic hypertension), afferent vasodilation is already maximal. Under general anaesthesia or in shock, further falls in MAP drop RPF, P_GC and GFR steeply, causing oliguria and perioperative AKI risk (NICE NG148)."
+      note: "<strong>Hypotension below the autoregulatory threshold:</strong> Below roughly 80 mmHg MAP (and higher in chronic hypertension), afferent vasodilation is already maximal. Under general anaesthesia or in shock, further falls in MAP drop RPF, PGC and GFR steeply, causing oliguria and perioperative AKI risk (NICE NG148)."
     },
     {
       id: "sglt2i",
@@ -167,7 +167,7 @@
       badge: "TGF restored · Mild initial eGFR dip",
       badgeKind: "warn",
       vals: { map: 100, raPct: 10, rePct: 0, piA: 28, pbs: 18, myo: true, tgf: true },
-      note: "<strong>SGLT2 inhibitor (dapagliflozin / empagliflozin):</strong> Blocking proximal SGLT2 sends more NaCl to the macula densa, which senses it via NKCC2 and releases adenosine to constrict the afferent arteriole (restoring tubuloglomerular feedback). This lowers P_GC, explaining the expected, reversible initial eGFR dip and long-term renal protection."
+      note: "<strong>SGLT2 inhibitor (dapagliflozin / empagliflozin):</strong> Blocking proximal SGLT2 sends more NaCl to the macula densa, which senses it via NKCC2 and releases adenosine to constrict the afferent arteriole (restoring tubuloglomerular feedback). This lowers PGC, explaining the expected, reversible initial eGFR dip and long-term renal protection."
     },
     {
       id: "obstruction",
@@ -175,7 +175,7 @@
       badge: "High Bowman's pressure · NFP shrinks",
       badgeKind: "alert",
       vals: { map: 100, raPct: 0, rePct: 0, piA: 28, pbs: 28, myo: true, tgf: true },
-      note: "<strong>Post-renal obstruction (stone, BPH or blocked catheter):</strong> Back-pressure raises hydrostatic pressure in Bowman's space (P_BS). This directly opposes P_GC, shrinking net filtration pressure and lowering GFR even before RPF changes."
+      note: "<strong>Post-renal obstruction (stone, BPH or blocked catheter):</strong> Back-pressure raises hydrostatic pressure in Bowman's space (PBS). This directly opposes PGC, shrinking net filtration pressure and lowering GFR even before RPF changes."
     }
   ];
 
@@ -183,38 +183,38 @@
   var TGF_STEPS = [
     {
       tag: "1. MAP rises",
-      text: "Mean arterial pressure rises (for example from 100 to 130 mmHg). Briefly, glomerular capillary pressure (P_GC) increases and pushes GFR above normal."
+      text: "Mean arterial pressure rises (for example from 100 to 130 mmHg). Briefly, glomerular capillary pressure (PGC) increases and pushes GFR above normal."
     },
     {
-      tag: "2. More NaCl distally",
+      tag: "2. More salt reaches distal tubule",
       text: "The higher GFR sends more tubular fluid and NaCl through the proximal tubule and loop of Henle, so a higher NaCl load reaches the macula densa."
     },
     {
-      tag: "3. Macula densa NKCC2",
+      tag: "3. Macula densa detects salt",
       text: "Macula densa cells sample luminal NaCl through apical NKCC2 cotransporters. Increased NaCl uptake triggers basolateral ATP and adenosine release."
     },
     {
-      tag: "4. Adenosine constricts R_A",
-      text: "Adenosine acts on A1 receptors on the adjacent afferent arteriole smooth muscle, constricting the afferent arteriole and raising afferent resistance (R_A)."
+      tag: "4. Adenosine narrows afferent arteriole",
+      text: "Adenosine acts on A1 receptors on the adjacent afferent arteriole smooth muscle, constricting the afferent arteriole and raising afferent resistance."
     },
     {
       tag: "5. GFR returns to normal",
-      text: "Afferent constriction lowers glomerular capillary pressure (P_GC) back towards ~60 mmHg, returning GFR and distal NaCl delivery towards baseline."
+      text: "Afferent constriction lowers glomerular capillary pressure (PGC) back towards ~60 mmHg, returning GFR and distal NaCl delivery towards baseline."
     }
   ];
 
   /* ===================== QUIZ (10 QUESTIONS) ===================== */
   var QUIZ = [
     {
-      prompt: "Along a normal glomerular capillary from the afferent end to the efferent end, how do hydrostatic pressure (P_GC) and capillary oncotic pressure (pi_GC) change?",
+      prompt: "Along a normal glomerular capillary from the afferent end to the efferent end, how do hydrostatic pressure (PGC) and capillary oncotic pressure (πGC) change?",
       options: [
-        "P_GC stays nearly constant (~60 mmHg) while pi_GC rises as protein-free fluid is filtered",
-        "P_GC drops by half while pi_GC falls as fluid leaves",
-        "Both P_GC and pi_GC fall steeply along the capillary",
-        "P_GC rises along the capillary while pi_GC stays constant at 28 mmHg"
+        "PGC stays nearly constant (~60 mmHg) while πGC rises as protein-free fluid is filtered",
+        "PGC drops by half while πGC falls as fluid leaves",
+        "Both PGC and πGC fall steeply along the capillary",
+        "PGC rises along the capillary while πGC stays constant at 28 mmHg"
       ],
       answer: 0,
-      explain: "Because the glomerulus sits between two resistance arterioles, P_GC stays high (~60 mmHg) along its length. Meanwhile, filtering protein-free plasma concentrates plasma proteins, so pi_GC rises from ~28 to ~36 mmHg and net filtration pressure narrows towards the efferent end (Guyton & Hall)."
+      explain: "Because the glomerulus sits between two resistance arterioles, PGC stays high (~60 mmHg) along its length. Meanwhile, filtering protein-free plasma concentrates plasma proteins, so πGC rises from ~28 to ~36 mmHg and net filtration pressure narrows towards the efferent end (Guyton & Hall)."
     },
     {
       prompt: "What is the effect of isolated afferent arteriolar constriction on RPF, GFR and filtration fraction?",
@@ -225,29 +225,29 @@
         "RPF stays constant while GFR falls to zero"
       ],
       answer: 0,
-      explain: "Constricting the afferent arteriole increases upstream resistance, lowering both renal plasma flow (RPF) and glomerular capillary hydrostatic pressure (P_GC), which reduces GFR."
+      explain: "Constricting the afferent arteriole increases upstream resistance, lowering both renal plasma flow (RPF) and glomerular capillary hydrostatic pressure (PGC), which reduces GFR."
     },
     {
       prompt: "What happens with moderate efferent arteriolar constriction?",
       options: [
-        "RPF falls, P_GC rises, GFR rises modestly and filtration fraction rises",
-        "RPF rises, P_GC falls, GFR falls and filtration fraction falls",
+        "RPF falls, PGC rises, GFR rises modestly and filtration fraction rises",
+        "RPF rises, PGC falls, GFR falls and filtration fraction falls",
         "RPF and GFR both rise in parallel so filtration fraction is unchanged",
         "RPF stays constant and Bowman's pressure rises"
       ],
       answer: 0,
-      explain: "Moderate efferent constriction increases total renal resistance (lowering RPF) while backing up pressure into the glomerulus (raising P_GC). GFR increases modestly and filtration fraction (GFR / RPF) rises clearly."
+      explain: "Moderate efferent constriction increases total renal resistance (lowering RPF) while backing up pressure into the glomerulus (raising PGC). GFR increases modestly and filtration fraction (GFR / RPF) rises clearly."
     },
     {
       prompt: "Why does severe efferent arteriolar constriction eventually cause GFR to fall below baseline?",
       options: [
-        "RPF falls so low that plasma proteins concentrate steeply, raising pi_GC until it opposes filtration",
+        "RPF falls so low that plasma proteins concentrate steeply, raising πGC until it opposes filtration",
         "Bowman's space oncotic pressure rises above 40 mmHg",
-        "Efferent constriction dilates the afferent arteriole and drops P_GC",
+        "Efferent constriction dilates the afferent arteriole and drops PGC",
         "The filtration coefficient Kf drops to zero immediately"
       ],
       answer: 0,
-      explain: "At very high efferent resistance, RPF drops markedly and a large fraction of plasma is filtered early in the capillary. Plasma oncotic pressure (pi_GC) shoots up rapidly, shrinking net filtration pressure along the capillary so overall GFR falls (Guyton & Hall)."
+      explain: "At very high efferent resistance, RPF drops markedly and a large fraction of plasma is filtered early in the capillary. Plasma oncotic pressure (πGC) shoots up rapidly, shrinking net filtration pressure along the capillary so overall GFR falls (Guyton & Hall)."
     },
     {
       prompt: "Across roughly what mean arterial pressure (MAP) range does renal autoregulation keep RBF and GFR nearly constant in a healthy adult?",
@@ -269,7 +269,7 @@
         "Macula densa blocks AQP2 channels to lower Bowman's pressure"
       ],
       answer: 0,
-      explain: "Increased NaCl uptake via macula densa NKCC2 triggers ATP/adenosine release, which acts on A1 receptors to constrict the afferent arteriole, bringing P_GC and GFR back down towards baseline."
+      explain: "Increased NaCl uptake via macula densa NKCC2 triggers ATP/adenosine release, which acts on A1 receptors to constrict the afferent arteriole, bringing PGC and GFR back down towards baseline."
     },
     {
       prompt: "Why are NSAIDs particularly dangerous for GFR in a volume-depleted patient?",
@@ -277,7 +277,7 @@
         "They inhibit vasodilator prostaglandins (PGE2/PGI2) that normally keep the afferent arteriole dilated",
         "They block angiotensin II receptors on the efferent arteriole",
         "They raise Bowman's space pressure by causing ureteric spasm",
-        "They increase plasma albumin concentration and pi_GC"
+        "They increase plasma albumin concentration and πGC"
       ],
       answer: 0,
       explain: "In hypovolaemia, sympathetic tone and angiotensin II constrict renal vessels, so glomerular perfusion relies on prostaglandin-mediated afferent vasodilation. NSAIDs inhibit COX and remove this afferent defence, dropping RPF and GFR (NICE NG148)."
@@ -285,13 +285,13 @@
     {
       prompt: "Why can starting an ACE inhibitor cause a sharp drop in GFR in bilateral renal artery stenosis?",
       options: [
-        "Removing angiotensin II dilates the efferent arteriole, which was maintaining P_GC distal to the stenosis",
+        "Removing angiotensin II dilates the efferent arteriole, which was maintaining PGC distal to the stenosis",
         "ACE inhibitors directly constrict the afferent arteriole via adenosine",
         "ACE inhibitors block proximal SGLT2 and raise Bowman's pressure",
         "ACE inhibitors increase renal blood flow so fast that filtration cannot occur"
       ],
       answer: 0,
-      explain: "Distal to bilateral renal artery stenosis, afferent perfusion pressure is low and GFR is maintained by angiotensin II-mediated efferent constriction. Blocking angiotensin II dilates the efferent arteriole and causes P_GC and GFR to fall abruptly."
+      explain: "Distal to bilateral renal artery stenosis, afferent perfusion pressure is low and GFR is maintained by angiotensin II-mediated efferent constriction. Blocking angiotensin II dilates the efferent arteriole and causes PGC and GFR to fall abruptly."
     },
     {
       prompt: "How do SGLT2 inhibitors (dapagliflozin, empagliflozin) produce an expected initial dip in eGFR?",
@@ -307,13 +307,13 @@
     {
       prompt: "Which Starling pressure changes first in acute post-renal urinary tract obstruction (for example a blocked catheter or obstructing stone)?",
       options: [
-        "Bowman's space hydrostatic pressure (P_BS) rises, directly reducing net filtration pressure",
-        "Arterial plasma oncotic pressure (pi_A) doubles",
-        "Glomerular capillary hydrostatic pressure (P_GC) rises to 120 mmHg",
-        "Bowman's space oncotic pressure (pi_BS) becomes negative"
+        "Bowman's space hydrostatic pressure (PBS) rises, directly reducing net filtration pressure",
+        "Arterial plasma oncotic pressure (πA) doubles",
+        "Glomerular capillary hydrostatic pressure (PGC) rises to 120 mmHg",
+        "Bowman's space oncotic pressure (πBS) becomes negative"
       ],
       answer: 0,
-      explain: "Back-pressure from the obstructed urinary tract elevates tubular and Bowman's space hydrostatic pressure (P_BS), opposing P_GC and reducing net filtration pressure (P_GC - P_BS - pi_GC) and GFR."
+      explain: "Back-pressure from the obstructed urinary tract elevates tubular and Bowman's space hydrostatic pressure (PBS), opposing PGC and reducing net filtration pressure (PGC - PBS - πGC) and GFR."
     }
   ];
 
@@ -337,14 +337,14 @@
     var p = getPalette();
     var compact = isCompact();
     var W = compact ? 340 : 680;
-    var H = compact ? 290 : 330;
+    var H = compact ? 350 : 380;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.innerHTML = "";
 
     var padL = compact ? 44 : 62;
     var padR = compact ? 18 : 30;
     var padT = compact ? 28 : 30;
-    var padB = compact ? 48 : 52;
+    var padB = 102;
     var plotW = W - padL - padR;
     var plotH = H - padT - padB;
     var maxP = 90;
@@ -368,9 +368,9 @@
 
     /* Axis labels */
     svg.appendChild(el("text", { x: padL, y: padT - 10, fill: p.muted, "font-size": fs, "font-weight": "700" }, "Pressure (mmHg)"));
-    svg.appendChild(el("text", { x: xAt(0), y: H - 24, "text-anchor": "start", fill: p.text, "font-size": fs, "font-weight": "700" }, "Afferent end"));
-    svg.appendChild(el("text", { x: xAt(1), y: H - 24, "text-anchor": "end", fill: p.text, "font-size": fs, "font-weight": "700" }, "Efferent end"));
-    svg.appendChild(el("text", { x: xAt(0.5), y: H - 8, "text-anchor": "middle", fill: p.muted, "font-size": fs }, "Distance along glomerular capillary"));
+    svg.appendChild(el("text", { x: xAt(0), y: padT + plotH + 18, "text-anchor": "start", fill: p.text, "font-size": fs, "font-weight": "700" }, "Afferent end"));
+    svg.appendChild(el("text", { x: xAt(1), y: padT + plotH + 18, "text-anchor": "end", fill: p.text, "font-size": fs, "font-weight": "700" }, "Efferent end"));
+    svg.appendChild(el("text", { x: xAt(0.5), y: padT + plotH + 35, "text-anchor": "middle", fill: p.muted, "font-size": fs }, "Distance along glomerular capillary"));
 
     var prof = res.profile;
 
@@ -398,7 +398,7 @@
       stroke: p.magenta, "stroke-width": 2.4, "stroke-dasharray": "3 4"
     }));
 
-    /* Opposing sum P_BS + pi_GC (dashed orange) */
+    /* Opposing sum PBS + πGC (dashed orange) */
     var oppD = prof.map(function (pt, i) {
       return (i === 0 ? "M " : "L ") + xAt(pt.x).toFixed(1) + " " + yAt(pt.opp).toFixed(1);
     }).join(" ");
@@ -406,7 +406,7 @@
       d: oppD, fill: "none", stroke: p.orange, "stroke-width": 3, "stroke-dasharray": "8 5"
     }));
 
-    /* P_GC line (solid blue) */
+    /* PGC line (solid blue) */
     var pgcD = prof.map(function (pt, i) {
       return (i === 0 ? "M " : "L ") + xAt(pt.x).toFixed(1) + " " + yAt(pt.pgc).toFixed(1);
     }).join(" ");
@@ -422,7 +422,7 @@
       svg.appendChild(el("rect", { x: x - 4, y: yAt(pt.opp) - 4, width: 8, height: 8, fill: p.orange, stroke: p.surface, "stroke-width": 1.5 }));
     });
 
-    /* Direct curve labels with surface halo */
+    /* Values are listed below the plot so that no labels collide inside the narrow net pressure band. */
     function haloText(x, y, txt, col, anchor) {
       svg.appendChild(el("text", {
         x: x, y: y, "text-anchor": anchor || "start", fill: col,
@@ -431,23 +431,24 @@
       }, txt));
     }
 
-    var yPgcLab = Math.max(padT + 14, yAt(res.pgcStart) - 10);
-    haloText(xAt(0.04), yPgcLab, "P_GC ~" + Math.round(res.pgcStart) + " mmHg", p.blue, "start");
+    var pgcLabelY = yAt(res.pgcStart) - 10;
+    if (pgcLabelY < padT + 13) pgcLabelY = yAt(Math.max(res.pgcStart, res.pbs + res.piStart)) + 17;
+    haloText(xAt(0.04), Math.min(padT + plotH - 6, pgcLabelY), "Capillary pressure (PGC) ~" + Math.round(res.pgcStart), p.blue, "start");
 
-    var oppEndY = Math.min(padT + plotH - 12, Math.max(padT + 26, yAt(res.pbs + res.piEnd) + 16));
-    haloText(xAt(0.96), oppEndY, "P_BS + π_GC (" + Math.round(res.piStart) + "→" + Math.round(res.piEnd) + ")", p.orange, "end");
+    var pbsLabelY = yPbs + 16;
+    if (pbsLabelY > padT + plotH - 5) pbsLabelY = yPbs - 7;
+    haloText(xAt(0.04), pbsLabelY, "Bowman's pressure (PBS) " + Math.round(res.pbs), p.magenta, "start");
 
-    var pbsLabY = Math.max(padT + 18, Math.min(padT + plotH - 6, yPbs - 7));
-    haloText(xAt(0.04), pbsLabY, "P_BS " + Math.round(res.pbs), p.magenta, "start");
-
-    /* NFP annotation in the middle of the band */
-    if (res.nfpMean > 0.5) {
-      var midPt = prof[Math.floor(prof.length * 0.42)];
-      var midY = (yAt(midPt.pgc) + yAt(Math.min(midPt.pgc, midPt.opp))) / 2 + 4;
-      haloText(xAt(0.42), midY, "NFP ~" + res.nfpMean.toFixed(1) + " mmHg", p.magenta, "middle");
-    } else {
-      haloText(xAt(0.5), padT + plotH * 0.35, "No net filtration (NFP = 0)", p.magenta, "middle");
-    }
+    var bottom = padT + plotH;
+    svg.appendChild(el("text", {
+      x: padL, y: bottom + 57, fill: p.orange, "font-size": fs, "font-weight": "700"
+    }, "Opposing pressure (dashed): PBS + πGC"));
+    svg.appendChild(el("text", {
+      x: padL, y: bottom + 73, fill: p.orange, "font-size": fs
+    }, "Oncotic pressure (πGC): ~" + Math.round(res.piStart) + " to ~" + Math.round(res.piEnd) + " mmHg"));
+    svg.appendChild(el("text", {
+      x: padL, y: bottom + 93, fill: p.magenta, "font-size": fs, "font-weight": "700"
+    }, res.nfpMean > 0.05 ? "Shaded area: mean net pressure ~" + res.nfpMean.toFixed(1) + " mmHg" : "No net filtration (net pressure = 0)"));
   }
 
   /* ===================== RENDER AUTOREGULATION SVG ===================== */
@@ -457,110 +458,170 @@
     var p = getPalette();
     var compact = isCompact();
     var W = compact ? 340 : 680;
-    var H = compact ? 290 : 330;
+    var H = compact ? 550 : 570;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.innerHTML = "";
 
     var padL = compact ? 46 : 62;
-    var padR = compact ? 46 : 66;
-    var padT = compact ? 30 : 30;
-    var padB = compact ? 48 : 52;
+    var padR = compact ? 16 : 30;
     var plotW = W - padL - padR;
-    var plotH = H - padT - padB;
-
     var minM = 45, maxM = 210;
-    var maxGfr = 250;
-    var maxRbf = 2200;
-
+    var fs = compact ? 12 : 13.5;
     function xM(m) { return padL + ((m - minM) / (maxM - minM)) * plotW; }
-    function yG(g) { return padT + plotH * (1 - Math.max(0, Math.min(maxGfr, g)) / maxGfr); }
-    function yR(r) { return padT + plotH * (1 - Math.max(0, Math.min(maxRbf, r)) / maxRbf); }
 
-    var fs = compact ? 11.5 : 13;
-
-    /* Autoregulatory plateau zone ~80 to ~180 mmHg */
-    var x80 = xM(80), x180 = xM(180);
-    svg.appendChild(el("rect", { x: x80, y: padT, width: x180 - x80, height: plotH, fill: p.plateau }));
-    svg.appendChild(el("line", { x1: x80, y1: padT, x2: x80, y2: padT + plotH, stroke: p.grid, "stroke-dasharray": "4 4" }));
-    svg.appendChild(el("line", { x1: x180, y1: padT, x2: x180, y2: padT + plotH, stroke: p.grid, "stroke-dasharray": "4 4" }));
-
-
-    /* Horizontal grid & left/right ticks */
-    [0, 50, 100, 150, 200, 250].forEach(function (g) {
-      var y = yG(g);
-      svg.appendChild(el("line", { x1: padL, y1: y, x2: padL + plotW, y2: y, stroke: p.grid, "stroke-width": 1 }));
-      svg.appendChild(el("text", { x: padL - 7, y: y + 4, "text-anchor": "end", fill: p.blue, "font-size": fs }, String(g)));
-    });
-    [0, 550, 1100, 1650, 2200].forEach(function (r) {
-      var y = yR(r);
-      svg.appendChild(el("text", { x: padL + plotW + 7, y: y + 4, "text-anchor": "start", fill: p.orange, "font-size": fs }, String(r)));
-    });
-
-    /* X ticks */
-    [50, 80, 100, 140, 180, 210].forEach(function (m) {
-      var x = xM(m);
-      svg.appendChild(el("text", { x: x, y: padT + plotH + 18, "text-anchor": "middle", fill: p.muted, "font-size": fs }, String(m)));
-    });
-
-    /* Axes */
-    svg.appendChild(el("line", { x1: padL, y1: padT, x2: padL, y2: padT + plotH, stroke: p.blue, "stroke-width": 1.6 }));
-    svg.appendChild(el("line", { x1: padL + plotW, y1: padT, x2: padL + plotW, y2: padT + plotH, stroke: p.orange, "stroke-width": 1.6 }));
-    svg.appendChild(el("line", { x1: padL, y1: padT + plotH, x2: padL + plotW, y2: padT + plotH, stroke: p.muted, "stroke-width": 1.6 }));
-
-    /* Axis titles */
-    svg.appendChild(el("text", { x: padL - 4, y: padT - 10, fill: p.blue, "font-size": fs, "font-weight": "700" }, "GFR"));
-    svg.appendChild(el("text", { x: padL + plotW + 4, y: padT - 10, "text-anchor": "end", fill: p.orange, "font-size": fs, "font-weight": "700" }, "RBF"));
-    svg.appendChild(el("text", { x: padL + plotW / 2, y: H - 8, "text-anchor": "middle", fill: p.text, "font-size": fs, "font-weight": "700" }, "Mean arterial pressure (mmHg)"));
-
-    /* Sample points across MAP */
-    var gfrPts = [];
-    var rbfPts = [];
-    var pasPts = [];
+    var points = [];
     for (var m = minM; m <= maxM; m += 5) {
-      var cur = simulate({ map: m, raPct: state.raPct, rePct: state.rePct, piA: state.piA, pbs: state.pbs, myo: state.myo, tgf: state.tgf });
+      var opts = { map: m, raPct: state.raPct, rePct: state.rePct, piA: state.piA, pbs: state.pbs, myo: state.myo, tgf: state.tgf };
+      var cur = simulate(opts);
       var pas = simulate({ map: m, raPct: state.raPct, rePct: state.rePct, piA: state.piA, pbs: state.pbs, myo: false, tgf: false });
-      gfrPts.push([m, cur.gfr]);
-      rbfPts.push([m, cur.rbf]);
-      pasPts.push([m, pas.gfr]);
+      points.push({ m: m, gfr: cur.gfr, rbf: cur.rbf, passive: pas.gfr });
     }
 
-    /* Passive reference curve (grey dashed) */
-    var pasD = pasPts.map(function (pt, i) {
-      return (i === 0 ? "M " : "L ") + xM(pt[0]).toFixed(1) + " " + yG(pt[1]).toFixed(1);
-    }).join(" ");
-    svg.appendChild(el("path", { d: pasD, fill: "none", stroke: p.grey, "stroke-width": 2, "stroke-dasharray": "5 5", opacity: "0.75" }));
+    var gfrMax = 400, rbfMax = 1600;
+    points.forEach(function (pt) {
+      while (pt.gfr > gfrMax) gfrMax += 400;
+      while (pt.rbf > rbfMax) rbfMax += 800;
+    });
 
-    /* RBF curve (orange dashed) */
-    var rbfD = rbfPts.map(function (pt, i) {
-      return (i === 0 ? "M " : "L ") + xM(pt[0]).toFixed(1) + " " + yR(pt[1]).toFixed(1);
-    }).join(" ");
-    svg.appendChild(el("path", { d: rbfD, fill: "none", stroke: p.orange, "stroke-width": 2.8, "stroke-dasharray": "8 5" }));
-
-    /* GFR curve (blue solid) */
-    var gfrD = gfrPts.map(function (pt, i) {
-      return (i === 0 ? "M " : "L ") + xM(pt[0]).toFixed(1) + " " + yG(pt[1]).toFixed(1);
-    }).join(" ");
-    svg.appendChild(el("path", { d: gfrD, fill: "none", stroke: p.blue, "stroke-width": 3.2 }));
-
-    /* Current MAP marker */
-    var now = simulate(state);
-    var xNow = xM(state.map);
-    svg.appendChild(el("line", { x1: xNow, y1: padT, x2: xNow, y2: padT + plotH, stroke: p.magenta, "stroke-width": 2.2, "stroke-dasharray": "3 3" }));
-    svg.appendChild(el("circle", { cx: xNow, cy: yG(now.gfr), r: 5.5, fill: p.blue, stroke: p.surface, "stroke-width": 2 }));
-    svg.appendChild(el("rect", { x: xNow - 4.5, y: yR(now.rbf) - 4.5, width: 9, height: 9, fill: p.orange, stroke: p.surface, "stroke-width": 1.8 }));
-
-    var tagW = compact ? 64 : 78;
-    var tagX = Math.max(padL + 2, Math.min(padL + plotW - tagW - 2, xNow - tagW / 2));
-    svg.appendChild(el("rect", { x: tagX, y: padT + plotH - 24, width: tagW, height: 20, rx: 6, fill: p.magenta }));
-    svg.appendChild(el("text", { x: tagX + tagW / 2, y: padT + plotH - 10, "text-anchor": "middle", fill: "#FFFFFF", "font-size": compact ? 11.5 : 12.5, "font-weight": "700" }, "MAP " + state.map));
     svg.appendChild(el("text", {
-      x: (x80 + x180) / 2, y: padT + 16, "text-anchor": "middle",
-      fill: p.blue, "font-size": fs, "font-weight": "700",
-      "paint-order": "stroke", stroke: p.surface, "stroke-width": 4, "stroke-linejoin": "round"
-    }, compact ? "Plateau (~80 to 180)" : "Autoregulatory plateau (~80 to 180 mmHg)"));
+      x: padL + plotW / 2, y: 18, "text-anchor": "middle",
+      fill: p.muted, "font-size": fs, "font-weight": "700"
+    }, "Shaded area: about 80 to 180 mmHg"));
+
+    function label(x, y, txt, col, anchor) {
+      svg.appendChild(el("text", {
+        x: x, y: y, "text-anchor": anchor || "middle",
+        fill: col, "font-size": fs, "font-weight": "700",
+        "paint-order": "stroke", stroke: p.surface, "stroke-width": 4, "stroke-linejoin": "round"
+      }, txt));
+    }
+
+    var now = simulate(state);
+
+    function panel(cfg) {
+      var top = cfg.top, height = cfg.height, bottom = top + height;
+      function y(v) { return top + height * (1 - Math.max(0, Math.min(cfg.max, v)) / cfg.max); }
+
+      svg.appendChild(el("text", {
+        x: padL, y: top - 12, fill: cfg.colour, "font-size": fs, "font-weight": "700"
+      }, cfg.title));
+
+      svg.appendChild(el("rect", {
+        x: xM(80), y: top, width: xM(180) - xM(80), height: height, fill: p.plateau
+      }));
+      [80, 180].forEach(function (m) {
+        svg.appendChild(el("line", { x1: xM(m), y1: top, x2: xM(m), y2: bottom, stroke: p.grid, "stroke-dasharray": "4 4" }));
+      });
+      for (var i = 0; i <= 4; i++) {
+        var v = cfg.max * i / 4;
+        svg.appendChild(el("line", { x1: padL, y1: y(v), x2: padL + plotW, y2: y(v), stroke: p.grid, "stroke-width": 1 }));
+        svg.appendChild(el("text", { x: padL - 7, y: y(v) + 4, "text-anchor": "end", fill: cfg.colour, "font-size": fs }, String(Math.round(v))));
+      }
+      [50, 80, 120, 160, 180, 210].forEach(function (m) {
+        svg.appendChild(el("text", { x: xM(m), y: bottom + 17, "text-anchor": "middle", fill: p.muted, "font-size": fs }, String(m)));
+      });
+      svg.appendChild(el("path", {
+        d: "M " + padL + " " + top + " L " + padL + " " + bottom + " L " + (padL + plotW) + " " + bottom,
+        fill: "none", stroke: p.muted, "stroke-width": 1.5
+      }));
+
+      function path(key) {
+        var d = [];
+        for (var i = 0; i < points.length; i++) {
+          var pt = points[i];
+          if (pt[key] > cfg.max) {
+            if (i > 0) {
+              var prev = points[i - 1];
+              var f = (cfg.max - prev[key]) / (pt[key] - prev[key]);
+              var cross = prev.m + f * (pt.m - prev.m);
+              d.push("L " + xM(cross).toFixed(1) + " " + top.toFixed(1));
+            }
+            break;
+          }
+          d.push((d.length ? "L " : "M ") + xM(pt.m).toFixed(1) + " " + y(pt[key]).toFixed(1));
+        }
+        return d.join(" ");
+      }
+
+      svg.appendChild(el("line", {
+        x1: xM(state.map), y1: top, x2: xM(state.map), y2: bottom,
+        stroke: p.magenta, "stroke-width": 2, "stroke-dasharray": "3 3"
+      }));
+
+      if (cfg.passive) {
+        svg.appendChild(el("path", {
+          d: path("passive"), fill: "none", stroke: p.grey, "stroke-width": 2.2, "stroke-dasharray": "5 5"
+        }));
+      }
+      svg.appendChild(el("path", {
+        d: path(cfg.key), fill: "none", stroke: cfg.colour, "stroke-width": 3,
+        "stroke-dasharray": cfg.dash || null
+      }));
+
+      /* Place direct labels along the shaded-area plateau, away from the current MAP marker. */
+      var candidates = [120, 140, 160, 100];
+      var labelM = candidates.filter(function (m) { return Math.abs(m - state.map) >= 20; })[0] || 140;
+      var lp = points.filter(function (pt) { return pt.m === labelM; })[0];
+      var ly = y(lp[cfg.key]);
+      var useAbove = above > top + 34;
+      if (cfg.passive && below < bottom - 5) useAbove = false;
+      if (below > bottom - 5) useAbove = true;
+      label(xM(labelM), useAbove ? above : below, cfg.name, cfg.colour, "middle");
+
+      if (cfg.key === "gfr") {
+        svg.appendChild(el("circle", { cx: xM(state.map), cy: y(now.gfr), r: 5, fill: p.blue, stroke: p.surface, "stroke-width": 2 }));
+      } else {
+        svg.appendChild(el("rect", { x: xM(state.map) - 4.5, y: y(now.rbf) - 4.5, width: 9, height: 9, fill: p.orange, stroke: p.surface, "stroke-width": 1.8 }));
+      }
+
+      if (cfg.passive) {
+        var exitM = null;
+        for (var j = 1; j < points.length; j++) {
+          if (points[j].passive > cfg.max) {
+            var a = points[j - 1], b = points[j];
+            exitM = a.m + (cfg.max - a[cfg.key === "gfr" ? "passive" : "passive"]) / (b.passive - a.passive) * (b.m - a.m);
+            break;
+          }
+        }
+        if (!state.myo && !state.tgf) {
+          label(padL + plotW / 2, bottom + 37, "Autoregulation is off; curves follow passive GFR", p.muted, "middle");
+        } else if (exitM !== null) {
+          var ex = xM(exitM);
+          svg.appendChild(el("path", {
+            d: "M " + (ex - 5) + " " + (top + 8) + " L " + ex + " " + (top + 1) + " L " + (ex + 5) + " " + (top + 8),
+            fill: "none", stroke: p.grey, "stroke-width": 2
+          }));
+          label(padL + plotW / 2, bottom + 37, "↑ Grey dashed line: passive GFR above chart", p.muted, "middle");
+        } else {
+          label(padL + plotW / 2, bottom + 37, "Grey dashed line: passive GFR", p.muted, "middle");
+        }
+      }
+    }
+
+    var panelH = compact ? 172 : 182;
+    panel({
+      top: 54, height: panelH, max: gfrMax, key: "gfr",
+      title: "GFR (mL/min): solid line", name: "GFR",
+      colour: p.blue, passive: true
+    });
+    panel({
+      top: 54 + panelH + 90, height: panelH, max: rbfMax, key: "rbf",
+      title: "Renal blood flow, RBF (mL/min): dashed line", name: "RBF",
+      colour: p.orange, dash: "8 5", passive: false
+    });
+
+    svg.appendChild(el("text", {
+      x: padL + plotW / 2, y: H - 25, "text-anchor": "middle",
+      fill: p.text, "font-size": fs, "font-weight": "700"
+    }, "Mean arterial pressure (mmHg)"));
+    svg.appendChild(el("text", {
+      x: padL + plotW / 2, y: H - 7, "text-anchor": "middle",
+      fill: p.magenta, "font-size": fs, "font-weight": "700"
+    }, "Dotted vertical line: current MAP " + state.map + " mmHg"));
   }
 
-  /* ===================== UI RENDERING ===================== */
+  /* ===================== PRESETS RENDER ===================== */
+
   function renderPresets() {
     var box = document.getElementById("presetList");
     if (!box) return;
@@ -614,10 +675,10 @@
   }
 
   function deltaLabel(cur, base, unit) {
-    var diff = cur - base;
-    if (Math.abs(diff) < 1) return { txt: "At baseline (~" + base + ")", cls: "" };
+    var diff = Math.round(cur - base);
+    if (diff === 0) return { txt: "At baseline", cls: "" };
     return {
-      txt: (diff > 0 ? "+" : "") + Math.round(diff) + " " + unit + " vs baseline",
+      txt: (diff > 0 ? "+" : "") + diff + " " + unit + " vs baseline",
       cls: diff > 0 ? "is-up" : (diff < -35 ? "is-alert" : "is-down")
     };
   }
@@ -659,25 +720,26 @@
     var kFf = document.getElementById("kpiFf"); if (kFf) kFf.textContent = res.ff.toFixed(1) + "%";
     var kNfp = document.getElementById("kpiNfp"); if (kNfp) kNfp.textContent = res.nfpMean.toFixed(1) + " mmHg";
 
-    var dRpf = deltaLabel(res.rpf, 625, "mL/min");
-    var dGfr = deltaLabel(res.gfr, 125, "mL/min");
+    var baseline = simulate(BASE);
+    var dRpf = deltaLabel(res.rpf, baseline.rpf, "mL/min");
+    var dGfr = deltaLabel(res.gfr, baseline.gfr, "mL/min");
     var elDr = document.getElementById("kpiRpfDelta");
     if (elDr) { elDr.textContent = dRpf.txt; elDr.className = "gf-kpi-delta " + dRpf.cls; }
     var elDg = document.getElementById("kpiGfrDelta");
     if (elDg) { elDg.textContent = dGfr.txt; elDg.className = "gf-kpi-delta " + dGfr.cls; }
     var elDf = document.getElementById("kpiFfDelta");
     if (elDf) {
-      var ffDiff = res.ff - 20;
-      elDf.textContent = Math.abs(ffDiff) < 0.8 ? "Baseline (~20%)" : ((ffDiff > 0 ? "+" : "") + ffDiff.toFixed(1) + "% vs baseline");
+      var ffDiff = Number(res.ff.toFixed(1)) - Number(baseline.ff.toFixed(1));
+      elDf.textContent = Math.abs(ffDiff) < 0.05 ? "At baseline" : ((ffDiff > 0 ? "+" : "") + ffDiff.toFixed(1) + " points vs baseline");
       elDf.className = "gf-kpi-delta " + (ffDiff > 2 ? "is-up" : (ffDiff < -3 ? "is-down" : ""));
     }
     var elDn = document.getElementById("kpiNfpDelta");
-    if (elDn) elDn.textContent = "P_GC ~" + Math.round(res.pgcStart) + " mmHg";
+    if (elDn) elDn.textContent = "Capillary pressure (PGC) ~" + Math.round(res.pgcStart) + " mmHg";
 
     /* Formula live */
     var fLive = document.getElementById("formulaLive");
     if (fLive) {
-      fLive.innerHTML = "GFR = K<sub>f</sub> × NFP = ~" + res.gfr + " mL/min (mean NFP ~" + res.nfpMean.toFixed(1) + " mmHg)";
+      fLive.innerHTML = "GFR = Kf × net filtration pressure";
     }
 
     /* Badge and preset note */
@@ -692,7 +754,7 @@
       if (pr) {
         pNote.innerHTML = pr.note;
       } else {
-        pNote.innerHTML = "<strong>Custom settings:</strong> MAP " + state.map + " mmHg, afferent " + fmtTone(state.raPct).toLowerCase() + ", efferent " + fmtTone(state.rePct).toLowerCase() + ", π_A " + state.piA + " mmHg, P_BS " + state.pbs + " mmHg. Tap any clinical scenario above or Reset to return to baseline.";
+        pNote.innerHTML = "<strong>Custom settings:</strong> MAP " + state.map + " mmHg, afferent " + fmtTone(state.raPct).toLowerCase() + ", efferent " + fmtTone(state.rePct).toLowerCase() + ", πA " + state.piA + " mmHg, PBS " + state.pbs + " mmHg. Tap any clinical scenario above or Reset to return to baseline.";
       }
     }
 
@@ -723,11 +785,11 @@
     var dirEl = document.getElementById("directionSummary");
     if (dirEl) {
       if (state.rePct >= 180) {
-        dirEl.textContent = "High efferent tone: steep π_GC rise now pulls GFR down despite high P_GC.";
+        dirEl.textContent = "High efferent tone: steep πGC rise now pulls GFR down despite high PGC.";
       } else if (state.rePct >= 20) {
         dirEl.textContent = "Moderate efferent constriction: RPF falls, GFR rises modestly, FF rises.";
       } else if (state.raPct >= 15) {
-        dirEl.textContent = "Afferent constriction: RPF, P_GC and GFR all fall.";
+        dirEl.textContent = "Afferent constriction: RPF, PGC and GFR all fall.";
       } else if (state.map < 80) {
         dirEl.textContent = "Below ~80 mmHg MAP: autoregulation is exhausted and GFR falls steeply.";
       } else {
