@@ -1419,3 +1419,21 @@ html[data-scheme="dark"] .wg-track { stroke: #2A3A4C; }
 .ps-detail { margin: 10px 0 0; font-family: var(--font-sans); font-size: 15px; line-height: 1.45; color: var(--text); }
 .ps-detail:empty { display: none; }
 .home-activity[data-demo="false"] .ha-card.is-first-visit .ha-sr-legend { display: none; }
+
+/* Profile: backup and restore */
+.bk-box { margin: 14px 0 20px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.bk-box h3 { margin: 0 0 6px; }
+.bk-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.bk-actions .ds-btn, #appClearData { min-height: 44px; min-width: 44px; max-width: 100%; white-space: normal; }
+.bk-msg { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
+.bk-msg:empty { display: none; }
+.bk-msg:not(:empty) { margin-top: 12px; }
+.bk-msg.bk-error { padding: 10px 12px; border: 2px dashed var(--text); border-radius: 10px; }
+.bk-msg.bk-error::before { content: "Error: "; font-weight: 700; }
+.bk-panel { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-family: var(--font-sans); font-size: 15px; line-height: 1.45; color: var(--text); }
+.bk-panel[hidden] { display: none; }
+.bk-title { margin: 0 0 8px; font-size: 17px; font-weight: 700; }
+.bk-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; overflow-wrap: anywhere; }
+.bk-table th, .bk-table td { padding: 8px 4px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.bk-table th { font-weight: 700; }
+.bk-warning { padding: 10px 12px; border-left: 5px solid var(--primary); font-weight: 700; }

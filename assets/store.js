@@ -71,6 +71,16 @@
   function keys() { return ADAPTER.list(); }
   function clearAll() {
     keys().forEach(function (k) { ADAPTER.remove(k); emit(k, undefined); });
+    /* A to E, OSCE and older quiz records use other prefixes. */
+    try {
+      var extra = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (key && (key.indexOf("physiolab:") === 0 || key.indexOf("physiolab_") === 0)) extra.push(key);
+      }
+      extra.forEach(function (key) { localStorage.removeItem(key); });
+      localStorage.setItem(SCHEMA_KEY, String(SCHEMA));
+    } catch (e) {}
     /* Older keys from before the store, and the colour-blind setting */
     ["physiolab-recent", "physiolab-saved", "anaesthetic-physiology-colour-blind", "anaesthetic-physiology-scn-guide", "anaesthetic-physiology-scn-hints", "physioResusChallengeBest", "physiolab-install-tip-hidden", "physiolab-murmurs-volume"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
   }
