@@ -1676,6 +1676,17 @@ body.scn-case-running .scn-about .scn-review-note { display: none; }
 .scn-glance-time { font-variant-numeric: tabular-nums; font-weight: 700; margin-right: 2px; }
 .scn-glance-empty, .scn-glance-more, .scn-glance-nr { margin: 4px 0 0; font-size: 14px; }
 .scn-glance-nr { grid-column: 1 / -1; }
+/* Round 2: missed key steps beside the debrief score, and the latest feedback kept under the clock on phones */
+.scn-score-missed { display: flex; align-items: baseline; gap: 6px; margin: -4px 0 10px; font-family: var(--font-sans); font-size: 17px; font-weight: 700; }
+.scn-score-missed-mark { flex: none; }
+.scn-last-fb { display: none; }
+@media (max-width: 899px) {
+  body.scn-case-running .scn-last-fb { display: block; order: 1; margin: 6px 0 0; padding: 6px 10px; border: 1.5px solid var(--text); border-radius: 10px; background: var(--surface); color: var(--text); font-family: var(--font-sans); font-size: 14px; line-height: 1.35; }
+  body.scn-case-running .scn-last-fb[hidden] { display: none; }
+  body.scn-case-running .scn-last-fb.scn-toast--bad { border-style: dashed; }
+  body.scn-case-running .scn-last-fb.scn-toast--late { border-style: dotted; }
+  .scn-last-fb-kicker { font-weight: 600; color: var(--muted); }
+}
 </style>
 </head>
 <body>

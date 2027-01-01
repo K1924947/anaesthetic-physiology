@@ -7392,6 +7392,17 @@ var SCN = {}; ALL_SCENARIOS.forEach(function (s) { SCN[s.id] = s; });
 var LIST_GROUP_ORDER = ["Cardiac arrest", "Bradycardia", "Tachycardia", "Peri-arrest"];
 var LIST_ORDER = ["s1", "h3", "h13", "h4", "h14", "h9", "h18", "s2", "h1", "h2", "h15", "h16", "h17", "s3", "h8", "h11", "h12", "s4", "h5", "h22", "s5", "h7", "h19", "h20", "h6", "h21", "s6", "h10"];
 function listTitle(s) { return (s && (s.listTitle || s.title)) || ""; }
+/* Round 2: if a card description starts by repeating the card title, show only the new part. Display only; the stored text is unchanged. */
+function chooserBlurb(s) {
+  var b = String((s && s.blurb) || ""), t = String(listTitle(s) || "").trim();
+  if (!t || b.toLowerCase().indexOf(t.toLowerCase()) !== 0) return b;
+  var rest = b.slice(t.length);
+  if (!/^[\s;:,.\-]/.test(rest)) return b;
+  rest = rest.replace(/^[\s;:,.\-]+/, "");
+  if (!rest) return b;
+  rest = rest.replace(/^who\s+/i, "");
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
 function listGroup(s) { return (s && (s.listGroup || s.group)) || ""; }
 function listedScenarios() {
   return LIST_ORDER.map(function (id) { return SCN[id]; }).filter(Boolean);
@@ -8193,7 +8204,7 @@ function renderScnChooser() {
     var row = document.createElement("div"); row.className = "scn-row"; row.setAttribute("role", "group"); row.setAttribute("aria-labelledby", "scn-g" + gi);
     items.forEach(function (s) {
       var b = document.createElement("button"); b.type = "button"; b.className = "scn-card"; b.dataset.id = s.id;
-      b.innerHTML = "<span class='scn-num' aria-hidden='true'>" + (listIndex(s) + 1) + "</span><span class='scn-card-text'><span class='scn-card-title'>" + esc(listTitle(s)) + "</span><span class='scn-card-blurb'>" + esc(s.blurb) + "</span><span class='scn-card-prog' hidden></span></span>";
+      b.innerHTML = "<span class='scn-num' aria-hidden='true'>" + (listIndex(s) + 1) + "</span><span class='scn-card-text'><span class='scn-card-title'>" + esc(listTitle(s)) + "</span><span class='scn-card-blurb'>" + esc(chooserBlurb(s)) + "</span><span class='scn-card-prog' hidden></span></span>";
       b.addEventListener("click", function () { startScenario(s.id); });
       row.appendChild(b);
     });
@@ -8216,7 +8227,8 @@ function chooserCaseStatus() {
       var e = m[r.id] || (m[r.id] = { tried: false, completed: false, best: null });
       e.tried = true;
       if (r.completed) e.completed = true;
-      if (r.of > 0 && (e.best === null || r.pct > e.best)) e.best = r.pct;
+      if (r.of > 0 && (e.best === null || r.pct > e.best)) { e.best = r.pct; e.bestMissed = Array.isArray(r.missed) ? r.missed.length : 0; }
+      else if (r.of > 0 && r.pct === e.best && Array.isArray(r.missed) && r.missed.length < e.bestMissed) e.bestMissed = r.missed.length;
     });
   } catch (e) {}
   return m;
@@ -8251,6 +8263,7 @@ function paintChooserProgress() {
     else if (e && e.tried) { mark = "\u25D0"; text = "Tried, not completed"; }
     else { mark = "\u25CB"; text = "Not tried"; }
     if (e && e.best !== null) text += " \u00b7 best " + e.best + "%";
+    if (e && e.best !== null && e.bestMissed) text += " \u00b7 " + e.bestMissed + (e.bestMissed === 1 ? " key step missed" : " key steps missed");
     el.innerHTML = "<span class='scn-card-prog-mark' aria-hidden='true'>" + mark + "</span>" + esc(text);
     el.className = "scn-card-prog " + (e && e.completed ? "is-done" : e && e.tried ? "is-tried" : "is-new");
     el.hidden = false;
@@ -8295,6 +8308,7 @@ function renderScene() {
 }
 function startScenario(id, random) {
   if (typeof clearScnOverlays === "function") clearScnOverlays();
+  if (typeof clearLastFeedback === "function") clearLastFeedback();
   if (typeof clearAskPending === "function") clearAskPending();
   if (!random && challenge.on) {
     challenge.on = false;
@@ -8491,6 +8505,27 @@ function showScnToast(o, opts) {
   if (!persist) {
     scnToastTimer = setTimeout(function () { hideScnToast(); }, 3000);
   }
+  if (!opts.extraClass) paintLastFeedback(look, detail);
+}
+/* Round 2: phones. The toast disappears after 3 seconds and can cover the clock, so the latest
+   feedback is also kept in a line under the clock until the next action. Display only. */
+function paintLastFeedback(look, detail) {
+  var row = document.querySelector(".scn-clock-row");
+  if (!row || !look) return;
+  var el = $("scnLastFb");
+  if (!el) {
+    el = document.createElement("p");
+    el.id = "scnLastFb";
+    el.className = "scn-last-fb";
+    row.parentNode.insertBefore(el, row.nextSibling);
+  }
+  el.className = "scn-last-fb " + look.cls;
+  el.innerHTML = "<span class='scn-last-fb-kicker'>Last feedback:</span> <strong>" + esc(look.label) + "</strong>" + (detail ? ": " + esc(detail) : "");
+  el.hidden = false;
+}
+function clearLastFeedback() {
+  var el = $("scnLastFb");
+  if (el) { el.hidden = true; el.innerHTML = ""; }
 }
 
 
@@ -9865,6 +9900,8 @@ function showDebrief() {
   if (hasOtherCollapse) atroScoreNote += " A repeated mistake counts as one decision: identical consecutive wrong clicks of the same action, or the same wrong action for the same reason later in the case, are logged but not scored again.";
   var airwayNote = (score.airwayGaps && score.airwayGaps.length) ? " Airway steps that were not done are listed as not reached and count as 0 in the decision score; they do not block ROSC." : "";
   html += "<p class='big-score'>" + pts + " of " + score.of + " decisions</p>";
+  /* Round 2: the decision score does not include required steps that were missed, so name them beside the score. Scoring is unchanged. */
+  if (missed.length) html += "<p class='scn-score-missed'><span class='scn-score-missed-mark' aria-hidden='true'>&#10007;</span>" + missed.length + (missed.length === 1 ? " key step missed" : " key steps missed") + " (listed below)</p>";
   html += renderDebriefGlance(missed, notReached, incorrect);
   html += renderDebriefNav("top");
   /* Completed peri-arrest case: the actions panel is hidden in the debrief, so offer Cycle NIBP here. */
