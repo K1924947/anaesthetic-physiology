@@ -133,19 +133,31 @@
             <h2 class="nt-card-title" id="segDetailTitle">Proximal convoluted tubule (PCT)</h2>
             <span class="nt-badge" id="segNaBadge">~65% filtered Na+</span>
           </div>
-          <div class="nt-svg-wrap">
-            <svg id="cellSvg" viewBox="0 0 520 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="cell-svg-title cell-svg-desc"></svg>
-            <p id="cell-svg-title" class="visually-hidden">Tubular cell transporter diagram</p>
-            <p id="cell-svg-desc" class="visually-hidden">Diagram of a tubular epithelial cell showing the apical luminal membrane on the left and basolateral peritubular membrane on the right, with each transporter labelled by name and shape.</p>
+          <div class="nt-cell-toolbar" role="toolbar" aria-label="Cell diagram controls">
+            <button type="button" class="pt-btn pt-btn--secondary nt-tool-btn" id="cellAnimToggle" aria-pressed="true">Pause animation</button>
+            <button type="button" class="pt-btn pt-btn--secondary nt-tool-btn" id="cellBuildToggle" aria-pressed="false">Build the cell</button>
           </div>
-          <p class="nt-arrow-note">Each arrow starts or ends at its transporter and shows which way that substance moves.</p>
-          <div class="nt-shape-legend" aria-label="Transporter shape key">
-            <span class="nt-shape-item"><strong>Circle</strong> = Cotransporter</span>
-            <span class="nt-shape-item"><strong>Diamond</strong> = Exchanger</span>
-            <span class="nt-shape-item"><strong>Square</strong> = ATPase pump</span>
-            <span class="nt-shape-item"><strong>Capsule</strong> = Channel</span>
-            <span class="nt-shape-item"><strong>Hexagon</strong> = Enzyme / paracellular</span>
+          <div class="nt-build-bar" id="cellBuildBar" hidden aria-live="polite">
+            <div class="nt-build-head">
+              <strong class="nt-build-title" id="cellBuildTitle">Build the cell</strong>
+              <span class="nt-build-step" id="cellBuildStep">Step 1 of 1</span>
+            </div>
+            <p class="nt-build-text" id="cellBuildText"></p>
+            <div class="nt-build-actions">
+              <button type="button" class="pt-btn pt-btn--secondary nt-tool-btn" id="cellBuildBack" disabled>Back</button>
+              <button type="button" class="pt-btn nt-tool-btn" id="cellBuildNext">Next transporter</button>
+              <button type="button" class="pt-btn pt-btn--secondary nt-tool-btn" id="cellBuildShowAll">Show all</button>
+            </div>
           </div>
+          <div class="nt-svg-wrap nt-cell-svg-wrap">
+            <svg id="cellSvg" viewBox="0 0 720 420" xmlns="http://www.w3.org/2000/svg" role="group" aria-labelledby="cell-svg-title cell-svg-desc"></svg>
+            <p id="cell-svg-title" class="visually-hidden">Interactive tubular cell transporter diagram</p>
+            <p id="cell-svg-desc" class="visually-hidden">Diagram of a tubular epithelial cell with phospholipid bilayer membranes and tight junctions. Apical luminal membrane is on the left and basolateral blood membrane is on the right. Tap or focus any transporter for details.</p>
+          </div>
+          <div class="nt-tr-info" id="trInfoCard" aria-live="polite">
+            <p class="nt-tr-info-hint">Tap or focus any transporter in the cell diagram to see what moves, what drives it, why it matters and which drug blocks it.</p>
+          </div>
+          <div class="nt-icon-legend" id="cellIconLegend" aria-label="Transporter icon and ion key"></div>
           <div id="segFacts"></div>
           <div id="segTransporters"></div>
         </aside>
