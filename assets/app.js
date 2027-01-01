@@ -2024,7 +2024,11 @@
       arc.style.strokeDashoffset = (C * (1 - shown / goal)).toFixed(2);
     }
     ring.classList.toggle("is-met", n >= goal);
-    var msg = n + " of " + goal + (goal === 1 ? " day" : " days") + " active this week" + (n >= goal ? ". Goal met" : "");
+    var msg = n + " of " + goal + (goal === 1 ? " day" : " days") + " active this week" + (n >= goal ? ". Goal met" : (function () {
+      var left = 7 - ((today.getDay() + 6) % 7) - ((days[haKey(today)] || 0) > 0 ? 1 : 0), need = goal - n;
+      if (need > left) return ". " + need + " more " + (need === 1 ? "day" : "days") + " needed, " + left + " " + (left === 1 ? "day" : "days") + " left this week";
+      return ". " + need + " more " + (need === 1 ? "day" : "days") + " to reach your goal";
+    })());
     ring.setAttribute("aria-label", "Weekly goal: " + msg);
     $(prefix + "GoalRingText").textContent = n + "/" + goal + (n >= goal ? " \u2713" : "");
     $(prefix + "GoalText").textContent = msg;
