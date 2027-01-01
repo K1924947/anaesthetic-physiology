@@ -498,13 +498,29 @@
   ];
 
   /* ===================== STATE ===================== */
+
+  /* Follow the filtrate: one idea per step, in the order fluid travels. */
+  var FLOW = [
+    { id: "glomerulus", line: "Plasma is filtered into Bowman's space. The filtrate starts at about 300 mOsm/kg, close to plasma." },
+    { id: "pct", line: "About 65% of filtered Na+ is reabsorbed together with water, so the tubular fluid stays at about 300 mOsm/kg." },
+    { id: "tdl", line: "Water leaves into the salty medulla, so the fluid concentrates and reaches about 1200 mOsm/kg at the hairpin." },
+    { id: "tal-thin", line: "The wall lets NaCl out but not water, so the fluid begins to dilute as it rises." },
+    { id: "tal-thick", line: "NKCC2 removes more NaCl and water cannot follow, so the fluid leaves this segment at about 100 mOsm/kg." },
+    { id: "macula-densa", line: "The macula densa senses the NaCl arriving here and adjusts filtration and renin release." },
+    { id: "dct", line: "NCC reabsorbs more NaCl and the wall stays impermeable to water, so the fluid can dilute further." },
+    { id: "ccd", line: "Aldosterone sets how much Na+ leaves through ENaC. ADH decides whether aquaporin 2 lets water leave." },
+    { id: "mcd", line: "With ADH, water leaves and urine can reach about 1200 mOsm/kg. Without ADH, urine stays dilute, about 50 mOsm/kg." }
+  ];
+
   var state = {
     segId: "pct",
     drugId: null,
     compareMode: false,
     drugA: "loop",
     drugB: "thiazide",
-    quizActive: false
+    quizActive: false,
+    flowOn: false,
+    flowStep: 0
   };
 
   function getSeg(id) {
@@ -531,87 +547,192 @@
     return false;
   }
 
-  /* ===================== RENDER NEPHRON SVG ===================== */
+  /* ===================== RENDER NEPHRON SVG (anatomical hero) ===================== */
+  /* Layouts are drawn in their own coordinate space so text renders near 1:1 on phones. */
+  var NEPHRON_LAYOUTS = {
+    wide: {
+      W: 960, H: 720, fs: 16, small: 14,
+      band1: 300, band2: 500,
+      zoneX: 16,
+      glom: { cx: 236, cy: 168, r: 46, bow: 60 },
+      paths: {
+        "pct": "M 292 190 C 330 236, 392 226, 398 184 C 404 142, 352 118, 330 150 C 310 180, 352 206, 384 184 C 424 156, 470 150, 470 196 C 470 236, 424 262, 404 292 L 404 330",
+        "tdl": "M 404 330 L 404 612 C 404 652, 470 652, 470 612 L 470 520",
+        "tal-thin": "M 470 520 L 470 470",
+        "tal-thick": "M 470 470 L 470 330 C 470 262, 392 236, 312 214",
+        "dct": "M 306 150 C 330 104, 392 92, 430 118 C 470 144, 520 104, 566 124 C 604 140, 636 150, 664 176",
+        "ccd": "M 664 176 L 664 330",
+        "mcd": "M 664 330 L 664 676"
+      },
+      md: { cx: 300, cy: 206, r: 13 },
+      afferent: "M 150 60 C 160 96, 176 112, 196 124",
+      efferent: "M 206 112 C 190 96, 170 100, 150 128 C 132 156, 150 200, 176 214",
+      cap: "M 150 128 C 120 190, 140 250, 170 280 C 200 310, 330 300, 360 330 L 372 600 C 372 690, 520 690, 520 600 L 510 330 C 540 300, 600 290, 640 300",
+      merge: "M 880 190 C 880 300, 820 380, 664 420",
+      merge2: "M 800 150 C 800 200, 760 214, 664 226",
+      urine: { x: 664, y: 704 },
+      labels: {
+        "glomerulus": { x: 236, y: 62, a: "middle" },
+        "pct": { x: 520, y: 214, a: "start", lead: [474, 210] },
+        "tdl": { x: 250, y: 470, a: "end", lead: [398, 466] },
+        "tal-thin": { x: 560, y: 540, a: "start", lead: [476, 500] },
+        "tal-thick": { x: 560, y: 372, a: "start", lead: [478, 368] },
+        "macula-densa": { x: 150, y: 262, a: "start", lead: [292, 218] },
+        "dct": { x: 470, y: 60, a: "middle", lead: [470, 112] },
+        "ccd": { x: 700, y: 262, a: "start", lead: [670, 258] },
+        "mcd": { x: 700, y: 560, a: "start", lead: [670, 556] }
+      },
+      drugAt: {
+        "glomerulus": [236, 168], "pct": [404, 300], "tdl": [404, 560], "tal-thin": [470, 496],
+        "tal-thick": [470, 330], "macula-densa": [300, 206], "dct": [566, 124], "ccd": [664, 250], "mcd": [664, 560]
+      },
+      names: {
+        "glomerulus": "Glomerulus", "pct": "Proximal convoluted tubule", "tdl": "Thin descending limb",
+        "tal-thin": "Thin ascending limb", "tal-thick": "Thick ascending limb", "macula-densa": "Macula densa",
+        "dct": "Distal convoluted tubule", "ccd": "Cortical collecting duct", "mcd": "Medullary collecting duct"
+      }
+    },
+    phone: {
+      W: 340, H: 640, fs: 12.5, small: 11.5,
+      band1: 262, band2: 440,
+      zoneX: 8,
+      glom: { cx: 92, cy: 132, r: 30, bow: 40 },
+      paths: {
+        "pct": "M 130 146 C 150 176, 188 170, 190 142 C 192 116, 160 104, 150 124 C 142 142, 166 154, 182 142 C 204 126, 226 128, 224 156 C 222 180, 196 196, 186 216 L 186 262",
+        "tdl": "M 186 262 L 186 548 C 186 580, 232 580, 232 548 L 232 470",
+        "tal-thin": "M 232 470 L 232 420",
+        "tal-thick": "M 232 420 L 232 262 C 232 214, 186 196, 138 184",
+        "dct": "M 128 112 C 146 84, 184 80, 206 98 C 228 116, 252 92, 276 108 C 290 118, 298 126, 306 138",
+        "ccd": "M 306 138 L 306 262",
+        "mcd": "M 306 262 L 306 600"
+      },
+      md: { cx: 130, cy: 178, r: 9 },
+      afferent: "M 40 52 C 46 78, 56 90, 68 100",
+      efferent: "M 74 92 C 62 80, 48 86, 38 104 C 28 124, 40 150, 56 160",
+      cap: "M 40 104 C 22 150, 34 200, 56 222 C 80 244, 150 236, 166 262 L 172 540 C 172 610, 250 610, 250 540 L 246 262 C 262 240, 286 236, 300 244",
+      merge: "M 334 160 C 334 250, 330 330, 306 360",
+      merge2: "M 334 120 C 326 140, 318 146, 306 150",
+      urine: { x: 306, y: 626 },
+      labels: {
+        "glomerulus": { x: 92, y: 50, a: "middle", lead: [92, 90] },
+        "pct": { x: 150, y: 236, a: "middle" },
+        "tdl": { x: 176, y: 400, a: "end", lead: [182, 396] },
+        "tal-thin": { x: 244, y: 470, a: "start", lead: [236, 446] },
+        "tal-thick": { x: 244, y: 330, a: "start", lead: [238, 326] },
+        "macula-densa": { x: 8, y: 214, a: "start", lead: [124, 186] },
+        "dct": { x: 250, y: 48, a: "middle", lead: [236, 96] },
+        "ccd": { x: 296, y: 214, a: "end", lead: [302, 210] },
+        "mcd": { x: 286, y: 548, a: "end", lead: [302, 530] }
+      },
+      drugAt: {
+        "glomerulus": [92, 132], "pct": [186, 240], "tdl": [186, 500], "tal-thin": [232, 446],
+        "tal-thick": [232, 262], "macula-densa": [130, 178], "dct": [214, 78], "ccd": [306, 200], "mcd": [306, 520]
+      },
+      names: {
+        "glomerulus": "Glomerulus", "pct": "PCT", "tdl": "Thin descending",
+        "tal-thin": "Thin ascending", "tal-thick": "Thick ascending", "macula-densa": "Macula densa",
+        "dct": "DCT", "ccd": "Cortical CD", "mcd": "Medullary CD"
+      }
+    }
+  };
+
+  function textWidth(str, fs) {
+    return String(str).length * fs * 0.56;
+  }
+
+  function markerName(drug, compact) {
+    if (compact) {
+      var short = {
+        acetazolamide: "Acetazolamide",
+        mannitol: "Mannitol",
+        loop: "Furosemide",
+        thiazide: "Thiazide",
+        amiloride: "Amiloride",
+        mra: "Spironolactone",
+        sglt2i: "SGLT2 inhibitor",
+        tolvaptan: "Tolvaptan",
+        desmopressin: "Desmopressin"
+      };
+      if (short[drug.id]) return short[drug.id];
+    }
+    return drug.name.split(" / ")[0].split(" (")[0];
+  }
+
+  function drawDrugMarker(svg, L, p, segId, text, colour, dashed, stack) {
+    var at = L.drugAt[segId];
+    if (!at) return;
+    var fs = L.fs;
+    var w = Math.max(64, textWidth(text, fs) + 18);
+    var h = fs + 12;
+    var x = at[0] + 16;
+    var y = at[1] - h / 2 + stack * (h + 6);
+    if (x + w > L.W - 4) x = at[0] - 16 - w;
+    if (x < 4) x = 4;
+    if (y < 4) y = 4;
+    var tipX = x > at[0] ? x : x + w;
+    svg.appendChild(el("line", {
+      x1: at[0], y1: at[1], x2: tipX, y2: y + h / 2,
+      stroke: colour, "stroke-width": 2.5, "stroke-dasharray": dashed ? "2 4" : "7 4"
+    }));
+    svg.appendChild(el("circle", { cx: at[0], cy: at[1], r: 6, fill: colour, stroke: p.surface, "stroke-width": 2 }));
+    svg.appendChild(el("rect", {
+      x: x, y: y, width: w, height: h, rx: 8, fill: colour,
+      stroke: p.surface, "stroke-width": 2,
+      "stroke-dasharray": dashed ? "3 3" : null
+    }));
+    svg.appendChild(el("text", {
+      x: x + w / 2, y: y + h / 2 + fs * 0.36, "text-anchor": "middle",
+      fill: "#FFFFFF", "font-size": fs, "font-weight": "700"
+    }, text));
+  }
+
   function renderNephronSvg() {
     var svg = document.getElementById("nephronSvg");
     if (!svg) return;
     var p = getPalette();
     var compact = isCompact();
-    var W = compact ? 360 : 720;
-    var H = compact ? 390 : 430;
+    var L = compact ? NEPHRON_LAYOUTS.phone : NEPHRON_LAYOUTS.wide;
+    var W = L.W, H = L.H;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.innerHTML = "";
 
     var drugs = activeDrugs();
-    var band1Y = compact ? 198 : 208;
-    var band2Y = compact ? 294 : 316;
+    var flowId = state.flowOn ? FLOW[state.flowStep].id : null;
 
-    /* Background zones: Cortex, Outer medulla, Inner medulla */
-    svg.appendChild(el("rect", { x: 0, y: 0, width: W, height: band1Y, fill: p.cortexBg }));
-    svg.appendChild(el("rect", { x: 0, y: band1Y, width: W, height: band2Y - band1Y, fill: p.outerMedBg }));
-    svg.appendChild(el("rect", { x: 0, y: band2Y, width: W, height: H - band2Y, fill: p.innerMedBg }));
+    svg.appendChild(el("rect", { x: 0, y: 0, width: W, height: L.band1, fill: p.cortexBg }));
+    svg.appendChild(el("rect", { x: 0, y: L.band1, width: W, height: L.band2 - L.band1, fill: p.outerMedBg }));
+    svg.appendChild(el("rect", { x: 0, y: L.band2, width: W, height: H - L.band2, fill: p.innerMedBg }));
+    svg.appendChild(el("line", { x1: 0, y1: L.band1, x2: W, y2: L.band1, stroke: p.border, "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
+    svg.appendChild(el("line", { x1: 0, y1: L.band2, x2: W, y2: L.band2, stroke: p.border, "stroke-width": 1.5, "stroke-dasharray": "4 4" }));
 
-    svg.appendChild(el("line", { x1: 0, y1: band1Y, x2: W, y2: band1Y, stroke: p.border, "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
-    svg.appendChild(el("line", { x1: 0, y1: band2Y, x2: W, y2: band2Y, stroke: p.border, "stroke-width": 1.5, "stroke-dasharray": "4 4" }));
+    var zoneText = compact
+      ? [["Cortex ~300", 18], ["Outer medulla ~600", L.band1 + 18], ["Inner medulla ~1200", L.band2 + 18]]
+      : [["Cortex (~300 mOsm/kg)", 24], ["Outer medulla (~600 mOsm/kg)", L.band1 + 24], ["Inner medulla (~1200 mOsm/kg)", L.band2 + 24]];
+    zoneText.forEach(function (z) {
+      svg.appendChild(el("text", {
+        x: L.zoneX, y: z[1], fill: p.muted, "font-size": L.small, "font-weight": "700",
+        "paint-order": "stroke", stroke: p.surface, "stroke-width": 3, "stroke-linejoin": "round"
+      }, z[0]));
+    });
 
-    /* Zone & osmolality labels */
-    var zFs = compact ? 13 : 15;
-    var zX = compact ? 8 : 14;
-    svg.appendChild(el("text", { x: zX, y: compact ? 18 : 22, fill: p.muted, "font-size": zFs, "font-weight": "700" }, "Cortex (~300 mOsm/kg)"));
-    svg.appendChild(el("text", { x: zX, y: band1Y + (compact ? 17 : 20), fill: p.muted, "font-size": zFs, "font-weight": "700" }, compact ? "Outer medulla (~600)" : "Outer medulla (~600 mOsm/kg)"));
-    svg.appendChild(el("text", { x: zX, y: band2Y + (compact ? 17 : 20), fill: p.muted, "font-size": zFs, "font-weight": "700" }, compact ? "Inner medulla (~1200)" : "Inner medulla (~1200 mOsm/kg)"));
+    /* Context: arterioles, peritubular capillaries and vasa recta, neighbouring collecting ducts that merge */
+    svg.appendChild(el("path", { d: L.cap, fill: "none", stroke: p.grey, "stroke-width": compact ? 2 : 2.5, "stroke-dasharray": "4 5", opacity: "0.6" }));
+    svg.appendChild(el("path", { d: L.afferent, fill: "none", stroke: p.grey, "stroke-width": compact ? 5 : 7, "stroke-linecap": "round", opacity: "0.75" }));
+    svg.appendChild(el("path", { d: L.efferent, fill: "none", stroke: p.grey, "stroke-width": compact ? 4 : 5.5, "stroke-linecap": "round", opacity: "0.75" }));
+    svg.appendChild(el("path", { d: L.merge, fill: "none", stroke: p.grey, "stroke-width": compact ? 8 : 11, "stroke-linecap": "round", opacity: "0.55" }));
+    svg.appendChild(el("path", { d: L.merge2, fill: "none", stroke: p.grey, "stroke-width": compact ? 7 : 10, "stroke-linecap": "round", opacity: "0.55" }));
 
-    /* Peritubular capillary / vasa recta subtle context */
-    var capPath = compact
-      ? "M 54 110 C 86 126, 98 164, 96 220 L 96 332 C 96 364, 154 364, 154 332 L 154 214 C 154 172, 232 162, 258 176"
-      : "M 108 118 C 160 132, 184 166, 186 226 L 186 364 C 186 398, 286 398, 286 364 L 286 220 C 286 168, 434 156, 496 172";
-    svg.appendChild(el("path", {
-      d: capPath, fill: "none", stroke: p.grey, "stroke-width": compact ? 2 : 2.5,
-      "stroke-dasharray": "4 5", opacity: "0.55"
-    }));
-    svg.appendChild(el("text", {
-      x: compact ? 16 : 24, y: compact ? 378 : 412,
-      fill: p.muted, "font-size": compact ? 12.5 : 15
-    }, "Dashed grey: peritubular capillary / vasa recta"));
-
-    /* Segment geometries (desktop vs compact phone) */
-    var geoms = compact ? {
-      "glomerulus": { type: "circle", cx: 48, cy: 84, r: 22, lx: 48, ly: 48, anchor: "middle", label: "Glom." },
-      "pct":        { d: "M 70 84 C 98 54, 112 114, 134 86 C 150 66, 152 128, 126 144 C 108 156, 114 184, 114 202", lx: 120, ly: 56, anchor: "middle", label: "PCT" },
-      "tdl":        { d: "M 114 202 L 114 334 C 114 358, 142 358, 142 334", lx: 64, ly: 266, anchor: "middle", label: "Thin desc." },
-      "tal-thin":   { d: "M 142 334 L 142 292", lx: 186, ly: 334, anchor: "middle", label: "Thin asc." },
-      "tal-thick":  { d: "M 142 292 L 142 178 C 142 148, 168 134, 184 116", lx: 196, ly: 240, anchor: "middle", label: "TAL" },
-      "macula-densa": { type: "circle", cx: 184, cy: 112, r: 10, lx: 196, ly: 92, anchor: "start", label: "MD" },
-      "dct":        { d: "M 194 112 C 216 86, 236 132, 258 106 C 272 90, 286 108, 294 128", lx: 248, ly: 76, anchor: "middle", label: "DCT" },
-      "ccd":        { d: "M 294 128 L 294 202", lx: 326, ly: 164, anchor: "middle", label: "CCD" },
-      "mcd":        { d: "M 294 202 L 294 364", lx: 326, ly: 274, anchor: "middle", label: "MCD" }
-    } : {
-      "glomerulus": { type: "circle", cx: 96, cy: 96, r: 30, lx: 96, ly: 52, anchor: "middle", label: "Glomerulus" },
-      "pct":        { d: "M 126 96 C 176 52, 206 134, 252 94 C 282 68, 288 138, 238 156 C 204 168, 214 192, 214 212", lx: 222, ly: 58, anchor: "middle", label: "PCT (~65% Na+)" },
-      "tdl":        { d: "M 214 212 L 214 358 C 214 388, 266 388, 266 358", lx: 146, ly: 284, anchor: "middle", label: "Thin descending" },
-      "tal-thin":   { d: "M 266 358 L 266 314", lx: 330, ly: 356, anchor: "middle", label: "Thin ascending" },
-      "tal-thick":  { d: "M 266 314 L 266 184 C 266 150, 316 136, 352 116", lx: 344, ly: 254, anchor: "middle", label: "Thick ascending (~25%)" },
-      "macula-densa": { type: "circle", cx: 354, cy: 112, r: 12, lx: 354, ly: 86, anchor: "middle", label: "Macula densa" },
-      "dct":        { d: "M 366 112 C 414 82, 448 136, 496 106 C 530 86, 560 108, 578 132", lx: 484, ly: 76, anchor: "middle", label: "DCT (~5%)" },
-      "ccd":        { d: "M 578 132 L 578 212", lx: 644, ly: 174, anchor: "middle", label: "Cortical CD" },
-      "mcd":        { d: "M 578 212 L 578 386", lx: 646, ly: 294, anchor: "middle", label: "Medullary CD" }
-    };
-
-    /* Collecting duct final arrow to renal pelvis */
-    var cdX = compact ? 294 : 578;
-    var cdEnd = compact ? 376 : 400;
-    svg.appendChild(el("text", { x: cdX, y: cdEnd + 8, fill: p.muted, "font-size": compact ? 12.5 : 15, "text-anchor": "middle", "font-weight": "600" }, "To urine"));
-
-    /* Draw each interactive segment */
-    SEGMENTS.forEach(function (seg) {
-      var g = geoms[seg.id];
-      if (!g) return;
-      var isSel = state.segId === seg.id;
-      var hitA = drugHitsSeg(drugs.a, seg.id);
-      var hitB = drugHitsSeg(drugs.b, seg.id);
-
+    var order = ["pct", "tdl", "tal-thin", "tal-thick", "dct", "ccd", "mcd", "glomerulus", "macula-densa"];
+    order.forEach(function (id) {
+      var seg = getSeg(id);
+      var isSel = state.segId === id;
+      var isFlow = flowId === id;
+      var hitA = drugHitsSeg(drugs.a, id);
+      var hitB = drugHitsSeg(drugs.b, id);
       var strokeCol = isSel ? p.blue : p.grey;
-      var baseW = (seg.id === "tdl" || seg.id === "tal-thin") ? (compact ? 6 : 8) : (compact ? 11 : 14);
+      var thin = id === "tdl" || id === "tal-thin";
+      var thick = id === "tal-thick";
+      var baseW = thin ? (compact ? 5 : 7) : thick ? (compact ? 15 : 20) : (compact ? 10 : 14);
       var strokeW = isSel ? baseW + 3 : baseW;
 
       var group = el("g", {
@@ -622,116 +743,114 @@
         "aria-label": seg.name + (hitA ? ", targeted by " + drugs.a.name : "") + (hitB ? ", targeted by " + drugs.b.name : "")
       });
 
-      /* Wide invisible hit target for easy phone tapping (>= 44px effective) */
-      if (g.type === "circle") {
-        group.appendChild(el("circle", { cx: g.cx, cy: g.cy, r: Math.max(g.r + 10, 24), fill: "transparent" }));
+      if (id === "glomerulus") {
+        var G = L.glom;
+        group.appendChild(el("circle", { cx: G.cx, cy: G.cy, r: G.bow + 8, fill: "transparent" }));
+        /* Bowman's capsule */
         group.appendChild(el("circle", {
-          class: "nt-seg-focus",
-          cx: g.cx, cy: g.cy, r: g.r,
-          fill: isSel ? p.blue : p.surface,
-          "fill-opacity": isSel ? "0.22" : "0.9",
-          stroke: strokeCol,
-          "stroke-width": isSel ? 4 : 2.5
+          class: "nt-seg-focus", cx: G.cx, cy: G.cy, r: G.bow,
+          fill: p.surface, stroke: strokeCol, "stroke-width": isSel ? 4 : 2.5
         }));
+        /* Glomerular tuft */
+        group.appendChild(el("circle", {
+          cx: G.cx, cy: G.cy, r: G.r,
+          fill: isSel ? p.blue : p.grey, "fill-opacity": isSel ? "0.28" : "0.18",
+          stroke: strokeCol, "stroke-width": 2
+        }));
+        var tuft = compact ? 7 : 11;
+        group.appendChild(el("path", {
+          d: "M " + (G.cx - tuft * 2) + " " + G.cy + " q " + tuft + " " + (-tuft * 1.6) + " " + (tuft * 2) + " 0 q " + tuft + " " + (tuft * 1.6) + " " + (tuft * 2) + " 0",
+          fill: "none", stroke: strokeCol, "stroke-width": 2
+        }));
+        group.appendChild(el("path", {
+          d: "M " + (G.cx - tuft * 1.6) + " " + (G.cy + tuft) + " q " + tuft + " " + (-tuft * 1.2) + " " + (tuft * 1.8) + " 0 q " + tuft + " " + (tuft * 1.2) + " " + (tuft * 1.6) + " 0",
+          fill: "none", stroke: strokeCol, "stroke-width": 2
+        }));
+        if (hitA) group.appendChild(el("circle", { cx: G.cx, cy: G.cy, r: G.bow + 5, fill: "none", stroke: p.orange, "stroke-width": 3.5, "stroke-dasharray": "7 4" }));
+        if (hitB) group.appendChild(el("circle", { cx: G.cx, cy: G.cy, r: G.bow + 10, fill: "none", stroke: p.magenta, "stroke-width": 3.5, "stroke-dasharray": "2 4" }));
+        if (isFlow) group.appendChild(el("circle", { cx: G.cx, cy: G.cy, r: G.bow + 14, fill: "none", stroke: p.blue, "stroke-width": 3, "stroke-dasharray": "2 5" }));
+      } else if (id === "macula-densa") {
+        var M = L.md;
+        group.appendChild(el("circle", { cx: M.cx, cy: M.cy, r: Math.max(M.r + 12, 22), fill: "transparent" }));
+        group.appendChild(el("circle", {
+          class: "nt-seg-focus", cx: M.cx, cy: M.cy, r: M.r,
+          fill: isSel ? p.blue : p.surface, stroke: strokeCol, "stroke-width": isSel ? 4 : 2.5
+        }));
+        if (hitA) group.appendChild(el("circle", { cx: M.cx, cy: M.cy, r: M.r + 5, fill: "none", stroke: p.orange, "stroke-width": 3.5, "stroke-dasharray": "7 4" }));
+        if (hitB) group.appendChild(el("circle", { cx: M.cx, cy: M.cy, r: M.r + 9, fill: "none", stroke: p.magenta, "stroke-width": 3.5, "stroke-dasharray": "2 4" }));
+        if (isFlow) group.appendChild(el("circle", { cx: M.cx, cy: M.cy, r: M.r + 13, fill: "none", stroke: p.blue, "stroke-width": 3, "stroke-dasharray": "2 5" }));
       } else {
-        group.appendChild(el("path", { d: g.d, fill: "none", stroke: "transparent", "stroke-width": 32, "stroke-linecap": "round" }));
-        /* Outer border casing */
+        var d = L.paths[id];
+        group.appendChild(el("path", { d: d, fill: "none", stroke: "transparent", "stroke-width": Math.max(32, strokeW + 16), "stroke-linecap": "round", "stroke-linejoin": "round" }));
         group.appendChild(el("path", {
-          class: "nt-seg-focus",
-          d: g.d, fill: "none",
-          stroke: strokeCol,
-          "stroke-width": strokeW,
-          "stroke-linecap": "round",
-          "stroke-linejoin": "round"
+          class: "nt-seg-focus", d: d, fill: "none", stroke: strokeCol,
+          "stroke-width": strokeW, "stroke-linecap": "round", "stroke-linejoin": "round"
         }));
-        /* Inner lumen highlight */
         group.appendChild(el("path", {
-          d: g.d, fill: "none",
-          stroke: p.surface,
-          "stroke-width": Math.max(2, strokeW - 6),
-          "stroke-linecap": "round",
-          "stroke-linejoin": "round",
-          opacity: isSel ? "0.45" : "0.7"
+          d: d, fill: "none", stroke: p.surface,
+          "stroke-width": Math.max(2, strokeW - (thin ? 3 : 7)),
+          "stroke-linecap": "round", "stroke-linejoin": "round", opacity: isSel ? "0.45" : "0.75"
+        }));
+        if (hitA) group.appendChild(el("path", {
+          d: d, fill: "none", stroke: p.orange, "stroke-width": strokeW + 5, "stroke-dasharray": "9 5",
+          "stroke-linecap": "butt", "stroke-linejoin": "round", opacity: "0.95"
+        }));
+        if (hitB) group.appendChild(el("path", {
+          d: d, fill: "none", stroke: p.magenta, "stroke-width": strokeW + 9, "stroke-dasharray": "2 6",
+          "stroke-linecap": "butt", "stroke-linejoin": "round", opacity: "0.95"
+        }));
+        if (isFlow) group.appendChild(el("path", {
+          d: d, fill: "none", stroke: p.blue, "stroke-width": strokeW + 13, "stroke-dasharray": "1 7",
+          "stroke-linecap": "round", opacity: "0.9"
         }));
       }
 
-      /* Drug A dashed overlay + marker badge A */
-      if (hitA) {
-        if (g.type === "circle") {
-          group.appendChild(el("circle", {
-            cx: g.cx, cy: g.cy, r: g.r + 5, fill: "none",
-            stroke: p.orange, "stroke-width": 3.5, "stroke-dasharray": "6 3"
-          }));
-        } else {
-          group.appendChild(el("path", {
-            d: g.d, fill: "none", stroke: p.orange,
-            "stroke-width": strokeW + 4, "stroke-dasharray": "8 4",
-            "stroke-linecap": "round", "stroke-linejoin": "round", opacity: "0.9"
-          }));
-        }
-      }
-
-      /* Drug B dotted overlay */
-      if (hitB) {
-        if (g.type === "circle") {
-          group.appendChild(el("circle", {
-            cx: g.cx, cy: g.cy, r: g.r + 9, fill: "none",
-            stroke: p.magenta, "stroke-width": 3.5, "stroke-dasharray": "2 4"
-          }));
-        } else {
-          group.appendChild(el("path", {
-            d: g.d, fill: "none", stroke: p.magenta,
-            "stroke-width": strokeW + 7, "stroke-dasharray": "2 5",
-            "stroke-linecap": "round", "stroke-linejoin": "round", opacity: "0.9"
-          }));
-        }
-      }
-
-      /* Segment text label with crisp background halo */
-      var lblFs = compact ? 13 : 15.5;
-      var txt = el("text", {
-        x: g.lx, y: g.ly,
-        "text-anchor": g.anchor,
-        fill: isSel ? p.blue : p.text,
-        "font-size": lblFs,
-        "font-weight": isSel ? "700" : "600",
-        "paint-order": "stroke",
-        stroke: p.surface,
-        "stroke-width": 4,
-        "stroke-linejoin": "round"
-      }, g.label);
-      group.appendChild(txt);
-
-      /* Marker pill for Drug A / Drug B */
-      if (hitA === "primary" || hitB === "primary") {
-        var bx = g.lx;
-        var by = g.ly + (compact ? 15 : 17);
-        if (hitA === "primary") {
-          var labelA = state.compareMode ? "Drug A" : drugs.a.actionTag;
-          var badgeFsA = compact ? 12.5 : 15;
-          var pillW = Math.max(66, labelA.length * (compact ? 7.6 : 9) + 14);
-          group.appendChild(el("rect", { x: bx - pillW / 2, y: by - 13, width: pillW, height: compact ? 20 : 22, rx: 9, fill: p.orange }));
-          group.appendChild(el("text", { x: bx, y: by + 2, "text-anchor": "middle", fill: "#FFFFFF", "font-size": badgeFsA, "font-weight": "700" }, labelA));
-          by += compact ? 23 : 26;
-        }
-        if (hitB === "primary") {
-          var labelB = "Drug B";
-          var badgeFsB = compact ? 12.5 : 15;
-          var pillWB = compact ? 64 : 74;
-          group.appendChild(el("rect", { x: bx - pillWB / 2, y: by - 13, width: pillWB, height: compact ? 20 : 22, rx: 9, fill: p.magenta }));
-          group.appendChild(el("text", { x: bx, y: by + 2, "text-anchor": "middle", fill: "#FFFFFF", "font-size": badgeFsB, "font-weight": "700" }, labelB));
-        }
-      }
-
-      group.addEventListener("click", function () { selectSegment(seg.id); });
+      group.addEventListener("click", function () { selectSegment(id); });
       group.addEventListener("keydown", function (ev) {
         if (ev.key === "Enter" || ev.key === " ") {
           ev.preventDefault();
-          selectSegment(seg.id);
+          selectSegment(id);
         }
       });
       svg.appendChild(group);
     });
+
+    /* Direct labels, with leader lines where the label sits away from the segment */
+    Object.keys(L.labels).forEach(function (id) {
+      var lb = L.labels[id];
+      var isSel = state.segId === id || flowId === id;
+      if (lb.lead) {
+        svg.appendChild(el("line", {
+          x1: lb.lead[0], y1: lb.lead[1],
+          x2: lb.a === "end" ? lb.x + 3 : (lb.a === "start" ? lb.x - 3 : lb.x),
+          y2: lb.a === "middle" ? lb.y + 4 : lb.y - 4,
+          stroke: isSel ? p.blue : p.muted, "stroke-width": 1.4
+        }));
+      }
+      svg.appendChild(el("text", {
+        x: lb.x, y: lb.y, "text-anchor": lb.a,
+        fill: isSel ? p.blue : p.text,
+        "font-size": L.fs, "font-weight": isSel ? "700" : "600",
+        "paint-order": "stroke", stroke: p.surface, "stroke-width": 4, "stroke-linejoin": "round"
+      }, L.names[id]));
+    });
+
+    svg.appendChild(el("text", {
+      x: L.urine.x, y: L.urine.y, "text-anchor": "middle", fill: p.muted,
+      "font-size": L.small, "font-weight": "600"
+    }, "To urine"));
+
+    /* Drug markers drawn on top, pointing at the drug site */
+    if (drugs.a) {
+      var nameA = markerName(drugs.a, compact);
+      var tagA = (state.compareMode ? "A: " : "") + nameA;
+      drawDrugMarker(svg, L, p, drugs.a.segmentId, tagA, p.orange, false, 0);
+    }
+    if (drugs.b) {
+      var nameB = markerName(drugs.b, compact);
+      var same = drugs.a && drugs.a.segmentId === drugs.b.segmentId;
+      drawDrugMarker(svg, L, p, drugs.b.segmentId, "B: " + nameB, p.magenta, true, same ? 1 : 0);
+    }
   }
 
   /* ===================== RENDER TUBULAR CELL SVG ===================== */
@@ -762,6 +881,50 @@
     }
   }
 
+  var ION_FLOW = {"fen-endo": [["Fluid", "out"]], "gbm": [["Fluid", "out"]], "podocytes": [["Fluid", "out"]], "starling": [["Fluid", "out"]], "nhe3": [["Na+", "in"], ["H+", "out"]], "sglt2": [["Na+ glucose", "in"]], "ca": [], "aqp1": [["H2O", "in"]], "nak-pct": [["Na+", "out2blood"], ["K+", "in2cell"]], "nbce1": [["Na+ HCO3-", "out2blood"]], "oat": [["Drugs, urate", "out"]], "aqp1-tdl": [["H2O", "in"]], "osm-grad": [["H2O", "out2blood"]], "clck1": [["Cl-", "out2blood"]], "no-aqp-thin": [], "nkcc2": [["Na+ K+ 2Cl-", "in"]], "romk-tal": [["K+", "out"]], "para-camg": [["Ca2+ Mg2+", "in"]], "thp": [["Uromodulin", "out"]], "nak-tal": [["Na+", "out2blood"], ["K+", "in2cell"]], "clckb": [["Cl-", "out2blood"]], "md-nkcc2": [["Na+ Cl-", "in"]], "md-romk": [["K+", "out"]], "md-ado": [], "md-pge": [], "ncc": [["Na+ Cl-", "in"]], "trpv5": [["Ca2+", "in"]], "trpm6": [["Mg2+", "in"]], "nak-dct": [["Na+", "out2blood"], ["K+", "in2cell"]], "ncx1": [["Ca2+", "out2blood"]], "enac": [["Na+", "in"]], "romk-bk": [["K+", "out"]], "aqp2-ccd": [["H2O", "in"]], "h-atpase": [["H+", "out"]], "pendrin": [["HCO3-", "out"], ["Cl-", "in"]], "mr": [], "v2-ccd": [], "aqp2-mcd": [["H2O", "in"]], "uta1": [["Urea", "out2blood"]], "h-mcd": [["H+", "out"], ["Na+", "in"]], "v2-mcd": [["H2O", "out2blood"]]};
+
+  function arrowHead(svg, x, y, dir, colour) {
+    var s = 6.5;
+    var pts = dir > 0
+      ? (x + "," + y + " " + (x - s) + "," + (y - s * 0.72) + " " + (x - s) + "," + (y + s * 0.72))
+      : (x + "," + y + " " + (x + s) + "," + (y - s * 0.72) + " " + (x + s) + "," + (y + s * 0.72));
+    svg.appendChild(el("polygon", { points: pts, fill: colour }));
+  }
+
+  function drawIonArrows(svg, t, memX, cy, isApical, colour, compact, p, W) {
+    var flows = (ION_FLOW[t.id] || []).slice();
+    if (!flows.length) return;
+    var fs = compact ? 13 : 13.5;
+    flows.forEach(function (f, i) {
+      var ion = f[0], kind = f[1];
+      var toBlood = kind === "in" || kind === "out2blood";
+      var y = cy - 18 + (flows.length > 1 ? (i === 0 ? -9 : 9) : 0);
+      var outer = isApical ? 6 : W - 6;
+      var inner = isApical ? memX + 22 : memX - 22;
+      var start = toBlood ? outer + (isApical ? 2 : -2) : inner;
+      var end = toBlood ? inner : outer;
+      /* Keep the shaft outside the transporter shape so the head stays visible */
+      var shaftEnd = toBlood ? memX - (isApical ? 16 : -16) : memX + (isApical ? 16 : -16);
+      if (toBlood) shaftEnd = isApical ? memX - 15 : memX + 15;
+      else shaftEnd = isApical ? memX + 15 : memX - 15;
+      svg.appendChild(el("line", {
+        x1: toBlood ? (isApical ? 8 : memX + 16) : (isApical ? memX + 16 : W - 8),
+        y1: y,
+        x2: shaftEnd,
+        y2: y,
+        stroke: colour, "stroke-width": 2.4
+      }));
+      arrowHead(svg, toBlood ? (isApical ? memX - 14 : memX + 14) : (isApical ? memX + 14 : memX - 14), y, toBlood ? 1 : -1, colour);
+      svg.appendChild(el("text", {
+        x: isApical ? 6 : W - 6,
+        y: y - 8,
+        "text-anchor": isApical ? "start" : "end",
+        fill: p.text, "font-size": fs, "font-weight": "700",
+        "paint-order": "stroke", stroke: isApical ? p.lumenFill : p.interFill, "stroke-width": 3
+      }, ion));
+    });
+  }
+
   function renderCellSvg(seg) {
     var svg = document.getElementById("cellSvg");
     if (!svg) return;
@@ -771,65 +934,55 @@
     var baso = seg.transporters.filter(function (t) { return t.side === "basolateral"; });
     var maxRows = Math.max(apical.length, baso.length, 2);
 
-    var W = compact ? 360 : 520;
-    var rowStep = compact ? 56 : 52;
-    var topPad = compact ? 56 : 54;
-    var H = Math.max(compact ? 250 : 260, topPad + maxRows * rowStep + 26);
+    var W = compact ? 360 : 640;
+    var rowStep = compact ? 78 : 72;
+    var topPad = compact ? 62 : 58;
+    var H = topPad + maxRows * rowStep + Math.round(rowStep / 2) + 18;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.innerHTML = "";
 
     var drugs = activeDrugs();
-    var cellX = compact ? 92 : 136;
-    var cellW = compact ? 176 : 248;
-    var cellY = 40;
+    var cellX = compact ? 112 : 168;
+    var cellW = compact ? 136 : 304;
+    var cellY = 42;
     var cellH = H - 54;
 
-    /* Three columns: Lumen (left), Tubular cell (centre), Interstitium/Blood (right) */
     svg.appendChild(el("rect", { x: 0, y: 0, width: cellX, height: H, fill: p.lumenFill }));
     svg.appendChild(el("rect", { x: cellX + cellW, y: 0, width: W - (cellX + cellW), height: H, fill: p.interFill }));
     svg.appendChild(el("rect", { x: cellX, y: cellY, width: cellW, height: cellH, rx: 14, fill: p.cellFill, stroke: p.blue, "stroke-width": 2.5 }));
 
-    /* Column headers */
-    var hFs = compact ? 13 : 14.5;
-    svg.appendChild(el("text", { x: cellX / 2, y: 24, "text-anchor": "middle", fill: p.text, "font-size": hFs, "font-weight": "700" }, compact ? "Lumen" : "Tubular lumen"));
+    var hFs = compact ? 13 : 15;
+    svg.appendChild(el("text", { x: cellX / 2, y: 22, "text-anchor": "middle", fill: p.text, "font-size": hFs, "font-weight": "700" }, compact ? "Lumen" : "Tubular lumen"));
     svg.appendChild(el("text", { x: cellX / 2, y: 38, "text-anchor": "middle", fill: p.muted, "font-size": compact ? 12.5 : 13.5 }, "(Apical)"));
-
     svg.appendChild(el("text", { x: cellX + cellW / 2, y: 24, "text-anchor": "middle", fill: p.blue, "font-size": hFs, "font-weight": "700" }, compact ? seg.short + " cell" : seg.cellLabel));
-
     var rMid = cellX + cellW + (W - (cellX + cellW)) / 2;
-    svg.appendChild(el("text", { x: rMid, y: 24, "text-anchor": "middle", fill: p.text, "font-size": hFs, "font-weight": "700" }, compact ? "Blood" : "Interstitium"));
+    svg.appendChild(el("text", { x: rMid, y: 22, "text-anchor": "middle", fill: p.text, "font-size": hFs, "font-weight": "700" }, compact ? "Blood" : "Interstitium"));
     svg.appendChild(el("text", { x: rMid, y: 38, "text-anchor": "middle", fill: p.muted, "font-size": compact ? 12.5 : 13.5 }, "(Basolateral)"));
+
+    function shortName(t) {
+      var n = t.name;
+      if (!compact) return n;
+      return n.replace(" (Na+/H+)", "").replace(" (Na+/K+/2Cl-)", "").replace(" (Na+/Cl-)", "").replace(" (K+ recycling)", "").replace(" (AQP1)", "").replace(" (Ca2+ channel)", "").replace(" (Mg2+ channel)", "").replace(" (+ barttin)", "").replace(" (Na+/3 HCO3-)", "");
+    }
 
     function renderSide(list, isApical) {
       var memX = isApical ? cellX : cellX + cellW;
       var fs = compact ? 12.5 : 14;
       list.forEach(function (t, idx) {
-        var cy = topPad + 20 + idx * rowStep;
+        var cy = topPad + 28 + idx * rowStep + (isApical ? 0 : Math.round(rowStep / 2));
         var hitA = drugs.a && drugs.a.targetIds.indexOf(t.id) !== -1;
         var hitB = drugs.b && drugs.b.targetIds.indexOf(t.id) !== -1;
-
         var shapeFill = hitA ? p.orange : (hitB ? p.magenta : p.surface);
         var shapeStroke = hitA ? p.orange : (hitB ? p.magenta : p.blue);
         var dash = hitA ? "4 2" : (hitB ? "2 3" : null);
+        var arrowCol = hitA ? p.orange : (hitB ? p.magenta : p.text);
+        drawIonArrows(svg, t, memX, cy, isApical, arrowCol, compact, p, W);
+        drawShape(svg, t.shape, memX, cy, compact ? 9 : 11, shapeFill, shapeStroke, dash);
 
-        /* Membrane crossing indicator arrow */
-        var arrowX1 = isApical ? memX - 24 : memX - 18;
-        var arrowX2 = isApical ? memX + 20 : memX + 24;
-        svg.appendChild(el("line", {
-          x1: arrowX1, y1: cy, x2: arrowX2, y2: cy,
-          stroke: hitA ? p.orange : (hitB ? p.magenta : p.muted),
-          "stroke-width": 2,
-          "stroke-dasharray": t.shape === "hex" ? "3 3" : null
-        }));
-
-        drawShape(svg, t.shape, memX, cy, compact ? 10 : 11, shapeFill, shapeStroke, dash);
-
-        /* Label inside cell or outer side */
-        var labelX = isApical ? memX + 16 : memX - 16;
+        var labelX = isApical ? cellX + 16 : cellX + cellW - 16;
         var anchor = isApical ? "start" : "end";
-        var shortName = compact && t.name.length > 18 ? t.name.split(" (")[0] : t.name;
         svg.appendChild(el("text", {
-          x: labelX, y: cy + 4,
+          x: labelX, y: cy + 22,
           "text-anchor": anchor,
           fill: hitA ? p.orange : (hitB ? p.magenta : p.text),
           "font-size": fs,
@@ -838,18 +991,16 @@
           stroke: p.cellFill,
           "stroke-width": 3.5,
           "stroke-linejoin": "round"
-        }, shortName));
+        }, shortName(t)));
 
-        /* Drug badge right under the transporter if targeted */
         if (hitA || hitB) {
           var badgeTxt = hitA ? (state.compareMode ? "A: " + drugs.a.actionTag : drugs.a.actionTag) : ("B: " + drugs.b.actionTag);
           var bCol = hitA ? p.orange : p.magenta;
-          var bx = isApical ? memX - 4 : memX + 4;
-          var cBadgeFs = compact ? 12.5 : 13.5;
-          var bw = Math.max(72, badgeTxt.length * (compact ? 7.4 : 8) + 12);
-          var rectX = isApical ? Math.max(4, bx - bw) : Math.min(W - bw - 4, bx);
-          svg.appendChild(el("rect", { x: rectX, y: cy + 12, width: bw, height: 20, rx: 8, fill: bCol }));
-          svg.appendChild(el("text", { x: rectX + bw / 2, y: cy + 26, "text-anchor": "middle", fill: "#FFFFFF", "font-size": cBadgeFs, "font-weight": "700" }, badgeTxt));
+          var cBadgeFs = compact ? 12 : 13;
+          var bw = Math.max(68, badgeTxt.length * 7.2 + 12);
+          var rectX = isApical ? cellX + 14 : cellX + cellW - 14 - bw;
+          svg.appendChild(el("rect", { x: rectX, y: cy + 28, width: bw, height: 18, rx: 8, fill: bCol }));
+          svg.appendChild(el("text", { x: rectX + bw / 2, y: cy + 41, "text-anchor": "middle", fill: "#FFFFFF", "font-size": cBadgeFs, "font-weight": "700" }, badgeTxt));
         }
       });
     }
@@ -1032,7 +1183,30 @@
   /* ===================== ACTIONS ===================== */
   function selectSegment(id) {
     state.segId = id;
+    if (state.flowOn) {
+      for (var i = 0; i < FLOW.length; i++) if (FLOW[i].id === id) state.flowStep = i;
+    }
     renderAll();
+  }
+
+  function renderFlow() {
+    var label = document.getElementById("flowStepLabel");
+    var text = document.getElementById("flowText");
+    var back = document.getElementById("flowBack");
+    var next = document.getElementById("flowNext");
+    if (!label || !text || !back || !next) return;
+    if (!state.flowOn) {
+      label.textContent = "Not started";
+      text.textContent = "Walk from the glomerulus to the collecting duct. Each step highlights one segment and says what changes in the tubular fluid.";
+      back.disabled = true;
+      next.textContent = "Start";
+      return;
+    }
+    var step = FLOW[state.flowStep];
+    label.textContent = "Step " + (state.flowStep + 1) + " of " + FLOW.length + ": " + getSeg(step.id).name;
+    text.textContent = step.line;
+    back.disabled = state.flowStep === 0;
+    next.textContent = state.flowStep === FLOW.length - 1 ? "Finish" : "Next";
   }
 
   function selectDrug(id) {
@@ -1047,6 +1221,7 @@
     renderNephronSvg();
     renderSegmentPanel();
     renderDrugPanel();
+    renderFlow();
   }
 
   /* ===================== INIT ===================== */
@@ -1121,6 +1296,28 @@
         renderAll();
       });
     }
+
+    var flowNext = document.getElementById("flowNext");
+    var flowBack = document.getElementById("flowBack");
+    if (flowNext) flowNext.addEventListener("click", function () {
+      if (!state.flowOn) {
+        state.flowOn = true;
+        state.flowStep = 0;
+      } else if (state.flowStep >= FLOW.length - 1) {
+        state.flowOn = false;
+        state.flowStep = 0;
+      } else {
+        state.flowStep += 1;
+      }
+      if (state.flowOn) state.segId = FLOW[state.flowStep].id;
+      renderAll();
+    });
+    if (flowBack) flowBack.addEventListener("click", function () {
+      if (!state.flowOn || state.flowStep === 0) return;
+      state.flowStep -= 1;
+      state.segId = FLOW[state.flowStep].id;
+      renderAll();
+    });
 
     var clearBtn = document.getElementById("clearDrugBtn");
     if (clearBtn) {
