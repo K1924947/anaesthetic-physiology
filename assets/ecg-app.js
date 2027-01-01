@@ -1611,13 +1611,28 @@ function readoutHTML(s, r, hide) {
 }
 
 function rkOf(r) { for (var k in RHYTHMS) if (RHYTHMS[k] === r) return k; return ""; }
+function flagRecordedSource(key) {
+  var sk = "";
+  if (typeof TXT !== "undefined" && TXT[key]) sk = TXT[key].src;
+  else if (key && key.indexOf("req:") === 0 && typeof ALL_SCENARIOS !== "undefined") {
+    var i = key.lastIndexOf(":"), id = key.slice(4, i), n = Number(key.slice(i + 1));
+    var sc = ALL_SCENARIOS.filter(function (x) { return x.id === id; })[0];
+    if (sc && sc.req && sc.req[n]) sk = sc.req[n][2];
+  }
+  return (sk && typeof SRC !== "undefined" && SRC[sk]) ? SRC[sk] : "";
+}
 function renderVerTable() {
   if (!$("flag-count") || !$("ver-counts") || !document.querySelector("#flag-table tbody")) return;
-  var n = { V: 0, T: 0, S: 0 };
-  FLAGS.forEach(function (f) { var v = VER[f.key]; if (v) n[v[0]]++; });
+  var n = { V: 0, T: 0, S: 0 }, recorded = 0, none = 0;
+  FLAGS.forEach(function (f) { var v = VER[f.key]; if (v) n[v[0]]++; else if (flagRecordedSource(f.key)) recorded++; else none++; });
   $("flag-count").textContent = FLAGS.length;
-  $("ver-counts").textContent = n.V + " verified against a quoted source line, " + n.T + " physiology, " + n.S + " simulation simplifications.";
-  document.querySelector("#flag-table tbody").innerHTML = FLAGS.map(function (f) { var v = VER[f.key] || ["?", [], ""]; return "<tr><td>" + f.id + "</td><td>" + esc(f.where) + "</td><td>" + esc(f.text) + "</td><td>" + CAT_LABEL[v[0]] + "</td><td class='vq-cell'>" + verQuotes(f.key) + "</td></tr>"; }).join("");
+  $("ver-counts").textContent = n.V + " verified against a quoted source line, " + n.T + " physiology, " + n.S + " simulation simplifications" + (recorded || none ? ", " + recorded + " scenario source notes, " + none + " with no source recorded" : "") + ".";
+  document.querySelector("#flag-table tbody").innerHTML = FLAGS.map(function (f) {
+    var v = VER[f.key], src = v ? "" : flagRecordedSource(f.key);
+    var cat = v ? CAT_LABEL[v[0]] : (src ? "Scenario source note" : "No source recorded");
+    var line = v ? verQuotes(f.key) : (src ? "<span class='vq'>" + esc(src) + "</span>" : "");
+    return "<tr><td>" + f.id + "</td><td>" + esc(f.where) + "</td><td>" + esc(f.text) + "</td><td>" + cat + "</td><td class='vq-cell'>" + line + "</td></tr>";
+  }).join("");
 }
 function featuresHTML(r) {
   var html = "<div class='panel-block'><h3>Mechanism in one line</h3><p>" + esc(r.mechanism) + "</p></div>";
