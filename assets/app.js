@@ -1265,7 +1265,8 @@
     { id: "hyperkalaemia-ecg", title: "Severe Hyperkalaemia with ECG Changes" },
     { id: "tension-pneumothorax", title: "Tension Pneumothorax (Obstructive Shock)" },
     { id: "status-epilepticus", title: "Convulsive Status Epilepticus" },
-    { id: "postop-laryngospasm", title: "Post-Operative Laryngospasm in Recovery" }
+    { id: "postop-laryngospasm", title: "Post-Operative Laryngospasm in Recovery" },
+    { id: "aki-hyperkalaemia", title: "Acute Kidney Injury with Hyperkalaemia" }
   ];
   var OSCE_CATALOG = [
     { id: "chest-pain-acs", title: "Acute Chest Pain (ACS / NSTEMI)" },
@@ -1586,6 +1587,7 @@
     { title: "A to E: Tension Pneumothorax (Obstructive Shock)", sub: "Immediate needle decompression without delaying for CXR, chest drain, ATLS / BTS", href: "A_to_E_Scenarios#case=tension-pneumothorax", cat: "A to E", badge: "A to E", kw: "tension pneumothorax obstructive shock tracheal deviation needle decompression thoracostomy chest drain atls bts 2023" },
     { title: "A to E: Convulsive Status Epilepticus", sub: "Recovery position, BM check, IV lorazepam, IV levetiracetam, NICE NG217", href: "A_to_E_Scenarios#case=status-epilepticus", cat: "A to E", badge: "A to E", kw: "status epilepticus seizure fit lorazepam levetiracetam recovery position bm glucose nice ng217 mhra valproate" },
     { title: "A to E: Post-Operative Laryngospasm in Recovery", sub: "Senior anaesthetist call, 100% O2 CPAP, Larson's manoeuvre, propofol/suxamethonium, AoA QRH", href: "A_to_E_Scenarios#case=postop-laryngospasm", cat: "A to E", badge: "A to E", kw: "laryngospasm post-operative recovery airway obstruction cpap larson manoeuvre propofol suxamethonium aoa qrh nap4" },
+    { title: "A to E: Acute Kidney Injury with Hyperkalaemia", sub: "IV calcium for ECG changes, insulin-glucose, salbutamol, stop nephrotoxins, fluids, UKKA 2023 / NICE NG148", href: "A_to_E_Scenarios#case=aki-hyperkalaemia", cat: "A to E", badge: "A to E", kw: "aki acute kidney injury hyperkalaemia potassium renal calcium insulin glucose salbutamol ramipril nsaid ibuprofen diuretic catheter ukka nice ng148" },
 
     /* All 15 OSCE Stations */
     { title: "OSCE: Acute Chest Pain (ACS / NSTEMI)", sub: "SOCRATES, cardiac red flags, troponin, NICE NG185", href: "OSCE_Stations#station=chest-pain-acs", cat: "OSCE", badge: "OSCE", kw: "chest pain acs nstemi socrates troponin nice ng185 angina" },

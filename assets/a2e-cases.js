@@ -1,4 +1,4 @@
-/* The Physio Lab: A to E (ABCDE) Scenarios Case Bank (12 UK Acute-Care Cases).
+/* The Physio Lab: A to E (ABCDE) Scenarios Case Bank (13 UK Acute-Care Cases).
    Clinical frameworks: RCUK ABCDE, RCP NEWS2 (2017), NICE NG51 (2024), BTS/SIGN & NICE NG245,
    BTS Emergency Oxygen (2017), NICE NG115, RCUK 2021 Anaphylaxis, JBDS-IP 2023 DKA, NICE CG187, NICE CG141 / BSG, TOXBASE, UKKA 2023, ATLS 10th ed / BTS 2023, NICE NG217, AoA QRH 3-6 / NAP4, BNF.
    Under senior clinician review. Teaching simulation only, not clinical guidance. */
@@ -3408,6 +3408,349 @@
           "Resuscitation Council UK: ABCDE Approach & AoA Immediate Post-Anaesthesia Recovery Guidelines"
         ]
       }
+    },
+
+    /* =====================================================================
+       CASE 13: ACUTE KIDNEY INJURY WITH HYPERKALAEMIA
+       ===================================================================== */
+    {
+      id: "aki-hyperkalaemia",
+      number: 13,
+      title: "Acute Kidney Injury with Hyperkalaemia",
+      system: "Renal / Metabolic",
+      difficulty: "High Acuity",
+      setting: "Acute Medical Unit · FY2 on-call",
+      estTime: "10 min",
+      summary: "78-year-old woman on ramipril, furosemide and ibuprofen after several days of diarrhoea and vomiting; dry, oliguric, with severe hyperkalaemia and tented T waves on 12-lead ECG.",
+      handover: "You are the FY2 on AMU. The staff nurse asks you to review Mrs Jean Porter, 78, admitted this evening with 4 days of diarrhoea and vomiting and passing very little urine. She takes ramipril for hypertension, furosemide for ankle swelling and has been buying ibuprofen for knee pain. She looks dry and tired. No known drug allergies.",
+      initialObs: {
+        rr: 22, spo2: 97, spo2Scale: 1, onOxygen: false, o2Label: "Room air",
+        sbp: 96, dbp: 58, hr: 104, rhythm: "sinus-tachy", crt: 3,
+        acvpu: "A", gcs: "15 (E4 V5 M6)", temp: 36.8
+      },
+      tabs: STD_TABS,
+      deterioration: {
+        afterSec: 150,
+        check: function (st) { return !st.flags.calciumGiven; },
+        apply: function (st) {
+          return "Hyperkalaemic ECG changes are still untreated: the tented T waves persist. If the 12-lead ECG shows changes of hyperkalaemia, give IV calcium to protect the heart (UKKA 2023).";
+        }
+      },
+      sbar: {
+        target: "Medical Registrar / Renal Team & Critical Care",
+        situation: "Mrs Jean Porter, 78, on AMU with acute kidney injury after diarrhoea and vomiting, severe hyperkalaemia on VBG and tented T waves on the 12-lead ECG.",
+        background: "Takes ramipril, furosemide and over-the-counter ibuprofen; dry and passing very little urine.",
+        checklist: [
+          "State the VBG potassium and creatinine, the 12-lead ECG changes and the obs / NEWS2",
+          "Confirm IV calcium given for ECG changes, then insulin-glucose with glucose monitoring and nebulised salbutamol as an adjunct",
+          "Confirm ramipril, furosemide and ibuprofen stopped, fluid challenge given, catheter and urine output monitoring started",
+          "Confirm AKI recognised using NICE NG148 / KDIGO criteria and ask for renal or critical care review if hyperkalaemia is refractory"
+        ],
+        gaps: [
+          { flag: "ecgDone", label: "Continuous cardiac monitoring & 12-lead ECG" },
+          { flag: "vbgSent", label: "VBG with potassium & creatinine" },
+          { flag: "calciumGiven", label: "IV calcium for ECG changes" },
+          { flag: "insulinGlucoseGiven", label: "IV insulin-glucose + glucose monitoring" },
+          { flag: "salbutamolGiven", label: "Nebulised salbutamol as an adjunct" },
+          { flag: "offendersStopped", label: "Stop ACE inhibitor, diuretic and NSAID" },
+          { flag: "fluidGiven", label: "Fluid challenge and fluid assessment" },
+          { flag: "catheterised", label: "Catheter & urine output monitoring" },
+          { flag: "akiStaged", label: "AKI recognised with NICE NG148 / KDIGO criteria" }
+        ],
+        response: "Medical Registrar: 'Thank you. Keep her on continuous cardiac monitoring, repeat the potassium and glucose as planned, keep a close eye on urine output and fluid balance, and I will discuss her with the renal team.'"
+      },
+      actions: [
+        {
+          id: "assess_airway_aki", tab: "A", group: "assess", essential: true,
+          label: "Assess Airway (patency & speech)",
+          sub: "Confirm self-maintained airway",
+          keywords: ["airway", "speech", "patent"],
+          guideline: "RCUK ABCDE",
+          rationale: "Always confirm a patent airway first before progressing through B and C.",
+          run: function (st) {
+            st.flags.airwayChecked = true;
+            return { tone: "info", title: "Airway patent (speaking in full sentences)", text: "Airway clear and self-maintained; speaking in full sentences, lips and tongue dry." };
+          }
+        },
+        {
+          id: "full_obs_aki", tab: "A", group: "assess", essential: false,
+          label: "Record a full set of observations & NEWS2",
+          sub: "RCP NEWS2 (2017)",
+          keywords: ["obs", "news2", "observations"],
+          guideline: "RCP NEWS2 (2017)",
+          rationale: "A full set of observations gives the NEWS2 score and a baseline for reassessment.",
+          run: function (st) {
+            st.measured.rr = true; st.measured.spo2 = true; st.measured.hr = true; st.measured.sbp = true; st.measured.temp = true; st.measured.acvpu = true;
+            return { tone: "info", title: "Full observations recorded", text: "RR " + st.obs.rr + "/min, SpO2 " + st.obs.spo2 + "% on room air, BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg, HR " + st.obs.hr + "/min, alert, temperature " + st.obs.temp.toFixed(1) + " °C." };
+          }
+        },
+        {
+          id: "assess_breathing_aki", tab: "B", group: "assess", essential: true,
+          label: "Assess Breathing (RR, SpO2 & chest auscultation)",
+          sub: "Look for pulmonary oedema before giving fluid",
+          keywords: ["breathing", "spo2", "rr", "chest", "oedema"],
+          guideline: "RCUK ABCDE & NICE NG148 (AKI)",
+          rationale: "Chest examination looks for fluid overload or pulmonary oedema, which NICE NG148 lists among complications of AKI that need urgent review.",
+          run: function (st) {
+            st.flags.breathingChecked = true;
+            st.measured.rr = true; st.measured.spo2 = true;
+            return { tone: "info", title: "Breathing: no crackles, SpO2 " + st.obs.spo2 + "% on room air", text: "Chest clear bilaterally with no crackles to suggest pulmonary oedema. RR " + st.obs.rr + "/min, SpO2 " + st.obs.spo2 + "% on room air." };
+          }
+        },
+        {
+          id: "ecg_aki", tab: "C", group: "investigate", essential: true,
+          label: "Attach continuous cardiac monitor & perform urgent 12-lead ECG",
+          sub: "UKKA 2023: look for ECG changes of hyperkalaemia",
+          keywords: ["ecg", "12 lead", "monitor", "tented", "hyperkalaemia"],
+          guideline: "UKKA (2023) Acute Hyperkalaemia",
+          rationale: "ECG changes of hyperkalaemia are the trigger for IV calcium to protect the heart (UKKA 2023, Step 1).",
+          run: function (st, ctx) {
+            st.flags.ecgDone = true;
+            st.measured.hr = true;
+            st.activeChips.ecg = "Continuous cardiac monitor";
+            ctx.scheduleTest(st, {
+              id: "aki_ecg1",
+              name: "12-Lead ECG",
+              delaySec: 6,
+              summary: "Sinus rhythm, tall tented T waves",
+              rows: [
+                { k: "Rhythm", v: "Sinus rhythm, HR " + st.obs.hr + "/min", abnormal: false },
+                { k: "T waves", v: "Tall, narrow, tented T waves (hyperkalaemic change)", abnormal: true }
+              ],
+              onReady: function (s) { s.flags.ecgReady = true; }
+            });
+            return { tone: "warn", title: "Cardiac monitor attached; 12-lead ECG requested", text: "12-lead ECG being recorded (result in ~6 s). Look for hyperkalaemic changes such as tall, tented T waves." };
+          }
+        },
+        {
+          id: "vbg_aki", tab: "C", group: "investigate", essential: true,
+          label: "Site IV cannula & send VBG (potassium) and U&Es (creatinine)",
+          sub: "UKKA 2023: point-of-care blood gas gives a rapid potassium",
+          keywords: ["iv", "cannula", "vbg", "blood gas", "potassium", "creatinine", "u&e"],
+          guideline: "UKKA (2023) Guideline 15.2 & NICE NG148",
+          rationale: "UKKA 2023 recommends measuring potassium from an arterial or venous blood gas sample on a point-of-care analyser in emergencies while awaiting the laboratory result. NICE NG148 asks for regular creatinine monitoring in AKI.",
+          run: function (st, ctx) {
+            st.flags.ivAccess = true;
+            st.flags.vbgSent = true;
+            st.activeChips.iv = "IV cannula";
+            ctx.scheduleTest(st, {
+              id: "aki_vbg1",
+              name: "Venous Blood Gas & U&Es",
+              delaySec: 8,
+              summary: "Potassium in the severe range (UKKA: 6.5 mmol/L or above); creatinine raised",
+              rows: [
+                { k: "Potassium (K+)", v: "Severely raised (UKKA severe hyperkalaemia: 6.5 mmol/L or above)", abnormal: true },
+                { k: "Creatinine", v: "Raised compared with baseline: acute kidney injury", abnormal: true },
+                { k: "Urea", v: "Raised", abnormal: true }
+              ],
+              onReady: function (s) { s.flags.vbgReady = true; }
+            });
+            return { tone: "info", title: "IV cannula sited; VBG & U&Es sent", text: "VBG running on the point-of-care analyser and U&Es sent to the laboratory (result in ~8 s)." };
+          }
+        },
+        {
+          id: "fluid_assess_aki", tab: "C", group: "assess", essential: true,
+          label: "Assess fluid status (history of losses, mucous membranes, JVP, chest, oedema)",
+          sub: "Decide whether she is hypovolaemic before a fluid challenge",
+          keywords: ["fluid", "assessment", "volume", "dehydration", "jvp"],
+          guideline: "NICE NG148 (AKI) & RCUK ABCDE",
+          rationale: "Diarrhoea and vomiting cause fluid loss, and NICE NG148 highlights dehydration as a risk for AKI. Assessing volume status guides fluid treatment and looks for overload.",
+          run: function (st) {
+            st.flags.fluidAssessed = true;
+            return { tone: "info", title: "Fluid assessment: dry, with ongoing losses", text: "Several days of diarrhoea and vomiting, dry mouth, reduced skin turgor, low JVP, no peripheral oedema and clear chest. BP " + st.obs.sbp + "/" + st.obs.dbp + " mmHg, HR " + st.obs.hr + "/min. Findings fit hypovolaemia." };
+          }
+        },
+        {
+          id: "iv_calcium_aki", tab: "C", group: "treat", essential: true,
+          label: "Give IV calcium gluconate 10% 30 mL over 10 min (or calcium chloride 10% 10 mL over 5 min) for ECG changes",
+          sub: "UKKA 2023: protects the heart; does not lower potassium",
+          keywords: ["calcium", "gluconate", "chloride", "membrane"],
+          guideline: "UKKA (2023) Guideline 16.2",
+          rationale: "UKKA 2023 recommends an equivalent dose (6.8 mmol) of IV calcium for hyperkalaemia with ECG changes: 30 mL 10% calcium gluconate over 10 minutes or 10 mL 10% calcium chloride over 5 minutes. Calcium gluconate is used unless the patient is in cardiac arrest or peri-arrest. Doses need checking against the UKKA July 2026 update by a senior.",
+          run: function (st) {
+            st.flags.calciumGiven = true;
+            st.activeChips.calcium = "IV calcium given";
+            return { tone: "good", title: "IV calcium given to protect the heart", text: "IV calcium given for the ECG changes. It protects the heart but does not lower potassium, so shift potassium into cells next and repeat the ECG." };
+          }
+        },
+        {
+          id: "iv_insulin_glucose_aki", tab: "C", group: "treat", essential: true,
+          label: "Give IV soluble insulin 10 units in 25 g glucose + glucose monitoring",
+          sub: "UKKA 2023: severe hyperkalaemia; monitor glucose for 6 hours",
+          keywords: ["insulin", "glucose", "dextrose", "shift"],
+          guideline: "UKKA (2023) Guidelines 16.3 & 17.2",
+          rationale: "UKKA 2023 recommends insulin-glucose (10 units soluble insulin in 25 g glucose) for severe hyperkalaemia (6.5 mmol/L or above), a 10% glucose infusion at 50 mL/hour for 5 hours afterwards if pre-treatment glucose is below 7.0 mmol/L, and blood glucose checks at 0, 30, 60, 90, 120, 180, 240, 300 and 360 minutes. Doses need checking against the UKKA July 2026 update by a senior.",
+          run: function (st) {
+            st.flags.insulinGlucoseGiven = true;
+            st.activeChips.insulin = "IV insulin-glucose (glucose monitoring)";
+            return { tone: "good", title: "IV insulin-glucose given; glucose monitoring prescribed", text: "10 units soluble insulin with 25 g glucose given IV. Prescribe blood glucose monitoring at 0, 30, 60, 90, 120, 180, 240, 300 and 360 minutes, and a 10% glucose infusion afterwards if the pre-treatment glucose was below 7.0 mmol/L." };
+          }
+        },
+        {
+          id: "neb_salbutamol_aki", tab: "B", group: "treat", essential: true,
+          label: "Give nebulised salbutamol 10 to 20 mg as an adjunct",
+          sub: "UKKA 2023: adjuvant to insulin-glucose, not monotherapy",
+          keywords: ["salbutamol", "nebuliser", "adjunct", "adjuvant"],
+          guideline: "UKKA (2023) Guideline 16.4",
+          rationale: "UKKA 2023 recommends nebulised salbutamol 10 to 20 mg as adjuvant therapy for severe hyperkalaemia, and recommends that salbutamol is not used as monotherapy.",
+          run: function (st) {
+            st.flags.salbutamolGiven = true;
+            st.activeChips.salb = "Neb salbutamol (adjunct)";
+            return { tone: "good", title: "Nebulised salbutamol started as an adjunct", text: "Nebulised salbutamol 10 to 20 mg given as an adjunct to insulin-glucose. It is not a substitute for insulin-glucose." };
+          }
+        },
+        {
+          id: "fluid_challenge_aki", tab: "C", group: "treat", essential: true,
+          label: "Give an IV fluid challenge & reassess fluid status",
+          sub: "Treat hypovolaemia from diarrhoea and vomiting; reassess for overload",
+          keywords: ["fluid", "challenge", "bolus", "reassess"],
+          guideline: "NICE NG148 (AKI) & NICE CG174 IV fluids",
+          rationale: "She is hypovolaemic after diarrhoea and vomiting. Give fluid guided by assessment and reassess after the challenge, checking for signs of fluid overload.",
+          run: function (st) {
+            st.flags.fluidGiven = true;
+            st.activeChips.fluid = "IV fluid challenge";
+            return { tone: "good", title: "IV fluid challenge given", text: "Fluid challenge given. Reassess heart rate, BP, JVP, chest and urine output afterwards, and watch for fluid overload." };
+          }
+        },
+        {
+          id: "harm_insulin_no_glucose_aki", tab: "C", group: "treat", essential: false, harmful: true,
+          label: "Give IV soluble insulin 10 units WITHOUT glucose",
+          sub: "Skip glucose to save time",
+          keywords: ["insulin alone", "without glucose"],
+          guideline: "UKKA (2023) Acute Hyperkalaemia",
+          rationale: "Insulin must be given with glucose to avoid hypoglycaemia, which is a serious adverse effect of insulin-glucose (UKKA 2023).",
+          run: function (st, ctx) {
+            ctx.triggerHarm(st, "IV insulin given without glucose: risk of severe hypoglycaemia.");
+            return { tone: "harm", title: "Clinical harm: insulin given without glucose", text: "Always give insulin with glucose for hyperkalaemia and monitor blood glucose afterwards." };
+          }
+        },
+        {
+          id: "assess_disability_aki", tab: "D", group: "assess", essential: true,
+          label: "Assess Disability (AVPU / GCS & baseline capillary blood glucose)",
+          sub: "Baseline glucose before insulin-glucose",
+          keywords: ["disability", "glucose", "bm", "gcs"],
+          guideline: "RCUK ABCDE & UKKA (2023)",
+          rationale: "Check conscious level and a baseline capillary glucose before insulin-glucose; UKKA 2023 uses the pre-treatment glucose to decide on extra glucose afterwards.",
+          run: function (st) {
+            st.flags.glucoseChecked = true;
+            st.measured.acvpu = true;
+            return { tone: "info", title: "Disability: Alert (GCS 15), baseline glucose checked", text: "Alert, GCS 15 (E4 V5 M6). Baseline capillary blood glucose recorded before any insulin-glucose." };
+          }
+        },
+        {
+          id: "stop_drugs_aki", tab: "E", group: "treat", essential: true,
+          label: "Review drug chart: stop ramipril, furosemide & ibuprofen",
+          sub: "Stop nephrotoxic and potassium-raising drugs",
+          keywords: ["stop", "ramipril", "ace", "furosemide", "diuretic", "ibuprofen", "nsaid", "drug chart"],
+          guideline: "NICE NG148 (AKI) & UKKA (2023)",
+          rationale: "NICE NG148 lists NSAIDs, ACE inhibitors and diuretics as drugs that can cause or exacerbate kidney injury, and says to consider temporarily stopping ACE inhibitors and ARBs during diarrhoea, vomiting or sepsis until the person has improved and stabilised.",
+          run: function (st) {
+            st.flags.offendersStopped = true;
+            st.measured.temp = true;
+            st.activeChips.drugs = "Ramipril, furosemide & ibuprofen stopped";
+            return { tone: "good", title: "Ramipril, furosemide and ibuprofen stopped", text: "Ramipril and furosemide withheld and ibuprofen stopped. Ask the patient to avoid over-the-counter NSAIDs. Temperature " + st.obs.temp.toFixed(1) + " °C." };
+          }
+        },
+        {
+          id: "catheter_aki", tab: "E", group: "treat", essential: true,
+          label: "Insert urinary catheter & start hourly urine output monitoring",
+          sub: "NICE NG148: measure urine output; oliguria is below 0.5 mL/kg/hour",
+          keywords: ["catheter", "urine", "output", "oliguria", "fluid balance"],
+          guideline: "NICE NG148 (AKI)",
+          rationale: "NICE NG148 asks for urine output to be measured and defines oliguria as urine output below 0.5 mL/kg/hour; a fall below this for more than 6 hours in adults is one of the criteria for detecting AKI.",
+          run: function (st) {
+            st.flags.catheterised = true;
+            st.activeChips.catheter = "Catheter & hourly urine output";
+            return { tone: "good", title: "Catheter inserted; hourly urine output chart started", text: "Urinary catheter inserted and hourly urine output monitoring started, with fluid balance recorded. Compare output with 0.5 mL/kg/hour." };
+          }
+        },
+        {
+          id: "stage_aki", tab: "E", group: "assess", essential: true,
+          label: "Recognise & stage AKI using NICE NG148 / KDIGO criteria",
+          sub: "Creatinine rise and urine output",
+          keywords: ["aki", "stage", "kdigo", "creatinine", "staging"],
+          guideline: "NICE NG148 (AKI)",
+          rationale: "NICE NG148 detects AKI by a rise in serum creatinine of 26 micromol/L or more within 48 hours, a 50% or greater rise known or presumed within the past 7 days, or a fall in urine output to less than 0.5 mL/kg/hour for more than 6 hours in adults, using the (p)RIFLE, AKIN or KDIGO definitions.",
+          run: function (st) {
+            st.flags.akiStaged = true;
+            return { tone: "info", title: "AKI recognised using NICE NG148 / KDIGO criteria", text: "Compare the creatinine with her baseline and review urine output against the NICE NG148 criteria: creatinine rise of 26 micromol/L or more within 48 hours, 50% or greater rise within 7 days, or urine output below 0.5 mL/kg/hour for more than 6 hours. Record the cause: hypovolaemia plus ramipril, furosemide and ibuprofen." };
+          }
+        },
+        {
+          id: "urine_dip_aki", tab: "E", group: "investigate", essential: false,
+          label: "Urine dipstick (blood, protein, leucocytes, nitrites, glucose)",
+          sub: "NICE NG148: dipstick when AKI is suspected",
+          keywords: ["dipstick", "urine", "urinalysis"],
+          guideline: "NICE NG148 (AKI)",
+          rationale: "NICE NG148 recommends urine dipstick testing for blood, protein, leucocytes, nitrites and glucose as soon as AKI is suspected or detected.",
+          run: function (st, ctx) {
+            st.flags.dipDone = true;
+            ctx.scheduleTest(st, {
+              id: "aki_dip",
+              name: "Urine Dipstick",
+              delaySec: 5,
+              summary: "No blood or protein to suggest intrinsic renal disease",
+              rows: [
+                { k: "Blood / Protein", v: "Negative", abnormal: false },
+                { k: "Leucocytes / Nitrites", v: "Negative", abnormal: false }
+              ]
+            });
+            return { tone: "info", title: "Urine dipstick sent", text: "Dipstick being checked (result in ~5 s)." };
+          }
+        },
+        {
+          id: "repeat_k_aki", tab: "E", group: "investigate", essential: true,
+          label: "Repeat potassium, ECG & blood glucose to check response",
+          sub: "UKKA 2023: monitor potassium and glucose after treatment",
+          keywords: ["repeat", "potassium", "ecg", "glucose", "reassess"],
+          guideline: "UKKA (2023) Guideline 17",
+          rationale: "UKKA 2023 recommends close potassium monitoring to assess treatment and watch for rebound, suggests checking potassium at least 1, 2, 4, 6 and 24 hours after identification and treatment, and recommends glucose checks for 6 hours after insulin-glucose.",
+          run: function (st, ctx) {
+            st.flags.reassessed = true;
+            var treated = st.flags.insulinGlucoseGiven;
+            ctx.scheduleTest(st, {
+              id: "aki_repeat",
+              name: "Repeat Potassium, ECG & Glucose",
+              delaySec: 10,
+              summary: treated ? "Potassium falling after insulin-glucose; continue monitoring" : "Potassium still severely raised until insulin-glucose is given",
+              rows: [
+                { k: "Potassium", v: treated ? "Falling after treatment; keep monitoring for rebound" : "Still severely raised", abnormal: true },
+                { k: "ECG", v: st.flags.calciumGiven ? "T waves less tented" : "Tented T waves persist", abnormal: !st.flags.calciumGiven }
+              ],
+              onReady: function (s) { s.flags.repeatReady = true; }
+            });
+            return { tone: "info", title: "Repeat potassium, ECG & glucose requested", text: "Checking response to treatment (result in ~10 s)." };
+          }
+        },
+        {
+          id: "escalate_aki", tab: "ESC", group: "escalate", essential: true, isSbar: true,
+          label: "Escalate via SBAR to Medical Registrar & Renal / Critical Care",
+          sub: "Severe hyperkalaemia, and refractory hyperkalaemia may need renal replacement therapy",
+          keywords: ["escalate", "sbar", "renal", "critical care", "dialysis"],
+          guideline: "UKKA (2023) Guideline 19 & NICE NG148",
+          rationale: "UKKA 2023 suggests referring severe hyperkalaemia (6.5 mmol/L or above) to the local renal or critical care team, and recommends critical care referral if the patient fails to respond to initial treatment. NICE NG148 says to refer immediately for renal replacement therapy if hyperkalaemia is not responding to medical management.",
+          run: function (st, ctx) {
+            st.flags.escalated = true;
+            ctx.openSbar();
+            return { tone: "good", title: "SBAR escalation opened for Medical Registrar & Renal", text: "Review the SBAR checklist and hand over the potassium, ECG changes, AKI, treatments given and urine output." };
+          }
+        }
+      ],
+      debrief: {
+        takeaways: [
+          "Senior review needed: UKKA published an update to this guideline in July 2026. Doses in this case follow UKKA 2023 and must be checked against the 2026 update by a senior.",
+          "UKKA 2023: treat hyperkalaemia in five steps: protect the heart, shift potassium into cells, remove potassium from the body, monitor potassium and glucose, and prevent recurrence.",
+          "For hyperkalaemia with ECG changes, give IV calcium (30 mL 10% calcium gluconate over 10 minutes, or 10 mL 10% calcium chloride over 5 minutes). Calcium protects the heart but does not lower potassium.",
+          "Shift potassium into cells with insulin-glucose (10 units soluble insulin in 25 g glucose) for severe hyperkalaemia, with nebulised salbutamol 10 to 20 mg as an adjunct, and monitor blood glucose for 6 hours.",
+          "NICE NG148: consider temporarily stopping ACE inhibitors and ARBs during diarrhoea and vomiting; NSAIDs and diuretics can also cause or worsen AKI. Measure urine output and recognise AKI with the NG148 / KDIGO criteria.",
+          "Refer severe hyperkalaemia to the renal or critical care team, and refer immediately for renal replacement therapy if hyperkalaemia does not respond to medical management."
+        ],
+        references: [
+          "UK Kidney Association (UKKA): Clinical Practice Guideline - Treatment of Acute Hyperkalaemia in Adults (2023). UKKA published an update in July 2026; doses need checking against it by a senior.",
+          "NICE NG148: Acute kidney injury: prevention, detection and management (2019, updated 2024)",
+          "Resuscitation Council UK: ABCDE Approach & RCP NEWS2 (2017)"
+        ]
+      }
     }
   ];
 
@@ -3668,6 +4011,29 @@
         { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Pupils & GCS", durationMs: 1800, abnormal: true, summary: "Unresponsive (GCS 3, seizing): check BM!", finding: "Unresponsive in active generalised tonic-clonic status epilepticus (>7 min), eyes deviated upward. Check capillary blood glucose immediately!" }
       ]
     },
+    "aki-hyperkalaemia": {
+      stationSec: 600,
+      patientMeta: { name: "Mrs Jean Porter", age: "78F", allergies: "NKDA", presentation: "Diarrhoea & vomiting, on ramipril, furosemide & ibuprofen, oliguric, severe hyperkalaemia, tented T waves" },
+      initialPosture: "supine",
+      optimalPosture: "supine",
+      postureGuideline: "RCUK ABCDE & UKKA (2023)",
+      postureRationale: "Lying supine is suitable for continuous cardiac monitoring, 12-lead ECG, IV access and fluid resuscitation in a dry, hypotensive patient.",
+      visualCues: { clammy: false },
+      postureEffects: {
+        supine: { tone: "good", msg: "Lying supine suits continuous cardiac monitoring, 12-lead ECG and IV access." },
+        upright: { tone: "info", msg: "She can sit up if comfortable, but keep her on continuous cardiac monitoring." },
+        recovery: { tone: "info", msg: "Alert and protecting her airway; supine is more practical for monitoring and IV access." }
+      },
+      examZones: [
+        { id: "airway", side: "left", label: "Airway / Mouth", short: "Airway", durationMs: 1600, abnormal: false, summary: "Patent airway, speaking full sentences", finding: "Airway patent and self-maintained, dry lips and tongue." },
+        { id: "neck", side: "left", label: "Neck / JVP / Trachea", short: "Neck & JVP", durationMs: 1600, abnormal: true, summary: "Trachea central, JVP low", finding: "Trachea central, JVP low, in keeping with fluid loss." },
+        { id: "chest", side: "left", label: "Chest / Lungs", short: "Chest", durationMs: 1800, abnormal: false, summary: "Clear bilaterally, no crackles", finding: "Vesicular breath sounds bilaterally, no crackles or wheeze, no signs of pulmonary oedema." },
+        { id: "heart", side: "right", label: "Heart / Precordium", short: "Heart", durationMs: 1800, abnormal: true, summary: "Tachycardic, BP low; urgent ECG", finding: "Sinus tachycardia, BP low. Urgent 12-lead ECG needed to look for hyperkalaemic changes." },
+        { id: "abdomen", side: "right", label: "Abdomen & Bladder", short: "Abdomen", durationMs: 1700, abnormal: false, summary: "Soft, bladder impalpable", finding: "Abdomen soft, mild generalised tenderness, bladder not palpable." },
+        { id: "limbs", side: "right", label: "Limbs / Cap Refill / Skin", short: "Limbs & IV", durationMs: 1800, abnormal: true, summary: "Dry skin, CRT prolonged, no oedema", finding: "Dry skin with reduced turgor, prolonged capillary refill, no ankle oedema." },
+        { id: "neuro", side: "left", label: "Neuro / Pupils / GCS", short: "Pupils & GCS", durationMs: 1700, abnormal: false, summary: "GCS 15; check baseline glucose", finding: "Alert and orientated (GCS 15), pupils equal and reactive. Check baseline capillary blood glucose before insulin-glucose." }
+      ]
+    },
     "postop-laryngospasm": {
       stationSec: 600,
       patientMeta: { name: "Mr Oliver Grant", age: "26M", allergies: "NKDA", presentation: "PACU 4 min post-tonsillectomy: stridor -> silent see-saw chest, SpO2 78%" },
@@ -3693,7 +4059,7 @@
     }
   };
 
-  // Enrich all 12 cases with CPX profile metadata and default action guidelines/rationales
+  // Enrich all 13 cases with CPX profile metadata and default action guidelines/rationales
   window.A2E_CASES.forEach(function (c) {
     var prof = CPX_PROFILES[c.id];
     if (prof) {
