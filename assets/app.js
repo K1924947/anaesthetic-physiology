@@ -2116,6 +2116,75 @@
       '</div>' +
       '<p class="first-visit-demo">Curious what a few weeks of study looks like? Use <strong>Preview demo streak</strong>' + (withHeading ? ' on Home' : ' above') + '.</p>';
   }
+  /* Progress: Your week. Days active Monday to Sunday, with what was recorded on each day
+     (latest study quiz scores, A to E and OSCE completions, Resus attempts). Days whose
+     activity count has no dated record are shown as general study activity. */
+  function weekDetails() {
+    var out = {};
+    function add(ts, text) {
+      if (ts == null || ts === "") return;
+      var t = typeof ts === "number" ? ts : (/^\d+$/.test(String(ts)) ? Number(ts) : Date.parse(ts));
+      if (!isFinite(t) || t <= 0) return;
+      var k = haKey(new Date(t));
+      (out[k] = out[k] || []).push(text);
+    }
+    function titleOf(slug, fallback) { return (PAGES[slug] && PAGES[slug].title) || fallback || slug; }
+    var q = readJsonLS("physiolab:v1:study.quizzes", {});
+    if (q && typeof q === "object") Object.keys(q).forEach(function (slug) {
+      var e = q[slug];
+      if (e && typeof e === "object") add(e.at, "Study quiz: " + titleOf(slug, e.title) + (typeof e.lastPct === "number" ? " (last score " + Math.round(e.lastPct) + "%)" : ""));
+    });
+    var a2e = readJsonLS("physiolab:v2:a2e.completed", {});
+    if (a2e && typeof a2e === "object") Object.keys(a2e).forEach(function (id) {
+      var e = a2e[id], c = null;
+      A2E_CATALOG.forEach(function (it) { if (it.id === id) c = it; });
+      if (e && typeof e === "object") add(e.at || e.completedAt, "A to E case: " + (c ? c.title : id));
+    });
+    ["physiolab_osce_progress_v1", "physiolab:v1:osce.completed"].forEach(function (key) {
+      var m = readJsonLS(key, {});
+      if (m && typeof m === "object") Object.keys(m).forEach(function (id) {
+        var e = m[id], c = null;
+        OSCE_CATALOG.forEach(function (it) { if (it.id === id) c = it; });
+        if (e && typeof e === "object") add(e.updatedAt || e.at || e.completedAt, "OSCE station: " + (c ? c.title : id));
+      });
+    });
+    var att = readJsonLS("physiolab:v1:resus.attempts", []);
+    if (Array.isArray(att)) att.forEach(function (r) { if (r && typeof r === "object") add(r.at, "Resus scenario: " + (r.title || "case")); });
+    return out;
+  }
+  function buildYourWeek() {
+    var host = $("progWeek");
+    if (!host || !S) return;
+    function paint() {
+      var today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      var dow = (today.getDay() + 6) % 7, mon = haAdd(today, -dow);
+      var days = S.activityDays ? S.activityDays() : {}, det = weekDetails();
+      var active = 0, total = 0, rows = "";
+      for (var i = 0; i < 7; i++) {
+        var d = haAdd(mon, i), k = haKey(d), future = d > today;
+        var n = future ? 0 : (Number(days[k]) || 0);
+        if (n) { active++; total += n; }
+        var items = (det[k] || []).filter(function (x, j, arr) { return arr.indexOf(x) === j; });
+        var label = HA_DAYS[i] + " " + d.getDate() + " " + HA_MONTHS[d.getMonth()];
+        var state = future ? "Later this week" : n ? haPlural(n, "activity", "activities") : "No activity";
+        rows += '<li class="yw-day' + (k === haKey(today) ? " is-today" : "") + (n ? " is-active" : "") + '">' +
+          '<span class="yw-mark" aria-hidden="true">' + (future ? "\u00b7" : n ? "\u2713" : "\u25cb") + '</span>' +
+          '<span class="yw-body"><span class="yw-date">' + esc(label) + (k === haKey(today) ? " (today)" : "") + '</span>' +
+          '<span class="yw-state">' + esc(state) + '</span>' +
+          (items.length ? '<span class="yw-items">' + items.map(esc).join(" \u00b7 ") + '</span>' : (n ? '<span class="yw-items">Study activity</span>' : "")) +
+          '</span></li>';
+      }
+      var goal = readGoal();
+      host.innerHTML = '<p class="yw-summary"><strong>' + active + " of " + goal + (goal === 1 ? " goal day" : " goal days") + '</strong> active this week \u00b7 ' + haPlural(total, "activity", "activities") + (active >= goal ? " \u00b7 \u2713 weekly goal met" : "") + '</p>' +
+        '<ul class="yw-list" role="list">' + rows + "</ul>" +
+        '<p class="ds-small yw-note">\u2713 active day, \u25cb no activity. Quiz entries show the latest attempt for each quiz, so earlier attempts in the same week are counted but not listed.</p>';
+    }
+    window.addEventListener("storage", paint);
+    window.addEventListener("pageshow", paint);
+    if (S.subscribe) S.subscribe("*", paint);
+    paint();
+  }
+
   function buildFirstVisit() {
     var home = $("haFirstVisit"), prog = $("progFirstVisit");
     if (!home && !prog) return;
@@ -2134,6 +2203,8 @@
         if (ps) ps.hidden = empty;
         var ins = $("progInsightsSec");
         if (ins) ins.hidden = empty;
+        var wk = $("progWeekSec");
+        if (wk) wk.hidden = empty;
       }
     }
     window.addEventListener("storage", paint);
@@ -2362,6 +2433,7 @@
     buildStudyCards("learnStudy", true);
     buildWelcomeBack();
     buildFirstVisit();
+    buildYourWeek();
     buildProfile();
     bindMonitorStyle();
     buildResusAbout();
