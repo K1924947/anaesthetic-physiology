@@ -243,5 +243,213 @@
     Object.keys(logged).forEach(function (k) { var n = Number(logged[k]) || 0; if (n > (out[k] || 0)) out[k] = n; });
     return out;
   };
+  /* ---------- Custom quizzes: spaced review ----------
+     Same study.review schema and Leitner rules as the shared quiz engine.
+     Interactive drills are saved as text questions for Progress review. */
+  window.PhysioStore.recordCustomQuiz = function (slug, provide) {
+    try {
+      var titles = { ECG_Basics: "ECG Basics", Cardiac_Action_Potential: "Cardiac Action Potential", PV_Loop: "Pressure-Volume Loop", Cardiac_Murmurs: "Cardiac Murmurs" };
+      if (!titles[slug]) return;
+      var c = typeof provide === "function" ? provide() : provide;
+      var raw = localStorage.getItem(PREFIX + "study.review"), map;
+      try { map = JSON.parse(raw || "null"); } catch (x) { map = null; }
+      if (!map || typeof map !== "object" || Array.isArray(map)) map = {};
+      var saved = 0, days = [1, 3, 7, 14, 30];
+      function txt(v) {
+        var s = String(v == null ? "" : v);
+        if (/<\/?[a-z][^>]*>/i.test(s)) { var d = document.createElement("div"); d.innerHTML = s; s = d.textContent || ""; }
+        return s.replace(/\s+/g, " ").trim();
+      }
+      function sentence(parts) {
+        return parts.filter(function (p) { return p != null && String(p).trim() !== ""; }).map(function (p) {
+          var s = txt(p); return /[.!?]$/.test(s) ? s : s + ".";
+        }).join(" ");
+      }
+      function add(k, n) {
+        var p = k.split("-");
+        return dayKey(new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + n));
+      }
+      function schedule(e) {
+        var at = Number(e.at) || 0, day = dayKey(at), today = dayKey(Date.now());
+        function put(box, due) { e.box = box; e.due = due; e.seenAt = at; e.open = true; }
+        if (!(Number(e.box) >= 1 && Number(e.box) <= 5) || typeof e.due !== "string") {
+          if (e.open) put(1, today);
+          else if (Number(e.wrong) > 0) put(2, add(day, 3));
+          else { e.box = 0; e.due = ""; e.seenAt = at; }
+        } else if (at > (Number(e.seenAt) || 0)) {
+          if (!e.correct) put(1, day);
+          else {
+            var box = Math.min(5, (Number(e.box) || 1) + 1);
+            put(box, add(day, days[box - 1]));
+          }
+        }
+      }
+      function save(idx, q) {
+        if (!q || !q.options || !q.options.length || q.answer < 0) return;
+        var k = slug + ":" + idx;
+        var e = map[k] && typeof map[k] === "object" ? map[k] : null;
+        if (e) schedule(e); else e = { wrong: 0, right: 0 };
+        var correct = !!q.correct;
+        e.slug = slug; e.title = titles[slug]; e.url = slug; e.idx = idx;
+        e.prompt = txt(q.prompt); e.stem = txt(q.stem);
+        e.options = q.options.map(txt); e.answer = q.answer;
+        e.explain = txt(q.explain); e.takeaway = txt(q.takeaway);
+        e.choice = typeof q.choice === "number" ? q.choice : -1;
+        e.correct = correct;
+        e.at = Math.max(Date.now(), (Number(e.at) || 0) + 1);
+        if (correct) { e.right = (Number(e.right) || 0) + 1; if (e.open) e.open = false; }
+        else { e.wrong = (Number(e.wrong) || 0) + 1; e.open = true; }
+        schedule(e);
+        map[k] = e; saved++;
+      }
+      function selected(choices, i, options) {
+        var v = choices ? choices[i] : undefined;
+        return typeof v === "number" && options && v >= 0 && v < options.length;
+      }
+      function ordered(idx, options) {
+        var out = options.slice(), h = 0, i;
+        for (i = 0; i < idx.length; i++) h = (h * 31 + idx.charCodeAt(i)) >>> 0;
+        if (out.length) { h = h % out.length; out = out.slice(h).concat(out.slice(0, h)); }
+        return out;
+      }
+      function ms(sec) { return Math.round(sec * 1000); }
+
+      if (slug === "PV_Loop") {
+        c.s.predict.forEach(function (item, i) {
+          if (!selected(c.choices, i, item.options)) return;
+          save(c.id + "-" + i, {
+            prompt: item.q, stem: "Pressure-volume loop: " + c.s.label + ".",
+            options: item.options, answer: item.answer, choice: c.choices[i],
+            correct: c.choices[i] === item.answer,
+            explain: sentence([c.s.why, c.s.haem]), takeaway: c.s.loop
+          });
+        });
+      } else if (slug === "Cardiac_Action_Potential") {
+        c.P.qs.forEach(function (item, i) {
+          if (!selected(c.choices, i, item.o)) return;
+          var label = c.m.label + (c.P.grade !== undefined ? " (moderate)" : "");
+          save(c.id + "-" + i, {
+            prompt: item.q, stem: "Cardiac action potential: " + label + ".",
+            options: item.o, answer: item.a, choice: c.choices[i],
+            correct: c.choices[i] === item.a, explain: item.hint
+          });
+        });
+      } else if (slug === "Cardiac_Murmurs") {
+        var mq = c.q, mi = mq.item, opts = mq.opts || [];
+        var correctKey = mi.type === "audio-clip" ? mi.clip : mi.id;
+        var stem = "", explain = "";
+        if (mi.type === "audio-clip") {
+          var clip = c.clipRecord(mi.clip) || {};
+          stem = sentence([clip.where, clip.timing]);
+          explain = sentence([clip.timing]);
+        } else {
+          var m = c.M[mi.id], cm = c.CLUE[mi.id], man = c.MANS.filter(function (x) { return x.id === cm; })[0];
+          var clues = ["Timing: " + m.timing, "Shape: " + m.shape, "Loudest: " + m.where, "Radiation: " + m.radiation];
+          if (man && m.eff && m.eff[cm]) clues.push(man.label + ": " + c.EFF_WORD[m.eff[cm][0]].toLowerCase());
+          if (m.hint) clues.push(m.hint);
+          stem = sentence(clues);
+          explain = sentence([m.timing, m.why]);
+        }
+        save((mi.type === "audio-clip" ? "clip-" : "lesion-") + correctKey, {
+          prompt: mi.type === "audio-clip" ? "Which recording matches this description?" : "Which murmur matches this description?",
+          stem: stem,
+          options: opts.map(function (o) { return c.optionLabel(mi, o); }),
+          answer: opts.indexOf(correctKey), choice: opts.indexOf(mq.choice),
+          correct: mq.choice === correctKey, explain: explain
+        });
+      } else if (slug === "ECG_Basics") {
+        var it = c.item, z = c.QZ, id = "", q = {};
+        q.correct = !!z.ok;
+        function named(right, wrong, options) {
+          q.options = options;
+          q.answer = options.indexOf(right);
+          q.choice = wrong == null ? -1 : options.indexOf(wrong);
+        }
+        if (it.type === "click") {
+          id = "click-" + it.target;
+          var desc = {
+            J: "The QRS complex ends here, where the ST segment begins.",
+            ST: "The ventricles are fully depolarised, so there is little voltage difference and the line is flat. It runs from the J point to the start of the T wave.",
+            PRs: "The impulse is delayed in the AV node, then travels through the bundle of His and the bundle branches. Too little tissue depolarises to write a wave, so this line stays isoelectric.",
+            P: c.PARTS.P.event.split(". The impulse")[0],
+            QRS: "Ventricular depolarisation. The septum depolarises first, left to right, then the main mass of both ventricles via the bundle branches and Purkinje fibres.",
+            T: c.PARTS.T.event.replace("T wave", ""),
+            U: c.PARTS.U.event
+          };
+          q.prompt = "Which part of the ECG matches this description?";
+          q.stem = sentence([desc[it.target] || (c.PARTS[it.target] && c.PARTS[it.target].event)]);
+          var parts = c.CLICK_PARTS.map(function (p) { return p.name; });
+          var others = parts.filter(function (p) { return p !== it.targetName; });
+          var clickOpts = [it.targetName];
+          if (!z.ok && it.target && z.pick) {
+            var pn = c.partLabel(z.pick);
+            if (others.indexOf(pn) !== -1) clickOpts.push(pn);
+          }
+          var start = Math.max(0, parts.indexOf(it.targetName));
+          for (var j = 1; clickOpts.length < 4 && j <= parts.length; j++) {
+            var cand = parts[(start + j) % parts.length];
+            if (clickOpts.indexOf(cand) === -1) clickOpts.push(cand);
+          }
+          named(it.targetName, z.pick ? c.partLabel(z.pick) : null, ordered(id, clickOpts));
+          q.explain = c.PARTS[it.target] ? c.PARTS[it.target].event : "The ST segment starts at the end of the QRS complex. This junction is the J point.";
+        } else if (it.type === "calipers") {
+          var dur = ms(it.t1 - it.t0);
+          id = "calipers-" + it.measure + "-" + (it.machineQtc ? it.sex + "-" + it.qtcMs : dur);
+          q.prompt = it.machineQtc ? it.q : "How would you classify the " + it.measureName + "?";
+          q.stem = it.machineQtc ? "" : "The " + it.measureName + " is " + dur + " ms (" + (Math.round(dur / 40 * 10) / 10) + " small squares).";
+          q.options = it.options.map(function (o) { return o.label; });
+          var ids = it.options.map(function (o) { return o.id; });
+          q.answer = ids.indexOf(it.verdict); q.choice = ids.indexOf(z.classify);
+          q.explain = sentence([it.machineQtc ? "" : "The " + it.measureName + " is " + dur + " ms", c.caliperFeedbackRule(it)]);
+        } else if (it.type === "rate") {
+          var rate = Number(it.rate), n = it.times ? it.times.length : 0;
+          id = "rate-" + it.kind + "-" + (it.kind === "irregular" ? n : it.largeSq);
+          q.prompt = "What is the heart rate?";
+          if (it.kind === "irregular") {
+            q.stem = "The rhythm is irregular. There are " + n + " QRS complexes in a 10-second lead II strip.";
+            q.explain = "The rhythm is irregular, so count the QRS complexes in 10 seconds and multiply by 6: " + n + " × 6 = " + rate + " /min.";
+          } else {
+            q.stem = "The rhythm is regular. There are " + it.largeSq + " large squares between consecutive R waves.";
+            var exact = Math.round(300 / it.largeSq * 10) / 10;
+            q.explain = "For a regular rhythm at 25 mm/s, rate = 300 / large squares between R waves = 300 / " + it.largeSq + " = " + exact + (exact !== rate ? ", which rounds to " + rate : "") + " /min.";
+          }
+          var entered = c.rateEntered();
+          var gap = Math.max(20, Math.ceil(rate * 0.4 / 10) * 10);
+          var rates = [rate];
+          if (!z.ok && entered != null && isFinite(Number(entered))) rates.push(Number(entered));
+          [rate - gap, rate + gap, rate + 2 * gap].forEach(function (v) {
+            if (rates.length < 4 && v > 0 && rates.indexOf(v) === -1) rates.push(v);
+          });
+          rates.sort(function (a, b) { return a - b; });
+          named(rate + " /min", entered != null ? Number(entered) + " /min" : null, rates.map(function (v) { return v + " /min"; }));
+        } else if (it.type === "axis") {
+          id = "axis-" + it.trueAxis;
+          var reason = c.axisReasoning(it.trueAxis);
+          q.prompt = "What is the QRS axis?";
+          q.stem = reason.split(". ")[0] + ".";
+          var axes = ["Normal axis", "Left axis deviation", "Right axis deviation", "Extreme (northwest) axis"];
+          var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+          named(cap(c.axisLabel(it.trueAxis).name), cap(c.axisLabel(it.guess).name), axes);
+          q.explain = reason;
+        } else if (it.type === "spot") {
+          id = "spot-" + it.abnormality;
+          q.prompt = "Which part of this beat, if any, is abnormal?";
+          var b = it.beat;
+          var qtc = it.qtcMs != null ? it.qtcMs : ms(b.qt);
+          q.stem = (it.sex ? (it.sex === "woman" ? "Woman. " : "Man. ") : "") +
+            "The PR interval is " + ms(b.pr) + " ms and the QRS complex is " + ms(b.qrs) + " ms. The machine reports a QTc of " + qtc + " ms.";
+          var spotKeys = ["normal", "PRi", "QRS", "QT"];
+          q.options = ["This beat is normal", "PR interval", "QRS complex", "QT interval"];
+          q.answer = spotKeys.indexOf(it.abnormality);
+          q.choice = spotKeys.indexOf(z.pick);
+          q.explain = it.why;
+        } else return;
+        if (q.correct && q.choice < 0) q.choice = q.answer;
+        save(id, q);
+      }
+      if (saved) localStorage.setItem(PREFIX + "study.review", JSON.stringify(map));
+    } catch (err) {}
+  };
+
   window.PhysioStore.dayKey = dayKey;
 })();

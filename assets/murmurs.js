@@ -1619,6 +1619,7 @@
       var item = q.item, correct = (item.type === "audio-clip") ? item.clip : item.id;
       var ok = q.choice === correct;
       q.records[q.i] = { choice: q.choice, ok: ok, correct: correct };
+      if (window.PhysioStore && PhysioStore.recordCustomQuiz) PhysioStore.recordCustomQuiz("Cardiac_Murmurs", function () { return { q: q, M: M, CLUE: CLUE, MANS: MANS, EFF_WORD: EFF_WORD, optionLabel: optionLabel, clipRecord: clipRecord }; });
       rememberMurFullRecord(item, ok);
       q.answered = true; q.submitted = true;
       recomputeMurTest();

@@ -1476,3 +1476,12 @@ html[data-scheme="dark"] .wg-track { stroke: #2A3A4C; }
 .skip-link:focus-visible { z-index: 80; }
 /* Friday sweep wave 2: scrollable tables that can take keyboard focus show a focus ring. */
 .nums-table-wrap[tabindex="0"]:focus-visible { outline: 3px solid var(--focus, #005A9E); outline-offset: 2px; }
+
+/* Reserve space for the top bar and simulator content before their scripts run. */
+html.app-frame body:not(:has(> .app-topbar))::before {
+  content: ""; display: block; height: calc(var(--ds-topbar-h) + 1px);
+  box-sizing: border-box; background: var(--ds-frame-bg); border-bottom: 1px solid var(--border);
+}
+#a2eApp:has(> p.a2e-empty-note),
+#osceApp:has(> p.osce-loading),
+#scnWrap:has(#scnGrid:empty) { min-height: 100vh; }

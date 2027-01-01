@@ -7,13 +7,13 @@
    - Only same-origin GET requests are handled. Everything else, including the
      waitlist POST to Supabase, goes straight to the network and is never cached.
    Bump CACHE_VERSION whenever you want old caches thrown away. */
-var CACHE_VERSION = "20270101-31";
+var CACHE_VERSION = "20270101-34";
 var CACHE = "physiolab-" + CACHE_VERSION;
 
 var PAGES = [
   "./", "cardiac", "respiratory", "anaesthetics", "privacy", "ECG_Basics", "ECG_Conduction", "ECG_3D",
   "ECG_Rhythm_Quiz", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Heart_Sounds", "Resus_Scenarios", "A_to_E_Scenarios", "OSCE_Stations", "saved",
-  "learn", "practise", "progress", "profile", "Arterial_Waveform", "HF_Notes", "MI_Timeline", "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery", "Lung_Mechanics", "Control_Of_Breathing", "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade", "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring", "install", "404"
+  "learn", "practise", "progress", "profile", "offline", "Arterial_Waveform", "HF_Notes", "MI_Timeline", "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery", "Lung_Mechanics", "Control_Of_Breathing", "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade", "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring", "install", "404"
 ];
 var ASSETS = [
   "assets/site.css", "assets/layout.css", "assets/theme.js", "assets/pwa.js", "assets/waitlist.js",
@@ -62,6 +62,21 @@ function fillPage(cache, name) {
   }).catch(function () { /* page missing: skip, runtime caching will fill it later */ });
 }
 
+/* Fonts come from Google Fonts. Keep the same files for offline use. */
+var FONT_CSS = "https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap";
+var FONT_FILES = [
+  "https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2",
+  "https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2"
+];
+function saveFont(cache, url) {
+  return cache.match(url).then(function (hit) {
+    return hit || fetch(url, { mode: "cors", credentials: "omit" }).then(function (res) {
+      if (res.ok) return cache.put(url, res.clone()).then(function () { return res; });
+      return res;
+    });
+  });
+}
+
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (cache) {
     var jobs = PAGES.map(function (p) { return fillPage(cache, p); });
@@ -70,6 +85,21 @@ self.addEventListener("install", function (e) {
         if (r.ok) return cache.put(key(a), r);
       }).catch(function () {}));
     });
+    jobs.push(saveFont(cache, FONT_CSS).then(function (res) {
+      return res && res.ok ? res.text() : "";
+    }).then(function (css) {
+      /* Use the Latin roman files named by the current stylesheet, if it can be read. */
+      var files = [];
+      css.split("/*").forEach(function (part) {
+        part = part.trim();
+        if (part.indexOf("latin") !== 0 || part.indexOf("latin-ext") === 0) return;
+        if (!/font-style:\s*normal/.test(part)) return;
+        var m = part.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/);
+        if (m && files.indexOf(m[1]) === -1) files.push(m[1]);
+      });
+      if (!files.length) files = FONT_FILES;
+      return Promise.all(files.map(function (f) { return saveFont(cache, f).catch(function () {}); }));
+    }).catch(function () {}));
     return Promise.all(jobs);
   }).then(function () { return self.skipWaiting(); }));
 });
@@ -80,6 +110,18 @@ self.addEventListener("activate", function (e) {
       .map(function (n) { return caches.delete(n); }));
   }).then(function () { return self.clients.claim(); }));
 });
+
+function offlinePage() {
+  return cachedPage(key("offline")).then(function (hit) {
+    if (!hit) return caches.match(key("./")).then(function (home) { return home || Response.error(); });
+    return hit.text().then(function (html) {
+      var root = new URL("./", self.location).pathname;
+      return new Response(html.replace('<base href="./">', '<base href="' + root + '">'), {
+        status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    });
+  });
+}
 
 function cachedPage(url) {
   var k = key(url);
@@ -95,19 +137,34 @@ self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
   var url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) {
+    if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+      e.respondWith(caches.open(CACHE).then(function (cache) { return saveFont(cache, req.url); }).catch(function () { return Response.error(); }));
+    }
+    return;
+  }
 
   var isPage = req.mode === "navigate" || (req.headers.get("accept") || "").indexOf("text/html") !== -1;
   if (isPage) {
-    e.respondWith(fetch(req).then(function (res) {
+    var saved = Promise.resolve();
+    var network = fetch(req).then(function (res) {
       if (res.ok && res.type === "basic" && !res.redirected) {
         var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(key(req.url), copy); });
+        saved = caches.open(CACHE).then(function (c) { return c.put(key(req.url), copy); }).catch(function () {});
       }
       return res;
-    }).catch(function () {
-      return cachedPage(req.url).then(function (hit) {
-        return hit || caches.match(key("./")) || Response.error();
+    });
+    /* On a very slow connection, open the saved copy if the network has not
+       answered after four seconds. Uncached pages still wait for the network. */
+    e.waitUntil(network.then(function () { return saved; }).catch(function () {}));
+    e.respondWith(new Promise(function (resolve) {
+      var done = false;
+      function finish(res) { if (!done) { done = true; clearTimeout(timer); resolve(res); } }
+      var timer = setTimeout(function () {
+        cachedPage(req.url).then(function (hit) { if (hit) finish(hit); }).catch(function () {});
+      }, 4000);
+      network.then(finish).catch(function () {
+        cachedPage(req.url).then(function (hit) { return hit || offlinePage(); }).then(finish).catch(function () { finish(Response.error()); });
       });
     }));
     return;

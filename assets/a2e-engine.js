@@ -1620,12 +1620,13 @@
 
   function renderActive() {
     var c = appState.caseObj;
-    var tabsHtml = c.tabs.map(function (t) {
+    var anyTabActive = !appState.searchQuery.trim() && c.tabs.some(function (t) { return t.id === appState.activeTab; });
+    var tabsHtml = c.tabs.map(function (t, tabIdx) {
       var essInTab = c.actions.filter(function (a) { return a.tab === t.id && a.essential; });
       var doneInTab = essInTab.filter(function (a) { return !!appState.doneActions[a.id]; });
       var active = appState.activeTab === t.id && !appState.searchQuery.trim();
       var allDone = essInTab.length > 0 && doneInTab.length === essInTab.length;
-      return '<button type="button" class="a2e-tab' + (active ? " is-active" : "") + (allDone ? " is-complete" : "") + '" data-tab="' + esc(t.id) + '" aria-pressed="' + active + '">' +
+      return '<button type="button" class="a2e-tab' + (active ? " is-active" : "") + (allDone ? " is-complete" : "") + '" role="tab" id="a2eTab-' + esc(t.id) + '" data-tab="' + esc(t.id) + '" aria-selected="' + active + '" aria-controls="a2eActionList" tabindex="' + ((active || (!anyTabActive && tabIdx === 0)) ? "0" : "-1") + '">' +
         '<span class="a2e-tab-letter">' + esc(t.letter) + '</span>' +
         '<span class="a2e-tab-name">' + esc(t.name) + '</span>' +
         '<span class="a2e-tab-prog">' + doneInTab.length + '/' + essInTab.length + '</span>' +
@@ -1711,7 +1712,7 @@
         '</div>' +
         '<div class="a2e-tabs" role="tablist" aria-label="ABCDE assessment phases">' + tabsHtml + '</div>' +
         (appState.activeTab === "ESC" && appState.sbarOpen ? renderSbarPanel() : "") +
-        '<div class="a2e-action-list">' + actionsHtml + '</div>' +
+        '<div class="a2e-action-list" id="a2eActionList" role="tabpanel"' + (appState.searchQuery.trim() ? '' : ' aria-labelledby="a2eTab-' + esc(appState.activeTab) + '"') + '>' + actionsHtml + '</div>' +
       '</section>';
   }
 
@@ -1990,6 +1991,8 @@
     restoreFocus(savedFocus);
   }
 
+  var keepTabFocus = false;
+
   function bindEvents() {
     rootEl.addEventListener("click", function (e) {
       var btn = e.target.closest("button");
@@ -2056,6 +2059,11 @@
         appState.activeTab = btn.dataset.tab;
         appState.searchQuery = "";
         render();
+        if (keepTabFocus) {
+          keepTabFocus = false;
+          var nt = rootEl.querySelector('[data-tab="' + appState.activeTab + '"]');
+          if (nt) nt.focus({ preventScroll: true });
+        }
       } else if (btn.dataset.action) {
         runAction(btn.dataset.action);
       } else if (btn.dataset.toggleMonitor) {
@@ -2105,6 +2113,23 @@
         clearTimeout(appState.finishConfirmTimer);
         finishCase();
       }
+    });
+
+    /* Arrow keys move between the ABCDE phase tabs, as expected for a tab list. */
+    rootEl.addEventListener("keydown", function (e) {
+      var tab = e.target && e.target.closest ? e.target.closest('[role="tab"][data-tab]') : null;
+      if (!tab || appState.view !== "active") return;
+      var tabs = Array.prototype.slice.call(rootEl.querySelectorAll('[role="tab"][data-tab]'));
+      var i = tabs.indexOf(tab);
+      var j = null;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") j = (i + 1) % tabs.length;
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") j = (i - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") j = 0;
+      else if (e.key === "End") j = tabs.length - 1;
+      if (j === null) return;
+      e.preventDefault();
+      keepTabFocus = true;
+      tabs[j].click();
     });
 
     document.addEventListener("keydown", function (e) {

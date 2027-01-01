@@ -6,6 +6,8 @@
   "use strict";
   var KEY = "physiolab:v1:prefs.theme";
   var root = document.documentElement;
+  /* Apply the final app frame before first paint, so the old header does not flash. */
+  root.classList.add("app-frame");
   function pref() {
     try { var v = JSON.parse(localStorage.getItem(KEY) || "null"); return v === "light" || v === "dark" ? v : "system"; } catch (e) { return "system"; }
   }

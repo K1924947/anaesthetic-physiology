@@ -484,6 +484,7 @@ function scoreCurrentIfNeeded() {
   };
   scoredPending = pendingId;
   recomputePvSession();
+  if (window.PhysioStore && PhysioStore.recordCustomQuiz) PhysioStore.recordCustomQuiz("PV_Loop", function () { return { id: pendingId, s: s, choices: predictChoices }; });
   maybeRecordPvBest();
 }
 
