@@ -1957,7 +1957,7 @@
       arc.style.strokeDashoffset = (C * (1 - shown / goal)).toFixed(2);
     }
     ring.classList.toggle("is-met", n >= goal);
-    var msg = n + " of " + goal + " days active this week" + (n >= goal ? ". Goal met" : "");
+    var msg = n + " of " + goal + (goal === 1 ? " day" : " days") + " active this week" + (n >= goal ? ". Goal met" : "");
     ring.setAttribute("aria-label", "Weekly goal: " + msg);
     $(prefix + "GoalRingText").textContent = n + "/" + goal + (n >= goal ? " \u2713" : "");
     $(prefix + "GoalText").textContent = msg;
@@ -2086,7 +2086,7 @@
       if (st.queue) {
         if (st.pos >= st.queue.length) {
           html = '<div class="rq-card rq-done"><p class="rq-title">Review finished</p>' +
-            '<p class="rq-sub">' + st.right + " of " + st.answered + " answered correctly this round. Questions you get right leave the queue; the others stay for next time.</p>" +
+            '<p class="rq-sub">' + (st.answered ? st.right + " of " + st.answered + " answered correctly this round. " : "No questions were answered this round. ") + (st.queue.length > st.answered ? st.queue.length - st.answered + (st.queue.length - st.answered === 1 ? " answer was" : " answers were") + " only shown, so " + (st.queue.length - st.answered === 1 ? "it stays" : "they stay") + " in the queue. " : "") + "Questions you get right leave the queue; the others stay for next time.</p>" +
             '<button type="button" class="ds-btn ds-btn--primary rq-btn" data-rq="back">Back to review list</button></div>';
           host.innerHTML = html;
           return;
