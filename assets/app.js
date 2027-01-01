@@ -1269,6 +1269,7 @@
       clearAllProgress();
       idle();
       if (repaint) repaint();
+      window.dispatchEvent(new Event("pageshow"));
       setMsg("Progress reset. Saved tools and settings were kept.");
       try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
     });
