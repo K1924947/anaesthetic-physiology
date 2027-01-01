@@ -1906,6 +1906,7 @@
       if ($("haWeek")) {
         var wk = weekDaysActive(days, today);
         $("haWeek").textContent = String(wk);
+        if ($("haWeekUnit")) $("haWeekUnit").textContent = wk === 1 ? "day active" : "days active";
         paintGoal("ha", days, today);
       }
       $("haTotalUnit").textContent = st.total === 1 ? "activity" : "activities";
@@ -2007,7 +2008,9 @@
       $("psBestUnit").textContent = st.best === 1 ? "day" : "days";
       $("psTotal").textContent = String(st.total);
       if ($("psWeek")) {
-        $("psWeek").textContent = String(weekDaysActive(S.activityDays ? S.activityDays() : {}, today));
+        var psWk = weekDaysActive(S.activityDays ? S.activityDays() : {}, today);
+        $("psWeek").textContent = String(psWk);
+        if ($("psWeekUnit")) $("psWeekUnit").textContent = psWk === 1 ? "day active" : "days active";
         paintGoal("ps", S.activityDays ? S.activityDays() : {}, today);
       }
       $("psTotalUnit").textContent = st.total === 1 ? "activity" : "activities";
@@ -2463,6 +2466,8 @@
       }
       if (prog) {
         prog.hidden = !empty;
+        var jump = $("progJump");
+        if (jump) jump.hidden = empty;
         if (empty && !prog.innerHTML) prog.innerHTML = firstVisitHtml(true);
         ["progStreak", "progInsightsSec", "progWeekSec", "appProgOverviewSec", "appProgNextSec", "progSumSec", "progBestSec", "history"].forEach(function (id) {
           var sec = $(id);
