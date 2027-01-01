@@ -1,24 +1,24 @@
 {
-  "when": "2026-11-29T19:55:26.567Z",
+  "when": "2026-12-25T13:20:38.221Z",
   "loops": [
     {
       "i": 0,
-      "crossings": 1,
-      "maxErr": 0.02,
-      "meanErr": 0.02,
+      "crossings": 2,
+      "maxErr": 0.01,
+      "meanErr": 0.005,
       "last": {
-        "t": 60.4771,
-        "nearest": 60.4771,
-        "errMs": 0.02,
-        "wall": 2183
+        "t": 0.4357,
+        "nearest": 0.4357,
+        "errMs": 0,
+        "wall": 1806
       },
       "first": {
         "t": 60.4771,
         "nearest": 60.4771,
-        "errMs": 0.02,
-        "wall": 2183
+        "errMs": 0.01,
+        "wall": 1073
       },
-      "elapsed": 2516.800000011921
+      "elapsed": 2506.5
     },
     {
       "i": 1,
@@ -29,15 +29,15 @@
         "t": 1.1607,
         "nearest": 1.1607,
         "errMs": 0.01,
-        "wall": 2009
+        "wall": 2008
       },
       "first": {
         "t": 60.4771,
         "nearest": 60.4771,
         "errMs": 0.03,
-        "wall": 559
+        "wall": 558
       },
-      "elapsed": 2509
+      "elapsed": 2507.5
     },
     {
       "i": 2,
@@ -48,18 +48,37 @@
         "t": 1.1607,
         "nearest": 1.1607,
         "errMs": 0.01,
-        "wall": 2010
+        "wall": 2007
       },
       "first": {
         "t": 60.4771,
         "nearest": 60.4771,
         "errMs": 0.03,
-        "wall": 560
+        "wall": 558
       },
-      "elapsed": 2510
+      "elapsed": 2507.5999999940395
     },
     {
       "i": 3,
+      "crossings": 3,
+      "maxErr": 0.03,
+      "meanErr": 0.013333333333333334,
+      "last": {
+        "t": 1.1607,
+        "nearest": 1.1607,
+        "errMs": 0.01,
+        "wall": 2007
+      },
+      "first": {
+        "t": 60.4771,
+        "nearest": 60.4771,
+        "errMs": 0.03,
+        "wall": 557
+      },
+      "elapsed": 2507.1999999955297
+    },
+    {
+      "i": 4,
       "crossings": 3,
       "maxErr": 0.03,
       "meanErr": 0.013333333333333334,
@@ -76,25 +95,6 @@
         "wall": 560
       },
       "elapsed": 2509.7999999970198
-    },
-    {
-      "i": 4,
-      "crossings": 3,
-      "maxErr": 0.03,
-      "meanErr": 0.013333333333333334,
-      "last": {
-        "t": 1.1607,
-        "nearest": 1.1607,
-        "errMs": 0.01,
-        "wall": 2009
-      },
-      "first": {
-        "t": 60.4771,
-        "nearest": 60.4771,
-        "errMs": 0.03,
-        "wall": 560
-      },
-      "elapsed": 2509.2999999970198
     }
   ],
   "pause": {
@@ -106,577 +106,577 @@
   "afterResume": {
     "maxErr": 0.03,
     "crossings": 4,
-    "meanErr": 0.0175,
+    "meanErr": 0.015000000000000001,
     "all": [
       {
         "t": 10.5628,
         "nearest": 10.5628,
-        "errMs": 0.01,
-        "wall": 190
+        "errMs": 0.03,
+        "wall": 191
       },
       {
         "t": 11.2875,
         "nearest": 11.2875,
-        "errMs": 0.03,
-        "wall": 923
+        "errMs": 0.02,
+        "wall": 908
       },
       {
         "t": 12.0079,
         "nearest": 12.0079,
-        "errMs": 0.03,
-        "wall": 1640
+        "errMs": 0.01,
+        "wall": 1641
       },
       {
         "t": 12.7329,
         "nearest": 12.7329,
         "errMs": 0,
-        "wall": 2373
+        "wall": 2358
       }
     ]
   },
   "longRun": {
-    "elapsed": 60007.90000000596,
+    "elapsed": 60005.70000000298,
     "crossings": 83,
     "maxErr": 0.03,
-    "meanErr": 0.01325301204819278,
+    "meanErr": 0.012530120481927719,
     "latency": 0.032,
     "first": {
       "t": 53.2414,
       "nearest": 53.2414,
-      "errMs": 0.03,
-      "wall": 127
+      "errMs": 0.01,
+      "wall": 125
     },
     "last": {
       "t": 51.796,
       "nearest": 51.796,
       "errMs": 0,
-      "wall": 59458
+      "wall": 59439
     },
     "playing": true,
     "all": [
       {
         "t": 53.2414,
         "nearest": 53.2414,
-        "errMs": 0.03,
-        "wall": 127
+        "errMs": 0.01,
+        "wall": 125
       },
       {
         "t": 53.9663,
         "nearest": 53.9663,
         "errMs": 0.01,
-        "wall": 844
+        "wall": 841
       },
       {
         "t": 54.6868,
         "nearest": 54.6868,
         "errMs": 0.02,
-        "wall": 1577
+        "wall": 1575
       },
       {
         "t": 55.4117,
         "nearest": 55.4117,
         "errMs": 0,
-        "wall": 2294
+        "wall": 2291
       },
       {
         "t": 56.1368,
         "nearest": 56.1368,
         "errMs": 0,
-        "wall": 3027
+        "wall": 3025
       },
       {
         "t": 56.8616,
         "nearest": 56.8616,
         "errMs": 0.03,
-        "wall": 3744
+        "wall": 3741
       },
       {
         "t": 57.5824,
         "nearest": 57.5824,
         "errMs": 0.01,
-        "wall": 4460
+        "wall": 4458
       },
       {
         "t": 58.3072,
         "nearest": 58.3072,
-        "errMs": 0.03,
-        "wall": 5194
+        "errMs": 0.01,
+        "wall": 5191
       },
       {
         "t": 59.0274,
         "nearest": 59.0274,
         "errMs": 0.03,
-        "wall": 5910
+        "wall": 5908
       },
       {
         "t": 59.7523,
         "nearest": 59.7523,
         "errMs": 0,
-        "wall": 6644
+        "wall": 6641
       },
       {
         "t": 60.4771,
         "nearest": 60.4771,
         "errMs": 0.03,
-        "wall": 7360
+        "wall": 7358
       },
       {
         "t": 0.4357,
         "nearest": 0.4357,
         "errMs": 0,
-        "wall": 8077
+        "wall": 8074
       },
       {
         "t": 1.1607,
         "nearest": 1.1607,
         "errMs": 0.03,
-        "wall": 8810
+        "wall": 8808
       },
       {
         "t": 1.8813,
         "nearest": 1.8813,
         "errMs": 0.03,
-        "wall": 9527
+        "wall": 9524
       },
       {
         "t": 2.6065,
         "nearest": 2.6065,
         "errMs": 0,
-        "wall": 10260
+        "wall": 10258
       },
       {
         "t": 3.3316,
         "nearest": 3.3316,
         "errMs": 0.03,
-        "wall": 10977
+        "wall": 10974
       },
       {
         "t": 4.0521,
         "nearest": 4.0521,
         "errMs": 0.01,
-        "wall": 11694
+        "wall": 11691
       },
       {
         "t": 4.777,
         "nearest": 4.777,
         "errMs": 0,
-        "wall": 12427
+        "wall": 12424
       },
       {
         "t": 5.5016,
         "nearest": 5.5016,
         "errMs": 0.02,
-        "wall": 13143
+        "wall": 13141
       },
       {
         "t": 6.2223,
         "nearest": 6.2223,
         "errMs": 0.01,
-        "wall": 13876
+        "wall": 13874
       },
       {
         "t": 6.947,
         "nearest": 6.947,
         "errMs": 0,
-        "wall": 14593
+        "wall": 14591
       },
       {
         "t": 7.6718,
         "nearest": 7.6718,
         "errMs": 0.01,
-        "wall": 15327
+        "wall": 15324
       },
       {
         "t": 8.3921,
         "nearest": 8.3921,
         "errMs": 0.03,
-        "wall": 16043
+        "wall": 16041
       },
       {
         "t": 9.1173,
         "nearest": 9.1173,
         "errMs": 0,
-        "wall": 16760
+        "wall": 16757
       },
       {
         "t": 9.8424,
         "nearest": 9.8424,
         "errMs": 0.03,
-        "wall": 17493
+        "wall": 17491
       },
       {
         "t": 10.5628,
         "nearest": 10.5628,
         "errMs": 0.03,
-        "wall": 18210
+        "wall": 18207
       },
       {
         "t": 11.2875,
         "nearest": 11.2875,
         "errMs": 0.01,
-        "wall": 18943
+        "wall": 18941
       },
       {
         "t": 12.0079,
         "nearest": 12.0079,
         "errMs": 0.03,
-        "wall": 19660
+        "wall": 19657
       },
       {
         "t": 12.7329,
         "nearest": 12.7329,
         "errMs": 0,
-        "wall": 20376
+        "wall": 20374
       },
       {
         "t": 13.4577,
         "nearest": 13.4577,
         "errMs": 0.03,
-        "wall": 21110
+        "wall": 21107
       },
       {
         "t": 14.1781,
         "nearest": 14.1781,
         "errMs": 0.03,
-        "wall": 21826
+        "wall": 21824
       },
       {
         "t": 14.903,
         "nearest": 14.903,
         "errMs": 0,
-        "wall": 22560
+        "wall": 22557
       },
       {
         "t": 15.6281,
         "nearest": 15.6281,
         "errMs": 0.03,
-        "wall": 23276
+        "wall": 23274
       },
       {
         "t": 16.3488,
         "nearest": 16.3488,
-        "errMs": 0.01,
-        "wall": 23993
+        "errMs": 0.02,
+        "wall": 23991
       },
       {
         "t": 17.0736,
         "nearest": 17.0736,
         "errMs": 0,
-        "wall": 24726
+        "wall": 24724
       },
       {
         "t": 17.7985,
         "nearest": 17.7985,
         "errMs": 0.02,
-        "wall": 25443
+        "wall": 25440
       },
       {
         "t": 18.5189,
         "nearest": 18.5189,
         "errMs": 0,
-        "wall": 26176
+        "wall": 26174
       },
       {
         "t": 19.2439,
         "nearest": 19.2439,
         "errMs": 0,
-        "wall": 26893
+        "wall": 26890
       },
       {
         "t": 19.9684,
         "nearest": 19.9684,
         "errMs": 0,
-        "wall": 27609
+        "wall": 27607
       },
       {
         "t": 20.689,
         "nearest": 20.689,
         "errMs": 0.02,
-        "wall": 28343
+        "wall": 28340
       },
       {
         "t": 21.4139,
         "nearest": 21.4139,
         "errMs": 0.02,
-        "wall": 29059
+        "wall": 29057
       },
       {
         "t": 22.1347,
         "nearest": 22.1347,
         "errMs": 0,
-        "wall": 29793
+        "wall": 29790
       },
       {
         "t": 22.8596,
         "nearest": 22.8596,
         "errMs": 0,
-        "wall": 30509
+        "wall": 30507
       },
       {
         "t": 23.5846,
         "nearest": 23.5846,
         "errMs": 0,
-        "wall": 31226
+        "wall": 31223
       },
       {
         "t": 24.3096,
         "nearest": 24.3096,
         "errMs": 0.03,
-        "wall": 31959
+        "wall": 31957
       },
       {
         "t": 25.0301,
         "nearest": 25.0301,
         "errMs": 0.02,
-        "wall": 32676
+        "wall": 32674
       },
       {
         "t": 25.7548,
         "nearest": 25.7548,
         "errMs": 0.02,
-        "wall": 33409
+        "wall": 33407
       },
       {
         "t": 26.4752,
         "nearest": 26.4752,
-        "errMs": 0,
-        "wall": 34109
+        "errMs": 0.03,
+        "wall": 34124
       },
       {
         "t": 27.2001,
         "nearest": 27.2001,
         "errMs": 0,
-        "wall": 34842
+        "wall": 34840
       },
       {
         "t": 27.9247,
         "nearest": 27.9247,
-        "errMs": 0.01,
-        "wall": 35559
+        "errMs": 0.03,
+        "wall": 35573
       },
       {
         "t": 28.6455,
         "nearest": 28.6455,
         "errMs": 0.02,
-        "wall": 36292
+        "wall": 36290
       },
       {
         "t": 29.3706,
         "nearest": 29.3706,
         "errMs": 0,
-        "wall": 37025
+        "wall": 37023
       },
       {
         "t": 30.0958,
         "nearest": 30.0958,
         "errMs": 0.02,
-        "wall": 37742
+        "wall": 37740
       },
       {
         "t": 30.8166,
         "nearest": 30.8166,
         "errMs": 0,
-        "wall": 38459
+        "wall": 38457
       },
       {
         "t": 31.5411,
         "nearest": 31.5411,
         "errMs": 0,
-        "wall": 39176
+        "wall": 39173
       },
       {
         "t": 32.2658,
         "nearest": 32.2658,
         "errMs": 0.01,
-        "wall": 39925
+        "wall": 39906
       },
       {
         "t": 32.9863,
         "nearest": 32.9863,
         "errMs": 0.02,
-        "wall": 40659
+        "wall": 40640
       },
       {
         "t": 33.7113,
         "nearest": 33.7113,
-        "errMs": 0.03,
-        "wall": 41376
+        "errMs": 0.02,
+        "wall": 41356
       },
       {
         "t": 34.4315,
         "nearest": 34.4315,
         "errMs": 0.01,
-        "wall": 42092
+        "wall": 42073
       },
       {
         "t": 35.1565,
         "nearest": 35.1565,
         "errMs": 0,
-        "wall": 42826
+        "wall": 42790
       },
       {
         "t": 35.8817,
         "nearest": 35.8817,
         "errMs": 0,
-        "wall": 43542
+        "wall": 43523
       },
       {
         "t": 36.6069,
         "nearest": 36.6069,
         "errMs": 0,
-        "wall": 44275
+        "wall": 44240
       },
       {
         "t": 37.3325,
         "nearest": 37.3325,
         "errMs": 0.01,
-        "wall": 44992
+        "wall": 44973
       },
       {
         "t": 38.0522,
         "nearest": 38.0522,
         "errMs": 0,
-        "wall": 45726
+        "wall": 45706
       },
       {
         "t": 38.7727,
         "nearest": 38.7727,
-        "errMs": 0.03,
-        "wall": 46442
+        "errMs": 0.01,
+        "wall": 46406
       },
       {
         "t": 39.4976,
         "nearest": 39.4976,
         "errMs": 0,
-        "wall": 47159
+        "wall": 47140
       },
       {
         "t": 40.2224,
         "nearest": 40.2224,
-        "errMs": 0.03,
-        "wall": 47892
+        "errMs": 0.01,
+        "wall": 47856
       },
       {
         "t": 40.9428,
         "nearest": 40.9428,
-        "errMs": 0.03,
-        "wall": 48609
+        "errMs": 0.01,
+        "wall": 48589
       },
       {
         "t": 41.6679,
         "nearest": 41.6679,
         "errMs": 0,
-        "wall": 49342
+        "wall": 49306
       },
       {
         "t": 42.3928,
         "nearest": 42.3928,
-        "errMs": 0.03,
-        "wall": 50059
+        "errMs": 0.01,
+        "wall": 50039
       },
       {
         "t": 43.1136,
         "nearest": 43.1136,
         "errMs": 0.01,
-        "wall": 50775
+        "wall": 50756
       },
       {
         "t": 43.8385,
         "nearest": 43.8385,
         "errMs": 0,
-        "wall": 51508
+        "wall": 51473
       },
       {
         "t": 44.5634,
         "nearest": 44.5634,
-        "errMs": 0.02,
-        "wall": 52225
+        "errMs": 0.01,
+        "wall": 52206
       },
       {
         "t": 45.284,
         "nearest": 45.284,
-        "errMs": 0.02,
-        "wall": 52958
+        "errMs": 0.03,
+        "wall": 52923
       },
       {
         "t": 46.0089,
         "nearest": 46.0089,
-        "errMs": 0.03,
-        "wall": 53675
+        "errMs": 0.01,
+        "wall": 53656
       },
       {
         "t": 46.7296,
         "nearest": 46.7296,
-        "errMs": 0.01,
-        "wall": 54392
+        "errMs": 0.03,
+        "wall": 54373
       },
       {
         "t": 47.4543,
         "nearest": 47.4543,
         "errMs": 0,
-        "wall": 55125
+        "wall": 55089
       },
       {
         "t": 48.1792,
         "nearest": 48.1792,
         "errMs": 0.01,
-        "wall": 55841
+        "wall": 55822
       },
       {
         "t": 48.8996,
         "nearest": 48.8996,
-        "errMs": 0.02,
-        "wall": 56575
+        "errMs": 0.03,
+        "wall": 56539
       },
       {
         "t": 49.6249,
         "nearest": 49.6249,
         "errMs": 0,
-        "wall": 57292
+        "wall": 57272
       },
       {
         "t": 50.35,
         "nearest": 50.35,
-        "errMs": 0.01,
-        "wall": 58025
+        "errMs": 0.03,
+        "wall": 57989
       },
       {
         "t": 51.071,
         "nearest": 51.071,
-        "errMs": 0.03,
-        "wall": 58742
+        "errMs": 0.01,
+        "wall": 58706
       },
       {
         "t": 51.796,
         "nearest": 51.796,
         "errMs": 0,
-        "wall": 59458
+        "wall": 59439
       }
     ]
   },
   "switched": {
     "id": "09",
-    "maxErr": 1.02,
+    "maxErr": 0.06,
     "crossings": 3,
-    "meanErr": 0.65,
+    "meanErr": 0.03,
     "all": [
       {
-        "t": 0.3195,
-        "nearest": 0.3185,
-        "errMs": 1.02,
-        "wall": 361
+        "t": 0.3185,
+        "nearest": 59.4661,
+        "errMs": 0,
+        "wall": 357
       },
       {
-        "t": 1.254,
+        "t": 1.2536,
         "nearest": 1.2535,
-        "errMs": 0.54,
-        "wall": 1293
+        "errMs": 0.06,
+        "wall": 1288
       },
       {
-        "t": 2.1953,
+        "t": 2.1949,
         "nearest": 2.1949,
-        "errMs": 0.39,
-        "wall": 2226
+        "errMs": 0.03,
+        "wall": 2238
       }
     ]
   },
