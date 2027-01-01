@@ -1468,3 +1468,5 @@ html[data-scheme="dark"] .wg-track { stroke: #2A3A4C; }
 .prog-jump a:hover { border-color: var(--text); text-decoration: underline; }
 #progWeekSec, #progReviewSec, #progInsightsSec, #appProgOverviewSec, #progSumSec { scroll-margin-top: 80px; }
 @media (max-width: 420px) { .prog-jump { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .prog-jump a { padding: 0 4px; text-align: center; line-height: 1.2; } }
+
+.profile-backup-link { display: inline-flex; align-items: center; min-height: 44px; }
