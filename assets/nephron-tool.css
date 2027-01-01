@@ -783,12 +783,14 @@
 #cellSvg.is-anim-paused .nt-ion-mover {
   animation-play-state: paused;
   opacity: 0;
+  visibility: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nt-ion-mover {
     animation: none !important;
     opacity: 0 !important;
+    visibility: hidden !important;
   }
 }
 

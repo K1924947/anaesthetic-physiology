@@ -84,7 +84,7 @@
       transporters: [
         { id: "nhe3", name: "NHE3 (Na+/H+)", side: "apical", shape: "diamond", role: "Major Na+ entry and H+ secretion driving HCO3- reclamation." },
         { id: "sglt2", name: "SGLT2 & SGLT1", side: "apical", shape: "circle", role: "SGLT2 (early PCT, 1:1, ~90% glucose); SGLT1 (late PCT, 2:1, ~10% glucose)." },
-        { id: "ca", name: "Carbonic anhydrase", side: "apical", shape: "hex", role: "Luminal CA IV and intracellular CA II convert H+ + HCO3- <-> CO2 + H2O." },
+        { id: "ca", name: "Carbonic anhydrase", side: "apical", shape: "hex", role: "Luminal CA IV and intracellular CA II convert H+ + HCO3- ↔ CO2 + H2O." },
         { id: "aqp1", name: "Aquaporin 1 (AQP1)", side: "apical", shape: "capsule", role: "Constitutive apical water channel. Water then leaves across the basolateral membrane through AQP1." },
         { id: "mrp", name: "MRP2/4 & MATE", side: "apical", shape: "diamond", role: "Apical exit of organic anions (MRP2, MRP4) and organic cations (MATE1, MATE2-K) into the lumen." },
         { id: "nak-pct", name: "Na+/K+ ATPase", side: "basolateral", shape: "square", role: "Pumps 3 Na+ out / 2 K+ in, powering all apical Na+-coupled uptake." },
@@ -152,15 +152,15 @@
       naShare: "Sensor segment (negligible bulk share)",
       waterPerm: "Impermeable to water",
       reabsorbs: "Samples luminal NaCl via NKCC2 to gauge upstream filtration rate",
-      secretes: "Paracrine signals: adenosine (when NaCl is high -> constricts afferent arteriole) and PGE2/PGI2 (when NaCl is low -> stimulates renin)",
+      secretes: "Paracrine signals: adenosine (when NaCl is high → constricts afferent arteriole) and PGE2/PGI2 (when NaCl is low → stimulates renin)",
       hormones: "Controls renin release from granular juxtaglomerular cells and tubuloglomerular feedback (TGF)",
       pearl: "Loop diuretics block macula densa NKCC2, tricking it into sensing low NaCl and driving renin release; SGLT2 inhibitors increase NaCl delivery and restore TGF.",
       cellLabel: "Macula densa sensor cell",
       transporters: [
         { id: "md-nkcc2", name: "NKCC2 (NaCl sensor)", side: "apical", shape: "circle", role: "Detects luminal Cl- and Na+ concentration arriving from the loop of Henle." },
         { id: "md-romk", name: "ROMK", side: "apical", shape: "capsule", role: "Recycles K+ to keep NKCC2 sensing active." },
-        { id: "md-ado", name: "Adenosine / ATP signal", side: "basolateral", shape: "hex", role: "High NaCl delivery -> adenosine constricts afferent arteriole (TGF), lowering GFR." },
-        { id: "md-pge", name: "PGE2 -> Renin release", side: "basolateral", shape: "hex", role: "Low NaCl delivery -> COX-2/PGE2 stimulates juxtaglomerular renin release." }
+        { id: "md-ado", name: "Adenosine / ATP signal", side: "basolateral", shape: "hex", role: "High NaCl delivery → adenosine constricts afferent arteriole (TGF), lowering GFR." },
+        { id: "md-pge", name: "PGE2 → Renin release", side: "basolateral", shape: "hex", role: "Low NaCl delivery → COX-2/PGE2 stimulates juxtaglomerular renin release." }
       ]
     },
     {
@@ -210,7 +210,7 @@
       short: "Medullary CD",
       name: "Medullary collecting duct",
       naShare: "Final ~1 to 2% of filtered Na+",
-      waterPerm: "Variable: ADH (via V2 -> AQP2) concentrates urine up to ~1200 mOsm/kg; without ADH urine stays dilute (~50 mOsm/kg)",
+      waterPerm: "Variable: ADH (via V2 → AQP2) concentrates urine up to ~1200 mOsm/kg; without ADH urine stays dilute (~50 mOsm/kg)",
       reabsorbs: "Water (with ADH), urea (inner MCD via UT-A1/UT-A3, recycling urea into the inner medulla), final Na+ (ENaC)",
       secretes: "H+ (via H+ ATPase) for final urine acidification (urine pH down to ~4.5)",
       hormones: "ADH (inserts AQP2 and activates UT-A1/UT-A3 urea transporters); ANP (inhibits ENaC)",
@@ -375,7 +375,7 @@
       secondarySegments: ["ccd"],
       targetIds: ["v2-mcd", "aqp2-mcd", "uta1", "v2-ccd", "aqp2-ccd"],
       actionTag: "ACTIVATES V2",
-      targetText: "Collecting duct (CCD & MCD) basolateral V2 receptor agonist -> inserts AQP2 & activates UT-A1/3",
+      targetText: "Collecting duct (CCD & MCD) basolateral V2 receptor agonist → inserts AQP2 & activates UT-A1/3",
       na: "No direct Na+ block, but free-water retention dilutes serum Na+ (hyponatraemia risk)",
       k: "Minimal direct K+ change",
       ca: "Minimal direct change",
@@ -986,7 +986,7 @@
       buildLine: "Next, NHE3 uses the low cell Na+ to pull Na+ in and push H+ into the lumen to reclaim filtered HCO3-."
     },
     "ca": {
-      kind: "enzyme", moves: "Catalyses H+ + HCO3- <-> H2CO3 <-> H2O + CO2 (luminal CA IV and cell CA II)",
+      kind: "enzyme", moves: "Catalyses H+ + HCO3- ↔ H2CO3 ↔ H2O + CO2 (luminal CA IV and cell CA II)",
       drives: "Enzyme catalysis speeding spontaneous equilibrium",
       matters: "Without CA IV and CA II, luminal H+ builds up and HCO3- reabsorption stalls.",
       drugId: "acetazolamide", drugNote: "Blocked directly by acetazolamide",
@@ -1173,7 +1173,7 @@
       buildLine: "That lumen-negative charge pulls K+ out through apical ROMK and flow-sensitive BK channels."
     },
     "v2-ccd": {
-      kind: "receptor", moves: "ADH binds basolateral V2 receptor -> cAMP/PKA signal to insert AQP2",
+      kind: "receptor", moves: "ADH binds basolateral V2 receptor → cAMP/PKA signal to insert AQP2",
       drives: "Circulating ADH (vasopressin) binding Gs-coupled V2 receptor",
       matters: "Controls whether the collecting duct reabsorbs free water or excretes dilute urine.",
       drugId: "tolvaptan", drugNote: "Blocked by tolvaptan; activated by desmopressin (DDAVP)",
@@ -1212,7 +1212,7 @@
       drugId: null, buildLine: "In beta-intercalated cells, apical pendrin reverses the polarity, secreting HCO3- in exchange for Cl-."
     },
     "v2-mcd": {
-      kind: "receptor", moves: "ADH activates V2 -> inserts AQP2 & UT-A1/3; water exits via AQP3/4",
+      kind: "receptor", moves: "ADH activates V2 → inserts AQP2 & UT-A1/3; water exits via AQP3/4",
       drives: "Circulating ADH binding basolateral V2 receptor",
       matters: "Sets final urine osmolality from ~50 mOsm/kg (no ADH) up to ~1200 mOsm/kg (maximal ADH).",
       drugId: "desmopressin", drugNote: "Activated by desmopressin (DDAVP); blocked by tolvaptan",
@@ -1402,17 +1402,17 @@
         points: (bx + 2) + "," + (by - 7) + " " + (bx - 4) + "," + (by + 0.5) + " " + (bx) + "," + (by + 0.5) + " " + (bx - 2) + "," + (by + 7) + " " + (bx + 4) + "," + (by - 0.5) + " " + (bx) + "," + (by - 0.5),
         fill: strokeCol
       }));
-      /* Cytosolic ATP -> ADP badge pill (placed below pump, clear of label) */
-      var atpX = cx + innerDir * 24;
+      /* Cytosolic ATP → ADP badge pill (placed below pump, clear of label) */
+      var atpX = cx + innerDir * 49;
       var atpY = cy + 25;
       var pillInk = isDarkScheme() ? "#121921" : "#FFFFFF";
-      g.appendChild(el("rect", { x: atpX - 34, y: atpY - 9, width: 68, height: 17, rx: 8, fill: strokeCol }));
-      g.appendChild(el("text", { x: atpX, y: atpY + 3.8, "text-anchor": "middle", fill: pillInk, "font-size": 12.2, "font-weight": "700" }, "ATP->ADP"));
+      g.appendChild(el("rect", { x: atpX - 39, y: atpY - 9, width: 78, height: 18, rx: 8, fill: strokeCol }));
+      g.appendChild(el("text", { x: atpX, y: atpY + 3.8, "text-anchor": "middle", fill: pillInk, "font-size": 12.2, "font-weight": "700" }, "ATP→ADP"));
     } else if (kind === "symporter") {
       /* Rounded carrier with two parallel same-direction chevrons */
       g.appendChild(el("rect", { x: cx - 16, y: cy - 15, width: 32, height: 30, rx: 14, fill: fill, stroke: strokeCol, "stroke-width": sw }));
       var d = innerDir; /* both ions move together: usually into cell on apical, out on basolateral (nbce1) */
-      if (!isApical) d = 1; /* NBCe1 moves cell -> blood (right) */
+      if (!isApical) d = 1; /* NBCe1 moves cell → blood (right) */
       [-5.5, 5.5].forEach(function (dy) {
         g.appendChild(el("polyline", {
           points: (cx - 6 * d) + "," + (cy + dy - 3.2) + " " + (cx + 1 * d) + "," + (cy + dy) + " " + (cx - 6 * d) + "," + (cy + dy + 3.2),
@@ -1695,6 +1695,12 @@
       span.className = "nt-icon-legend-item";
       var mini = el("svg", { viewBox: "-22 -20 52 54", "aria-hidden": "true" });
       drawTransporterIcon(mini, it.kind, 0, 0, true, p.blue, p.surface, p, null, false, false);
+      if (it.kind === "pump") {
+        /* The labelled ATP badge is unreadable in the miniature key. */
+        var icon = mini.querySelector(".nt-tr-icon");
+        icon.removeChild(icon.lastChild);
+        icon.removeChild(icon.lastChild);
+      }
       span.appendChild(mini);
       var lbl = document.createElement("span");
       lbl.textContent = it.label;
@@ -1749,7 +1755,8 @@
 
     var hasParaSlot = !!paraItem;
     var topHeaderH = 44;
-    var tjCorridorH = hasParaSlot ? (compact ? 88 : 80) : 22;
+    var showVolt = seg.id === "tal-thick" && (!visibleIds || visibleIds["romk-tal"]);
+    var tjCorridorH = hasParaSlot ? 150 : (showVolt ? 48 : 22);
     var cellY = topHeaderH + tjCorridorH;
     var rowStep = compact ? 90 : 94;
 
@@ -1838,19 +1845,19 @@
     drawTightJunction(svg, cellX, cellRight, cellBottom + 7, p, null);
 
     /* TAL lumen-positive voltage indicator when ROMK is visible */
-    if (seg.id === "tal-thick" && (!visibleIds || visibleIds["romk-tal"])) {
+    if (showVolt) {
       var loopOn = (drugs.a && drugs.a.id === "loop") || (drugs.b && drugs.b.id === "loop");
       var vCol = loopOn ? p.grey : p.blue;
-      var vTxt = loopOn ? (compact ? "+ lost" : "Lumen + lost") : (compact ? "+8 mV" : "Lumen +8 mV");
-      var vw = compact ? 66 : 106;
-      var vy = hasParaSlot ? (topHeaderH + 4) : (cellY - 21);
-      svg.appendChild(el("rect", { x: 8, y: vy, width: vw, height: 20, rx: 10, fill: p.surface, stroke: vCol, "stroke-width": 1.5 }));
-      svg.appendChild(el("text", { x: 8 + vw / 2, y: vy + 14, "text-anchor": "middle", fill: vCol, "font-size": 12.2, "font-weight": "700" }, vTxt));
+      var vTxt = loopOn ? "Lumen +ve voltage lost" : "Lumen +ve voltage (+8 mV)";
+      var vw = loopOn ? 184 : 200;
+      var vy = topHeaderH + 16;
+      svg.appendChild(el("rect", { x: 8, y: vy, width: vw, height: 22, rx: 11, fill: p.surface, stroke: vCol, "stroke-width": 1.5 }));
+      svg.appendChild(el("text", { x: 8 + vw / 2, y: vy + 15, "text-anchor": "middle", fill: vCol, "font-size": 12.2, "font-weight": "700" }, vTxt));
     }
 
     /* Render paracellular transporter in top tight junction corridor (TAL Ca2+/Mg2+) */
     if (paraItem) {
-      renderOneTransporter(svg, paraItem, true, cellY - (compact ? 30 : 28), cellX + cellW / 2, true);
+      renderOneTransporter(svg, paraItem, true, topHeaderH + 84, cellX + cellW / 2, true);
     }
 
     /* Render membrane transporters */
@@ -1878,7 +1885,7 @@
         role: "button",
         tabindex: "0",
         "data-tr": t.id,
-        "aria-label": t.name + " (" + (KIND_LABEL[kind] || kind) + (isBlocked ? ", blocked by " + hitDrug.name : "") + "). Tap for details."
+        "aria-label": t.name + " (" + (KIND_LABEL[kind] || kind) + (isBlocked ? ", " + (isPara ? "reduced by " : "blocked by ") + hitDrug.name : "") + "). Tap for details."
       });
 
       /* Focus ring & generous >= 44px hit target */
@@ -1898,8 +1905,8 @@
       /* Ion arrows and animated tokens */
       drawIonFlows(node, t, memX, cy, isApical, arrowCol, compact, p, W, cellX, cellRight, isBlocked, isActivated);
 
-      /* Transporter icon */
-      drawTransporterIcon(node, kind, memX, cy, isApical, strokeCol, p.surface, p, hatchId, isBlocked, isActivated);
+      /* Transporter icon. Furosemide reduces paracellular transport indirectly, so keep its hatched route without a blocking cross. */
+      drawTransporterIcon(node, kind, memX, cy, isApical, strokeCol, p.surface, p, hatchId, isBlocked && !isPara, isActivated);
 
       /* Label inside cell (or centred above tight junction for paracellular) */
       var nameLines = isPara
@@ -1908,7 +1915,7 @@
       var labelX = isPara ? (cellX + cellW / 2) : (isApical ? cellX + 24 : cellRight - 24);
       var anchor = isPara ? "middle" : (isApical ? "start" : "end");
       var fs = compact ? 12.5 : 13.5;
-      var baseTextY = isPara ? (topHeaderH + 22) : (cy - ((nameLines.length - 1) * 7) + 4);
+      var baseTextY = isPara ? (topHeaderH + 54) : (cy - ((nameLines.length - 1) * 7) + 4);
 
       nameLines.forEach(function (ln, li) {
         node.appendChild(el("text", {
@@ -1922,7 +1929,15 @@
       });
 
       /* Drug blocked / activated badge */
-      if (hitA || hitB) {
+      if (isPara && (hitA || hitB)) {
+        var reducedTxt = "Less Ca2+/Mg2+ reabsorbed";
+        var rw = 204;
+        var rx0 = cellX + cellW / 2 - rw / 2;
+        var ry0 = topHeaderH + 111;
+        var rCol = hitA ? p.orange : p.magenta;
+        node.appendChild(el("rect", { x: rx0, y: ry0, width: rw, height: 22, rx: 9, fill: p.surface, stroke: rCol, "stroke-width": 1.5, "stroke-dasharray": "4 2" }));
+        node.appendChild(el("text", { x: cellX + cellW / 2, y: ry0 + 15, "text-anchor": "middle", fill: rCol, "font-size": 12.2, "font-weight": "700" }, reducedTxt));
+      } else if (hitA || hitB) {
         var badgeTxt = hitA
           ? (state.compareMode ? "A: " + drugs.a.actionTag : drugs.a.actionTag)
           : ("B: " + drugs.b.actionTag);
