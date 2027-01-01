@@ -237,12 +237,38 @@
     return "";
   }
 
+  /* Lossless WebP copies of the library diagrams, with their own dimensions. */
+  var FIGURE_SIZES = {
+    "aortic-early_diastolic_murmur.png": [334, 156],
+    "aortic-normal_s1_s2.png": [305, 165],
+    "aortic-systolic_and_diastolic_murmurs.png": [317, 156],
+    "aortic-systolic_murmur_with_absent_s2.png": [287, 152],
+    "early-systolic-murmur.png": [278, 163],
+    "holosystolic-murmur.png": [342, 220],
+    "late-systolic-murmur.png": [339, 170],
+    "mid-systolic-click_mitral_valve_prolapse.png": [266, 167],
+    "mid-systolic-murmur.png": [335, 155],
+    "mitral_opening_snap_and_diastolic_murmur.png": [315, 196],
+    "pulmonic-ejection_systolic_murmur_single_s2_ejection_click.png": [340, 188],
+    "pulmonic-ejection_systolic_murmur_with_transient_splitting_s2.png": [311, 156],
+    "pulmonic-single_s2.png": [311, 153],
+    "pulmonic-split_s2_transient.png": [294, 210],
+    "s3_and_holosystolic_murmur.png": [309, 164],
+    "s3_gallop.png": [309, 168],
+    "s4_and_mid-systolic_murmur.png": [305, 167],
+    "s4_gallop.png": [303, 161],
+    "single_s1_s2_normal.png": [230, 166],
+    "split_s1_normal.png": [234, 173],
+    "systolic_click_with_late_systolic_murmur.png": [331, 186]
+  };
   function figureFor(clip) {
     if (clip.image) {
+      var size = FIGURE_SIZES[clip.image];
+      var figure = size ? { src: clip.image.replace(/\.png$/, ".webp"), w: size[0], h: size[1] } : { src: clip.image, w: 340, h: 180 };
       var alt = clip.imageTitle + (clip.label ? " (" + clip.label + ")" : "");
       var cap = "Library phonocardiogram: " + clip.imageTitle + ".";
       if (clip.imageNameNote) cap += " The zip filename for this diagram does not match the printed title; it is shown here because the printed title matches this clip.";
-      return '<figure class="hs-figure"><img src="' + BASE + encodeURI(clip.image) + '" alt="' + esc(alt) + '" width="340" height="180"><figcaption class="hs-caption">' + esc(cap) + "</figcaption></figure>";
+      return '<figure class="hs-figure"><img src="' + BASE + encodeURI(figure.src) + '" alt="' + esc(alt) + '" width="' + figure.w + '" height="' + figure.h + '" loading="lazy" decoding="async"><figcaption class="hs-caption">' + esc(cap) + "</figcaption></figure>";
     }
     return '<figure class="hs-figure">' + timingSvg(clip.diagram) +
       '<figcaption class="hs-caption">Timing diagram added on this page, not from the library. Solid bars are heart sounds; the murmur is a hatched, labelled shape.</figcaption></figure>';
