@@ -445,8 +445,14 @@
           state.micMessage = "Microphone permission was blocked. Allow mic access in your browser, or type your questions below.";
         } else if (evt.error === "no-speech") {
           state.micMessage = "No speech detected. Tap Speak to try again, or type below.";
+        } else if (evt.error === "audio-capture") {
+          state.micMessage = "No microphone was found. Type your questions below or use Hint prompts.";
+        } else if (evt.error === "network") {
+          state.micMessage = "Voice input could not connect. Check your connection, or type your questions below.";
+        } else if (evt.error === "aborted") {
+          state.micMessage = "Voice input stopped. Tap Speak to try again, or type below.";
         } else {
-          state.micMessage = "Voice input paused (" + evt.error + "). You can tap Speak again or type below.";
+          state.micMessage = "Voice input stopped unexpectedly. Tap Speak to try again, or type below.";
         }
         render();
       };
@@ -728,6 +734,12 @@
     try { global.scrollTo({ top: 0, behavior: "instant" }); } catch (e) { try { global.scrollTo(0, 0); } catch (e2) {} }
     speakText(found.openingLine);
     announce("Started OSCE station: " + found.title);
+    var osceRoot = document.getElementById("osceApp");
+    var stTitle = osceRoot && osceRoot.querySelector(".osce-topbar-title");
+    if (stTitle) {
+      stTitle.setAttribute("tabindex", "-1");
+      try { stTitle.focus({ preventScroll: true }); } catch (e) { stTitle.focus(); }
+    }
   }
 
   function runExam(examId) {
@@ -1020,7 +1032,7 @@
       '</div>';
     }
 
-    var micLabel = state.isListening ? "Stop listening" : "Tap to speak";
+    var micLabel = state.isListening ? "Stop listening" : (state.micSupported ? "Tap to speak" : "Voice unavailable");
 
     return '<div class="osce-talk-layout">' +
       '<div class="osce-stage-card">' +
@@ -1064,7 +1076,7 @@
           '</div>' +
           '<form id="osceTextForm" class="osce-text-form">' +
             '<label class="visually-hidden" for="osceTextInput">Type what you want to say to the patient</label>' +
-            '<input id="osceTextInput" class="osce-text-input" type="text" placeholder="Type a question or explanation to ' + esc(st.patient.firstName) + '..." autocomplete="off">' +
+            '<input id="osceTextInput" class="osce-text-input" type="text" placeholder="Type what you want to say" autocomplete="off">' +
             '<button type="submit" class="osce-btn osce-btn-primary">Send</button>' +
           '</form>' +
           renderStuckHints(st) +
@@ -1475,6 +1487,9 @@
         if (!val) return;
         inp.value = "";
         handleStudentUtterance(val);
+        /* The reply rerenders the station, so put keyboard focus back in the text box for the next question. */
+        var again = document.getElementById("osceTextInput");
+        if (again) { try { again.focus({ preventScroll: true }); } catch (e) { again.focus(); } }
       });
     }
 

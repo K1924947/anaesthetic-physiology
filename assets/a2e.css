@@ -994,7 +994,7 @@ html[data-scheme="dark"] .a2e-btn--finish { color: var(--on-accent, #1A0E00); }
   z-index: 40;
   max-width: calc(100vw - 32px);
   padding: 10px 16px;
-  border-radius: var(--ds-r-pill);
+  border-radius: 14px;
   background: #0f172a;
   color: #f8fafc;
   border: 2px solid #60a5fa;
@@ -1965,3 +1965,14 @@ html[data-scheme="dark"] {
   .a2e-log-item { grid-template-columns: auto 1fr; }
   .a2e-log-text { grid-column: 1 / -1; }
 }
+
+/* Friday run: debrief "What you did" log */
+.a2e-debrief-log-details > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.a2e-debrief-log-details > summary:focus-visible { outline: 3px solid var(--accent, #1d5f8a); outline-offset: 2px; }
