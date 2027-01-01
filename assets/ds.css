@@ -1386,3 +1386,13 @@ html[data-scheme="dark"] .wg-track { stroke: #2A3A4C; }
 .rq-later { margin-top: 12px; }
 .rq-later summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 .rq-sched { margin: 6px 0 0; font-weight: 700; }
+
+/* First visit panels */
+.first-visit { margin-top: 14px; padding: 14px; border: 1px solid var(--border); border-left: 5px solid var(--primary); border-radius: 14px; background: var(--bg, transparent); }
+.first-visit-sec { padding: 16px; border: 1px solid var(--border); border-left: 5px solid var(--primary); border-radius: 16px; background: var(--surface); }
+.first-visit-title { margin: 0 0 4px; font-family: var(--font-sans); font-size: 18px; font-weight: 700; color: var(--text); }
+.first-visit-text { margin: 6px 0 10px; font-family: var(--font-sans); font-size: 16px; line-height: 1.45; color: var(--text); }
+.first-visit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.first-visit-btn { min-height: 44px; display: inline-flex; align-items: center; }
+.first-visit-demo { margin: 10px 0 0; font-family: var(--font-sans); font-size: 14px; color: var(--muted); }
+.ha-card.is-first-visit .ha-stats { display: none; }
