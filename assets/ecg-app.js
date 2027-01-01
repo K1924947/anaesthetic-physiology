@@ -8193,12 +8193,87 @@ function renderScnChooser() {
     var row = document.createElement("div"); row.className = "scn-row"; row.setAttribute("role", "group"); row.setAttribute("aria-labelledby", "scn-g" + gi);
     items.forEach(function (s) {
       var b = document.createElement("button"); b.type = "button"; b.className = "scn-card"; b.dataset.id = s.id;
-      b.innerHTML = "<span class='scn-num' aria-hidden='true'>" + (listIndex(s) + 1) + "</span><span class='scn-card-text'><span class='scn-card-title'>" + esc(listTitle(s)) + "</span><span class='scn-card-blurb'>" + esc(s.blurb) + "</span></span>";
+      b.innerHTML = "<span class='scn-num' aria-hidden='true'>" + (listIndex(s) + 1) + "</span><span class='scn-card-text'><span class='scn-card-title'>" + esc(listTitle(s)) + "</span><span class='scn-card-blurb'>" + esc(s.blurb) + "</span><span class='scn-card-prog' hidden></span></span>";
       b.addEventListener("click", function () { startScenario(s.id); });
       row.appendChild(b);
     });
     wrap.appendChild(row); host.appendChild(wrap);
   });
+  buildChooserProgress(host);
+}
+
+/* Friday run: chooser progress. Shows which listed cases have been tried or
+   completed on this device (from the saved Resus attempts), with group filters
+   and a "Not tried yet" filter. Display only; scoring and saving are unchanged. */
+var chooserFilter = "all";
+function chooserCaseStatus() {
+  var m = {};
+  try {
+    var P = window.PhysioProgress;
+    if (!P || typeof P.attempts !== "function") return m;
+    P.attempts().forEach(function (r) {
+      if (!r || !r.id) return;
+      var e = m[r.id] || (m[r.id] = { tried: false, completed: false, best: null });
+      e.tried = true;
+      if (r.completed) e.completed = true;
+      if (r.of > 0 && (e.best === null || r.pct > e.best)) e.best = r.pct;
+    });
+  } catch (e) {}
+  return m;
+}
+function buildChooserProgress(host) {
+  if ($("scnPickTools")) { paintChooserProgress(); return; }
+  var bar = document.createElement("div");
+  bar.className = "scn-pick-tools"; bar.id = "scnPickTools";
+  var chips = [["all", "All"], ["todo", "Not tried yet"]].concat(LIST_GROUP_ORDER.map(function (g) { return ["g:" + g, g]; }));
+  bar.innerHTML = "<p class='scn-pick-summary' id='scnPickSummary'></p><div class='scn-pick-filters' role='group' aria-label='Filter scenarios'>" +
+    chips.map(function (c) { return "<button type='button' class='scn-pick-filter' data-filter='" + esc(c[0]) + "' aria-pressed='" + (c[0] === "all" ? "true" : "false") + "'>" + esc(c[1]) + "</button>"; }).join("") +
+    "</div><p class='scn-pick-empty' id='scnPickEmpty' hidden>No scenarios match this filter.</p>";
+  host.insertBefore(bar, host.firstChild);
+  bar.querySelectorAll(".scn-pick-filter").forEach(function (b) {
+    b.addEventListener("click", function () { chooserFilter = b.dataset.filter; paintChooserProgress(); });
+  });
+  paintChooserProgress();
+}
+function paintChooserProgress() {
+  var host = $("scnGrid"); if (!host || !$("scnPickTools")) return;
+  var st = chooserCaseStatus();
+  var cards = host.querySelectorAll(".scn-card"), total = 0, done = 0, tried = 0;
+  cards.forEach(function (b) {
+    var e = st[b.dataset.id];
+    total++;
+    if (e && e.tried) tried++;
+    if (e && e.completed) done++;
+    var el = b.querySelector(".scn-card-prog");
+    if (!el) return;
+    var mark, text;
+    if (e && e.completed) { mark = "\u2713"; text = "Completed"; }
+    else if (e && e.tried) { mark = "\u25D0"; text = "Tried, not completed"; }
+    else { mark = "\u25CB"; text = "Not tried"; }
+    if (e && e.best !== null) text += " \u00b7 best " + e.best + "%";
+    el.innerHTML = "<span class='scn-card-prog-mark' aria-hidden='true'>" + mark + "</span>" + esc(text);
+    el.className = "scn-card-prog " + (e && e.completed ? "is-done" : e && e.tried ? "is-tried" : "is-new");
+    el.hidden = false;
+  });
+  var sum = $("scnPickSummary");
+  if (sum) sum.textContent = tried ? ("Your progress on this device: " + done + " of " + total + " completed, " + tried + " of " + total + " tried.") : (total + " scenarios. Your progress will show here after your first attempt.");
+  var shown = 0;
+  host.querySelectorAll(".scn-group").forEach(function (g) {
+    var label = g.querySelector(".scen-group-label");
+    var gname = label ? label.textContent.trim() : "";
+    var vis = 0;
+    g.querySelectorAll(".scn-card").forEach(function (b) {
+      var e = st[b.dataset.id], show = true;
+      if (chooserFilter === "todo") show = !(e && e.tried);
+      else if (chooserFilter.indexOf("g:") === 0) show = chooserFilter.slice(2) === gname;
+      b.hidden = !show;
+      if (show) vis++;
+    });
+    g.hidden = vis === 0;
+    shown += vis;
+  });
+  host.querySelectorAll(".scn-pick-filter").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.filter === chooserFilter ? "true" : "false"); });
+  var emp = $("scnPickEmpty"); if (emp) emp.hidden = shown > 0;
 }
 
 function renderScene() {
@@ -8588,6 +8663,7 @@ function actionButtonHtml(a, extraClass) {
   else if (a.id === "shock") aria = " aria-label='" + esc(st.lab) + "' aria-haspopup='dialog' aria-controls='scnShockList' aria-expanded='" + (typeof isScnMenuOpen === "function" && isScnMenuOpen("scnShockList") ? "true" : "false") + "'";
   var cls = "act-btn" + (a.id === "ff" ? " act-ff" : "") + (extraClass ? " " + extraClass : "");
   var inner = (a.id === "ff" ? FF_ICON : "") + esc(st.lab);
+  if (/ \(pads needed\)$/.test(st.lab)) inner = (a.id === "ff" ? FF_ICON : "") + "<span class='act-pads-stack'><span>" + esc(st.lab.replace(/ \(pads needed\)$/, "")) + "<span class='act-pads-sr'> (pads needed)</span></span></span>";
   return "<button type='button' class='" + cls + "' data-a='" + a.id + "'" + aria + (st.disabled ? " disabled" : "") + ">" + inner + "</button>";
 }
 function renderActions() {
@@ -9695,6 +9771,48 @@ function debriefEntryBody(l) {
   if (l.o.nudgeText && l.o.nudge && !l.o.separateNudge) add("<p>" + esc(l.o.nudgeText) + "</p>");
   return parts.join("");
 }
+/* Friday run: short "what went well" and "what to improve" summary at the top of the
+   debrief, built only from the verdicts already in the event log and the missed or
+   not-reached steps. Scoring is unchanged. */
+function renderDebriefGlance(missed, notReached, incorrect) {
+  var well = [], improve = [], seen = {};
+  (SIM.log || []).forEach(function (l) {
+    var o = l.o;
+    if (!o || o.isNudge || o.notAction || o.isReg) return;
+    var key = o.v + "|" + (l.text || "");
+    if (seen[key]) return;
+    seen[key] = 1;
+    if (o.v === "ok") well.push({ t: l.t, text: l.text || "", v: "ok" });
+    else if (o.v === "late" || o.v === "bad" || o.v === "part") improve.push({ t: l.t, text: l.text || "", v: o.v });
+  });
+  (incorrect || []).forEach(function (it) {
+    var key = "inc|" + it.text;
+    if (seen[key]) return;
+    seen[key] = 1;
+    improve.push({ t: it.t, text: it.text, v: "bad", prefix: "Incorrect: " });
+  });
+  (missed || []).forEach(function (r) { improve.push({ t: null, text: (r && r[1]) || "", v: "bad", prefix: "Missed: " }); });
+  function li(x) {
+    var vd = VERD[x.v] || VERD.info;
+    return "<li><span class='scn-glance-mark' aria-hidden='true'>" + vd[0] + "</span><span>" + (x.t !== null && x.t !== undefined ? "<span class='scn-glance-time'>" + mmss(x.t) + "</span> " : "") + esc(x.prefix || "") + esc(x.text) + "<span class='visually-hidden'> (" + esc(vd[1]) + ")</span></span></li>";
+  }
+  function col(cls, title, items, empty) {
+    var body;
+    if (!items.length) body = "<p class='scn-glance-empty'>" + empty + "</p>";
+    else {
+      body = "<ul class='scn-glance-list'>" + items.slice(0, 6).map(li).join("") + "</ul>";
+      if (items.length > 6) body += "<p class='scn-glance-more'>" + (items.length - 6) + " more in the event log and lists below.</p>";
+    }
+    return "<div class='scn-glance-col " + cls + "'><h3 class='scn-glance-title'>" + title + "</h3>" + body + "</div>";
+  }
+  var nr = (notReached || []).length;
+  var improveEmpty = "No wrong, late or missed steps in this attempt.";
+  var html = "<section class='scn-glance' aria-label='Summary of this attempt'>" +
+    col("is-well", "What went well", well, "No fully correct scored decisions in this attempt.") +
+    col("is-improve", "What to improve", improve, improveEmpty) + "</section>";
+  if (nr) html = html.replace("</section>", "<p class='scn-glance-nr'>Not reached: " + nr + (nr === 1 ? " step" : " steps") + " listed below.</p></section>");
+  return html;
+}
 function showDebrief() {
   if (typeof hideScnToast === "function") hideScnToast();
   if (typeof closeAllScnMenus === "function") closeAllScnMenus();
@@ -9747,6 +9865,7 @@ function showDebrief() {
   if (hasOtherCollapse) atroScoreNote += " A repeated mistake counts as one decision: identical consecutive wrong clicks of the same action, or the same wrong action for the same reason later in the case, are logged but not scored again.";
   var airwayNote = (score.airwayGaps && score.airwayGaps.length) ? " Airway steps that were not done are listed as not reached and count as 0 in the decision score; they do not block ROSC." : "";
   html += "<p class='big-score'>" + pts + " of " + score.of + " decisions</p>";
+  html += renderDebriefGlance(missed, notReached, incorrect);
   html += renderDebriefNav("top");
   /* Completed peri-arrest case: the actions panel is hidden in the debrief, so offer Cycle NIBP here. */
   if (nibpAfterDone() && hasNibpCuff(SIM)) {
@@ -9822,6 +9941,7 @@ function showChooser() {
   $("scnStage").classList.add("hidden"); $("scnChooserWrap").classList.remove("hidden");
   if ($("scnDebrief")) $("scnDebrief").classList.add("hidden");
   renderScnChooser(); syncScnBanner();
+  if (typeof paintChooserProgress === "function") paintChooserProgress();
   if (typeof syncChallengeUi === "function") syncChallengeUi();
   if (typeof syncSourceBox === "function") syncSourceBox();
 }
