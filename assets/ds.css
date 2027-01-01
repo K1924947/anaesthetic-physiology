@@ -1350,3 +1350,6 @@ html[data-scheme="dark"] .wg-track { stroke: #2A3A4C; }
 .ins-row dd { margin: 2px 0 0; color: var(--text); }
 .ins-row dd .ds-link { display: inline-flex; align-items: center; min-height: 44px; }
 .ins-sub { display: block; font-size: 14px; color: var(--muted); }
+
+.home-welcome-back { margin: 6px 0 0; font-family: var(--font-sans); font-size: 16px; font-weight: 600; color: var(--text); }
+#pracReviewSec .ha-next, #savedStudySec .ha-next { margin-top: 8px; }
