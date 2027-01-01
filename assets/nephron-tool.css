@@ -911,3 +911,43 @@
   #tool .nt-cell-heading #segDetailTitle { width: auto; flex: 0 1 auto; font-size: 14px; margin: 0; }
   #tool .nt-cell-heading #segNaBadge { font-size: 11px; padding: 2px 6px; }
 }
+
+/* Decluttered segment summary */
+.nt-summary { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.nt-summary-title { margin: 0 0 8px; font-family: var(--font-sans); font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: var(--muted); text-transform: none; }
+.nt-sum-bars { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.nt-sum-row { display: grid; grid-template-columns: 64px minmax(60px, 180px) minmax(0, 1fr); align-items: center; gap: 8px; }
+.nt-sum-ion { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.nt-sum-track { display: block; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.nt-sum-fill { display: block; height: 100%; border-radius: 999px; background: var(--nt-blue); }
+.nt-sum-val { font-size: 13.5px; color: var(--text); }
+.nt-sum-dir { color: var(--muted); white-space: nowrap; }
+.nt-sum-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.nt-sum-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 600; }
+.nt-sum-chip--water { background: transparent; padding-left: 0; font-weight: 700; }
+.nt-sum-line, .nt-sum-pearl { margin: 4px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--text); }
+.nt-sum-k { font-weight: 700; color: var(--muted); margin-right: 4px; }
+.nt-sum-pearl { margin-top: 8px; }
+
+.nt-tr-disclosure { margin-top: 12px; border-top: 1px solid var(--border); }
+.nt-tr-disclosure > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; font-weight: 700; color: var(--text); list-style: none; }
+.nt-tr-disclosure > summary::-webkit-details-marker { display: none; }
+.nt-tr-disclosure > summary::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--muted); }
+.nt-tr-disclosure[open] > summary::before { content: "▾"; }
+.nt-tr-disclosure .nt-transporter-list { margin-top: 4px; }
+.nt-tr-disclosure .nt-transporter-list li { border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; padding: 8px 2px; }
+.nt-tr-disclosure .nt-transporter-list li.is-targeted,
+.nt-tr-disclosure .nt-transporter-list li.is-targeted-b,
+.nt-tr-disclosure .nt-transporter-list li.is-selected-li { border-bottom-width: 2px; }
+
+#segmentDetail.nt-card { box-shadow: none; }
+.nt-seg-card.nt-card { box-shadow: none; }
+#tool .nt-tr-info { border-width: 0; border-left: 3px solid var(--nt-blue); border-radius: 0 10px 10px 0; }
+#tool .nt-tr-info.is-blocked { border-left-color: var(--nt-orange); border-style: solid; }
+#tool .nt-icon-legend { border: 0; background: transparent; padding: 4px 0; }
+#tool .nt-drug-picker { border: 0; padding: 8px 0 0; border-top: 1px solid var(--border); border-radius: 0; }
+
+@media (max-width: 540px) {
+  .nt-sum-row { grid-template-columns: 52px minmax(48px, 90px) minmax(0, 1fr); gap: 6px; }
+  .nt-sum-val, .nt-sum-ion { font-size: 13px; }
+}

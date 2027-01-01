@@ -1328,7 +1328,7 @@
   /* Draw phospholipid bilayer along a vertical membrane, skipping occupied transporter y-bands */
   function drawLipidBilayer(svg, memX, yTop, yBot, gaps, p) {
     var g = el("g", { class: "nt-bilayer", "aria-hidden": "true" });
-    var step = 9;
+    var step = 14;
     var headCol = p.blue;
     var tailCol = p.grey;
     for (var y = yTop + 5; y <= yBot - 5; y += step) {
@@ -1337,9 +1337,9 @@
         if (Math.abs(y - gaps[i]) < 21) { skip = true; break; }
       }
       if (skip) continue;
-      g.appendChild(el("line", { x1: memX - 4.5, y1: y, x2: memX + 4.5, y2: y, stroke: tailCol, "stroke-width": 1.1, opacity: "0.55" }));
-      g.appendChild(el("circle", { cx: memX - 5, cy: y, r: 2.5, fill: p.surface, stroke: headCol, "stroke-width": 1.2, opacity: "0.85" }));
-      g.appendChild(el("circle", { cx: memX + 5, cy: y, r: 2.5, fill: p.surface, stroke: headCol, "stroke-width": 1.2, opacity: "0.85" }));
+      g.appendChild(el("line", { x1: memX - 4.5, y1: y, x2: memX + 4.5, y2: y, stroke: tailCol, "stroke-width": 1, opacity: "0.35" }));
+      g.appendChild(el("circle", { cx: memX - 5, cy: y, r: 2.5, fill: p.surface, stroke: headCol, "stroke-width": 1, opacity: "0.5" }));
+      g.appendChild(el("circle", { cx: memX + 5, cy: y, r: 2.5, fill: p.surface, stroke: headCol, "stroke-width": 1, opacity: "0.5" }));
     }
     svg.appendChild(g);
   }
@@ -1510,7 +1510,7 @@
         x2: x2 - headDir * 6, y2: y,
         stroke: isBlocked ? p.grey : colour,
         "stroke-width": isBlocked ? 1.8 : 2.3,
-        "stroke-dasharray": isBlocked ? "3 4" : (dir === "lb" ? "6 3" : null),
+        "stroke-dasharray": isBlocked ? "3 4" : null,
         opacity: isBlocked ? "0.55" : "0.9"
       }));
       arrowHead(parent, x2, y, headDir, isBlocked ? p.grey : colour);
@@ -1770,9 +1770,9 @@
       return !!((drugs.a && drugs.a.targetIds.indexOf(t.id) !== -1) || (drugs.b && drugs.b.targetIds.indexOf(t.id) !== -1));
     }
     var paraReduced = !!(paraItem && drugTargets(paraItem));
-    var paraCy = compact ? 68 : 55;
+    var paraCy = compact ? 70 : 58;
     var paraTitleY = compact ? 42 : 25;
-    var paraLabelY = compact ? 92 : 79;
+    var paraLabelY = compact ? 94 : 82;
     var paraEnd = paraLabelY + (paraReduced ? 35 : 11);
     var tjCorridorH = hasParaSlot ? paraEnd : (showVolt ? 40 : 18);
     var cellY = topHeaderH + tjCorridorH;
@@ -1876,8 +1876,7 @@
       var vTxt = loopOn ? "Lumen +ve voltage lost" : "Lumen +ve voltage (+8 mV)";
       var vw = loopOn ? 184 : 200;
       var vy = topHeaderH + (compact ? 7 : 9);
-      svg.appendChild(el("rect", { x: 8, y: vy, width: vw, height: 22, rx: 11, fill: p.surface, stroke: vCol, "stroke-width": 1.5 }));
-      svg.appendChild(el("text", { x: 8 + vw / 2, y: vy + 15, "text-anchor": "middle", fill: vCol, "font-size": 12.2, "font-weight": "700" }, vTxt));
+      svg.appendChild(el("text", { x: 10, y: vy + 15, "text-anchor": "start", fill: vCol, "font-size": 12.2, "font-weight": "700" }, vTxt));
     }
 
     /* Render paracellular transporter in top tight junction corridor (TAL Ca2+/Mg2+) */
@@ -1936,9 +1935,7 @@
       if (isPara) drawIonFlows(node, t, memX, cy, isApical, arrowCol, compact, p, W, cellX, cellRight, isBlocked, isActivated);
 
       /* Label inside cell (or centred above tight junction for paracellular) */
-      var nameLines = isPara
-        ? [compact ? "Paracellular Ca2+/Mg2+" : "Paracellular Ca2+ & Mg2+ (tight junction)"]
-        : cellLabelLines(t.name);
+      var nameLines = isPara ? [] : cellLabelLines(t.name);
       var labelX = isPara ? (compact ? W / 2 : W - 8) : (isApical ? cellX + 24 : cellRight - 24);
       var anchor = isPara ? (compact ? "middle" : "end") : (isApical ? "start" : "end");
       var fs = compact ? 12.5 : 13.5;
@@ -1962,8 +1959,7 @@
         var rx0 = cellX + cellW / 2 - rw / 2;
         var ry0 = topHeaderH + paraLabelY;
         var rCol = hitA ? p.orange : p.magenta;
-        node.appendChild(el("rect", { x: rx0, y: ry0, width: rw, height: 22, rx: 9, fill: p.surface, stroke: rCol, "stroke-width": 1.5, "stroke-dasharray": "4 2" }));
-        node.appendChild(el("text", { x: cellX + cellW / 2, y: ry0 + 15, "text-anchor": "middle", fill: rCol, "font-size": 12.2, "font-weight": "700" }, reducedTxt));
+        node.appendChild(el("text", { x: cellX + cellW / 2, y: ry0 + 14, "text-anchor": "middle", fill: rCol, "font-size": 12.2, "font-weight": "700" }, reducedTxt));
       } else if (hitA || hitB) {
         var badgeTxt = hitA
           ? (state.compareMode ? "A: " + drugs.a.actionTag : drugs.a.actionTag)
@@ -2006,6 +2002,81 @@
     syncCellAnimClass();
   }
 
+
+  /* Summary strip: bars only where the existing segment text gives a percentage. */
+  var SUMMARY = {
+    "glomerulus": { bars: [], chips: [] },
+    "pct": {
+      bars: [
+        { ion: "Na+", pct: 65, text: "Na+ ~65%", dir: "reabsorbed" },
+        { ion: "Water", pct: 65, text: "Water ~65%", dir: "reabsorbed" },
+        { ion: "HCO3-", pct: 82.5, text: "HCO3- ~80 to 85%", dir: "reabsorbed" },
+        { ion: "Glucose", pct: 100, text: "Glucose ~100%", dir: "reabsorbed" },
+        { ion: "K+", pct: 65, text: "K+ ~65%", dir: "reabsorbed" },
+        { ion: "Ca2+", pct: 65, text: "Ca2+ ~65%", dir: "reabsorbed" }
+      ],
+      chips: ["Amino acids ~100% reabsorbed", "Phosphate reabsorbed", "H+ secreted"]
+    },
+    "tdl": {
+      bars: [{ ion: "Water", pct: 17.5, text: "Water ~15 to 20%", dir: "reabsorbed" }],
+      chips: []
+    },
+    "tal-thin": { bars: [], chips: ["NaCl reabsorbed", "Urea enters the lumen"] },
+    "tal-thick": {
+      bars: [
+        { ion: "Na+", pct: 25, text: "Na+ ~25%", dir: "reabsorbed" },
+        { ion: "K+", pct: 25, text: "K+ ~25%", dir: "reabsorbed" },
+        { ion: "Cl-", pct: 25, text: "Cl- ~25%", dir: "reabsorbed" },
+        { ion: "Ca2+", pct: 22.5, text: "Ca2+ ~20 to 25%", dir: "reabsorbed" },
+        { ion: "Mg2+", pct: 55, text: "Mg2+ ~50 to 60%", dir: "reabsorbed" }
+      ],
+      chips: ["K+ recycled into lumen"]
+    },
+    "macula-densa": { bars: [], chips: ["Samples luminal NaCl"] },
+    "dct": {
+      bars: [
+        { ion: "Na+", pct: 5, text: "Na+ ~5%", dir: "reabsorbed" },
+        { ion: "Cl-", pct: 5, text: "Cl- ~5%", dir: "reabsorbed" },
+        { ion: "Ca2+", pct: 9, text: "Ca2+ ~8 to 10%", dir: "reabsorbed" },
+        { ion: "Mg2+", pct: 10, text: "Mg2+ ~10%", dir: "reabsorbed" }
+      ],
+      chips: ["K+ secreted (late DCT)"]
+    },
+    "ccd": { bars: [], chips: ["Na+ reabsorbed", "Cl- reabsorbed", "K+ secreted", "H+ secreted", "HCO3- secreted"] },
+    "mcd": { bars: [], chips: ["Water reabsorbed (with ADH)", "Urea reabsorbed", "Na+ reabsorbed", "H+ secreted"] }
+  };
+
+  function waterChip(seg) {
+    var w = seg.waterPerm || "";
+    if (/^Impermeable/i.test(w)) return "Water: impermeable";
+    if (/^High/i.test(w)) return "Water: high permeability";
+    if (/^Variable/i.test(w)) return "Water: variable, depends on ADH";
+    if (/^Freely filtered/i.test(w)) return "Water: freely filtered";
+    return "Water: " + w;
+  }
+
+  function renderSummaryStrip(seg) {
+    var sum = SUMMARY[seg.id] || { bars: [], chips: [] };
+    var bars = sum.bars.map(function (b) {
+      var arrow = b.dir === "secreted" ? "←" : "→";
+      return '<div class="nt-sum-row">' +
+        '<span class="nt-sum-ion">' + esc(b.ion) + '</span>' +
+        '<span class="nt-sum-track" aria-hidden="true"><span class="nt-sum-fill" style="width:' + Math.max(4, Math.min(100, b.pct)) + '%"></span></span>' +
+        '<span class="nt-sum-val">' + esc(b.text) + ' <span class="nt-sum-dir">' + arrow + ' ' + esc(b.dir) + '</span></span>' +
+      '</div>';
+    }).join("");
+    var chips = sum.chips.map(function (c) {
+      return '<span class="nt-sum-chip">' + esc(c) + '</span>';
+    }).join("");
+    return '<div class="nt-summary">' +
+      '<h3 class="nt-summary-title">What this segment handles</h3>' +
+      (bars ? '<div class="nt-sum-bars">' + bars + '</div>' : '') +
+      '<div class="nt-sum-chips">' + chips + '<span class="nt-sum-chip nt-sum-chip--water">' + esc(waterChip(seg)) + '</span></div>' +
+      '<p class="nt-sum-line"><span class="nt-sum-k">Hormones</span> ' + esc(seg.hormones) + '</p>' +
+      '<p class="nt-sum-pearl"><span class="nt-sum-k">Clinical pearl</span> ' + esc(seg.pearl) + '</p>' +
+    '</div>';
+  }
+
   /* ===================== RENDER SEGMENT PANEL ===================== */
   function renderSegmentPanel() {
     var seg = getSeg(state.segId);
@@ -2027,14 +2098,7 @@
 
     var factsEl = document.getElementById("segFacts");
     if (factsEl) {
-      factsEl.innerHTML =
-        '<div class="nt-facts">' +
-          '<div class="nt-fact"><span class="nt-fact-label">Reabsorbs</span><span class="nt-fact-value">' + esc(seg.reabsorbs) + '</span></div>' +
-          '<div class="nt-fact"><span class="nt-fact-label">Secretes</span><span class="nt-fact-value">' + esc(seg.secretes) + '</span></div>' +
-          '<div class="nt-fact"><span class="nt-fact-label">Water permeability</span><span class="nt-fact-value">' + esc(seg.waterPerm) + '</span></div>' +
-          '<div class="nt-fact"><span class="nt-fact-label">Hormonal control</span><span class="nt-fact-value">' + esc(seg.hormones) + '</span></div>' +
-        '</div>' +
-        '<p class="nt-pearl"><strong>Clinical pearl:</strong> ' + esc(seg.pearl) + '</p>';
+      factsEl.innerHTML = renderSummaryStrip(seg);
     }
 
     var trEl = document.getElementById("segTransporters");
@@ -2059,7 +2123,13 @@
           '<span>' + esc(t.role) + '</span>' +
         '</li>';
       }).join("");
-      trEl.innerHTML = '<ul class="nt-transporter-list" aria-label="Transporters in ' + esc(seg.name) + '">' + items + '</ul>';
+      var wasOpen = !!(trEl.querySelector("details") && trEl.querySelector("details").open);
+      trEl.innerHTML = '<details class="nt-tr-disclosure"' + (wasOpen ? " open" : "") + '>' +
+        '<summary>All transporters in this segment (' + seg.transporters.length + ')</summary>' +
+        '<p class="nt-sum-line"><span class="nt-sum-k">Reabsorbs</span> ' + esc(seg.reabsorbs) + '</p>' +
+        '<p class="nt-sum-line"><span class="nt-sum-k">Secretes</span> ' + esc(seg.secretes) + '</p>' +
+        '<ul class="nt-transporter-list" aria-label="Transporters in ' + esc(seg.name) + '">' + items + '</ul>' +
+      '</details>';
       trEl.querySelectorAll("li[data-tr]").forEach(function (li) {
         li.addEventListener("click", function () { selectTransporter(li.getAttribute("data-tr")); });
         li.addEventListener("keydown", function (ev) {
