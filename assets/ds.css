@@ -1483,5 +1483,9 @@ html.app-frame body:not(:has(> .app-topbar))::before {
   box-sizing: border-box; background: var(--ds-frame-bg); border-bottom: 1px solid var(--border);
 }
 #a2eApp:has(> p.a2e-empty-note),
-#osceApp:has(> p.osce-loading),
-#scnWrap:has(#scnGrid:empty) { min-height: 100vh; }
+#osceApp:has(> p.osce-loading) { min-height: 100vh; }
+#scnGrid:empty { min-height: 100vh; }
+@media (max-width: 720px) {
+  /* Match the closed phone state that app.js applies when it starts. */
+  html.app-frame body:not(:has(> .app-topbar)) #scnAbout > .scn-about-body { display: none; }
+}
