@@ -9634,7 +9634,10 @@ function debriefReqItem(s, r, kind) {
   if (!quotes && src) quotes = esc(src);
   var extra = kind === "notReached" ? (r[4] === "airwayTeach" ? "<p>This airway step was not done. It is listed as not reached: it counts as 0 in the decision score and does not block ROSC.</p>" : "<p>This step was not yet due when the case ended, so it is not marked as missed.</p>") : "";
   var ca = kind === "missed" ? renderCorrectAnswer(correctAnswerForMissed(s, r)) : "";
-  return "<li class='db-item db-bad'><p class='db-head'><span class='predict-mark' aria-hidden='true'>✗</span><span><strong>" + label + ":</strong> " + esc(r[1]) + tag + "</span></p>" + extra + ca + (g ? "<p class='scn-src'><strong>Guideline step:</strong> " + esc(g) + "</p>" : "") + sourceLinesBlock(quotes) + "</li>";
+  /* Not reached steps were not yet due, so mark them with a neutral circle rather than the cross used for missed steps. */
+  var nrMark = kind === "notReached" ? "○" : "✗";
+  var nrCls = kind === "notReached" ? "db-info" : "db-bad";
+  return "<li class='db-item " + nrCls + "'><p class='db-head'><span class='predict-mark' aria-hidden='true'>" + nrMark + "</span><span><strong>" + label + ":</strong> " + esc(r[1]) + tag + "</span></p>" + extra + ca + (g ? "<p class='scn-src'><strong>Guideline step:</strong> " + esc(g) + "</p>" : "") + sourceLinesBlock(quotes) + "</li>";
 }
 function debriefEntryBody(l) {
   var k = l.o.keys || [];

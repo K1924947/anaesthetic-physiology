@@ -382,6 +382,11 @@
     render();
     startWaveforms();
     window.scrollTo({ top: 0, behavior: "smooth" });
+    var caseTitle = rootEl && rootEl.querySelector(".a2e-cpx-title");
+    if (caseTitle) {
+      caseTitle.setAttribute("tabindex", "-1");
+      try { caseTitle.focus({ preventScroll: true }); } catch (e) { caseTitle.focus(); }
+    }
   }
 
   function tickClock() {
@@ -670,6 +675,25 @@
     addLog(res.title + (res.text ? " · " + res.text.slice(0, 90) : ""), res.tone || "info");
     if (res.tone === "harm") showToast("Clinical safety alert: " + res.title);
     render();
+    if (res.tone !== "harm") revealActionFeedback(res);
+  }
+
+  /* On phones the feedback panel sits above the action list, often off screen or behind the sticky monitor. If it cannot be seen, repeat the same feedback in the toast. */
+  function revealActionFeedback(fb) {
+    if (!rootEl || !fb) return;
+    var el = rootEl.querySelector(".a2e-feedback");
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    var topLimit = 56;
+    var sticky = rootEl.querySelector(".a2e-monitor");
+    if (sticky && getComputedStyle(sticky).position === "sticky") {
+      topLimit = Math.max(topLimit, sticky.getBoundingClientRect().bottom);
+    }
+    var bottomLimit = window.innerHeight - 72;
+    var visible = r.top >= topLimit - 2 && r.bottom <= bottomLimit + 2;
+    if (visible) return;
+    var word = fb.tone === "good" ? "Done: " : fb.tone === "warn" ? "Warning: " : "";
+    showToast(word + fb.title + (fb.text ? ". " + fb.text : ""));
   }
 
   function deliverSbar() {
@@ -1730,6 +1754,27 @@
     render();
   }
 
+  /* Debrief: the student's own actions in order, taken from the in-case action log (newest first in appState.log). */
+  function renderDebriefLog() {
+    var entries = appState.log.slice().reverse();
+    if (!entries.length) return "";
+    var items = entries.map(function (e) {
+      var t = logTone(e.kind);
+      return '<li class="a2e-log-item">' +
+        '<span class="a2e-log-time">' + esc(e.t) + '</span>' +
+        '<span class="a2e-log-badge ' + t.cls + '"><span aria-hidden="true">' + t.icon + '</span> ' + t.label + '</span>' +
+        '<span class="a2e-log-text">' + esc(e.text) + '</span>' +
+      '</li>';
+    }).join("");
+    return '<div class="a2e-debrief-block a2e-debrief-log">' +
+      '<details class="a2e-debrief-log-details">' +
+        '<summary>What you did (' + entries.length + ' logged)</summary>' +
+        '<p class="a2e-log-order">In the order it happened. Times are elapsed case time (mm:ss). Compare with the checklist below, which shows what was expected.</p>' +
+        '<ol class="a2e-log-list" aria-label="Your actions in order">' + items + '</ol>' +
+      '</details>' +
+    '</div>';
+  }
+
   function renderDebrief() {
     var c = appState.caseObj;
     var sc = scoreCase();
@@ -1807,6 +1852,8 @@
         renderSparklineSvg(appState.snapshots) +
       '</div>' +
 
+      renderDebriefLog() +
+
       '<div class="a2e-debrief-block">' +
         '<h3>Granular OSCE Checklist (ABCDE, Investigations, Escalation &amp; Safety)</h3>' +
         '<div class="a2e-osce-grid">' + groupsHtml + '</div>' +
@@ -1838,8 +1885,34 @@
     if (rb) rb.focus({ preventScroll: true });
   }
 
+  /* Keep keyboard focus (and the caret in the action search) when a rerender rebuilds the case, for example the once-a-second redraw while an investigation is pending. */
+  function captureFocus() {
+    var a = document.activeElement;
+    if (!a || !rootEl || !rootEl.contains(a)) return null;
+    var key = null;
+    if (a.id) key = "#" + a.id;
+    else if (a.dataset) {
+      var names = Object.keys(a.dataset);
+      if (names.length) key = a.tagName.toLowerCase() + "[data-" + names[0].replace(/[A-Z]/g, function (m) { return "-" + m.toLowerCase(); }) + "=\"" + CSS.escape(a.dataset[names[0]]) + "\"";
+    }
+    if (!key) return null;
+    var sel = null;
+    try { if (typeof a.selectionStart === "number") sel = [a.selectionStart, a.selectionEnd]; } catch (e) {}
+    return { key: key, sel: sel };
+  }
+
+  function restoreFocus(saved) {
+    if (!saved || !rootEl) return;
+    var el = null;
+    try { el = rootEl.querySelector(saved.key); } catch (e) { return; }
+    if (!el || el.disabled) return;
+    try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    if (saved.sel && el.setSelectionRange) { try { el.setSelectionRange(saved.sel[0], saved.sel[1]); } catch (e) {} }
+  }
+
   function render() {
     if (!rootEl) return;
+    var savedFocus = captureFocus();
     if (appState.view === "chooser") {
       rootEl.innerHTML = renderChooser();
     } else if (appState.view === "active") {
@@ -1848,6 +1921,7 @@
     } else if (appState.view === "debrief") {
       rootEl.innerHTML = renderDebrief();
     }
+    restoreFocus(savedFocus);
   }
 
   function bindEvents() {
