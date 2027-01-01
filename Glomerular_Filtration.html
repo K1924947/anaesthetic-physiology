@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-ds="app">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Glomerular Filtration and Autoregulation · The Physio Lab</title>
+<meta name="description" content="Interactive glomerular filtration and renal autoregulation explorer: Starling forces along the glomerular capillary, afferent and efferent tone, autoregulation plateau, tubuloglomerular feedback and clinical scenarios.">
+<link rel="canonical" href="https://thephysiolab.co.uk/Glomerular_Filtration">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Physio Lab">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Glomerular Filtration and Autoregulation · The Physio Lab">
+<meta property="og:description" content="Explore Starling forces along the glomerular capillary, afferent and efferent arteriolar tone, renal autoregulation, tubuloglomerular feedback and clinical scenarios including NSAIDs, ACE inhibitors, SGLT2 inhibitors and hypotension.">
+<meta property="og:url" content="https://thephysiolab.co.uk/Glomerular_Filtration">
+<meta property="og:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Glomerular Filtration and Autoregulation · The Physio Lab">
+<meta name="twitter:description" content="Interactive glomerular filtration and autoregulation tool with Starling forces, myogenic and TGF toggles, clinical presets and 10 quiz questions.">
+<meta name="twitter:image" content="https://thephysiolab.co.uk/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261118">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#184A63">
+<script src="assets/boot.js?v=20270101-34"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261118">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=20261118">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourcesans3/v20/nwpStKy2OAdR1K-IwhWudF-R3w8aZQ.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/sourceserif4/v15/vEFI2_tTDB4M7-auWDN0ahZJW1gb8tc.woff2">
+
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=20261202-1">
+<link rel="stylesheet" href="assets/layout.css?v=20261215-1">
+<link rel="stylesheet" href="assets/pv-core.css?v=20261118">
+<link rel="stylesheet" href="assets/pv-tool.css?v=20261118">
+<link rel="stylesheet" href="assets/physio-tool.css?v=20261225-12">
+<link rel="stylesheet" href="assets/gfr-tool.css?v=20270101-48">
+<script src="assets/theme.js?v=20261128b"></script>
+<script src="assets/pwa.js?v=20261127" defer></script>
+<link rel="stylesheet" href="assets/ds.css?v=20270101-35">
+<script src="assets/store.js?v=20270101-33" defer></script>
+<script src="assets/app.js?v=20270101-48" defer></script>
+<script src="assets/physio-tool.js?v=20270101-2" defer></script>
+<script src="assets/gfr-tool.js?v=20270101-48" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#tool">Skip to the glomerular filtration and autoregulation tool</a>
+<div class="page page-wide page-tool">
+  <header class="site-header tool-view-header">
+    <div class="site-header-top">
+      <a class="site-mark" href="./">
+        <img class="site-logo" src="assets/logo.svg?v=20261118" width="20" height="20" alt="">
+        <span class="site-mark-name">The Physio Lab</span>
+      </a>
+      <div class="header-actions">
+        <a class="header-link" href="./#about">About</a>
+        <button type="button" id="colour-blind-toggle" class="cb-toggle" aria-pressed="false">
+          <span class="cb-switch" aria-hidden="true"></span>
+          <span class="cb-toggle-text">Colour-blind mode</span>
+        </button>
+      </div>
+    </div>
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="./">Home</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a href="renal">Renal</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">Glomerular Filtration and Autoregulation</span>
+    </nav>
+
+    <h1>Glomerular Filtration and Autoregulation</h1>
+    <p class="subtitle">Explore Starling forces along the glomerular capillary, adjust afferent and efferent arteriolar tone, test renal autoregulation and walk through clinical scenarios that drop GFR.</p>
+  </header>
+
+  <main class="pt-main">
+    <section id="tool" aria-label="Interactive glomerular filtration and autoregulation explorer">
+      <div class="test-banner" id="testBanner">
+        <span class="test-banner-icon" aria-hidden="true">?</span>
+        <div class="test-banner-copy">
+          <h2 class="test-banner-title" id="predict-label">Test yourself!</h2>
+          <p class="test-banner-tag">10 questions on Starling forces, afferent and efferent tone, autoregulation, TGF and drug-induced AKI.</p>
+        </div>
+        <p class="test-banner-score" id="testBannerScore" hidden></p>
+        <button type="button" class="test-banner-cta" id="predictToggle" role="switch" aria-checked="false" aria-pressed="false" aria-label="Start Test yourself">
+          <span class="test-cta-label">Start</span>
+        </button>
+      </div>
+
+      <div id="quizBox" class="pt-quiz" hidden></div>
+
+      <div class="gf-stack">
+        <!-- 1. Starling forces hero card -->
+        <div class="gf-card">
+          <div class="gf-card-head">
+            <h2 class="gf-card-title">Starling forces along the glomerular capillary</h2>
+            <span class="gf-badge" id="stateBadge">Baseline (Guyton &amp; Hall approx.)</span>
+          </div>
+
+          <div class="gf-formula">
+            <span class="gf-formula-eq" id="formulaLive">GFR = K<sub>f</sub> × Net Filtration Pressure</span>
+            <span class="gf-formula-note">Qualitative teaching model normalised to textbook baseline, not a patient-level prediction.</span>
+          </div>
+
+          <div class="gf-kpis" aria-live="polite">
+            <div class="gf-kpi">
+              <span class="gf-kpi-label">RPF (plasma flow)</span>
+              <span class="gf-kpi-val" id="kpiRpf">625 mL/min</span>
+              <span class="gf-kpi-delta" id="kpiRpfDelta">Baseline ~625</span>
+            </div>
+            <div class="gf-kpi">
+              <span class="gf-kpi-label">GFR</span>
+              <span class="gf-kpi-val" id="kpiGfr">125 mL/min</span>
+              <span class="gf-kpi-delta" id="kpiGfrDelta">Baseline ~125</span>
+            </div>
+            <div class="gf-kpi">
+              <span class="gf-kpi-label">Filtration fraction</span>
+              <span class="gf-kpi-val" id="kpiFf">20.0%</span>
+              <span class="gf-kpi-delta" id="kpiFfDelta">GFR / RPF (~20%)</span>
+            </div>
+            <div class="gf-kpi">
+              <span class="gf-kpi-label">Mean net pressure</span>
+              <span class="gf-kpi-val" id="kpiNfp">10.0 mmHg</span>
+              <span class="gf-kpi-delta" id="kpiNfpDelta">P_GC ~60 mmHg</span>
+            </div>
+          </div>
+
+          <div class="gf-svg-wrap">
+            <svg id="starlingSvg" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="starling-title starling-desc"></svg>
+            <p id="starling-title" class="visually-hidden">Starling forces along the glomerular capillary</p>
+            <p id="starling-desc" class="visually-hidden">Graph from the afferent end to the efferent end of the glomerular capillary showing glomerular capillary hydrostatic pressure, opposing pressures from Bowman's space and rising plasma oncotic pressure, and the shrinking net filtration pressure band.</p>
+          </div>
+
+          <div class="gf-legend" aria-label="Starling graph key">
+            <span class="gf-leg-item"><span class="gf-swatch"></span> P<sub>GC</sub> (favours filtration)</span>
+            <span class="gf-leg-item"><span class="gf-swatch gf-swatch--orange"></span> P<sub>BS</sub> + π<sub>GC</sub> (opposes filtration)</span>
+            <span class="gf-leg-item"><span class="gf-swatch gf-swatch--band"></span> Net filtration pressure (NFP)</span>
+            <span class="gf-leg-item"><span class="gf-swatch gf-swatch--magenta"></span> Bowman's pressure (P<sub>BS</sub>)</span>
+          </div>
+        </div>
+
+        <!-- 2. Clinical scenarios card -->
+        <div class="gf-card">
+          <div class="gf-card-head">
+            <h2 class="gf-card-title">Clinical scenarios</h2>
+          </div>
+          <p class="gf-card-sub">Tap a scenario to load its haemodynamic pattern and see how it shifts Starling forces and GFR.</p>
+          <div class="gf-presets" id="presetList" role="group" aria-label="Clinical scenario presets"></div>
+          <div class="gf-preset-note" id="presetNote" aria-live="polite"></div>
+        </div>
+
+        <!-- 3. Controls card -->
+        <div class="gf-card">
+          <div class="gf-card-head">
+            <h2 class="gf-card-title">Haemodynamic controls</h2>
+          </div>
+          <p class="gf-card-sub">Adjust mean arterial pressure, arteriolar tone, plasma oncotic pressure or tubular obstruction. Baseline values follow Guyton &amp; Hall (approximately P<sub>GC</sub> 60, P<sub>BS</sub> 18, π<sub>GC</sub> 28 rising to 36 mmHg).</p>
+          <div class="gf-sliders">
+            <div class="gf-slider-row">
+              <div class="gf-slider-top">
+                <label for="slMap">Mean arterial pressure (MAP)</label>
+                <span class="gf-slider-val" id="valMap">100 mmHg</span>
+              </div>
+              <input type="range" id="slMap" min="45" max="210" step="1" value="100">
+              <div class="gf-slider-hint"><span>45 (shock)</span><span>~80 to 180 autoreg.</span><span>210 mmHg</span></div>
+            </div>
+
+            <div class="gf-slider-row">
+              <div class="gf-slider-top">
+                <label for="slRa">Afferent arteriolar tone (R<sub>A</sub>)</label>
+                <span class="gf-slider-val" id="valRa">Baseline (0%)</span>
+              </div>
+              <input type="range" id="slRa" min="-40" max="100" step="2" value="0">
+              <div class="gf-slider-hint"><span>Dilated (-40%)</span><span>Baseline</span><span>Constricted (+100%)</span></div>
+            </div>
+
+            <div class="gf-slider-row">
+              <div class="gf-slider-top">
+                <label for="slRe">Efferent arteriolar tone (R<sub>E</sub>)</label>
+                <span class="gf-slider-val" id="valRe">Baseline (0%)</span>
+              </div>
+              <input type="range" id="slRe" min="-40" max="320" step="5" value="0">
+              <div class="gf-slider-hint"><span>Dilated (-40%)</span><span>Mod (+60%)</span><span>Severe (+320%)</span></div>
+            </div>
+
+            <div class="gf-slider-row">
+              <div class="gf-slider-top">
+                <label for="slPi">Arterial oncotic pressure (π<sub>A</sub>)</label>
+                <span class="gf-slider-val" id="valPi">28 mmHg</span>
+              </div>
+              <input type="range" id="slPi" min="15" max="42" step="1" value="28">
+              <div class="gf-slider-hint"><span>15 (hypoalbuminaemia)</span><span>~28</span><span>42 mmHg</span></div>
+            </div>
+
+            <div class="gf-slider-row">
+              <div class="gf-slider-top">
+                <label for="slPbs">Bowman's pressure (P<sub>BS</sub>, obstruction)</label>
+                <span class="gf-slider-val" id="valPbs">18 mmHg</span>
+              </div>
+              <input type="range" id="slPbs" min="10" max="40" step="1" value="18">
+              <div class="gf-slider-hint"><span>10</span><span>~18 baseline</span><span>40 (obstruction)</span></div>
+            </div>
+          </div>
+
+          <div class="gf-reset-row">
+            <button type="button" class="gf-btn" id="btnReset">Reset to baseline</button>
+            <span class="gf-formula-note" id="directionSummary" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <!-- 4. Autoregulation & TGF step-through card -->
+        <div class="gf-card">
+          <div class="gf-card-head">
+            <h2 class="gf-card-title">Renal autoregulation: RBF and GFR against MAP</h2>
+            <span class="gf-badge" id="autoBadge">Myogenic + TGF active</span>
+          </div>
+          <p class="gf-card-sub">Between roughly <strong>80 and 180 mmHg</strong> MAP (approximate textbook range, Guyton &amp; Hall / Vander), intrinsic afferent arteriolar adjustments keep RBF and GFR nearly constant. Switch off either mechanism to see the plateau disappear.</p>
+
+          <div class="gf-toggles" role="group" aria-label="Autoregulation mechanisms">
+            <button type="button" class="gf-toggle-btn" id="togMyo" aria-pressed="true">
+              <span class="gf-toggle-dot" aria-hidden="true"></span>
+              <span>Myogenic response: ON</span>
+            </button>
+            <button type="button" class="gf-toggle-btn" id="togTgf" aria-pressed="true">
+              <span class="gf-toggle-dot" aria-hidden="true"></span>
+              <span>Tubuloglomerular feedback (TGF): ON</span>
+            </button>
+          </div>
+
+          <div class="gf-svg-wrap">
+            <svg id="autoSvg" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="auto-title auto-desc"></svg>
+            <p id="auto-title" class="visually-hidden">Renal blood flow and GFR against mean arterial pressure</p>
+            <p id="auto-desc" class="visually-hidden">Plot of renal blood flow and glomerular filtration rate across mean arterial pressure from 45 to 210 mmHg, showing the autoregulatory plateau between approximately 80 and 180 mmHg and a vertical marker at the current MAP.</p>
+          </div>
+
+          <div class="gf-legend" aria-label="Autoregulation graph key">
+            <span class="gf-leg-item"><span class="gf-swatch"></span> GFR (mL/min, solid)</span>
+            <span class="gf-leg-item"><span class="gf-swatch gf-swatch--orange"></span> RBF (mL/min, dashed)</span>
+            <span class="gf-leg-item"><span class="gf-swatch gf-swatch--grey"></span> Passive curve (no autoregulation)</span>
+            <span class="gf-leg-item"><span class="gf-swatch gf-swatch--magenta"></span> Current MAP</span>
+          </div>
+
+          <div class="gf-tgf-box" aria-live="polite">
+            <div class="gf-tgf-head">
+              <h3 class="gf-tgf-title">Step through tubuloglomerular feedback (TGF)</h3>
+              <span class="gf-tgf-step" id="tgfStepLabel">Step 1 of 5</span>
+            </div>
+            <div class="gf-tgf-chain" id="tgfChain" aria-hidden="true"></div>
+            <p class="gf-tgf-text" id="tgfText"></p>
+            <div class="gf-tgf-actions">
+              <button type="button" class="gf-btn" id="tgfBack">Back</button>
+              <button type="button" class="gf-btn gf-btn--primary" id="tgfNext">Next step</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="revise-section" aria-labelledby="revise-heading">
+      <h2 id="revise-heading" class="revise-title">Revise this topic</h2>
+      <div class="revise-tabs" role="tablist" aria-label="Revision sections">
+        <button type="button" role="tab" id="tab-summary" aria-selected="true" aria-controls="panel-summary" tabindex="0">One-screen summary</button>
+        <button type="button" role="tab" id="tab-viva" aria-selected="false" aria-controls="panel-viva" tabindex="-1">Viva questions</button>
+        <button type="button" role="tab" id="tab-numbers" aria-selected="false" aria-controls="panel-numbers" tabindex="-1">Key numbers</button>
+      </div>
+      <div class="revise-panels">
+        <div id="panel-summary" class="revise-panel" role="tabpanel" aria-labelledby="tab-summary">
+          <div class="summary-grid">
+            <article class="card summary-card">
+              <div class="card-title">Starling forces in the glomerulus</div>
+              <ul>
+                <li><strong>GFR = K<sub>f</sub> × (P<sub>GC</sub> - P<sub>BS</sub> - π<sub>GC</sub>)</strong>, because Bowman's space oncotic pressure (π<sub>BS</sub>) is normally near zero across an intact filtration barrier.</li>
+                <li>Glomerular capillary hydrostatic pressure (<strong>P<sub>GC</sub> ≈ 60 mmHg</strong>) stays high along the capillary because the glomerulus sits between two resistance arterioles.</li>
+                <li>As protein-free filtrate leaves, plasma proteins concentrate, so <strong>π<sub>GC</sub> rises</strong> from roughly 28 mmHg at the afferent end to roughly 36 mmHg at the efferent end, shrinking net filtration pressure along the capillary.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Afferent vs efferent arteriolar tone</div>
+              <ul>
+                <li><strong>Afferent constriction</strong> raises upstream resistance: RPF falls, P<sub>GC</sub> falls and <strong>GFR falls</strong>.</li>
+                <li><strong>Moderate efferent constriction</strong> raises downstream resistance: RPF falls, P<sub>GC</sub> rises, so <strong>GFR rises modestly</strong> and <strong>filtration fraction rises</strong>.</li>
+                <li><strong>Severe efferent constriction</strong> reduces RPF so much that π<sub>GC</sub> rises steeply along the capillary, eventually causing <strong>GFR to fall</strong> below baseline.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Two intrinsic autoregulation mechanisms</div>
+              <ul>
+                <li><strong>Myogenic response:</strong> stretch of afferent arteriolar smooth muscle opens stretch-activated channels, depolarising and constricting the vessel when MAP rises.</li>
+                <li><strong>Tubuloglomerular feedback (TGF):</strong> higher GFR delivers more NaCl to the macula densa, which senses it via <strong>NKCC2</strong> and releases <strong>adenosine</strong> to constrict the afferent arteriole.</li>
+                <li>Together they keep RBF and GFR roughly flat between approximately <strong>80 and 180 mmHg</strong> MAP. Below ~80 mmHg, perfusion and GFR drop steeply.</li>
+              </ul>
+            </article>
+            <article class="card summary-card">
+              <div class="card-title">Clinical pharmacology &amp; perioperative AKI</div>
+              <ul>
+                <li><strong>NSAIDs</strong> block renal prostaglandin (PGE<sub>2</sub>/PGI<sub>2</sub>) afferent dilation; dangerous in volume depletion, CKD or heart failure.</li>
+                <li><strong>ACE inhibitors / ARBs</strong> remove angiotensin II efferent tone, dropping P<sub>GC</sub> and GFR (critical risk in bilateral renal artery stenosis).</li>
+                <li><strong>Triple whammy</strong> (diuretic + NSAID + ACEi/ARB) and <strong>intra-operative hypotension</strong> below the autoregulatory threshold are classic drivers of AKI (NICE NG148).</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div id="panel-viva" class="revise-panel" role="tabpanel" aria-labelledby="tab-viva" hidden>
+          <div class="viva-list">
+            <details class="viva-item">
+              <summary>Why does severe efferent arteriolar constriction eventually lower GFR even though it raises P_GC?</summary>
+              <div class="viva-body">
+                <p>Moderate efferent constriction dams up blood in the glomerulus, raising P<sub>GC</sub> enough to increase GFR despite lower RPF. With severe efferent constriction, however, RPF falls markedly while a high fraction of plasma is filtered early in the capillary. Plasma proteins concentrate sharply, causing π<sub>GC</sub> to shoot up and abolish net filtration pressure along the rest of the capillary, so net GFR falls.</p>
+              </div>
+            </details>
+            <details class="viva-item">
+              <summary>Why is the "triple whammy" (diuretic, NSAID and ACE inhibitor/ARB) so nephrotoxic?</summary>
+              <div class="viva-body">
+                <p>The diuretic contracts circulating volume and lowers renal perfusion pressure. Normally the kidney defends P<sub>GC</sub> by dilating the afferent arteriole with prostaglandins and constricting the efferent arteriole with angiotensin II. An NSAID blocks the afferent dilation and an ACE inhibitor or ARB blocks the efferent constriction, removing both compensatory defences at once.</p>
+              </div>
+            </details>
+            <details class="viva-item">
+              <summary>Why do SGLT2 inhibitors cause an initial dip in eGFR yet protect the kidney long-term?</summary>
+              <div class="viva-body">
+                <p>Blocking SGLT2 in the early proximal tubule reduces proximal Na+ and glucose reabsorption, sending more NaCl to the macula densa. The macula densa senses this via NKCC2 and releases adenosine, which constricts the afferent arteriole through tubuloglomerular feedback. This lowers intraglomerular pressure, producing an expected, reversible initial eGFR dip while reducing glomerular hyperfiltration injury over time.</p>
+              </div>
+            </details>
+            <details class="viva-item">
+              <summary>Why does hypotension under general anaesthesia put patients at risk of perioperative AKI?</summary>
+              <div class="viva-body">
+                <p>Once MAP drops below the lower autoregulatory limit (roughly 80 mmHg in healthy adults, and often shifted higher in chronic hypertension), afferent vasodilation is already maximal. Further falls in MAP directly reduce RBF, P<sub>GC</sub> and GFR, risking pre-renal oliguria and ischaemic acute tubular injury. NICE NG148 highlights avoiding hypovolaemia and hypotension and pausing nephrotoxic drugs during acute illness.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div id="panel-numbers" class="revise-panel" role="tabpanel" aria-labelledby="tab-numbers" hidden>
+          <div class="card numbers-card">
+            <table class="numbers-table">
+              <thead>
+                <tr>
+                  <th scope="col">Parameter</th>
+                  <th scope="col">Approximate value</th>
+                  <th scope="col">Physiological note</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Normal GFR</td><td>~125 mL/min (~180 L/day)</td><td>Healthy adult reference (Guyton &amp; Hall)</td></tr>
+                <tr><td>Renal blood flow (RBF)</td><td>~1100 mL/min (~20 to 25% of cardiac output)</td><td>Renal plasma flow (RPF) ~625 mL/min at normal haematocrit</td></tr>
+                <tr><td>Filtration fraction (FF)</td><td>~20% (GFR / RPF)</td><td>Rises with efferent constriction; falls with ACEi/ARB</td></tr>
+                <tr><td>P<sub>GC</sub> (glomerular capillary hydrostatic)</td><td>~60 mmHg</td><td>Guyton &amp; Hall approx. (~55 to 60 mmHg in Vander/Boron)</td></tr>
+                <tr><td>P<sub>BS</sub> (Bowman's space hydrostatic)</td><td>~18 mmHg</td><td>Guyton &amp; Hall approx. (~15 to 18 mmHg); rises in obstruction</td></tr>
+                <tr><td>π<sub>GC</sub> (capillary oncotic)</td><td>~28 rising to ~36 mmHg (mean ~32 mmHg)</td><td>Rises along capillary as protein-free fluid is filtered</td></tr>
+                <tr><td>Mean net filtration pressure (NFP)</td><td>~10 mmHg</td><td>~14 mmHg at afferent end falling to ~4 to 6 mmHg at efferent end</td></tr>
+                <tr><td>Filtration coefficient (K<sub>f</sub>)</td><td>~12.5 mL/min/mmHg</td><td>Product of hydraulic permeability and filtration surface area</td></tr>
+                <tr><td>Autoregulatory MAP range</td><td>~80 to ~180 mmHg</td><td>Approximate range; shifted rightward in chronic hypertension</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="gf-card gf-sources" aria-labelledby="sources-heading">
+      <h2 id="sources-heading">Sources and references</h2>
+      <ul>
+        <li>Hall JE, Hall ME. <em>Guyton and Hall Textbook of Medical Physiology</em>, 14th ed. Chapter 27 (Glomerular Filtration, Renal Blood Flow, and Their Control): approximate baseline Starling pressures (P<sub>GC</sub> ~60, P<sub>BS</sub> ~18, π<sub>GC</sub> ~28 to 36 mmHg, mean NFP ~10 mmHg, K<sub>f</sub> ~12.5 mL/min/mmHg), biphasic efferent tone curve and ~80 to 180 mmHg autoregulatory range.</li>
+        <li>Eaton DC, Pooler JP. <em>Vander's Renal Physiology</em>, 9th ed. Glomerular filtration dynamics, myogenic response and macula densa tubuloglomerular feedback.</li>
+        <li>Boron WF, Boulpaep EL. <em>Medical Physiology</em>, 3rd ed. Renal blood flow, filtration equilibrium and glomerular haemodynamics.</li>
+        <li>Barrett KE et al. <em>Ganong's Review of Medical Physiology</em>, 26th ed. Renal circulation and autoregulation.</li>
+        <li>NICE Guideline <strong>NG148</strong> (<em>Acute kidney injury: prevention, detection and management</em>): perioperative AKI risk, hypotension, hypovolaemia and temporarily stopping nephrotoxic medicines (NSAIDs, ACE inhibitors/ARBs, diuretics) during acute illness.</li>
+      </ul>
+
+      <div class="gf-review-box">
+        <h3>For anaesthetist / senior review</h3>
+        <ul>
+          <li>Verify the qualitative haemodynamic teaching model magnitudes across the 6 clinical presets (NSAIDs, ACEi/ARB, triple whammy, hypotension under anaesthesia, SGLT2 inhibitor initial eGFR dip, and urinary tract obstruction).</li>
+          <li>Confirm the perioperative AKI / hypotension note (MAP threshold below ~80 mmHg and rightward shift in chronic hypertension) aligns with current UK anaesthetic teaching and NICE NG148.</li>
+          <li>Review all 10 quiz questions and explanations for clinical and FRCA / medical-student accuracy.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-left">
+      <span class="footer-item">Dr Ed Kim<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item">The Physio Lab<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-break" aria-hidden="true"></span>
+      <span class="footer-item">Built for teaching<span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="install">Use it like an app</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="privacy">Privacy</a><span class="footer-dot" aria-hidden="true">·</span></span>
+      <span class="footer-item"><a class="footer-feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf4l2wWHzyrh2k_BOJ1YFn13PWgKmvEzHXuxePAqpYLk6wyxA/viewform?usp=publish-editor" target="_blank" rel="noopener" aria-label="Give feedback, opens Google Forms in a new tab">Give feedback</a></span>
+    </p>
+    <p class="footer-copy">© 2026 Edward Kim. All rights reserved.</p>
+  </footer>
+</div>
+</body>
+</html>

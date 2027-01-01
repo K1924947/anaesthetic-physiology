@@ -58,7 +58,8 @@
     "Airway_Ventilation": { title: "Airway, Pre-Oxygenation and Ventilation", short: "Airway & Vent", desc: "Safe apnoea time, VCV vs PCV waveforms and DAS plans", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
     "Local_Anaesthetics": { title: "Local Anaesthetics, pKa and LAST", short: "Local Anaesthetics", desc: "Unionised fraction, max dose calculator and Intralipid rescue", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
     "Capnography_Monitoring": { title: "Capnography and Monitoring", short: "Capnography", desc: "Live kPa capnograph traces, PaCO2-EtCO2 gradient and presets", icon: "syringe", section: "learn", parent: "anaesthetics", tool: 1 },
-    "Nephron_Transport": { title: "Nephron Transport and Diuretics", short: "Nephron & Diuretics", desc: "Segment transporters, cell diagrams and diuretic sites", icon: "kidney", section: "learn", parent: "renal", tool: 1 }
+    "Nephron_Transport": { title: "Nephron Transport and Diuretics", short: "Nephron & Diuretics", desc: "Segment transporters, cell diagrams and diuretic sites", icon: "kidney", section: "learn", parent: "renal", tool: 1 },
+    "Glomerular_Filtration": { title: "Glomerular Filtration and Autoregulation", short: "GFR & Autoregulation", desc: "Starling forces, afferent/efferent tone, TGF and AKI", icon: "kidney", section: "learn", parent: "renal", tool: 1 }
   };
   var TABS = [
     { id: "home", label: "Home", href: "./", icon: "home" },
@@ -1292,7 +1293,8 @@
     "Lung_Mechanics", "Control_Of_Breathing",
     "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade",
     "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring",
-    "Nephron_Transport"
+    "Nephron_Transport",
+    "Glomerular_Filtration"
   ];
 
   function readJsonLS(key, fallback) {
@@ -1566,6 +1568,7 @@
     { title: "Airway, Pre-Oxygenation and Ventilation", sub: "Safe apnoea time, THRIVE, VCV vs PCV waveforms and DAS Plan A to D", href: "Airway_Ventilation", cat: "Learn", badge: "Learn", kw: "airway pre-oxygenation preoxygenation ventilation safe apnoea thrive vcv pcv waveforms compliance resistance peep das 2015 2025 plan a b c d" },
     { title: "Local Anaesthetics, pKa and LAST", sub: "Henderson-Hasselbalch unionised curve, BNF max dose calculator and AoA Intralipid rescue", href: "Local_Anaesthetics", cat: "Learn", badge: "Learn", kw: "local anaesthetics pka last toxicity intralipid lipid rescue aoa 2023 henderson-hasselbalch unionised lidocaine bupivacaine levobupivacaine ropivacaine prilocaine max dose methaemoglobinaemia" },
     { title: "Nephron Transport and Diuretics", sub: "Segment transporters, cell diagrams, diuretic sites and compare mode", href: "Nephron_Transport", cat: "Learn", badge: "Learn", kw: "nephron renal kidney pct tal dct collecting duct nkcc2 ncc enac romk sglt2 nhe3 aqp2 pendrin furosemide bumetanide bendroflumethiazide indapamide amiloride spironolactone eplerenone acetazolamide mannitol dapagliflozin empagliflozin tolvaptan desmopressin diuretics" },
+    { title: "Glomerular Filtration and Autoregulation", sub: "Starling forces, afferent and efferent tone, myogenic and TGF autoregulation, AKI scenarios", href: "Glomerular_Filtration", cat: "Learn", badge: "Learn", kw: "gfr glomerular filtration autoregulation starling forces oncotic hydrostatic bowman afferent efferent rpf rbf filtration fraction myogenic tgf tubuloglomerular feedback macula densa adenosine nsaid ace inhibitor arb triple whammy hypotension anaesthesia perioperative aki sglt2 obstruction" },
     { title: "Capnography and Monitoring", sub: "Live kPa capnograph across 9 presets, PaCO2-EtCO2 gradient and spot-the-trace quiz", href: "Capnography_Monitoring", cat: "Learn", badge: "Learn", kw: "capnography monitoring etco2 paco2 gradient kpa shark fin bronchospasm oesophageal intubation disconnection rebreathing curare cleft rosc malignant hyperthermia pe" },
 
     /* Practise modules */
@@ -2126,7 +2129,7 @@
     cardiac: ["ECG_Basics", "ECG_Conduction", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Arterial_Waveform", "HF_Notes", "MI_Timeline"],
     respiratory: ["ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery", "Lung_Mechanics", "Control_Of_Breathing"],
     anaesthetics: ["Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade", "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring"],
-    renal: ["Nephron_Transport"]
+    renal: ["Nephron_Transport", "Glomerular_Filtration"]
   };
   function pillCount(map, catalog) {
     var n = 0;
@@ -2198,7 +2201,7 @@
   var REVIEW_QUIZ_SLUGS = ["Arterial_Waveform", "HF_Notes", "MI_Timeline", "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery",
     "Lung_Mechanics", "Control_Of_Breathing", "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade",
     "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring",
-    "ECG_Basics", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Nephron_Transport"];
+    "ECG_Basics", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Nephron_Transport", "Glomerular_Filtration"];
   function readGoal() {
     var g = Number(get(GOAL_KEY, GOAL_DEFAULT));
     return g >= 1 && g <= 7 ? Math.round(g) : GOAL_DEFAULT;
