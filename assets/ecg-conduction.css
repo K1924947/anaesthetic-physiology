@@ -156,3 +156,28 @@
 @media (max-width: 699px) {
   #ecgcNLeads { min-width: 44px; }
 }
+
+/* Friday sweep: phone tap targets also on phones held sideways (wider than 639 px). */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .ecgc-tabs { gap: 6px; border: 0; border-radius: 0; flex-wrap: wrap; overflow: visible; }
+  .ecgc-tab { padding: 6px 10px; min-height: 44px; border: 1px solid var(--text); border-radius: 8px; }
+  .ecgc-tab + .ecgc-tab { border-left: 1px solid var(--text); }
+  .ecgc-lead-head { height: auto; min-height: 44px; }
+  .ecgc-lead-head select, html.app-frame .ecgc-lead .ecgc-lead-head select { height: 44px; min-height: 44px; min-width: 52px; font-size: 14px; }
+  .ecgc-extras summary { padding: 12px 0; line-height: 20px; min-height: 44px; box-sizing: border-box; }
+  .ecgc-btn, .ecgc-cond-btn, .ecgc select { min-height: 44px; }
+  #ecgcNLeads { min-width: 44px; }
+}
+
+/* Friday sweep: on phones the lead note is right aligned and was cut off at its
+   start (ellipsis only marks the end). Let it wrap onto a second line instead. */
+@media (max-width: 639px) {
+  .ecgc-lead-head { flex-wrap: wrap; white-space: normal; }
+  .ecgc-lead-head .ecgc-lead-note { white-space: normal; overflow: visible; text-overflow: clip; text-align: right; }
+}
+
+/* Friday sweep: key symbols and the caption arrow reach 4.5:1 contrast. */
+.ecgc .k-slow { color: #B35200; }
+html[data-scheme="dark"] .page-ecgc .k-slow { color: #E0701A; }
+html[data-scheme="dark"] .page-ecgc .k-fast { color: #4A9BE0; }
+html[data-scheme="dark"] .page-ecgc .ecgc-rule-arrow { color: #E0509F; }

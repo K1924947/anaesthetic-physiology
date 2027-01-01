@@ -1360,3 +1360,20 @@ html[data-scheme="dark"] .wg-track { stroke: #2A3A4C; }
 .rq-chip { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font-family: var(--font-sans); font-size: 15px; font-weight: 700; cursor: pointer; }
 .rq-chip[aria-pressed="true"] { border-color: var(--primary); background: var(--chip-bg, #E8EEF0); box-shadow: inset 0 -3px 0 var(--primary); }
 .rq-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Friday sweep: phones held sideways are wider than 720 px, so repeat the phone
+   44 px tap targets for landscape touch screens with a short viewport. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  html.app-frame .page-tool .try-btn,
+  html.app-frame .page-tool .tool-btn,
+  html.app-frame .page-tool .ecgc-btn,
+  html.app-frame .page-tool .phase-btn,
+  html.app-frame .page-tool .mm-btn,
+  html.app-frame .page-tool .test-banner-cta,
+  html.app-frame .page-tool .seg button,
+  html.app-frame .page-tool .revise-tabs [role="tab"],
+  html.app-frame .page-tool .lead-btn,
+  html.app-frame .page-tool select,
+  html.app-frame .page-tool input[type="range"] {
+    min-height: 44px;
+  }
+}
