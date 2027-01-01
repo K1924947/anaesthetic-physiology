@@ -100,7 +100,7 @@
           </div>
 
           <div class="gf-formula">
-            <span class="gf-formula-eq" id="formulaLive">GFR = K<sub>f</sub> × Net Filtration Pressure</span>
+            <span class="gf-formula-eq" id="formulaLive">GFR = Kf × net filtration pressure</span>
             <span class="gf-formula-note">Qualitative teaching model normalised to textbook baseline, not a patient-level prediction.</span>
           </div>
 
@@ -123,7 +123,7 @@
             <div class="gf-kpi">
               <span class="gf-kpi-label">Mean net pressure</span>
               <span class="gf-kpi-val" id="kpiNfp">10.0 mmHg</span>
-              <span class="gf-kpi-delta" id="kpiNfpDelta">P_GC ~60 mmHg</span>
+              <span class="gf-kpi-delta" id="kpiNfpDelta">PGC ~60 mmHg</span>
             </div>
           </div>
 
@@ -134,10 +134,10 @@
           </div>
 
           <div class="gf-legend" aria-label="Starling graph key">
-            <span class="gf-leg-item"><span class="gf-swatch"></span> P<sub>GC</sub> (favours filtration)</span>
-            <span class="gf-leg-item"><span class="gf-swatch gf-swatch--orange"></span> P<sub>BS</sub> + π<sub>GC</sub> (opposes filtration)</span>
-            <span class="gf-leg-item"><span class="gf-swatch gf-swatch--band"></span> Net filtration pressure (NFP)</span>
-            <span class="gf-leg-item"><span class="gf-swatch gf-swatch--magenta"></span> Bowman's pressure (P<sub>BS</sub>)</span>
+            <span class="gf-leg-item"><span class="gf-swatch"></span><span>Glomerular capillary pressure (PGC)</span></span>
+            <span class="gf-leg-item"><span class="gf-swatch gf-swatch--orange"></span><span>Opposing pressure (PBS + πGC)</span></span>
+            <span class="gf-leg-item"><span class="gf-swatch gf-swatch--band"></span><span>Net filtration pressure (NFP)</span></span>
+            <span class="gf-leg-item"><span class="gf-swatch gf-swatch--magenta"></span><span>Bowman's pressure (PBS)</span></span>
           </div>
         </div>
 
@@ -156,7 +156,7 @@
           <div class="gf-card-head">
             <h2 class="gf-card-title">Haemodynamic controls</h2>
           </div>
-          <p class="gf-card-sub">Adjust mean arterial pressure, arteriolar tone, plasma oncotic pressure or tubular obstruction. Baseline values follow Guyton &amp; Hall (approximately P<sub>GC</sub> 60, P<sub>BS</sub> 18, π<sub>GC</sub> 28 rising to 36 mmHg).</p>
+          <p class="gf-card-sub">Adjust mean arterial pressure, arteriolar tone, plasma oncotic pressure or tubular obstruction. Baseline values follow Guyton &amp; Hall (approximately PGC 60, PBS 18, πGC 28 rising to 36 mmHg).</p>
           <div class="gf-sliders">
             <div class="gf-slider-row">
               <div class="gf-slider-top">
@@ -169,7 +169,7 @@
 
             <div class="gf-slider-row">
               <div class="gf-slider-top">
-                <label for="slRa">Afferent arteriolar tone (R<sub>A</sub>)</label>
+                <label for="slRa">Afferent arteriolar tone (RA)</label>
                 <span class="gf-slider-val" id="valRa">Baseline (0%)</span>
               </div>
               <input type="range" id="slRa" min="-40" max="100" step="2" value="0">
@@ -178,7 +178,7 @@
 
             <div class="gf-slider-row">
               <div class="gf-slider-top">
-                <label for="slRe">Efferent arteriolar tone (R<sub>E</sub>)</label>
+                <label for="slRe">Efferent arteriolar tone (RE)</label>
                 <span class="gf-slider-val" id="valRe">Baseline (0%)</span>
               </div>
               <input type="range" id="slRe" min="-40" max="320" step="5" value="0">
@@ -187,7 +187,7 @@
 
             <div class="gf-slider-row">
               <div class="gf-slider-top">
-                <label for="slPi">Arterial oncotic pressure (π<sub>A</sub>)</label>
+                <label for="slPi">Arterial oncotic pressure (πA)</label>
                 <span class="gf-slider-val" id="valPi">28 mmHg</span>
               </div>
               <input type="range" id="slPi" min="15" max="42" step="1" value="28">
@@ -196,7 +196,7 @@
 
             <div class="gf-slider-row">
               <div class="gf-slider-top">
-                <label for="slPbs">Bowman's pressure (P<sub>BS</sub>, obstruction)</label>
+                <label for="slPbs">Bowman's pressure (PBS, obstruction)</label>
                 <span class="gf-slider-val" id="valPbs">18 mmHg</span>
               </div>
               <input type="range" id="slPbs" min="10" max="40" step="1" value="18">
@@ -271,17 +271,17 @@
             <article class="card summary-card">
               <div class="card-title">Starling forces in the glomerulus</div>
               <ul>
-                <li><strong>GFR = K<sub>f</sub> × (P<sub>GC</sub> - P<sub>BS</sub> - π<sub>GC</sub>)</strong>, because Bowman's space oncotic pressure (π<sub>BS</sub>) is normally near zero across an intact filtration barrier.</li>
-                <li>Glomerular capillary hydrostatic pressure (<strong>P<sub>GC</sub> ≈ 60 mmHg</strong>) stays high along the capillary because the glomerulus sits between two resistance arterioles.</li>
-                <li>As protein-free filtrate leaves, plasma proteins concentrate, so <strong>π<sub>GC</sub> rises</strong> from roughly 28 mmHg at the afferent end to roughly 36 mmHg at the efferent end, shrinking net filtration pressure along the capillary.</li>
+                <li><strong>GFR = Kf × (PGC - PBS - πGC)</strong>, because Bowman's space oncotic pressure (πBS) is normally near zero across an intact filtration barrier.</li>
+                <li>Glomerular capillary hydrostatic pressure (<strong>PGC ≈ 60 mmHg</strong>) stays high along the capillary because the glomerulus sits between two resistance arterioles.</li>
+                <li>As protein-free filtrate leaves, plasma proteins concentrate, so <strong>πGC rises</strong> from roughly 28 mmHg at the afferent end to roughly 36 mmHg at the efferent end, shrinking net filtration pressure along the capillary.</li>
               </ul>
             </article>
             <article class="card summary-card">
               <div class="card-title">Afferent vs efferent arteriolar tone</div>
               <ul>
-                <li><strong>Afferent constriction</strong> raises upstream resistance: RPF falls, P<sub>GC</sub> falls and <strong>GFR falls</strong>.</li>
-                <li><strong>Moderate efferent constriction</strong> raises downstream resistance: RPF falls, P<sub>GC</sub> rises, so <strong>GFR rises modestly</strong> and <strong>filtration fraction rises</strong>.</li>
-                <li><strong>Severe efferent constriction</strong> reduces RPF so much that π<sub>GC</sub> rises steeply along the capillary, eventually causing <strong>GFR to fall</strong> below baseline.</li>
+                <li><strong>Afferent constriction</strong> raises upstream resistance: RPF falls, PGC falls and <strong>GFR falls</strong>.</li>
+                <li><strong>Moderate efferent constriction</strong> raises downstream resistance: RPF falls, PGC rises, so <strong>GFR rises modestly</strong> and <strong>filtration fraction rises</strong>.</li>
+                <li><strong>Severe efferent constriction</strong> reduces RPF so much that πGC rises steeply along the capillary, eventually causing <strong>GFR to fall</strong> below baseline.</li>
               </ul>
             </article>
             <article class="card summary-card">
@@ -296,7 +296,7 @@
               <div class="card-title">Clinical pharmacology &amp; perioperative AKI</div>
               <ul>
                 <li><strong>NSAIDs</strong> block renal prostaglandin (PGE<sub>2</sub>/PGI<sub>2</sub>) afferent dilation; dangerous in volume depletion, CKD or heart failure.</li>
-                <li><strong>ACE inhibitors / ARBs</strong> remove angiotensin II efferent tone, dropping P<sub>GC</sub> and GFR (critical risk in bilateral renal artery stenosis).</li>
+                <li><strong>ACE inhibitors / ARBs</strong> remove angiotensin II efferent tone, dropping PGC and GFR (critical risk in bilateral renal artery stenosis).</li>
                 <li><strong>Triple whammy</strong> (diuretic + NSAID + ACEi/ARB) and <strong>intra-operative hypotension</strong> below the autoregulatory threshold are classic drivers of AKI (NICE NG148).</li>
               </ul>
             </article>
@@ -306,15 +306,15 @@
         <div id="panel-viva" class="revise-panel" role="tabpanel" aria-labelledby="tab-viva" hidden>
           <div class="viva-list">
             <details class="viva-item">
-              <summary>Why does severe efferent arteriolar constriction eventually lower GFR even though it raises P_GC?</summary>
+              <summary>Why does severe efferent arteriolar constriction eventually lower GFR even though it raises PGC?</summary>
               <div class="viva-body">
-                <p>Moderate efferent constriction dams up blood in the glomerulus, raising P<sub>GC</sub> enough to increase GFR despite lower RPF. With severe efferent constriction, however, RPF falls markedly while a high fraction of plasma is filtered early in the capillary. Plasma proteins concentrate sharply, causing π<sub>GC</sub> to shoot up and abolish net filtration pressure along the rest of the capillary, so net GFR falls.</p>
+                <p>Moderate efferent constriction dams up blood in the glomerulus, raising PGC enough to increase GFR despite lower RPF. With severe efferent constriction, however, RPF falls markedly while a high fraction of plasma is filtered early in the capillary. Plasma proteins concentrate sharply, causing πGC to shoot up and abolish net filtration pressure along the rest of the capillary, so net GFR falls.</p>
               </div>
             </details>
             <details class="viva-item">
               <summary>Why is the "triple whammy" (diuretic, NSAID and ACE inhibitor/ARB) so nephrotoxic?</summary>
               <div class="viva-body">
-                <p>The diuretic contracts circulating volume and lowers renal perfusion pressure. Normally the kidney defends P<sub>GC</sub> by dilating the afferent arteriole with prostaglandins and constricting the efferent arteriole with angiotensin II. An NSAID blocks the afferent dilation and an ACE inhibitor or ARB blocks the efferent constriction, removing both compensatory defences at once.</p>
+                <p>The diuretic contracts circulating volume and lowers renal perfusion pressure. Normally the kidney defends PGC by dilating the afferent arteriole with prostaglandins and constricting the efferent arteriole with angiotensin II. An NSAID blocks the afferent dilation and an ACE inhibitor or ARB blocks the efferent constriction, removing both compensatory defences at once.</p>
               </div>
             </details>
             <details class="viva-item">
@@ -326,7 +326,7 @@
             <details class="viva-item">
               <summary>Why does hypotension under general anaesthesia put patients at risk of perioperative AKI?</summary>
               <div class="viva-body">
-                <p>Once MAP drops below the lower autoregulatory limit (roughly 80 mmHg in healthy adults, and often shifted higher in chronic hypertension), afferent vasodilation is already maximal. Further falls in MAP directly reduce RBF, P<sub>GC</sub> and GFR, risking pre-renal oliguria and ischaemic acute tubular injury. NICE NG148 highlights avoiding hypovolaemia and hypotension and pausing nephrotoxic drugs during acute illness.</p>
+                <p>Once MAP drops below the lower autoregulatory limit (roughly 80 mmHg in healthy adults, and often shifted higher in chronic hypertension), afferent vasodilation is already maximal. Further falls in MAP directly reduce RBF, PGC and GFR, risking pre-renal oliguria and ischaemic acute tubular injury. NICE NG148 highlights avoiding hypovolaemia and hypotension and pausing nephrotoxic drugs during acute illness.</p>
               </div>
             </details>
           </div>
@@ -346,11 +346,11 @@
                 <tr><td>Normal GFR</td><td>~125 mL/min (~180 L/day)</td><td>Healthy adult reference (Guyton &amp; Hall)</td></tr>
                 <tr><td>Renal blood flow (RBF)</td><td>~1100 mL/min (~20 to 25% of cardiac output)</td><td>Renal plasma flow (RPF) ~625 mL/min at normal haematocrit</td></tr>
                 <tr><td>Filtration fraction (FF)</td><td>~20% (GFR / RPF)</td><td>Rises with efferent constriction; falls with ACEi/ARB</td></tr>
-                <tr><td>P<sub>GC</sub> (glomerular capillary hydrostatic)</td><td>~60 mmHg</td><td>Guyton &amp; Hall approx. (~55 to 60 mmHg in Vander/Boron)</td></tr>
-                <tr><td>P<sub>BS</sub> (Bowman's space hydrostatic)</td><td>~18 mmHg</td><td>Guyton &amp; Hall approx. (~15 to 18 mmHg); rises in obstruction</td></tr>
-                <tr><td>π<sub>GC</sub> (capillary oncotic)</td><td>~28 rising to ~36 mmHg (mean ~32 mmHg)</td><td>Rises along capillary as protein-free fluid is filtered</td></tr>
+                <tr><td>PGC (glomerular capillary hydrostatic)</td><td>~60 mmHg</td><td>Guyton &amp; Hall approx. (~55 to 60 mmHg in Vander/Boron)</td></tr>
+                <tr><td>PBS (Bowman's space hydrostatic)</td><td>~18 mmHg</td><td>Guyton &amp; Hall approx. (~15 to 18 mmHg); rises in obstruction</td></tr>
+                <tr><td>πGC (capillary oncotic)</td><td>~28 rising to ~36 mmHg (mean ~32 mmHg)</td><td>Rises along capillary as protein-free fluid is filtered</td></tr>
                 <tr><td>Mean net filtration pressure (NFP)</td><td>~10 mmHg</td><td>~14 mmHg at afferent end falling to ~4 to 6 mmHg at efferent end</td></tr>
-                <tr><td>Filtration coefficient (K<sub>f</sub>)</td><td>~12.5 mL/min/mmHg</td><td>Product of hydraulic permeability and filtration surface area</td></tr>
+                <tr><td>Filtration coefficient (Kf)</td><td>~12.5 mL/min/mmHg</td><td>Product of hydraulic permeability and filtration surface area</td></tr>
                 <tr><td>Autoregulatory MAP range</td><td>~80 to ~180 mmHg</td><td>Approximate range; shifted rightward in chronic hypertension</td></tr>
               </tbody>
             </table>
@@ -362,7 +362,7 @@
     <section class="gf-card gf-sources" aria-labelledby="sources-heading">
       <h2 id="sources-heading">Sources and references</h2>
       <ul>
-        <li>Hall JE, Hall ME. <em>Guyton and Hall Textbook of Medical Physiology</em>, 14th ed. Chapter 27 (Glomerular Filtration, Renal Blood Flow, and Their Control): approximate baseline Starling pressures (P<sub>GC</sub> ~60, P<sub>BS</sub> ~18, π<sub>GC</sub> ~28 to 36 mmHg, mean NFP ~10 mmHg, K<sub>f</sub> ~12.5 mL/min/mmHg), biphasic efferent tone curve and ~80 to 180 mmHg autoregulatory range.</li>
+        <li>Hall JE, Hall ME. <em>Guyton and Hall Textbook of Medical Physiology</em>, 14th ed. Chapter 27 (Glomerular Filtration, Renal Blood Flow, and Their Control): approximate baseline Starling pressures (PGC ~60, PBS ~18, πGC ~28 to 36 mmHg, mean NFP ~10 mmHg, Kf ~12.5 mL/min/mmHg), biphasic efferent tone curve and ~80 to 180 mmHg autoregulatory range.</li>
         <li>Eaton DC, Pooler JP. <em>Vander's Renal Physiology</em>, 9th ed. Glomerular filtration dynamics, myogenic response and macula densa tubuloglomerular feedback.</li>
         <li>Boron WF, Boulpaep EL. <em>Medical Physiology</em>, 3rd ed. Renal blood flow, filtration equilibrium and glomerular haemodynamics.</li>
         <li>Barrett KE et al. <em>Ganong's Review of Medical Physiology</em>, 26th ed. Renal circulation and autoregulation.</li>
