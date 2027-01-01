@@ -2080,7 +2080,7 @@
   function buildReviewQueue() {
     var host = $("progReview");
     if (!host) return;
-    function quizLink(e) { return esc(e.slug) + "?quiz=1"; }
+    function quizLink(e) { return esc(e.slug); }
     function paint() {
       var openAll = reviewItems(true), all = reviewItems(false), st = reviewState, html = "";
       if (st.filter !== "all" && !openAll.some(function (e) { return systemOfSlug(e.slug) === st.filter; })) st.filter = "all";
