@@ -2095,7 +2095,7 @@
         '<span class="hn-title">' + esc(title) + '</span>' + (last.at ? '<span class="hn-sub">Opened ' + esc(relDay(last.at)) + '</span>' : '') +
         '<span class="hn-go" aria-hidden="true">Continue \u2192</span></a>';
     }
-    html += '<a class="hn-card hn-card--review" href="progress#progReviewSec"><span class="hn-kind">Review missed questions</span>' +
+    html += '<a class="hn-card hn-card--review" href="progress#progReviewSec">' + (SLUG === "practise" ? "" : '<span class="hn-kind">Review missed questions</span>') + '' +
       '<span class="hn-title">' + esc(rc.title) + '</span>' +
       '<span class="hn-sub">' + esc(rc.sub) + '</span>' +
       '<span class="hn-go" aria-hidden="true">' + rc.go + '</span></a>';
