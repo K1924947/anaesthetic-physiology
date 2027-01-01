@@ -2242,7 +2242,7 @@
       if (!any) { el.hidden = true; return; }
       var bits = [];
       bits.push(st.current > 0 ? "You are on a " + st.current + " day streak" + (st.activeToday ? "" : ", and today is still open") + "." : "No streak yet. One activity today starts one.");
-      bits.push("This week: " + wk + " of your " + goal + " day weekly goal" + (wk >= goal ? " (goal met)" : "") + ".");
+      bits.push("This week: " + wk + " of your weekly goal of " + goal + (goal === 1 ? " day" : " days") + (wk >= goal ? " (goal met)" : "") + ".");
       el.textContent = "Welcome back. " + bits.join(" ");
       el.hidden = false;
     }
