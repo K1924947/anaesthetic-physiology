@@ -2076,13 +2076,15 @@
   }
 
   /* Review session state lives only while the Progress page is open. */
-  var reviewState = { queue: null, pos: 0, picked: null, revealed: false, right: 0, answered: 0 };
+  var reviewState = { queue: null, pos: 0, picked: null, revealed: false, right: 0, answered: 0, filter: "all", showAll: false };
   function buildReviewQueue() {
     var host = $("progReview");
     if (!host) return;
     function quizLink(e) { return esc(e.slug) + "?quiz=1"; }
     function paint() {
-      var open = reviewItems(true), all = reviewItems(false), st = reviewState, html = "";
+      var openAll = reviewItems(true), all = reviewItems(false), st = reviewState, html = "";
+      if (st.filter !== "all" && !openAll.some(function (e) { return systemOfSlug(e.slug) === st.filter; })) st.filter = "all";
+      var open = st.filter === "all" ? openAll : openAll.filter(function (e) { return systemOfSlug(e.slug) === st.filter; });
       if (st.queue) {
         if (st.pos >= st.queue.length) {
           html = '<div class="rq-card rq-done"><p class="rq-title">Review finished</p>' +
@@ -2123,13 +2125,20 @@
       if (!open.length) {
         html = '<p class="rq-empty">' + (all.length ? "\u2713 All caught up. No missed questions are waiting for review." : "No missed questions yet. When you get a question wrong in a study quiz, it is saved here so you can review it later.") + "</p>";
       } else {
-        html = '<p class="rq-sub">' + open.length + (open.length === 1 ? " question" : " questions") + ' to review. Answer each one again; a correct answer clears it from the queue.</p>' +
+        var sysKeys = ["cardiac", "respiratory", "anaesthetics"].filter(function (k) { return openAll.some(function (e) { return systemOfSlug(e.slug) === k; }); });
+        var chips = sysKeys.length > 1 ? '<div class="rq-filters" role="group" aria-label="Filter review questions by system">' +
+          [["all", "All"]].concat(sysKeys.map(function (k) { return [k, HUB_SYSTEMS[k]]; })).map(function (f) {
+            var n = f[0] === "all" ? openAll.length : openAll.filter(function (e) { return systemOfSlug(e.slug) === f[0]; }).length;
+            return '<button type="button" class="rq-chip" data-rq="filter" data-sys="' + f[0] + '" aria-pressed="' + (st.filter === f[0] ? "true" : "false") + '">' + (st.filter === f[0] ? "\u2713 " : "") + esc(f[1]) + " (" + n + ")</button>";
+          }).join("") + "</div>" : "";
+        var limit = st.showAll ? open.length : 5;
+        html = chips + '<p class="rq-sub">' + open.length + (open.length === 1 ? " question" : " questions") + ' to review. Answer each one again; a correct answer clears it from the queue.</p>' +
           '<div class="rq-actions"><button type="button" class="ds-btn ds-btn--primary rq-btn" data-rq="start">Start review (' + open.length + ")</button></div>" +
-          '<ul class="rq-list" role="list">' + open.slice(0, 5).map(function (e) {
+          '<ul class="rq-list" role="list">' + open.slice(0, limit).map(function (e) {
             return '<li class="rq-item"><span class="rq-item-topic">' + esc(e.title || e.slug) + (Number(e.wrong) > 1 ? ' \u00b7 missed ' + Number(e.wrong) + " times" : "") + '</span><span class="rq-item-q">' + esc(e.prompt) + "</span></li>";
-          }).join("") + "</ul>" + (open.length > 5 ? '<p class="rq-sub">And ' + (open.length - 5) + " more.</p>" : "");
+          }).join("") + "</ul>" + (open.length > 5 ? (st.showAll ? '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="fewer">Show fewer</button></div>' : '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="more">Show all ' + open.length + " questions</button></div>") : "");
       }
-      html += '<p class="ds-small rq-note">Saved on this device from the study quizzes on Arterial Waveform, HF Notes, MI Timeline, ABG and Acid-Base, Spirometry, V/Q and Oxygen Delivery, Lung Mechanics, Control of Breathing, Inhalational Agents and MAC, IV Kinetics and CSHT, Neuromuscular Blockade, Airway and Ventilation, Local Anaesthetics, and Capnography and Monitoring.</p>';
+      html += '<p class="ds-small rq-note">Saved on this device from these study quizzes: Arterial Waveform, HF Notes, MI Timeline, ABG and Acid-Base, Spirometry, V/Q and Oxygen Delivery, Lung Mechanics, Control of Breathing, Inhalational Agents and MAC, IV Kinetics and CSHT, Neuromuscular Blockade, Airway and Ventilation, Local Anaesthetics, and Capnography and Monitoring. Questions that depend on a chart or trace are shown as text only, so open the tool to see it.</p>';
       host.innerHTML = html;
     }
     function saveResult(e, correct) {
@@ -2154,8 +2163,12 @@
       } else if (act === "reveal") { st.revealed = true; }
       else if (act === "next") { st.pos++; st.picked = null; st.revealed = false; }
       else if (act === "back") { st.queue = null; }
+      else if (act === "filter") { st.filter = b.getAttribute("data-sys") || "all"; }
+      else if (act === "more") { st.showAll = true; }
+      else if (act === "fewer") { st.showAll = false; }
       paint();
       var focus = host.querySelector(".rq-prompt, .rq-title, [data-rq='start']");
+      if (act === "filter") focus = host.querySelector('.rq-chip[data-sys="' + st.filter + '"]');
       if (focus && act !== "pick" && act !== "reveal") { focus.setAttribute("tabindex", "-1"); try { focus.focus({ preventScroll: true }); } catch (x) {} }
     });
     window.addEventListener("storage", function () { if (!reviewState.queue) paint(); });

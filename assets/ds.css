@@ -1356,3 +1356,7 @@ html[data-scheme="dark"] .wg-track { stroke: #2A3A4C; }
 .hub-sys-progress__review { margin: 4px 0 0; }
 .hub-sys-progress__review .ds-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 #learnStudySec .ha-next { margin-top: 8px; }
+.rq-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.rq-chip { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font-family: var(--font-sans); font-size: 15px; font-weight: 700; cursor: pointer; }
+.rq-chip[aria-pressed="true"] { border-color: var(--primary); background: var(--chip-bg, #E8EEF0); box-shadow: inset 0 -3px 0 var(--primary); }
+.rq-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
