@@ -304,8 +304,8 @@
       fill: "var(--text)", "font-family": "var(--font-sans)", "font-size": fs, "font-weight": 700
     }, phLbl);
     svg.appendChild(phText);
-    if (!compact) {
-      /* Desktop: keep the patient pH pill clear of the PaCO2 isobar label pills (e.g. high HCO3- with low PaCO2 puts it on "5.3 kPa (normal)") */
+    {
+      /* Keep the patient pH pill clear of the PaCO2 isobar label pills (e.g. high HCO3- with low PaCO2 puts it on "5.3 kPa (normal)"; on phones, low PaCO2 puts it on "PaCO2 3.0 kPa", S-342) */
       var pill = phText.previousSibling;
       var pb = pill.getBBox();
       var hit = isoLabels.some(function (L) {
@@ -316,6 +316,7 @@
       });
       if (hit) {
         var dy = (py + 16 + fs) - ly;
+        if (ly + dy > H - padB - 4) dy = (py - 18) - ly;
         [pill, phText].forEach(function (n) {
           n.setAttribute("y", Number(n.getAttribute("y")) + dy);
         });

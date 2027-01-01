@@ -426,7 +426,7 @@ function buildPhases() {
     { key: 'sep', step: 'Septum', at: Math.round(qrsOn - 6), from: sepStart, to: sepEnd,
       title: 'Start of QRS: the septum',
       text: 'The septum depolarises first, from left to right, so the small early arrow points right. Left-sided leads such as I and V6 show a small q wave.' },
-    { key: 'main', step: 'Ventricles (QRS)', at: Math.round(qrsOn + 40), from: sepEnd, to: qrsOff,
+    { key: 'main', step: 'Ventricles (QRS)', at: Math.round(qrsOn + 22), from: sepEnd, to: qrsOff,
       title: 'QRS: the ventricles depolarise',
       text: 'Purkinje fibres (blue) carry the impulse fast over the inner walls; the muscle then depolarises slowly, cell to cell, from the inner wall outwards (orange hatching). The big arrow points down and left, towards II, and its shadow on the lead (striped bar) is long, so II shows a tall R wave.' },
     { key: 'ST', step: 'ST segment', at: Math.round((qrsOff + tOn) / 2), from: qrsOff, to: tOn,
@@ -3332,7 +3332,7 @@ function describeLead() {
   if (mag <= VEC_HIDE) rel = "The heart's electrical vector is about zero at this moment, so the arrow is hidden.";
   else if (L.type === 'limb') {
     const ang = Math.round(Math.acos(Math.max(-1, Math.min(1, dot(D, L.dir) / (mag || 1)))) / DEG);
-    rel = ang < 60 ? "The heart's electrical vector points towards the + pole (" + ang + "\u00b0), so the trace goes up." : ang > 120 ? "The heart's electrical vector points away from the + pole (" + ang + "\u00b0), so the trace goes down." : "The heart's electrical vector is nearly at right angles to this lead (" + ang + "\u00b0), so the deflection is small.";
+    rel = ang < 60 ? "The heart's electrical vector points towards the + pole (" + ang + "\u00b0), so the trace goes up." : ang < 75 ? "The heart's electrical vector points partly towards the + pole (" + ang + "\u00b0), so the trace goes up." : ang > 120 ? "The heart's electrical vector points away from the + pole (" + ang + "\u00b0), so the trace goes down." : ang > 105 ? "The heart's electrical vector points partly away from the + pole (" + ang + "\u00b0), so the trace goes down." : "The heart's electrical vector is nearly at right angles to this lead (" + ang + "\u00b0), so the deflection is small.";
   } else if (phaseAt(state.t).key === 'T') {
     rel = v > 0 ? 'Recovery is moving away from this electrode, so the trace goes up.' : 'Recovery is moving towards this electrode, so the trace goes down.';
   } else rel = v > 0 ? 'Activity is heading towards this electrode, so the trace goes up.' : 'Activity is heading away from this electrode, so the trace goes down.';

@@ -677,3 +677,61 @@ body.ecg3d-fs-fallback #tool .lead-closeup-gain {
 @media (max-width: 699px) {
   .page-ecg3d-revamp #scrub::-webkit-slider-thumb { transform: scale(1.7); }
 }
+
+/* S-341: full screen on a phone held upright. One column with the heart first
+   and the rest underneath (scrolls inside full screen); Exit stays in the top
+   corner above everything so full screen can always be left. */
+@media (max-width: 699px) and (orientation: portrait) {
+  .page-ecg3d-revamp #tool:fullscreen .ecg3d-hero,
+  .page-ecg3d-revamp #tool:-webkit-full-screen .ecg3d-hero,
+  body.ecg3d-fs-fallback #tool .ecg3d-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+  .page-ecg3d-revamp #tool:fullscreen .tool-stage,
+  .page-ecg3d-revamp #tool:-webkit-full-screen .tool-stage,
+  body.ecg3d-fs-fallback #tool .tool-stage,
+  .page-ecg3d-revamp #tool:fullscreen .stage-card,
+  .page-ecg3d-revamp #tool:-webkit-full-screen .stage-card,
+  body.ecg3d-fs-fallback #tool .stage-card {
+    height: auto !important;
+  }
+  .page-ecg3d-revamp #tool:fullscreen .stage,
+  .page-ecg3d-revamp #tool:-webkit-full-screen .stage,
+  body.ecg3d-fs-fallback #tool .stage {
+    flex: 0 0 auto;
+    height: min(56vh, 460px) !important;
+    min-height: 240px !important;
+  }
+  .page-ecg3d-revamp #tool:fullscreen .tool-side,
+  .page-ecg3d-revamp #tool:-webkit-full-screen .tool-side,
+  body.ecg3d-fs-fallback #tool .tool-side {
+    height: auto;
+    overflow: visible;
+  }
+  .page-ecg3d-revamp #tool:fullscreen .lead-closeup-card,
+  .page-ecg3d-revamp #tool:-webkit-full-screen .lead-closeup-card,
+  body.ecg3d-fs-fallback #tool .lead-closeup-card {
+    flex: 0 0 auto;
+    min-height: 120px;
+  }
+  .page-ecg3d-revamp #tool:fullscreen .stage-bar,
+  .page-ecg3d-revamp #tool:-webkit-full-screen .stage-bar,
+  body.ecg3d-fs-fallback #tool .stage-bar {
+    z-index: auto;
+    padding-right: 56px;
+  }
+  .page-ecg3d-revamp #tool:fullscreen .fs-exit-btn,
+  .page-ecg3d-revamp #tool:-webkit-full-screen .fs-exit-btn,
+  body.ecg3d-fs-fallback #tool .fs-exit-btn {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    z-index: 1000;
+    min-height: 44px;
+    border: 1.5px solid #111;
+    color: #111;
+  }
+}
