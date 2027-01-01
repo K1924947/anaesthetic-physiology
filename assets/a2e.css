@@ -990,6 +990,8 @@ html[data-scheme="dark"] .a2e-btn--finish { color: var(--on-accent, #1A0E00); }
   position: fixed;
   bottom: 76px;
   pointer-events: none;
+  max-height: 34vh;
+  overflow: auto;
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
