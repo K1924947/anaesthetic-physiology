@@ -1621,6 +1621,7 @@ body.scn-case-running .scn-about .scn-review-note { display: none; }
   body.scn-case-running .scn-card-main .strip-head { flex-wrap: wrap; gap: 8px; }
   body.scn-case-running .scn-card-main .strip-title { flex: 1 1 100%; }
   body.scn-case-running .scn-card-main .strip-tools { flex: 1 1 auto; flex-wrap: wrap; min-width: 0; }
+  body.scn-case-running .scn-card-main .strip-title { white-space: normal; overflow: visible; text-overflow: clip; }
   body.scn-case-running .scn-card-main > .stem { font-size: 15px; line-height: 1.45; }
   body.scn-case-running .scn-panels .act-primary { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
   body.scn-case-running .scn-panels .act-primary .act-btn { hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; text-align: center; }
@@ -1642,6 +1643,39 @@ body.scn-case-running .scn-about .scn-review-note { display: none; }
 .scn-resume-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .scn-resume-actions button { min-height: 44px; padding: 8px 16px; border-radius: 10px; font-weight: 700; }
 .scn-resume-go { background: #1d4e89; color: #fff; border: 2px solid #1d4e89; }
+
+/* Friday run: Resus chooser progress and filters, debrief summary, pads-needed labels */
+.scn-pick-tools { margin: 0 0 14px; }
+.scn-pick-summary { margin: 0 0 8px; font-family: var(--font-sans); font-size: 14px; font-weight: 600; }
+.scn-pick-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.scn-pick-filter {
+  min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text); font-family: var(--font-sans); font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.scn-pick-filter:hover { border-color: var(--text); }
+.scn-pick-filter[aria-pressed="true"] { border: 2px solid var(--text); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--text); }
+.scn-pick-filter[aria-pressed="true"]::before { content: "\2713\00a0"; font-weight: 700; }
+.scn-pick-filter:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.scn-pick-empty { margin: 10px 0 0; font-size: 14px; }
+.scn-card[hidden], .scn-group[hidden] { display: none !important; }
+.scn-card-prog { display: block; margin-top: 6px; font-family: var(--font-sans); font-size: 13px; font-weight: 700; line-height: 1.3; }
+.scn-card-prog-mark { display: inline-block; min-width: 1.1em; }
+.scn-card-prog.is-new { font-weight: 600; color: var(--muted); }
+.act-pads-stack { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; max-width: 100%; }
+.act-pads-stack::after { content: "pads needed"; display: block; font-size: 11px; font-weight: 600; line-height: 1.2; margin-top: 1px; white-space: nowrap; }
+.act-pads-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.scn-glance { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 12px 0; }
+@media (min-width: 700px) { .scn-glance { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.scn-glance-col { border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface); min-width: 0; }
+.scn-glance-col.is-well { border-style: solid; border-left: 5px solid var(--text); }
+.scn-glance-col.is-improve { border-style: dashed; border-left: 5px dashed var(--text); }
+.scn-glance-title { margin: 0 0 6px; font-family: var(--font-sans); font-size: 16px; font-weight: 700; }
+.scn-glance-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.scn-glance-list li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.scn-glance-mark { flex: none; width: 1.2em; text-align: center; font-weight: 700; }
+.scn-glance-time { font-variant-numeric: tabular-nums; font-weight: 700; margin-right: 2px; }
+.scn-glance-empty, .scn-glance-more, .scn-glance-nr { margin: 4px 0 0; font-size: 14px; }
+.scn-glance-nr { grid-column: 1 / -1; }
 </style>
 </head>
 <body>
