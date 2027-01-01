@@ -1407,3 +1407,12 @@ html[data-scheme="dark"] .wg-track { stroke: #2A3A4C; }
 .yw-state { font-size: 14px; color: var(--muted); }
 .yw-items { font-size: 15px; }
 .yw-note { margin-top: 8px; }
+/* First visit: keep the empty heatmap, goal and zero counts out of the way until there is study data */
+.home-activity[data-demo="false"] .ha-card.is-first-visit .ha-heat-wrap,
+.home-activity[data-demo="false"] .ha-card.is-first-visit .ha-goal,
+.home-activity[data-demo="false"] .ha-card.is-first-visit .ha-next,
+.home-activity[data-demo="false"] .ha-card.is-first-visit .ha-quick,
+.home-activity[data-demo="false"] .ha-card.is-first-visit .ha-view-btn,
+.home-activity[data-demo="false"] .ha-card.is-first-visit .ha-foot { display: none; }
+.home-activity[data-demo="true"] .ha-card.is-first-visit .ha-stats { display: grid; }
+.app-saved-count[hidden] { display: none; }
