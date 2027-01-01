@@ -516,6 +516,7 @@
     { id: "mcd", line: "With ADH, water leaves and urine can reach about 1200 mOsm/kg. Without ADH, urine stays dilute, about 50 mOsm/kg." }
   ];
 
+  var reducedMotion = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var state = {
     segId: "pct",
     drugId: null,
@@ -524,7 +525,13 @@
     drugB: "thiazide",
     quizActive: false,
     flowOn: false,
-    flowStep: 0
+    flowStep: 0,
+    animPlaying: !reducedMotion,
+    cellVisible: true,
+    tabVisible: true,
+    selectedTrId: null,
+    buildMode: false,
+    buildStep: 0
   };
 
   function getSeg(id) {
@@ -893,64 +900,29 @@
   }
 
   /* ===================== RENDER TUBULAR CELL SVG ===================== */
-  function drawShape(svg, shape, cx, cy, r, fill, stroke, dash) {
-    var attrs = { fill: fill, stroke: stroke, "stroke-width": 2.2 };
-    if (dash) attrs["stroke-dasharray"] = dash;
-    if (shape === "circle") {
-      attrs.cx = cx; attrs.cy = cy; attrs.r = r;
-      svg.appendChild(el("circle", attrs));
-    } else if (shape === "square") {
-      attrs.x = cx - r; attrs.y = cy - r; attrs.width = r * 2; attrs.height = r * 2; attrs.rx = 3;
-      svg.appendChild(el("rect", attrs));
-    } else if (shape === "diamond") {
-      attrs.points = [cx + "," + (cy - r - 1), (cx + r + 1) + "," + cy, cx + "," + (cy + r + 1), (cx - r - 1) + "," + cy].join(" ");
-      svg.appendChild(el("polygon", attrs));
-    } else if (shape === "capsule") {
-      attrs.x = cx - r - 2; attrs.y = cy - r * 0.72; attrs.width = (r + 2) * 2; attrs.height = r * 1.44; attrs.rx = r * 0.72;
-      svg.appendChild(el("rect", attrs));
-    } else {
-      /* hex */
-      var pts = [];
-      for (var i = 0; i < 6; i++) {
-        var ang = (Math.PI / 3) * i - Math.PI / 6;
-        pts.push((cx + (r + 1) * Math.cos(ang)).toFixed(1) + "," + (cy + (r + 1) * Math.sin(ang)).toFixed(1));
-      }
-      attrs.points = pts.join(" ");
-      svg.appendChild(el("polygon", attrs));
-    }
-  }
-
-  function arrowHead(svg, x, y, dir, colour) {
-    var s = 7;
-    var pts = dir > 0
-      ? (x + "," + y + " " + (x - s) + "," + (y - s * 0.7) + " " + (x - s) + "," + (y + s * 0.7))
-      : (x + "," + y + " " + (x + s) + "," + (y - s * 0.7) + " " + (x + s) + "," + (y + s * 0.7));
-    svg.appendChild(el("polygon", { points: pts, fill: colour }));
-  }
-
   /* dir: lc = lumen to cell, cl = cell to lumen, cb = cell to blood, bc = blood to cell, lb = lumen to blood (paracellular) */
   var ION_FLOW = {
-    "fen-endo": [["Fluid", "bc"]],
-    "gbm": [["Fluid", "bc"]],
+    "fen-endo": [["Fluid", "cl"]],
+    "gbm": [["Fluid", "cl"]],
     "podocytes": [["Fluid", "bc"]],
     "starling": [["Fluid", "bc"]],
     "nhe3": [["Na+", "lc"], ["H+", "cl"]],
-    "sglt2": [["Na+", "lc"], ["Glucose", "lc"]],
+    "sglt2": [["Na+", "lc"], ["Glc", "lc"]],
     "ca": [],
     "aqp1": [["H2O", "lc"]],
-    "mrp": [["Drugs, urate", "cl"]],
+    "mrp": [["Drugs", "cl"]],
     "nak-pct": [["3 Na+", "cb"], ["2 K+", "bc"]],
-    "nbce1": [["Na+", "cb"], ["HCO3-", "cb"]],
-    "oat": [["Drugs, urate", "bc"]],
+    "nbce1": [["Na+", "cb"], ["3 HCO3-", "cb"]],
+    "oat": [["Drugs", "bc"]],
     "aqp1-baso": [["H2O", "cb"]],
     "aqp1-tdl": [["H2O", "lc"]],
     "osm-grad": [["H2O", "cb"]],
-    "clck1": [["Cl-", "cb"]],
+    "clck1": [["Cl-", "lc"]],
     "no-aqp-thin": [],
     "nkcc2": [["Na+", "lc"], ["K+", "lc"], ["2 Cl-", "lc"]],
     "romk-tal": [["K+", "cl"]],
     "para-camg": [["Ca2+", "lb"], ["Mg2+", "lb"]],
-    "thp": [["Uromodulin", "cl"]],
+    "thp": [["THP", "cl"]],
     "nak-tal": [["3 Na+", "cb"], ["2 K+", "bc"]],
     "clckb": [["Cl-", "cb"]],
     "md-nkcc2": [["Na+", "lc"], ["Cl-", "lc"]],
@@ -977,46 +949,767 @@
     "v2-mcd": [["H2O", "cb"]]
   };
 
-  function drawIonArrows(svg, t, memX, cy, isApical, colour, compact, p, W, cellRight) {
+  /* Transporter metadata for icons, info cards and Build-the-cell mode */
+  var TR_META = {
+    "fen-endo": {
+      kind: "channel", moves: "Water and small solutes pass from capillary blood towards Bowman's space",
+      drives: "Net Starling filtration pressure (~10 mmHg)", matters: "Holds back blood cells while letting plasma filtrate pass freely.",
+      drugId: null, buildLine: "Fenestrated endothelium lets plasma water and small solutes pass while retaining blood cells."
+    },
+    "gbm": {
+      kind: "enzyme", moves: "Size- and charge-selective barrier to filtrate",
+      drives: "Net filtration pressure across capillary wall", matters: "Negative charge repels albumin; loss causes proteinuria.",
+      drugId: null, buildLine: "The negatively charged glomerular basement membrane repels albumin."
+    },
+    "podocytes": {
+      kind: "channel", moves: "Final filtration slits into Bowman's space",
+      drives: "Net Starling filtration pressure", matters: "Slit diaphragms (nephrin) form the final barrier against protein loss.",
+      drugId: null, buildLine: "Podocyte foot processes form slit diaphragms, the final barrier to protein."
+    },
+    "starling": {
+      kind: "enzyme", moves: "Net plasma filtration (~120 mL/min, ~180 L/day)",
+      drives: "Glomerular capillary hydrostatic pressure (~55 mmHg) minus Bowman's pressure and oncotic pressure",
+      matters: "Afferent and efferent arteriolar tone controls GFR.",
+      drugId: null, buildLine: "Start with Starling forces: capillary hydrostatic pressure drives plasma water into Bowman's space."
+    },
+    "nak-pct": {
+      kind: "pump", moves: "3 Na+ out to blood, 2 K+ into the cell",
+      drives: "Direct ATP hydrolysis (primary active transport)",
+      matters: "Creates the low intracellular Na+ (~12 mmol/L) and negative cell voltage that power almost all PCT reabsorption.",
+      drugId: null, buildLine: "Start here: the basolateral Na+/K+ ATPase spends ATP to pump 3 Na+ out and 2 K+ in, keeping cell Na+ low."
+    },
+    "nhe3": {
+      kind: "antiporter", moves: "Na+ from lumen into cell; H+ from cell into lumen",
+      drives: "Low intracellular Na+ set up by the basolateral Na+/K+ ATPase",
+      matters: "Reabsorbs ~80 to 85% of filtered HCO3- indirectly by secreting H+ into the lumen.",
+      drugId: "acetazolamide", drugNote: "Indirectly slowed by acetazolamide (carbonic anhydrase inhibitor)",
+      buildLine: "Next, NHE3 uses the low cell Na+ to pull Na+ in and push H+ into the lumen to reclaim filtered HCO3-."
+    },
+    "ca": {
+      kind: "enzyme", moves: "Catalyses H+ + HCO3- <-> H2CO3 <-> H2O + CO2 (luminal CA IV and cell CA II)",
+      drives: "Enzyme catalysis speeding spontaneous equilibrium",
+      matters: "Without CA IV and CA II, luminal H+ builds up and HCO3- reabsorption stalls.",
+      drugId: "acetazolamide", drugNote: "Blocked directly by acetazolamide",
+      buildLine: "Luminal CA IV converts H+ + HCO3- to CO2 + H2O so CO2 diffuses into the cell, where CA II regenerates HCO3-."
+    },
+    "nbce1": {
+      kind: "symporter", moves: "1 Na+ and 3 HCO3- together from cell to blood",
+      drives: "Negative intracellular potential and intracellular HCO3- generated by CA II",
+      matters: "Completes bicarbonate reclamation to the blood; defects cause proximal renal tubular acidosis (type 2 RTA).",
+      drugId: null, buildLine: "Basolateral NBCe1 exports the regenerated HCO3- together with Na+ back into the blood."
+    },
+    "sglt2": {
+      kind: "symporter", moves: "Na+ and glucose together from lumen into cell (then glucose exits to blood via basolateral GLUT2)",
+      drives: "Low intracellular Na+ set up by the basolateral Na+/K+ ATPase",
+      matters: "Reabsorbs ~90% of filtered glucose in the early PCT (SGLT1 takes the rest). Saturates above ~10 to 11 mmol/L plasma glucose.",
+      drugId: "sglt2i", drugNote: "Blocked by SGLT2 inhibitors (dapagliflozin, empagliflozin)",
+      buildLine: "SGLT2 uses the same Na+ gradient to pull filtered glucose into the cell (blocked by SGLT2 inhibitors)."
+    },
+    "aqp1": {
+      kind: "aquaporin", moves: "H2O from lumen into cell",
+      drives: "Local osmotic gradient created by Na+ and solute reabsorption",
+      matters: "Always open (constitutive), keeping PCT fluid isotonic (~300 mOsm/kg) as ~65% of water is reabsorbed.",
+      drugId: "mannitol", drugNote: "Water uptake opposed osmotically by mannitol in the lumen",
+      buildLine: "Water follows the reabsorbed solutes through constitutive apical AQP1 water pores."
+    },
+    "aqp1-baso": {
+      kind: "aquaporin", moves: "H2O from cell into blood / interstitium",
+      drives: "Osmotic gradient into peritubular capillaries",
+      matters: "Completes isotonic water reabsorption across the PCT.",
+      drugId: null, buildLine: "Water exits across the basolateral membrane through AQP1 into the peritubular blood."
+    },
+    "oat": {
+      kind: "antiporter", moves: "Organic anions (loop/thiazide diuretics, NSAIDs, urate) from blood into cell",
+      drives: "Intracellular alpha-ketoglutarate gradient coupled to Na+/K+ ATPase",
+      matters: "First step delivering protein-bound loop and thiazide diuretics into the tubule; NSAIDs compete here.",
+      drugId: null, buildLine: "Basolateral OAT1/3 pulls protein-bound drugs (including furosemide and thiazides) from blood into the cell."
+    },
+    "mrp": {
+      kind: "antiporter", moves: "Organic anions and cations (drugs, urate) from cell into lumen",
+      drives: "ATP hydrolysis (MRP2/4) or H+ exchange (MATE)",
+      matters: "Delivers loop and thiazide diuretics into the tubular fluid so they can reach TAL and DCT.",
+      drugId: null, buildLine: "Apical MRP2/4 and MATE secrete those drugs into the lumen so they travel downstream to their targets."
+    },
+    "aqp1-tdl": {
+      kind: "aquaporin", moves: "H2O from lumen into cell",
+      drives: "Hyperosmolar medullary interstitium (300 to 1200 mOsm/kg)",
+      matters: "Concentrates tubular fluid as it descends into the medulla; almost no NaCl is reabsorbed here.",
+      drugId: "mannitol", drugNote: "Opposed osmotically by mannitol, trapping water in the lumen",
+      buildLine: "The thin descending limb is packed with AQP1 pores, letting water leave down the medullary osmotic gradient."
+    },
+    "osm-grad": {
+      kind: "aquaporin", moves: "H2O from cell into medullary interstitium",
+      drives: "High medullary interstitial osmolality maintained by TAL NaCl and urea",
+      matters: "Water leaves passively so luminal fluid equilibrates with the medulla (up to ~1200 mOsm/kg).",
+      drugId: "mannitol", drugNote: "Mannitol holds water in the lumen by raising luminal osmolality",
+      buildLine: "Water exits basolaterally into the hyperosmolar medulla, concentrating the luminal fluid."
+    },
+    "clck1": {
+      kind: "channel", moves: "Cl- passively from lumen towards interstitium (Na+ follows paracellularly)",
+      drives: "High luminal NaCl concentration built up during descent",
+      matters: "Begins diluting the tubular fluid passively without ATP.",
+      drugId: null, buildLine: "In the thin ascending limb, ClC-K1 lets Cl- diffuse out passively (with paracellular Na+) down its concentration gradient."
+    },
+    "no-aqp-thin": {
+      kind: "enzyme", moves: "Blocks water movement (water-impermeable membrane)",
+      drives: "Absence of aquaporin channels",
+      matters: "Separates solute exit from water, starting the countercurrent dilution.",
+      drugId: null, buildLine: "With no aquaporins, water stays behind in the lumen while NaCl leaves, diluting the fluid."
+    },
+    "nak-tal": {
+      kind: "pump", moves: "3 Na+ out to blood, 2 K+ into the cell",
+      drives: "Direct ATP hydrolysis",
+      matters: "Keeps intracellular Na+ low to power NKCC2, which reabsorbs ~25% of filtered Na+.",
+      drugId: null, buildLine: "Start here: basolateral Na+/K+ ATPase spends ATP to pump 3 Na+ out and 2 K+ in, creating low cell Na+."
+    },
+    "nkcc2": {
+      kind: "symporter", moves: "1 Na+, 1 K+ and 2 Cl- together from lumen into cell",
+      drives: "Low intracellular Na+ set up by the basolateral Na+/K+ ATPase",
+      matters: "Main engine of the countercurrent multiplier; water cannot follow, so the lumen becomes dilute and the medulla hyperosmolar.",
+      drugId: "loop", drugNote: "Blocked by loop diuretics (furosemide, bumetanide)",
+      buildLine: "NKCC2 uses that low cell Na+ to pull 1 Na+, 1 K+ and 2 Cl- in from the lumen (blocked by loop diuretics)."
+    },
+    "clckb": {
+      kind: "channel", moves: "Cl- from cell out to blood",
+      drives: "High intracellular Cl- and negative cell voltage",
+      matters: "Exports Cl- brought in by NKCC2; mutations in CLC-Kb or barttin cause Bartter syndrome.",
+      drugId: null, buildLine: "Basolateral CLC-Kb lets the extra Cl- exit into the blood, completing transcellular NaCl reabsorption."
+    },
+    "romk-tal": {
+      kind: "channel", moves: "K+ from cell back into the lumen",
+      drives: "High intracellular K+ maintained by Na+/K+ ATPase and NKCC2",
+      matters: "Recycles K+ for NKCC2 and makes the lumen electrically positive (+5 to +10 mV).",
+      drugId: null, buildLine: "Apical ROMK recycles K+ back into the lumen, creating a lumen-positive electrical charge."
+    },
+    "para-camg": {
+      kind: "paracellular", moves: "Ca2+ and Mg2+ from lumen to blood between cells through tight junctions",
+      drives: "Lumen-positive voltage created by ROMK K+ recycling (via claudin-16/19)",
+      matters: "Reabsorbs ~25% of filtered Ca2+ and ~60% of Mg2+. Loop diuretics abolish the lumen-positive charge, causing Ca2+ and Mg2+ loss.",
+      drugId: "loop", drugNote: "Indirectly abolished by loop diuretics (loss of lumen-positive voltage)",
+      buildLine: "That lumen-positive voltage pushes positively charged Ca2+ and Mg2+ between cells through the tight junction."
+    },
+    "thp": {
+      kind: "enzyme", moves: "Uromodulin (Tamm-Horsfall protein) secreted into lumen",
+      drives: "Constitutive apical secretion by TAL cells",
+      matters: "Forms the matrix of hyaline urinary casts and helps defend against urinary tract infection.",
+      drugId: null, buildLine: "TAL cells also secrete uromodulin (Tamm-Horsfall protein) into the lumen."
+    },
+    "md-nkcc2": {
+      kind: "symporter", moves: "Na+ and Cl- (with K+) from lumen into macula densa cell",
+      drives: "Low intracellular Na+ and luminal NaCl delivery",
+      matters: "Senses distal NaCl delivery for tubuloglomerular feedback (TGF).",
+      drugId: "loop", drugNote: "Blocked by loop diuretics (blunts TGF and stimulates renin); more NaCl reaches here with SGLT2 inhibitors",
+      buildLine: "Macula densa NKCC2 samples luminal NaCl delivery as fluid leaves the thick ascending limb."
+    },
+    "md-romk": {
+      kind: "channel", moves: "K+ back into lumen",
+      drives: "Intracellular K+ gradient",
+      matters: "Recycles K+ so macula densa NKCC2 can keep sensing NaCl.",
+      drugId: null, buildLine: "Apical ROMK recycles K+ so NKCC2 can keep sensing luminal NaCl."
+    },
+    "md-ado": {
+      kind: "enzyme", moves: "Paracrine ATP / adenosine released towards afferent arteriole",
+      drives: "High NaCl uptake via NKCC2",
+      matters: "High NaCl delivery triggers afferent arteriolar constriction (TGF), lowering GFR back to normal.",
+      drugId: null, buildLine: "When NaCl delivery is high, ATP/adenosine constricts the afferent arteriole to steady GFR."
+    },
+    "md-pge": {
+      kind: "enzyme", moves: "Paracrine PGE2 released towards juxtaglomerular granular cells",
+      drives: "Low NaCl delivery (via COX-2)",
+      matters: "Low NaCl delivery stimulates renin release; NSAIDs block COX-2 and blunt this response.",
+      drugId: null, buildLine: "When NaCl delivery is low, PGE2 triggers renin release from juxtaglomerular cells."
+    },
+    "nak-dct": {
+      kind: "pump", moves: "3 Na+ out to blood, 2 K+ into the cell",
+      drives: "Direct ATP hydrolysis",
+      matters: "Maintains the low intracellular Na+ that powers NCC and basolateral NCX1.",
+      drugId: null, buildLine: "Start here: basolateral Na+/K+ ATPase pumps 3 Na+ out and 2 K+ in, keeping cell Na+ low."
+    },
+    "ncc": {
+      kind: "symporter", moves: "1 Na+ and 1 Cl- together from lumen into cell",
+      drives: "Low intracellular Na+ set up by the basolateral Na+/K+ ATPase",
+      matters: "Reabsorbs ~5 to 10% of filtered Na+ in a water-impermeable diluting segment. Gitelman syndrome mimics thiazides.",
+      drugId: "thiazide", drugNote: "Blocked by thiazide and thiazide-like diuretics (bendroflumethiazide, indapamide)",
+      buildLine: "Apical NCC uses that Na+ gradient to pull Na+ and Cl- in from the lumen (blocked by thiazides)."
+    },
+    "ncx1": {
+      kind: "antiporter", moves: "Ca2+ out to blood in exchange for 3 Na+ entering from blood (plus Cl- exits via CLC-Kb)",
+      drives: "Basolateral Na+ gradient set by Na+/K+ ATPase",
+      matters: "Blocking NCC lowers cell Na+ further, speeding basolateral NCX1 so thiazides spare Ca2+ (unlike loops).",
+      drugId: null, buildLine: "Basolateral NCX1 uses Na+ entering from blood to push Ca2+ out to blood; Cl- exits via CLC-Kb."
+    },
+    "trpv5": {
+      kind: "channel", moves: "Ca2+ from lumen into cell",
+      drives: "Low intracellular Ca2+ maintained by NCX1 and PMCA; upregulated by PTH",
+      matters: "Active transcellular Ca2+ reabsorption; enhanced during thiazide therapy (hypocalciuria).",
+      drugId: "thiazide", drugNote: "Ca2+ reabsorption is indirectly increased by thiazides",
+      buildLine: "Apical TRPV5 lets Ca2+ enter the cell down its gradient, stimulated by PTH and enhanced by thiazides."
+    },
+    "trpm6": {
+      kind: "channel", moves: "Mg2+ from lumen into cell",
+      drives: "Negative intracellular voltage",
+      matters: "Fine-tunes final Mg2+ reabsorption; downregulated during chronic thiazide use, causing hypomagnesaemia.",
+      drugId: null, buildLine: "Apical TRPM6 reabsorbs Mg2+ down the cell's negative electrical gradient."
+    },
+    "mr": {
+      kind: "pump", moves: "3 Na+ out to blood, 2 K+ into cell (upregulated by aldosterone via mineralocorticoid receptor)",
+      drives: "Direct ATP hydrolysis; transcription increased by aldosterone binding MR",
+      matters: "Powers principal-cell Na+ uptake via ENaC and K+ secretion via ROMK.",
+      drugId: "mra", drugNote: "Aldosterone MR signalling blocked by spironolactone and eplerenone",
+      buildLine: "Start here: basolateral Na+/K+ ATPase (boosted by aldosterone via MR) pumps 3 Na+ out and 2 K+ in."
+    },
+    "enac": {
+      kind: "channel", moves: "Na+ from lumen into principal cell",
+      drives: "Low intracellular Na+ and negative cell voltage",
+      matters: "Electrogenic Na+ entry leaves the lumen negatively charged, pulling K+ and H+ out into the lumen.",
+      drugId: "amiloride", drugNote: "Blocked directly by amiloride (and downregulated by spironolactone)",
+      buildLine: "Apical ENaC lets Na+ enter the principal cell, leaving the lumen negatively charged (blocked by amiloride)."
+    },
+    "romk-bk": {
+      kind: "channel", moves: "K+ from principal cell out into lumen",
+      drives: "High intracellular K+ plus the lumen-negative voltage created by ENaC",
+      matters: "Main site of regulated K+ excretion; high distal Na+ delivery (loops, thiazides) and aldosterone drive K+ wasting.",
+      drugId: "mra", drugNote: "K+ secretion reduced by spironolactone and amiloride (potassium-sparing)",
+      buildLine: "That lumen-negative charge pulls K+ out through apical ROMK and flow-sensitive BK channels."
+    },
+    "v2-ccd": {
+      kind: "receptor", moves: "ADH binds basolateral V2 receptor -> cAMP/PKA signal to insert AQP2",
+      drives: "Circulating ADH (vasopressin) binding Gs-coupled V2 receptor",
+      matters: "Controls whether the collecting duct reabsorbs free water or excretes dilute urine.",
+      drugId: "tolvaptan", drugNote: "Blocked by tolvaptan; activated by desmopressin (DDAVP)",
+      buildLine: "Basolateral V2 receptors bind ADH and signal via cAMP to insert AQP2 pores into the apical membrane."
+    },
+    "aqp2-ccd": {
+      kind: "aquaporin", moves: "H2O from lumen into principal cell",
+      drives: "Osmotic gradient once AQP2 is inserted by ADH",
+      matters: "Without ADH (or with tolvaptan), AQP2 stays inside vesicles and urine stays dilute.",
+      drugId: "tolvaptan", drugNote: "Insertion prevented by tolvaptan; promoted by desmopressin",
+      buildLine: "When AQP2 is in the apical membrane, water enters the principal cell down its osmotic gradient."
+    },
+    "aqp34-ccd": {
+      kind: "aquaporin", moves: "H2O from principal cell out to blood",
+      drives: "Osmotic gradient into peritubular interstitium",
+      matters: "Constitutively open basolateral exit route for water entering via AQP2.",
+      drugId: null, buildLine: "Water exits to the blood through always-open basolateral AQP3 and AQP4 pores."
+    },
+    "h-atpase": {
+      kind: "pump", moves: "H+ pumped from alpha-intercalated cell into lumen (plus H+/K+ ATPase)",
+      drives: "Direct ATP hydrolysis; stimulated by aldosterone and lumen-negative voltage",
+      matters: "Acidifies urine and generates new HCO3- for the blood; defects cause distal RTA (type 1).",
+      drugId: "mra", drugNote: "Aldosterone stimulation reduced by spironolactone",
+      buildLine: "In alpha-intercalated cells, apical H+ ATPase pumps H+ into the lumen to acidify urine."
+    },
+    "ae1": {
+      kind: "antiporter", moves: "HCO3- out to blood in exchange for Cl- entering from blood",
+      drives: "Intracellular HCO3- generated as H+ is pumped into the lumen",
+      matters: "Exports newly generated HCO3- to blood in alpha-intercalated cells.",
+      drugId: null, buildLine: "Basolateral AE1 exports the matching HCO3- into the blood in exchange for Cl-."
+    },
+    "pendrin": {
+      kind: "antiporter", moves: "HCO3- from beta-intercalated cell into lumen; Cl- from lumen into cell",
+      drives: "High intracellular HCO3- during metabolic alkalosis",
+      matters: "Allows the kidney to excrete excess bicarbonate in metabolic alkalosis (H+ exits basolaterally).",
+      drugId: null, buildLine: "In beta-intercalated cells, apical pendrin reverses the polarity, secreting HCO3- in exchange for Cl-."
+    },
+    "v2-mcd": {
+      kind: "receptor", moves: "ADH activates V2 -> inserts AQP2 & UT-A1/3; water exits via AQP3/4",
+      drives: "Circulating ADH binding basolateral V2 receptor",
+      matters: "Sets final urine osmolality from ~50 mOsm/kg (no ADH) up to ~1200 mOsm/kg (maximal ADH).",
+      drugId: "desmopressin", drugNote: "Activated by desmopressin (DDAVP); blocked by tolvaptan",
+      buildLine: "Start with basolateral V2 receptors: ADH triggers AQP2 and urea-channel activation, while AQP3/4 lets water exit."
+    },
+    "aqp2-mcd": {
+      kind: "aquaporin", moves: "H2O from lumen into medullary collecting duct cell",
+      drives: "Steep inner medullary osmotic gradient (~1200 mOsm/kg)",
+      matters: "Final free-water reabsorption concentrating urine.",
+      drugId: "tolvaptan", drugNote: "Blocked indirectly by tolvaptan; inserted by desmopressin",
+      buildLine: "Apical AQP2 lets water leave the lumen into the hyperosmolar inner medulla."
+    },
+    "uta1": {
+      kind: "channel", moves: "Urea from lumen into inner medullary interstitium",
+      drives: "High luminal urea concentration left after water removal; activated by ADH",
+      matters: "Urea recycling provides roughly half of the ~1200 mOsm/kg inner medullary gradient.",
+      drugId: "desmopressin", drugNote: "Activated by ADH and desmopressin",
+      buildLine: "ADH also activates UT-A1/UT-A3 so urea recycles into the inner medulla, sustaining the ~1200 mOsm/kg gradient."
+    },
+    "h-mcd": {
+      kind: "pump", moves: "H+ into lumen; fine Na+ salvage into cell",
+      drives: "Direct ATP hydrolysis (H+ ATPase) and Na+ gradient",
+      matters: "Completes final urine acidification (pH down to ~4.5) and fine Na+ balance.",
+      drugId: null, buildLine: "Finally, apical H+ ATPase and ENaC complete urine acidification and final Na+ salvage."
+    }
+  };
+
+  var BUILD_ORDER = {
+    "glomerulus": ["starling", "fen-endo", "gbm", "podocytes"],
+    "pct": ["nak-pct", "nhe3", "ca", "nbce1", "sglt2", "aqp1", "aqp1-baso", "oat", "mrp"],
+    "tdl": ["aqp1-tdl", "osm-grad"],
+    "tal-thin": ["clck1", "no-aqp-thin"],
+    "tal-thick": ["nak-tal", "nkcc2", "clckb", "romk-tal", "para-camg", "thp"],
+    "macula-densa": ["md-nkcc2", "md-romk", "md-ado", "md-pge"],
+    "dct": ["nak-dct", "ncc", "ncx1", "trpv5", "trpm6"],
+    "ccd": ["mr", "enac", "romk-bk", "v2-ccd", "aqp2-ccd", "aqp34-ccd", "h-atpase", "ae1", "pendrin"],
+    "mcd": ["v2-mcd", "aqp2-mcd", "uta1", "h-mcd"]
+  };
+
+  var KIND_LABEL = {
+    pump: "ATPase pump",
+    channel: "Channel (pore)",
+    aquaporin: "Aquaporin (water pore)",
+    symporter: "Cotransporter (symporter)",
+    antiporter: "Exchanger (antiporter)",
+    paracellular: "Tight junction (paracellular)",
+    receptor: "Receptor (signalling)",
+    enzyme: "Enzyme / barrier"
+  };
+
+  /* Consistent ion token style (colour + shape + outline dash + text label, never colour alone) */
+  function isDarkScheme() {
+    return document.documentElement.getAttribute("data-scheme") === "dark";
+  }
+
+  function getIonSpec(rawIon, p) {
+    var k = rawIon.replace(/^[0-9]+\s*/, "");
+    if (k === "Na+") return { label: rawIon, shape: "circle", stroke: p.blue, fill: p.surface, dash: null };
+    if (k === "K+") return { label: rawIon, shape: "circle", stroke: p.orange, fill: p.surface, dash: "3 2" };
+    if (k === "Cl-") return { label: rawIon, shape: "square", stroke: p.text, fill: p.surface, dash: null };
+    if (k === "H+") return { label: rawIon, shape: "diamond", stroke: p.magenta, fill: p.surface, dash: null };
+    if (k === "HCO3-") return { label: rawIon, shape: "pill", stroke: p.blue, fill: p.surface, dash: "4 2" };
+    if (k === "Ca2+") return { label: rawIon, shape: "square", stroke: p.orange, fill: p.surface, dash: null };
+    if (k === "Mg2+") return { label: rawIon, shape: "square", stroke: p.magenta, fill: p.surface, dash: "3 2" };
+    if (k === "Glc" || k === "Glucose") return { label: "Glc", shape: "pill", stroke: p.text, fill: p.surface, dash: null };
+    if (k === "H2O") return { label: "H2O", shape: "pill", stroke: p.blue, fill: p.surface, dash: "2 2" };
+    return { label: rawIon, shape: "pill", stroke: p.grey, fill: p.surface, dash: null };
+  }
+
+  function drawIonToken(parent, x, y, rawIon, p, compact, overrideCol) {
+    var spec = getIonSpec(rawIon, p);
+    var col = overrideCol || spec.stroke;
+    var fs = compact ? 12.2 : 11.8;
+    var txtW = Math.max(26, spec.label.length * (fs * 0.63) + 10);
+    var h = compact ? 21 : 21;
+    var g = el("g", { transform: "translate(" + x.toFixed(1) + "," + y.toFixed(1) + ")" });
+    var baseAttrs = { fill: spec.fill, stroke: col, "stroke-width": 1.8 };
+    if (spec.dash) baseAttrs["stroke-dasharray"] = spec.dash;
+
+    if (spec.shape === "circle" && spec.label.length <= 3) {
+      var r = Math.max(10.5, txtW / 2);
+      g.appendChild(el("circle", Object.assign({ cx: 0, cy: 0, r: r }, baseAttrs)));
+    } else if (spec.shape === "diamond" && spec.label.length <= 3) {
+      var dr = 12;
+      g.appendChild(el("polygon", Object.assign({
+        points: "0," + (-dr) + " " + dr + ",0 0," + dr + " " + (-dr) + ",0"
+      }, baseAttrs)));
+    } else if (spec.shape === "square") {
+      g.appendChild(el("rect", Object.assign({
+        x: -txtW / 2, y: -h / 2, width: txtW, height: h, rx: 3.5
+      }, baseAttrs)));
+    } else {
+      g.appendChild(el("rect", Object.assign({
+        x: -txtW / 2, y: -h / 2, width: txtW, height: h, rx: h / 2
+      }, baseAttrs)));
+    }
+    g.appendChild(el("text", {
+      x: 0, y: 4, "text-anchor": "middle",
+      fill: col, "font-size": fs, "font-weight": "700"
+    }, spec.label));
+    parent.appendChild(g);
+    return g;
+  }
+
+  function arrowHead(svg, x, y, dir, colour) {
+    var s = 7;
+    var pts = dir > 0
+      ? (x + "," + y + " " + (x - s) + "," + (y - s * 0.68) + " " + (x - s) + "," + (y + s * 0.68))
+      : (x + "," + y + " " + (x + s) + "," + (y - s * 0.68) + " " + (x + s) + "," + (y + s * 0.68));
+    svg.appendChild(el("polygon", { points: pts, fill: colour }));
+  }
+
+  /* Draw phospholipid bilayer along a vertical membrane, skipping occupied transporter y-bands */
+  function drawLipidBilayer(svg, memX, yTop, yBot, gaps, p) {
+    var g = el("g", { class: "nt-bilayer", "aria-hidden": "true" });
+    var step = 9;
+    var headCol = p.blue;
+    var tailCol = p.grey;
+    for (var y = yTop + 5; y <= yBot - 5; y += step) {
+      var skip = false;
+      for (var i = 0; i < gaps.length; i++) {
+        if (Math.abs(y - gaps[i]) < 21) { skip = true; break; }
+      }
+      if (skip) continue;
+      g.appendChild(el("line", { x1: memX - 4.5, y1: y, x2: memX + 4.5, y2: y, stroke: tailCol, "stroke-width": 1.1, opacity: "0.55" }));
+      g.appendChild(el("circle", { cx: memX - 5, cy: y, r: 2.5, fill: p.surface, stroke: headCol, "stroke-width": 1.2, opacity: "0.85" }));
+      g.appendChild(el("circle", { cx: memX + 5, cy: y, r: 2.5, fill: p.surface, stroke: headCol, "stroke-width": 1.2, opacity: "0.85" }));
+    }
+    svg.appendChild(g);
+  }
+
+  /* Draw tight junction claudin stitches between adjacent cells */
+  function drawTightJunction(svg, cellX, cellRight, yGap, p, highlightCol) {
+    var g = el("g", { class: "nt-tj", "aria-hidden": "true" });
+    var col = highlightCol || p.grey;
+    /* Claudin cross-bars near apical corner of the intercellular cleft */
+    for (var i = 0; i < 3; i++) {
+      var x = cellX + 10 + i * 10;
+      g.appendChild(el("line", { x1: x, y1: yGap - 6, x2: x + 5, y2: yGap + 6, stroke: col, "stroke-width": 1.8 }));
+      g.appendChild(el("line", { x1: x + 5, y1: yGap - 6, x2: x, y2: yGap + 6, stroke: col, "stroke-width": 1.8 }));
+    }
+    /* Subtle basolateral cleft line */
+    g.appendChild(el("line", {
+      x1: cellX + 42, y1: yGap, x2: cellRight - 8, y2: yGap,
+      stroke: col, "stroke-width": 1.2, "stroke-dasharray": "4 4", opacity: "0.5"
+    }));
+    svg.appendChild(g);
+  }
+
+  /* Distinct textbook-style SVG icon per transporter kind */
+  function drawTransporterIcon(parent, kind, cx, cy, isApical, strokeCol, fillCol, p, blockedPattern, isBlocked, isActivated) {
+    var g = el("g", { class: "nt-tr-icon" });
+    var sw = 2.2;
+    var fill = blockedPattern ? ("url(#" + blockedPattern + ")") : fillCol;
+    var innerDir = isApical ? 1 : -1; /* pointing into the cell */
+
+    if (kind === "channel") {
+      /* Two transmembrane barrel subunits with a clear central pore gap */
+      g.appendChild(el("rect", { x: cx - 15, y: cy - 16, width: 30, height: 11, rx: 5, fill: fill, stroke: strokeCol, "stroke-width": sw }));
+      g.appendChild(el("rect", { x: cx - 15, y: cy + 5, width: 30, height: 11, rx: 5, fill: fill, stroke: strokeCol, "stroke-width": sw }));
+      /* Central open pore lane */
+      g.appendChild(el("rect", { x: cx - 14, y: cy - 4.5, width: 28, height: 9, fill: p.cellFill, opacity: "0.9" }));
+      g.appendChild(el("line", { x1: cx - 13, y1: cy, x2: cx + 13, y2: cy, stroke: strokeCol, "stroke-width": 1.4, "stroke-dasharray": "3 2" }));
+    } else if (kind === "aquaporin") {
+      /* Hourglass water pore: flared ends, pinched central selectivity waist */
+      var pathTop = "M" + (cx - 16) + "," + (cy - 15) +
+        " Q" + cx + "," + (cy - 4) + " " + (cx + 16) + "," + (cy - 15) +
+        " L" + (cx + 16) + "," + (cy - 6) +
+        " Q" + cx + "," + (cy - 1.5) + " " + (cx - 16) + "," + (cy - 6) + " Z";
+      var pathBot = "M" + (cx - 16) + "," + (cy + 15) +
+        " Q" + cx + "," + (cy + 4) + " " + (cx + 16) + "," + (cy + 15) +
+        " L" + (cx + 16) + "," + (cy + 6) +
+        " Q" + cx + "," + (cy + 1.5) + " " + (cx - 16) + "," + (cy + 6) + " Z";
+      g.appendChild(el("path", { d: pathTop, fill: fill, stroke: strokeCol, "stroke-width": sw, "stroke-linejoin": "round" }));
+      g.appendChild(el("path", { d: pathBot, fill: fill, stroke: strokeCol, "stroke-width": sw, "stroke-linejoin": "round" }));
+      /* Central water droplet dot */
+      g.appendChild(el("circle", { cx: cx, cy: cy, r: 2.5, fill: strokeCol }));
+    } else if (kind === "pump") {
+      /* Powered ATPase gate block + cytosolic ATP lightning badge */
+      g.appendChild(el("rect", { x: cx - 15, y: cy - 16, width: 30, height: 32, rx: 6, fill: fill, stroke: strokeCol, "stroke-width": sw }));
+      /* Gate bars */
+      g.appendChild(el("line", { x1: cx - 7, y1: cy - 8, x2: cx + 7, y2: cy - 8, stroke: strokeCol, "stroke-width": 1.6 }));
+      g.appendChild(el("line", { x1: cx - 7, y1: cy + 8, x2: cx + 7, y2: cy + 8, stroke: strokeCol, "stroke-width": 1.6 }));
+      /* Lightning bolt glyph in centre */
+      var bx = cx, by = cy;
+      g.appendChild(el("polygon", {
+        points: (bx + 2) + "," + (by - 7) + " " + (bx - 4) + "," + (by + 0.5) + " " + (bx) + "," + (by + 0.5) + " " + (bx - 2) + "," + (by + 7) + " " + (bx + 4) + "," + (by - 0.5) + " " + (bx) + "," + (by - 0.5),
+        fill: strokeCol
+      }));
+      /* Cytosolic ATP -> ADP badge pill (placed below pump, clear of label) */
+      var atpX = cx + innerDir * 24;
+      var atpY = cy + 25;
+      var pillInk = isDarkScheme() ? "#121921" : "#FFFFFF";
+      g.appendChild(el("rect", { x: atpX - 34, y: atpY - 9, width: 68, height: 17, rx: 8, fill: strokeCol }));
+      g.appendChild(el("text", { x: atpX, y: atpY + 3.8, "text-anchor": "middle", fill: pillInk, "font-size": 12.2, "font-weight": "700" }, "ATP->ADP"));
+    } else if (kind === "symporter") {
+      /* Rounded carrier with two parallel same-direction chevrons */
+      g.appendChild(el("rect", { x: cx - 16, y: cy - 15, width: 32, height: 30, rx: 14, fill: fill, stroke: strokeCol, "stroke-width": sw }));
+      var d = innerDir; /* both ions move together: usually into cell on apical, out on basolateral (nbce1) */
+      if (!isApical) d = 1; /* NBCe1 moves cell -> blood (right) */
+      [-5.5, 5.5].forEach(function (dy) {
+        g.appendChild(el("polyline", {
+          points: (cx - 6 * d) + "," + (cy + dy - 3.2) + " " + (cx + 1 * d) + "," + (cy + dy) + " " + (cx - 6 * d) + "," + (cy + dy + 3.2),
+          fill: "none", stroke: strokeCol, "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round"
+        }));
+        g.appendChild(el("polyline", {
+          points: (cx + 1 * d) + "," + (cy + dy - 3.2) + " " + (cx + 8 * d) + "," + (cy + dy) + " " + (cx + 1 * d) + "," + (cy + dy + 3.2),
+          fill: "none", stroke: strokeCol, "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round"
+        }));
+      });
+    } else if (kind === "antiporter") {
+      /* Pinched carrier with two opposing chevrons */
+      var pth = "M" + (cx - 15) + "," + (cy - 14) +
+        " Q" + cx + "," + (cy - 18) + " " + (cx + 15) + "," + (cy - 14) +
+        " L" + (cx + 11) + "," + cy + " L" + (cx + 15) + "," + (cy + 14) +
+        " Q" + cx + "," + (cy + 18) + " " + (cx - 15) + "," + (cy + 14) +
+        " L" + (cx - 11) + "," + cy + " Z";
+      g.appendChild(el("path", { d: pth, fill: fill, stroke: strokeCol, "stroke-width": sw, "stroke-linejoin": "round" }));
+      /* Top arrow right, bottom arrow left */
+      g.appendChild(el("line", { x1: cx - 7, y1: cy - 5.5, x2: cx + 6, y2: cy - 5.5, stroke: strokeCol, "stroke-width": 2 }));
+      g.appendChild(el("polyline", { points: (cx + 3) + "," + (cy - 9) + " " + (cx + 7.5) + "," + (cy - 5.5) + " " + (cx + 3) + "," + (cy - 2), fill: "none", stroke: strokeCol, "stroke-width": 2, "stroke-linecap": "round" }));
+      g.appendChild(el("line", { x1: cx + 7, y1: cy + 5.5, x2: cx - 6, y2: cy + 5.5, stroke: strokeCol, "stroke-width": 2 }));
+      g.appendChild(el("polyline", { points: (cx - 3) + "," + (cy + 2) + " " + (cx - 7.5) + "," + (cy + 5.5) + " " + (cx - 3) + "," + (cy + 9), fill: "none", stroke: strokeCol, "stroke-width": 2, "stroke-linecap": "round" }));
+    } else if (kind === "receptor") {
+      /* Cupped Y-shaped GPCR facing basolateral blood side */
+      g.appendChild(el("rect", { x: cx - 10, y: cy - 13, width: 20, height: 26, rx: 5, fill: fill, stroke: strokeCol, "stroke-width": sw }));
+      /* Ligand binding cup on outer side */
+      var cupX = cx - innerDir * 12;
+      g.appendChild(el("path", {
+        d: "M" + cupX + "," + (cy - 9) + " Q" + (cupX - innerDir * 8) + "," + cy + " " + cupX + "," + (cy + 9),
+        fill: "none", stroke: strokeCol, "stroke-width": 2.6, "stroke-linecap": "round"
+      }));
+      g.appendChild(el("circle", { cx: cupX - innerDir * 5, cy: cy, r: 3.5, fill: strokeCol }));
+      /* Intracellular cAMP stub */
+      g.appendChild(el("line", {
+        x1: cx + innerDir * 10, y1: cy, x2: cx + innerDir * 22, y2: cy,
+        stroke: strokeCol, "stroke-width": 2, "stroke-dasharray": "3 2"
+      }));
+    } else if (kind === "paracellular") {
+      /* Tight junction claudin gate */
+      g.appendChild(el("rect", { x: cx - 14, y: cy - 12, width: 28, height: 24, rx: 5, fill: fill, stroke: strokeCol, "stroke-width": sw, "stroke-dasharray": "4 2" }));
+      g.appendChild(el("line", { x1: cx - 8, y1: cy - 6, x2: cx + 8, y2: cy + 6, stroke: strokeCol, "stroke-width": 1.8 }));
+      g.appendChild(el("line", { x1: cx + 8, y1: cy - 6, x2: cx - 8, y2: cy + 6, stroke: strokeCol, "stroke-width": 1.8 }));
+    } else {
+      /* Enzyme / barrier hexagon */
+      var pts = [];
+      var r = 14;
+      for (var i = 0; i < 6; i++) {
+        var ang = (Math.PI / 3) * i - Math.PI / 6;
+        pts.push((cx + r * Math.cos(ang)).toFixed(1) + "," + (cy + r * Math.sin(ang)).toFixed(1));
+      }
+      g.appendChild(el("polygon", { points: pts.join(" "), fill: fill, stroke: strokeCol, "stroke-width": sw }));
+      g.appendChild(el("circle", { cx: cx, cy: cy, r: 4.5, fill: "none", stroke: strokeCol, "stroke-width": 1.6 }));
+    }
+
+    /* Clear BLOCKED cross / prohibition bar when a drug blocks this transporter */
+    if (isBlocked) {
+      g.appendChild(el("circle", { cx: cx, cy: cy, r: 17, fill: "none", stroke: strokeCol, "stroke-width": 2.6, "stroke-dasharray": "4 2" }));
+      g.appendChild(el("line", { x1: cx - 13, y1: cy - 13, x2: cx + 13, y2: cy + 13, stroke: strokeCol, "stroke-width": 3.4, "stroke-linecap": "round" }));
+      g.appendChild(el("line", { x1: cx + 13, y1: cy - 13, x2: cx - 13, y2: cy + 13, stroke: strokeCol, "stroke-width": 3.4, "stroke-linecap": "round" }));
+    } else if (isActivated) {
+      g.appendChild(el("circle", { cx: cx, cy: cy, r: 19, fill: "none", stroke: strokeCol, "stroke-width": 2.2 }));
+    }
+
+    parent.appendChild(g);
+  }
+
+  /* Draw ion tracks + static tokens (paused/reduced-motion/blocked) + gliding CSS-animated tokens */
+  function drawIonFlows(parent, t, memX, cy, isApical, colour, compact, p, W, cellX, cellRight, isBlocked, isActivated) {
     var flows = ION_FLOW[t.id] || [];
     if (!flows.length) return;
-    var fs = compact ? 12.5 : 13.5;
     var n = flows.length;
-    var gap = 16;
+    var gap = n >= 3 ? (compact ? 22 : 23) : (compact ? 23 : 25);
+
     flows.forEach(function (f, i) {
       var ion = f[0], dir = f[1];
       var y = cy + (i - (n - 1) / 2) * gap;
       var x1, x2, headDir;
+
       if (dir === "lb") {
-        x1 = 8; x2 = W - 10; headDir = 1;
+        x1 = 14; x2 = W - 14; headDir = 1;
       } else if (isApical) {
-        var edge = memX - 13;
-        if (dir === "lc") { x1 = 8; x2 = edge; headDir = 1; }
-        else { x1 = edge; x2 = 10; headDir = -1; }
+        var edgeA = memX - 18;
+        if (dir === "lc") { x1 = 10; x2 = edgeA; headDir = 1; }
+        else { x1 = edgeA; x2 = 12; headDir = -1; }
       } else {
-        var edgeB = memX + 13;
-        if (dir === "cb") { x1 = edgeB; x2 = W - 10; headDir = 1; }
-        else { x1 = W - 8; x2 = edgeB; headDir = -1; }
+        var edgeB = memX + 18;
+        if (dir === "cb") { x1 = edgeB; x2 = W - 12; headDir = 1; }
+        else { x1 = W - 10; x2 = edgeB; headDir = -1; }
       }
-      svg.appendChild(el("line", {
+
+      /* Static directional track */
+      parent.appendChild(el("line", {
         x1: x1, y1: y,
         x2: x2 - headDir * 6, y2: y,
-        stroke: colour, "stroke-width": 2.2,
-        "stroke-dasharray": dir === "lb" ? "5 3" : null
+        stroke: isBlocked ? p.grey : colour,
+        "stroke-width": isBlocked ? 1.8 : 2.3,
+        "stroke-dasharray": isBlocked ? "3 4" : (dir === "lb" ? "6 3" : null),
+        opacity: isBlocked ? "0.55" : "0.9"
       }));
-      arrowHead(svg, x2, y, headDir, colour);
-      var lx, anchor;
-      if (dir === "lb") { lx = 8; anchor = "start"; }
-      else if (isApical) { lx = 6; anchor = "start"; }
-      else { lx = W - 6; anchor = "end"; }
-      svg.appendChild(el("text", {
-        x: lx, y: y - 4,
-        "text-anchor": anchor,
-        fill: p.text, "font-size": fs, "font-weight": "700",
-        "paint-order": "stroke",
-        stroke: isApical || dir === "lb" ? p.lumenFill : p.interFill,
-        "stroke-width": 3
-      }, ion));
+      arrowHead(parent, x2, y, headDir, isBlocked ? p.grey : colour);
+
+      var midX = (x1 + x2) / 2;
+
+      if (isBlocked) {
+        /* Halted ion token with muted stroke */
+        var halted = drawIonToken(parent, midX, y, ion, p, compact, p.grey);
+        halted.setAttribute("opacity", "0.75");
+        return;
+      }
+
+      /* Static token (visible when paused or prefers-reduced-motion) */
+      var statWrap = el("g", { class: "nt-ion-static" });
+      drawIonToken(statWrap, midX, y, ion, p, compact, null);
+      parent.appendChild(statWrap);
+
+      /* Animated gliding ion token (CSS transform translateX in SVG user units) */
+      var pad = dir === "lb" ? 26 : 16;
+      var animStart = headDir > 0 ? Math.min(x1 + pad, midX) : Math.max(x1 - pad, midX);
+      var animEnd = headDir > 0 ? Math.max(x2 - pad, midX) : Math.min(x2 + pad, midX);
+      var dx = animEnd - animStart;
+      var dur = dir === "lb" ? "3.4s" : (isActivated ? "1.9s" : "2.6s");
+      var delay = (-0.7 - i * 0.55).toFixed(2) + "s";
+
+      var mover = el("g", {
+        class: "nt-ion-mover",
+        style: "--nt-dx:" + dx.toFixed(1) + "px;--nt-dur:" + dur + ";--nt-delay:" + delay + ";"
+      });
+      drawIonToken(mover, animStart, y, ion, p, compact, null);
+      parent.appendChild(mover);
+    });
+  }
+
+  function wrapShortLabel(name, maxChars) {
+    if (name.length <= maxChars) return [name];
+    var idx = name.lastIndexOf(" ", maxChars);
+    if (idx < 5) idx = name.indexOf(" ");
+    if (idx === -1) return [name];
+    return [name.slice(0, idx), name.slice(idx + 1)];
+  }
+
+  function syncCellAnimClass() {
+    var svg = document.getElementById("cellSvg");
+    if (!svg) return;
+    var shouldPlay = state.animPlaying && state.cellVisible && state.tabVisible && !reducedMotion;
+    svg.classList.toggle("is-anim-paused", !shouldPlay);
+    var btn = document.getElementById("cellAnimToggle");
+    if (btn) {
+      btn.setAttribute("aria-pressed", state.animPlaying ? "true" : "false");
+      btn.textContent = state.animPlaying ? "Pause animation" : "Play animation";
+    }
+  }
+
+  function getBuildList(seg) {
+    var ord = BUILD_ORDER[seg.id];
+    if (!ord) return seg.transporters.slice();
+    var out = [];
+    ord.forEach(function (id) {
+      for (var i = 0; i < seg.transporters.length; i++) {
+        if (seg.transporters[i].id === id) { out.push(seg.transporters[i]); break; }
+      }
+    });
+    seg.transporters.forEach(function (t) {
+      if (out.indexOf(t) === -1) out.push(t);
+    });
+    return out;
+  }
+
+  function renderBuildBar(seg) {
+    var bar = document.getElementById("cellBuildBar");
+    var toggleBtn = document.getElementById("cellBuildToggle");
+    if (toggleBtn) {
+      toggleBtn.setAttribute("aria-pressed", state.buildMode ? "true" : "false");
+      toggleBtn.textContent = state.buildMode ? "Exit build mode" : "Build the cell";
+    }
+    if (!bar) return;
+    bar.hidden = !state.buildMode;
+    if (!state.buildMode) return;
+
+    var order = getBuildList(seg);
+    if (state.buildStep >= order.length) state.buildStep = order.length - 1;
+    if (state.buildStep < 0) state.buildStep = 0;
+    var cur = order[state.buildStep];
+    var meta = TR_META[cur.id] || {};
+
+    var titleEl = document.getElementById("cellBuildTitle");
+    var stepEl = document.getElementById("cellBuildStep");
+    var textEl = document.getElementById("cellBuildText");
+    var backBtn = document.getElementById("cellBuildBack");
+    var nextBtn = document.getElementById("cellBuildNext");
+
+    if (titleEl) titleEl.textContent = cur.name;
+    if (stepEl) stepEl.textContent = "Step " + (state.buildStep + 1) + " of " + order.length;
+    if (textEl) textEl.textContent = meta.buildLine || cur.role;
+    if (backBtn) backBtn.disabled = state.buildStep === 0;
+    if (nextBtn) nextBtn.textContent = state.buildStep === order.length - 1 ? "Done (show all)" : "Next transporter";
+  }
+
+  function renderTransporterInfo(seg) {
+    var card = document.getElementById("trInfoCard");
+    if (!card) return;
+    if (!state.selectedTrId) {
+      card.className = "nt-tr-info";
+      card.innerHTML = '<p class="nt-tr-info-hint">Tap or focus any transporter in the cell diagram to see what moves, what drives it, why it matters and which drug blocks it.</p>';
+      return;
+    }
+    var tr = null;
+    for (var i = 0; i < seg.transporters.length; i++) {
+      if (seg.transporters[i].id === state.selectedTrId) { tr = seg.transporters[i]; break; }
+    }
+    if (!tr) {
+      state.selectedTrId = null;
+      renderTransporterInfo(seg);
+      return;
+    }
+    var meta = TR_META[tr.id] || {};
+    var drugs = activeDrugs();
+    var hitA = drugs.a && drugs.a.targetIds.indexOf(tr.id) !== -1;
+    var hitB = drugs.b && drugs.b.targetIds.indexOf(tr.id) !== -1;
+    var activeHit = hitA ? drugs.a : (hitB ? drugs.b : null);
+    var isBlocked = activeHit && activeHit.actionTag.indexOf("ACTIVATES") !== 0;
+
+    card.className = "nt-tr-info is-active" + (isBlocked ? " is-blocked" : "");
+    var kindText = KIND_LABEL[meta.kind] || tr.shape;
+    var sideText = tr.id === "para-camg" ? "Paracellular (tight junction)" : (tr.side === "apical" ? "Apical (lumen)" : "Basolateral (blood)");
+    var drugObj = meta.drugId ? getDrug(meta.drugId) : null;
+    var drugText = meta.drugNote || (drugObj ? ("Targeted by " + drugObj.name) : "No routine diuretic directly targets this transporter");
+
+    var badgeHtml = "";
+    if (activeHit) {
+      badgeHtml = '<span class="nt-tr-hit' + (hitB && !hitA ? ' nt-tr-hit--b' : '') + '">' + esc(activeHit.actionTag) + '</span>';
+    }
+
+    var drugBtnHtml = "";
+    if (drugObj) {
+      var isAlreadyOn = (!state.compareMode && state.drugId === drugObj.id);
+      drugBtnHtml = '<div class="nt-tr-info-drug-row">' +
+        '<button type="button" class="pt-btn pt-btn--secondary nt-tool-btn" id="trTryDrugBtn" data-drug="' + esc(drugObj.id) + '">' +
+        (isAlreadyOn ? ("Clear " + esc(drugObj.name)) : ("Overlay " + esc(drugObj.name))) +
+        '</button></div>';
+    }
+
+    card.innerHTML =
+      '<div class="nt-tr-info-head">' +
+        '<h3 class="nt-tr-info-name">' + esc(tr.name) + '</h3>' +
+        '<span class="nt-badge">' + esc(sideText + " · " + kindText) + '</span>' +
+        badgeHtml +
+      '</div>' +
+      '<div class="nt-tr-info-grid">' +
+        '<p class="nt-tr-info-item"><span class="nt-tr-info-label">What moves</span>' + esc(meta.moves || tr.role) + '</p>' +
+        '<p class="nt-tr-info-item"><span class="nt-tr-info-label">What drives it</span>' + esc(meta.drives || "Electrochemical gradient") + '</p>' +
+        '<p class="nt-tr-info-item"><span class="nt-tr-info-label">Why it matters</span>' + esc(meta.matters || tr.role) + '</p>' +
+        '<p class="nt-tr-info-item"><span class="nt-tr-info-label">Drug target</span>' + esc(drugText) + '</p>' +
+      '</div>' +
+      drugBtnHtml;
+
+    var tryBtn = document.getElementById("trTryDrugBtn");
+    if (tryBtn) {
+      tryBtn.addEventListener("click", function () {
+        var did = tryBtn.getAttribute("data-drug");
+        selectDrug(did);
+      });
+    }
+  }
+
+  function renderIconLegend() {
+    var box = document.getElementById("cellIconLegend");
+    if (!box) return;
+    var p = getPalette();
+    var items = [
+      { kind: "channel", label: "Channel (pore)" },
+      { kind: "pump", label: "ATPase pump" },
+      { kind: "symporter", label: "Cotransporter" },
+      { kind: "antiporter", label: "Exchanger" },
+      { kind: "aquaporin", label: "Aquaporin" }
+    ];
+    box.innerHTML = "";
+    items.forEach(function (it) {
+      var span = document.createElement("span");
+      span.className = "nt-icon-legend-item";
+      var mini = el("svg", { viewBox: "-22 -20 52 54", "aria-hidden": "true" });
+      drawTransporterIcon(mini, it.kind, 0, 0, true, p.blue, p.surface, p, null, false, false);
+      span.appendChild(mini);
+      var lbl = document.createElement("span");
+      lbl.textContent = it.label;
+      span.appendChild(lbl);
+      box.appendChild(span);
+    });
+  }
+
+  function selectTransporter(trId) {
+    state.selectedTrId = trId;
+    var seg = getSeg(state.segId);
+    renderCellSvg(seg);
+    renderTransporterInfo(seg);
+    document.querySelectorAll("#segTransporters li[data-tr]").forEach(function (li) {
+      li.classList.toggle("is-selected-li", li.getAttribute("data-tr") === trId);
     });
   }
 
@@ -1025,99 +1718,236 @@
     if (!svg) return;
     var p = getPalette();
     var compact = isCompact();
-    var apical = seg.transporters.filter(function (t) { return t.side === "apical"; });
-    var baso = seg.transporters.filter(function (t) { return t.side === "basolateral"; });
+    var drugs = activeDrugs();
 
-    var W = compact ? 360 : 680;
-    var rowStep = compact ? 92 : 84;
-    var topPad = compact ? 58 : 56;
-    var rows = apical.length + baso.length;
-    var H = topPad + Math.max(rows, 2) * rowStep + 16;
+    /* Determine visible transporters (all, or subset in Build-the-cell mode) */
+    var visibleIds = null;
+    if (state.buildMode) {
+      var bOrder = getBuildList(seg);
+      visibleIds = {};
+      for (var bi = 0; bi <= Math.min(state.buildStep, bOrder.length - 1); bi++) {
+        visibleIds[bOrder[bi].id] = true;
+      }
+    }
+    var visibleTransporters = seg.transporters.filter(function (t) {
+      return !visibleIds || visibleIds[t.id];
+    });
+
+    var paraItem = null;
+    var apical = [];
+    var baso = [];
+    visibleTransporters.forEach(function (t) {
+      if (t.id === "para-camg") paraItem = t;
+      else if (t.side === "apical") apical.push(t);
+      else baso.push(t);
+    });
+
+    var W = compact ? 360 : 720;
+    var cellX = compact ? 110 : 185;
+    var cellW = compact ? 140 : 350;
+    var cellRight = cellX + cellW;
+
+    var hasParaSlot = !!paraItem;
+    var topHeaderH = 44;
+    var tjCorridorH = hasParaSlot ? (compact ? 88 : 80) : 22;
+    var cellY = topHeaderH + tjCorridorH;
+    var rowStep = compact ? 90 : 94;
+
+    var rowCount = compact
+      ? Math.max(apical.length + baso.length, 1)
+      : Math.max(apical.length, baso.length, 1);
+    var cellH = rowCount * rowStep + 26;
+    var cellBottom = cellY + cellH;
+    var H = cellBottom + 28;
+
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.innerHTML = "";
 
-    var drugs = activeDrugs();
-    var cellX = compact ? 118 : 190;
-    var cellW = compact ? 124 : 300;
-    var cellRight = cellX + cellW;
-    var cellY = 40;
-    var cellH = H - 52;
+    /* Defs: diagonal hatch patterns for blocked transporters */
+    var defs = el("defs");
+    function makeHatch(id, col, deg) {
+      var pat = el("pattern", { id: id, width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(" + deg + ")" });
+      pat.appendChild(el("rect", { width: 7, height: 7, fill: p.surface }));
+      pat.appendChild(el("line", { x1: 0, y1: 0, x2: 0, y2: 7, stroke: col, "stroke-width": 2.4, opacity: "0.7" }));
+      return pat;
+    }
+    defs.appendChild(makeHatch("nt-hatch-a", p.orange, 45));
+    defs.appendChild(makeHatch("nt-hatch-b", p.magenta, -45));
+    svg.appendChild(defs);
 
+    /* Background compartments: Lumen (left) and Interstitium/Blood (right) */
     svg.appendChild(el("rect", { x: 0, y: 0, width: cellX, height: H, fill: p.lumenFill }));
     svg.appendChild(el("rect", { x: cellRight, y: 0, width: W - cellRight, height: H, fill: p.interFill }));
-    svg.appendChild(el("rect", { x: cellX, y: cellY, width: cellW, height: cellH, rx: 14, fill: p.cellFill, stroke: p.blue, "stroke-width": 2.5 }));
 
-    var hFs = compact ? 13 : 15;
-    svg.appendChild(el("text", { x: cellX / 2, y: 22, "text-anchor": "middle", fill: p.text, "font-size": hFs, "font-weight": "700" }, compact ? "Lumen" : "Tubular lumen"));
-    svg.appendChild(el("text", { x: cellX / 2, y: 38, "text-anchor": "middle", fill: p.muted, "font-size": 12.5 }, "(Apical)"));
+    /* Neighbouring epithelial cell caps above & below to frame tight junctions */
+    svg.appendChild(el("rect", {
+      x: cellX, y: topHeaderH, width: cellW, height: 10, rx: 4,
+      fill: p.cellFill, stroke: p.grey, "stroke-width": 1.2, opacity: "0.55"
+    }));
+    svg.appendChild(el("rect", {
+      x: cellX, y: cellBottom + 14, width: cellW, height: 12, rx: 4,
+      fill: p.cellFill, stroke: p.grey, "stroke-width": 1.2, opacity: "0.55"
+    }));
+
+    /* Main tubular epithelial cell cytosol */
+    svg.appendChild(el("rect", {
+      x: cellX, y: cellY, width: cellW, height: cellH, rx: 12,
+      fill: p.cellFill, stroke: p.blue, "stroke-width": 1.4, opacity: "0.95"
+    }));
+
+    /* Compartment headers */
+    var hFs = compact ? 12.5 : 14.5;
+    svg.appendChild(el("text", { x: cellX / 2, y: 20, "text-anchor": "middle", fill: p.text, "font-size": hFs, "font-weight": "700" }, compact ? "Lumen" : "Tubular lumen"));
+    svg.appendChild(el("text", { x: cellX / 2, y: 35, "text-anchor": "middle", fill: p.muted, "font-size": compact ? 12.2 : 12.5 }, "(Apical)"));
     svg.appendChild(el("text", { x: cellX + cellW / 2, y: 24, "text-anchor": "middle", fill: p.blue, "font-size": hFs, "font-weight": "700" }, compact ? seg.short + " cell" : seg.cellLabel));
     var rMid = cellRight + (W - cellRight) / 2;
-    svg.appendChild(el("text", { x: rMid, y: 22, "text-anchor": "middle", fill: p.text, "font-size": hFs, "font-weight": "700" }, compact ? "Blood" : "Interstitium"));
-    svg.appendChild(el("text", { x: rMid, y: 38, "text-anchor": "middle", fill: p.muted, "font-size": 12.5 }, "(Basolateral)"));
+    svg.appendChild(el("text", { x: rMid, y: 20, "text-anchor": "middle", fill: p.text, "font-size": hFs, "font-weight": "700" }, compact ? "Blood" : "Interstitium / Blood"));
+    svg.appendChild(el("text", { x: rMid, y: 35, "text-anchor": "middle", fill: p.muted, "font-size": compact ? 12.2 : 12.5 }, "(Basolateral)"));
 
-    /* One transporter per row, apical first, then basolateral, so arrows and names never share a row. */
-    var list = apical.map(function (t) { return { t: t, apical: true }; })
-      .concat(baso.map(function (t) { return { t: t, apical: false }; }));
+    /* Compute row positions for apical and basolateral transporters */
+    var placed = [];
+    var apicalGaps = [];
+    var basoGaps = [];
 
-    list.forEach(function (item, idx) {
-      var t = item.t;
-      var isApical = item.apical;
-      var flows = ION_FLOW[t.id] || [];
-      var cy = topPad + 34 + idx * rowStep;
-      var memX = isApical ? cellX : cellRight;
+    if (compact) {
+      var stacked = apical.map(function (t) { return { t: t, apical: true }; })
+        .concat(baso.map(function (t) { return { t: t, apical: false }; }));
+      stacked.forEach(function (it, idx) {
+        var cy = cellY + 46 + idx * rowStep;
+        placed.push({ t: it.t, apical: it.apical, cy: cy });
+        if (it.apical) apicalGaps.push(cy);
+        else basoGaps.push(cy);
+      });
+    } else {
+      apical.forEach(function (t, idx) {
+        var cy = cellY + 48 + idx * rowStep;
+        placed.push({ t: t, apical: true, cy: cy });
+        apicalGaps.push(cy);
+      });
+      baso.forEach(function (t, idx) {
+        var cy = cellY + 48 + idx * rowStep;
+        placed.push({ t: t, apical: false, cy: cy });
+        basoGaps.push(cy);
+      });
+    }
+
+    /* Draw phospholipid bilayers & tight junctions */
+    drawLipidBilayer(svg, cellX, cellY + 6, cellBottom - 6, apicalGaps, p);
+    drawLipidBilayer(svg, cellRight, cellY + 6, cellBottom - 6, basoGaps, p);
+    drawTightJunction(svg, cellX, cellRight, cellY - 7, p, hasParaSlot ? p.blue : null);
+    drawTightJunction(svg, cellX, cellRight, cellBottom + 7, p, null);
+
+    /* TAL lumen-positive voltage indicator when ROMK is visible */
+    if (seg.id === "tal-thick" && (!visibleIds || visibleIds["romk-tal"])) {
+      var loopOn = (drugs.a && drugs.a.id === "loop") || (drugs.b && drugs.b.id === "loop");
+      var vCol = loopOn ? p.grey : p.blue;
+      var vTxt = loopOn ? (compact ? "+ lost" : "Lumen + lost") : (compact ? "+8 mV" : "Lumen +8 mV");
+      var vw = compact ? 66 : 106;
+      var vy = hasParaSlot ? (topHeaderH + 4) : (cellY - 21);
+      svg.appendChild(el("rect", { x: 8, y: vy, width: vw, height: 20, rx: 10, fill: p.surface, stroke: vCol, "stroke-width": 1.5 }));
+      svg.appendChild(el("text", { x: 8 + vw / 2, y: vy + 14, "text-anchor": "middle", fill: vCol, "font-size": 12.2, "font-weight": "700" }, vTxt));
+    }
+
+    /* Render paracellular transporter in top tight junction corridor (TAL Ca2+/Mg2+) */
+    if (paraItem) {
+      renderOneTransporter(svg, paraItem, true, cellY - (compact ? 30 : 28), cellX + cellW / 2, true);
+    }
+
+    /* Render membrane transporters */
+    placed.forEach(function (it) {
+      var memX = it.apical ? cellX : cellRight;
+      renderOneTransporter(svg, it.t, it.apical, it.cy, memX, false);
+    });
+
+    function renderOneTransporter(svgRoot, t, isApical, cy, memX, isPara) {
+      var meta = TR_META[t.id] || {};
+      var kind = meta.kind || "channel";
       var hitA = drugs.a && drugs.a.targetIds.indexOf(t.id) !== -1;
       var hitB = drugs.b && drugs.b.targetIds.indexOf(t.id) !== -1;
-      var shapeFill = hitA ? p.orange : (hitB ? p.magenta : p.surface);
-      var shapeStroke = hitA ? p.orange : (hitB ? p.magenta : p.blue);
-      var dash = hitA ? "4 2" : (hitB ? "2 3" : null);
+      var hitDrug = hitA ? drugs.a : (hitB ? drugs.b : null);
+      var isActivated = !!(hitDrug && hitDrug.actionTag.indexOf("ACTIVATES") === 0);
+      var isBlocked = !!(hitDrug && !isActivated);
+
+      var strokeCol = hitA ? p.orange : (hitB ? p.magenta : p.blue);
       var arrowCol = hitA ? p.orange : (hitB ? p.magenta : p.text);
+      var hatchId = isBlocked ? (hitA ? "nt-hatch-a" : "nt-hatch-b") : null;
+      var isSel = state.selectedTrId === t.id;
 
-      drawIonArrows(svg, t, memX, cy, isApical, arrowCol, compact, p, W, cellRight);
-      if (t.id !== "para-camg") drawShape(svg, t.shape, memX, cy, compact ? 9 : 11, shapeFill, shapeStroke, dash);
-      else {
-        svg.appendChild(el("rect", {
-          x: cellX - 5, y: cy - 22, width: 10, height: 44, rx: 3,
-          fill: p.surface, stroke: p.grey, "stroke-width": 1.5, "stroke-dasharray": "3 2"
-        }));
-      }
+      var node = el("g", {
+        class: "nt-tr-node" + (isSel ? " is-selected" : ""),
+        role: "button",
+        tabindex: "0",
+        "data-tr": t.id,
+        "aria-label": t.name + " (" + (KIND_LABEL[kind] || kind) + (isBlocked ? ", blocked by " + hitDrug.name : "") + "). Tap for details."
+      });
 
-      var name = t.name;
-      if (t.id === "ca") name = compact ? "Carbonic anhydrase" : t.name;
-      var labelX = isApical ? cellX + 18 : cellRight - 18;
-      var anchor = isApical ? "start" : "end";
-      var nameY = cy + Math.max(flows.length, 1) * 8 + 16;
-      svg.appendChild(el("text", {
-        x: labelX, y: nameY,
-        "text-anchor": anchor,
-        fill: hitA ? p.orange : (hitB ? p.magenta : p.text),
-        "font-size": compact ? 12.5 : 14,
-        "font-weight": (hitA || hitB) ? "700" : "600",
-        "paint-order": "stroke", stroke: p.cellFill, "stroke-width": 3.5, "stroke-linejoin": "round"
-      }, name));
-      if (t.id === "ca") {
-        svg.appendChild(el("text", {
-          x: labelX, y: nameY + 15, "text-anchor": anchor,
-          fill: p.muted, "font-size": compact ? 12 : 13,
-          "paint-order": "stroke", stroke: p.cellFill, "stroke-width": 3
-        }, "CA IV luminal, CA II in cell"));
-      }
-      if (t.id === "oat") {
-        svg.appendChild(el("text", {
-          x: labelX, y: nameY + 15, "text-anchor": anchor,
-          fill: p.muted, "font-size": compact ? 12 : 13,
-          "paint-order": "stroke", stroke: p.cellFill, "stroke-width": 3
-        }, "First step of secretion"));
-      }
+      /* Focus ring & generous >= 44px hit target */
+      var hitX = isPara ? cellX + 8 : (isApical ? memX - 24 : memX - 110);
+      var hitW = isPara ? cellW - 16 : (compact ? 132 : 138);
+      if (isApical && !isPara) hitX = memX - 24;
+      if (!isApical && !isPara) hitX = memX - hitW + 24;
+      var hitY = cy - (isPara ? 22 : 28);
+      var hitH = isPara ? 44 : 58;
 
+      node.appendChild(el("rect", {
+        class: "nt-tr-focus",
+        x: hitX, y: hitY, width: hitW, height: hitH, rx: 10,
+        fill: "transparent", stroke: "transparent", "stroke-width": 2, opacity: "0"
+      }));
+
+      /* Ion arrows and animated tokens */
+      drawIonFlows(node, t, memX, cy, isApical, arrowCol, compact, p, W, cellX, cellRight, isBlocked, isActivated);
+
+      /* Transporter icon */
+      drawTransporterIcon(node, kind, memX, cy, isApical, strokeCol, p.surface, p, hatchId, isBlocked, isActivated);
+
+      /* Label inside cell (or centred above tight junction for paracellular) */
+      var nameLines = isPara
+        ? [compact ? "Paracellular Ca2+/Mg2+" : "Paracellular Ca2+ & Mg2+ (tight junction)"]
+        : wrapShortLabel(t.name, compact ? 15 : 19);
+      var labelX = isPara ? (cellX + cellW / 2) : (isApical ? cellX + 24 : cellRight - 24);
+      var anchor = isPara ? "middle" : (isApical ? "start" : "end");
+      var fs = compact ? 12.5 : 13.5;
+      var baseTextY = isPara ? (topHeaderH + 22) : (cy - ((nameLines.length - 1) * 7) + 4);
+
+      nameLines.forEach(function (ln, li) {
+        node.appendChild(el("text", {
+          x: labelX, y: baseTextY + li * 15,
+          "text-anchor": anchor,
+          fill: hitA ? p.orange : (hitB ? p.magenta : p.text),
+          "font-size": fs,
+          "font-weight": (hitA || hitB || isSel) ? "700" : "600",
+          "paint-order": "stroke", stroke: isPara ? p.lumenFill : p.cellFill, "stroke-width": 3.5, "stroke-linejoin": "round"
+        }, ln));
+      });
+
+      /* Drug blocked / activated badge */
       if (hitA || hitB) {
-        var badgeTxt = hitA ? (state.compareMode ? "A: " + drugs.a.actionTag : drugs.a.actionTag) : ("B: " + drugs.b.actionTag);
+        var badgeTxt = hitA
+          ? (state.compareMode ? "A: " + drugs.a.actionTag : drugs.a.actionTag)
+          : ("B: " + drugs.b.actionTag);
         var bCol = hitA ? p.orange : p.magenta;
-        var bw = Math.max(68, badgeTxt.length * 7.2 + 12);
-        var rectX = isApical ? cellX + 16 : cellRight - 16 - bw;
-        svg.appendChild(el("rect", { x: rectX, y: nameY + 6, width: bw, height: 18, rx: 8, fill: bCol }));
-        svg.appendChild(el("text", { x: rectX + bw / 2, y: nameY + 19, "text-anchor": "middle", fill: "#FFFFFF", "font-size": 12, "font-weight": "700" }, badgeTxt));
+        var bFs = compact ? 12.2 : 11.5;
+        var bw = Math.max(82, badgeTxt.length * (bFs * 0.62) + 16);
+        var rectX = isPara ? (cellX + cellW / 2 - bw / 2) : (isApical ? cellX + 22 : cellRight - 22 - bw);
+        var badgeY = isPara ? (cy + 10) : (baseTextY + nameLines.length * 15 - 4);
+        var bInk = isDarkScheme() ? "#121921" : "#FFFFFF";
+        node.appendChild(el("rect", { x: rectX, y: badgeY, width: bw, height: 20, rx: 9, fill: bCol }));
+        node.appendChild(el("text", { x: rectX + bw / 2, y: badgeY + 14, "text-anchor": "middle", fill: bInk, "font-size": bFs, "font-weight": "700" }, badgeTxt));
       }
-    });
+
+      node.addEventListener("click", function () { selectTransporter(t.id); });
+      node.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          selectTransporter(t.id);
+        }
+      });
+
+      svgRoot.appendChild(node);
+    }
+
+    syncCellAnimClass();
   }
 
   /* ===================== RENDER SEGMENT PANEL ===================== */
@@ -1134,40 +1964,55 @@
     var naBadge = document.getElementById("segNaBadge");
     if (naBadge) naBadge.textContent = seg.naShare;
 
+    renderBuildBar(seg);
     renderCellSvg(seg);
+    renderTransporterInfo(seg);
+    renderIconLegend();
 
     var factsEl = document.getElementById("segFacts");
     if (factsEl) {
       factsEl.innerHTML =
         '<div class="nt-facts">' +
-          '<div class="nt-fact"><span class="nt-fact-label">Reabsorbs</span><span class="nt-fact-val">' + esc(seg.reabsorbs) + '</span></div>' +
-          '<div class="nt-fact"><span class="nt-fact-label">Secretes</span><span class="nt-fact-val">' + esc(seg.secretes) + '</span></div>' +
-          '<div class="nt-fact"><span class="nt-fact-label">Water permeability</span><span class="nt-fact-val">' + esc(seg.waterPerm) + '</span></div>' +
-          '<div class="nt-fact"><span class="nt-fact-label">Hormones acting here</span><span class="nt-fact-val">' + esc(seg.hormones) + '</span></div>' +
+          '<div class="nt-fact"><span class="nt-fact-label">Reabsorbs</span><span class="nt-fact-value">' + esc(seg.reabsorbs) + '</span></div>' +
+          '<div class="nt-fact"><span class="nt-fact-label">Secretes</span><span class="nt-fact-value">' + esc(seg.secretes) + '</span></div>' +
+          '<div class="nt-fact"><span class="nt-fact-label">Water permeability</span><span class="nt-fact-value">' + esc(seg.water) + '</span></div>' +
+          '<div class="nt-fact"><span class="nt-fact-label">Hormonal control</span><span class="nt-fact-value">' + esc(seg.hormones) + '</span></div>' +
         '</div>' +
         '<p class="nt-pearl"><strong>Clinical pearl:</strong> ' + esc(seg.pearl) + '</p>';
     }
 
     var trEl = document.getElementById("segTransporters");
     if (trEl) {
-      var shapeLabel = { circle: "Circle: Cotransporter", diamond: "Diamond: Exchanger", square: "Square: ATPase pump", capsule: "Capsule: Channel", hex: "Hexagon: Enzyme / paracellular" };
       var items = seg.transporters.map(function (t) {
+        var meta = TR_META[t.id] || {};
         var hitA = drugs.a && drugs.a.targetIds.indexOf(t.id) !== -1;
         var hitB = drugs.b && drugs.b.targetIds.indexOf(t.id) !== -1;
-        var cls = hitA ? "is-targeted" : (hitB ? "is-targeted-b" : "");
+        var isSel = state.selectedTrId === t.id;
+        var cls = "is-clickable" + (hitA ? " is-targeted" : (hitB ? " is-targeted-b" : "")) + (isSel ? " is-selected-li" : "");
         var hitBadge = "";
         if (hitA) hitBadge += '<span class="nt-tr-hit">' + esc((state.compareMode ? "Drug A · " : "") + drugs.a.actionTag) + '</span>';
         if (hitB) hitBadge += '<span class="nt-tr-hit nt-tr-hit--b">Drug B · ' + esc(drugs.b.actionTag) + '</span>';
-        return '<li class="' + cls + '">' +
+        var kindTxt = KIND_LABEL[meta.kind] || t.shape;
+        var sideTxt = t.id === "para-camg" ? "Paracellular" : (t.side === "apical" ? "Apical (lumen)" : "Basolateral (blood)");
+        return '<li class="' + cls + '" data-tr="' + esc(t.id) + '" tabindex="0" role="button">' +
           '<div class="nt-tr-head">' +
             '<span class="nt-tr-name">' + esc(t.name) + '</span>' +
-            '<span class="nt-tr-side">' + (t.side === "apical" ? "Apical (lumen)" : "Basolateral (blood)") + ' · ' + esc(shapeLabel[t.shape] || t.shape) + '</span>' +
+            '<span class="nt-tr-side">' + esc(sideTxt + " · " + kindTxt) + '</span>' +
             hitBadge +
           '</div>' +
           '<span>' + esc(t.role) + '</span>' +
         '</li>';
       }).join("");
       trEl.innerHTML = '<ul class="nt-transporter-list" aria-label="Transporters in ' + esc(seg.name) + '">' + items + '</ul>';
+      trEl.querySelectorAll("li[data-tr]").forEach(function (li) {
+        li.addEventListener("click", function () { selectTransporter(li.getAttribute("data-tr")); });
+        li.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            selectTransporter(li.getAttribute("data-tr"));
+          }
+        });
+      });
     }
 
     /* Update segment pills */
@@ -1294,6 +2139,12 @@
   /* ===================== ACTIONS ===================== */
   function selectSegment(id) {
     state.segId = id;
+    state.selectedTrId = null;
+    state.buildStep = 0;
+    if (state.buildMode) {
+      var ord = getBuildList(getSeg(id));
+      if (ord.length) state.selectedTrId = ord[0].id;
+    }
     if (state.flowOn) {
       for (var i = 0; i < FLOW.length; i++) if (FLOW[i].id === id) state.flowStep = i;
     }
@@ -1324,7 +2175,12 @@
     state.compareMode = false;
     state.drugId = (state.drugId === id) ? null : id;
     var d = getDrug(state.drugId);
-    if (d) state.segId = d.segmentId;
+    if (d) {
+      state.segId = d.segmentId;
+      state.buildMode = false;
+      state.buildStep = 0;
+      state.selectedTrId = d.targetIds && d.targetIds.length ? d.targetIds[0] : null;
+    }
     renderAll();
   }
 
@@ -1351,6 +2207,7 @@
         segPills.appendChild(btn);
       });
     }
+
 
     var drugPills = document.getElementById("drugPills");
     if (drugPills) {
@@ -1475,7 +2332,77 @@
     }
 
     var obs = new MutationObserver(function () {
-      renderAll();
+      var animBtn = document.getElementById("cellAnimToggle");
+    if (animBtn) {
+      animBtn.addEventListener("click", function () {
+        state.animPlaying = !state.animPlaying;
+        syncCellAnimClass();
+      });
+    }
+
+    var buildToggle = document.getElementById("cellBuildToggle");
+    if (buildToggle) {
+      buildToggle.addEventListener("click", function () {
+        state.buildMode = !state.buildMode;
+        state.buildStep = 0;
+        if (state.buildMode) {
+          var ord = getBuildList(getSeg(state.segId));
+          state.selectedTrId = ord.length ? ord[0].id : null;
+        }
+        renderSegmentPanel();
+      });
+    }
+
+    var buildBack = document.getElementById("cellBuildBack");
+    var buildNext = document.getElementById("cellBuildNext");
+    var buildShowAll = document.getElementById("cellBuildShowAll");
+    if (buildBack) {
+      buildBack.addEventListener("click", function () {
+        if (!state.buildMode || state.buildStep <= 0) return;
+        state.buildStep -= 1;
+        var ord = getBuildList(getSeg(state.segId));
+        state.selectedTrId = ord[state.buildStep] ? ord[state.buildStep].id : null;
+        renderSegmentPanel();
+      });
+    }
+    if (buildNext) {
+      buildNext.addEventListener("click", function () {
+        if (!state.buildMode) return;
+        var ord = getBuildList(getSeg(state.segId));
+        if (state.buildStep >= ord.length - 1) {
+          state.buildMode = false;
+          state.buildStep = 0;
+        } else {
+          state.buildStep += 1;
+          state.selectedTrId = ord[state.buildStep] ? ord[state.buildStep].id : null;
+        }
+        renderSegmentPanel();
+      });
+    }
+    if (buildShowAll) {
+      buildShowAll.addEventListener("click", function () {
+        state.buildMode = false;
+        state.buildStep = 0;
+        renderSegmentPanel();
+      });
+    }
+
+    var cellEl = document.getElementById("cellSvg");
+    if (cellEl && typeof IntersectionObserver !== "undefined") {
+      var io = new IntersectionObserver(function (entries) {
+        if (!entries || !entries.length) return;
+        state.cellVisible = entries[0].isIntersecting;
+        syncCellAnimClass();
+      }, { threshold: 0.05 });
+      io.observe(cellEl);
+    }
+
+    document.addEventListener("visibilitychange", function () {
+      state.tabVisible = !document.hidden;
+      syncCellAnimClass();
+    });
+
+    renderAll();
     });
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-scheme", "data-theme", "class"] });
   }
