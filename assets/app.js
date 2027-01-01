@@ -2072,6 +2072,11 @@
   /* Practise and Saved: review queue and continue cards (same data as Home). */
   function studyCardsHtml(withContinue) {
     var rc = reviewCardText(), last = recent()[0], html = "";
+    if (withContinue && !last && (SLUG === "saved" || SLUG === "learn")) {
+      html += '<a class="hn-card hn-card--continue" href="ECG_Basics"><span class="hn-kind">New here?</span>' +
+        '<span class="hn-title">Start with ECG Basics</span><span class="hn-sub">Waves, intervals and rate. Tools you open then appear here so you can pick up where you left off.</span>' +
+        '<span class="hn-go" aria-hidden="true">Open ECG Basics \u2192</span></a>';
+    }
     if (withContinue && last) {
       var title = (PAGES[last.slug] && PAGES[last.slug].title) || last.slug;
       html += '<a class="hn-card hn-card--continue" href="' + esc(href(last.slug)) + '"><span class="hn-kind">Continue where you left off</span>' +
@@ -2093,6 +2098,50 @@
     if (S && S.subscribe) S.subscribe("*", paint);
     paint();
   }
+  /* First visit: friendly start panel instead of a wall of zeros (Home, Progress, Saved). */
+  function hasAnyStudyData() {
+    var days = S && S.activityDays ? S.activityDays() : {};
+    if (Object.keys(days).length) return true;
+    if (recent().length || saved().length) return true;
+    if (Object.keys(readStudyQuizSummary().records || {}).length) return true;
+    return false;
+  }
+  function firstVisitHtml(withHeading) {
+    return (withHeading ? '<h2 class="ds-h2" id="progFirstVisitH">Start your first study session</h2>' : '<p class="first-visit-title">Start your first study session</p>') +
+      '<p class="first-visit-text">Pick one of these. Finishing any of them starts your streak, fills in today on the heatmap and counts towards your weekly goal. Everything is saved on this device only.</p>' +
+      '<div class="first-visit-actions">' +
+      '<a class="ds-btn ds-btn--primary first-visit-btn" href="ECG_Basics">Start with ECG Basics</a>' +
+      '<a class="ds-btn first-visit-btn" href="A_to_E_Scenarios#case=urosepsis">Try an A to E case</a>' +
+      '<a class="ds-btn first-visit-btn" href="learn">Browse all tools</a>' +
+      '</div>' +
+      '<p class="first-visit-demo">Curious what a few weeks of study looks like? Use <strong>Preview demo streak</strong>' + (withHeading ? ' on Home' : ' above') + '.</p>';
+  }
+  function buildFirstVisit() {
+    var home = $("haFirstVisit"), prog = $("progFirstVisit");
+    if (!home && !prog) return;
+    function paint() {
+      var empty = !hasAnyStudyData();
+      if (home) {
+        home.hidden = !empty;
+        if (empty && !home.innerHTML) home.innerHTML = firstVisitHtml(false);
+        var card = document.querySelector("#homeActivity .ha-card");
+        if (card) card.classList.toggle("is-first-visit", empty);
+      }
+      if (prog) {
+        prog.hidden = !empty;
+        if (empty && !prog.innerHTML) prog.innerHTML = firstVisitHtml(true);
+        var ps = $("progStreak");
+        if (ps) ps.hidden = empty;
+        var ins = $("progInsightsSec");
+        if (ins) ins.hidden = empty;
+      }
+    }
+    window.addEventListener("storage", paint);
+    window.addEventListener("pageshow", paint);
+    if (S && S.subscribe) S.subscribe("*", paint);
+    paint();
+  }
+
   function buildWelcomeBack() {
     var el = $("homeWelcomeBack");
     if (!el || !S) return;
@@ -2143,7 +2192,7 @@
     function quizLink(e) { return esc(e.slug); }
     function paint() {
       var openAll = reviewItems("due"), laterAll = reviewItems("later"), all = reviewItems(false), st = reviewState, html = "";
-      var counts = '<dl class="rq-counts"><div class="rq-count"><dt>Due today</dt><dd>' + openAll.length + '</dd></div><div class="rq-count"><dt>Coming up</dt><dd>' + laterAll.length + '</dd></div></dl>';
+      var counts = all.length ? '<dl class="rq-counts"><div class="rq-count"><dt>Due today</dt><dd>' + openAll.length + '</dd></div><div class="rq-count"><dt>Coming up</dt><dd>' + laterAll.length + '</dd></div></dl>' : "";
       var laterHtml = laterAll.length ? '<details class="rq-later"><summary>Coming up (' + laterAll.length + ')</summary><ul class="rq-list" role="list">' + laterAll.map(function (e) {
         return '<li class="rq-item"><span class="rq-item-topic">' + esc(e.title || e.slug) + ' \u00b7 box ' + Number(e.box) + ' of 5 \u00b7 ' + esc(dueLabel(e.due)) + '</span><span class="rq-item-q">' + esc(e.prompt) + '</span></li>';
       }).join("") + "</ul></details>" : "";
@@ -2312,6 +2361,7 @@
     buildStudyCards("savedStudy", true);
     buildStudyCards("learnStudy", true);
     buildWelcomeBack();
+    buildFirstVisit();
     buildProfile();
     bindMonitorStyle();
     buildResusAbout();
