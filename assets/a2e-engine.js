@@ -1036,7 +1036,7 @@
   var A2E_CATEGORIES = [
     { id: "airway", label: "Airway & Breathing", cases: ["acute-asthma", "copd-scale2", "anaphylaxis", "tension-pneumothorax", "postop-laryngospasm"] },
     { id: "circulation", label: "Circulation & Shock", cases: ["urosepsis", "pulmonary-oedema", "ugib-shock"] },
-    { id: "neuro", label: "Neuro & Metabolic", cases: ["dka", "opioid-toxicity", "hyperkalaemia-ecg", "status-epilepticus"] }
+    { id: "neuro", label: "Neuro & Metabolic", cases: ["dka", "opioid-toxicity", "hyperkalaemia-ecg", "aki-hyperkalaemia", "status-epilepticus"] }
   ];
   function caseCategory(c) {
     for (var i = 0; i < A2E_CATEGORIES.length; i++) {

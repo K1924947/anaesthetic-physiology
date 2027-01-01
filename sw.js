@@ -7,11 +7,11 @@
    - Only same-origin GET requests are handled. Everything else, including the
      waitlist POST to Supabase, goes straight to the network and is never cached.
    Bump CACHE_VERSION whenever you want old caches thrown away. */
-var CACHE_VERSION = "20270101-40";
+var CACHE_VERSION = "20270101-42";
 var CACHE = "physiolab-" + CACHE_VERSION;
 
 var PAGES = [
-  "./", "cardiac", "respiratory", "anaesthetics", "privacy", "ECG_Basics", "ECG_Conduction", "ECG_3D",
+  "./", "cardiac", "respiratory", "anaesthetics", "assets/nephron-tool.css", "assets/nephron-tool.js", "Nephron_Transport", "renal", "privacy", "ECG_Basics", "ECG_Conduction", "ECG_3D",
   "ECG_Rhythm_Quiz", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs", "Heart_Sounds", "Resus_Scenarios", "A_to_E_Scenarios", "OSCE_Stations", "saved",
   "learn", "practise", "progress", "profile", "offline", "Arterial_Waveform", "HF_Notes", "MI_Timeline", "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery", "Lung_Mechanics", "Control_Of_Breathing", "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade", "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring", "install", "404"
 ];
