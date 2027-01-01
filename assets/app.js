@@ -2228,6 +2228,7 @@
     buildInsights();
     buildStudyCards("pracReview", false);
     buildStudyCards("savedStudy", true);
+    buildStudyCards("learnStudy", true);
     buildWelcomeBack();
     buildProfile();
     bindMonitorStyle();
