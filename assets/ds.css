@@ -1416,3 +1416,6 @@ html[data-scheme="dark"] .wg-track { stroke: #2A3A4C; }
 .home-activity[data-demo="false"] .ha-card.is-first-visit .ha-foot { display: none; }
 .home-activity[data-demo="true"] .ha-card.is-first-visit .ha-stats { display: grid; }
 .app-saved-count[hidden] { display: none; }
+.ps-detail { margin: 10px 0 0; font-family: var(--font-sans); font-size: 15px; line-height: 1.45; color: var(--text); }
+.ps-detail:empty { display: none; }
+.home-activity[data-demo="false"] .ha-card.is-first-visit .ha-sr-legend { display: none; }
