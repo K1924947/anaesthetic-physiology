@@ -10528,6 +10528,153 @@ function renderLogCompare(s, userLog, userExtra) {
 
 window.__scnIdeal = { paths: IDEAL_PATHS, mark: markIdealPath, render: renderIdealPath, modelActs: MODEL_ACTS, runModel: runModelLog };
 
+/* Friday run: resume a Resus case after reload.
+   Only a minimal serialisable record is saved (case id, mode, elapsed time, the actions and
+   answers in order with the simulated clock before each, and which results were still pending).
+   On resume the case is restarted and the record is replayed through the same action functions,
+   so the monitor and drawing objects are rebuilt by the simulator itself. */
+(function resusResume() {
+  if (!$("scnWrap") || $("learnWrap")) return;
+  var KEY = "physiolab:v1:resus.session";
+  var replaying = false;
+  var rec = null;
+
+  function readSaved() {
+    try { var s = JSON.parse(sessionStorage.getItem(KEY) || "null"); return s && s.id && SCN[s.id] ? s : null; } catch (e) { return null; }
+  }
+  function clearSaved() { try { sessionStorage.removeItem(KEY); } catch (e) {} rec = null; }
+  function save() {
+    if (replaying || !rec || !SIM || SIM.scn !== SCN[rec.id]) return;
+    if (SIM.done) { clearSaved(); return; }
+    rec.clock = SIM.clock;
+    rec.pending = (typeof ASK_PENDING !== "undefined" ? ASK_PENDING : []).map(function (p) { return p.kind === "nibp" ? "nibp" : "ask:" + p.id; });
+    rec.log = (SIM.log || []).slice(-4).map(function (li) { return mmss(li.t) + " " + li.text; });
+    rec.n = rec.ev.filter(function (e) { return e.k !== "deliver"; }).length;
+    try { sessionStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {}
+  }
+  function note(k, id) {
+    if (replaying || !rec || !SIM || SIM.done) return;
+    if (typeof MODEL_RUNNING !== "undefined" && MODEL_RUNNING) return;
+    rec.ev.push({ k: k, id: id == null ? null : String(id), c: SIM.clock });
+    save();
+  }
+
+  var _start = startScenario;
+  startScenario = function (id, random) {
+    var r = _start.apply(this, arguments);
+    if (!replaying && SIM && SIM.scn && typeof challenge !== "undefined" && challenge.on) {
+      clearSaved();
+    } else if (!replaying && SIM && SIM.scn) {
+      rec = { id: SIM.scn.id, random: !!random, challenge: !!(typeof challenge !== "undefined" && challenge.on), ev: [], clock: SIM.clock, pending: [], log: [] };
+      save();
+    }
+    return r;
+  };
+  var _do = doAction;
+  doAction = function (a) {
+    if (a !== "causes" && a !== "ask" && a !== "drugs" && String(a).indexOf("cause:") !== 0 && String(a).indexOf("ask:") !== 0) note("a", a);
+    return _do.apply(this, arguments);
+  };
+  var _deliver = deliverPending;
+  deliverPending = function (p) {
+    var was = typeof ASK_PENDING !== "undefined" && ASK_PENDING.indexOf(p) !== -1;
+    var r = _deliver.apply(this, arguments);
+    if (was && p) note("deliver", p.kind === "nibp" ? "nibp" : "ask:" + p.id);
+    return r;
+  };
+  var _cause = pickCause;
+  pickCause = function (cid) { note("cause", cid); return _cause.apply(this, arguments); };
+  var _ask = doAsk;
+  doAsk = function (aid) { note("ask", aid); return _ask.apply(this, arguments); };
+  var _reg = callReg;
+  callReg = function () { note("reg"); return _reg.apply(this, arguments); };
+  var _show = showChooser;
+  showChooser = function () { if (!replaying && SIM) clearSaved(); return _show.apply(this, arguments); };
+
+  function advanceTo(c) {
+    if (!SIM || SIM.done) return;
+    if (c > SIM.clock) SIM.clock = c;
+    if (typeof tickMonitor === "function") tickMonitor(SIM);
+    if (typeof checkHandsOff === "function") checkHandsOff();
+  }
+
+  function replay(s) {
+    replaying = true;
+    try {
+      if (s.challenge && typeof startChallenge === "function") { /* challenge state is not restored; play as a normal case */ }
+      _start(s.id, s.random);
+      (s.ev || []).forEach(function (e) {
+        if (!SIM || SIM.done) return;
+        advanceTo(e.c);
+        if (!SIM || SIM.done) return;
+        if (e.k === "reg") _reg();
+        else if (e.k === "ask") _ask(e.id);
+        else if (e.k === "cause") _cause(e.id);
+        else if (e.k === "deliver") {
+          var hit = (typeof ASK_PENDING !== "undefined" ? ASK_PENDING : []).filter(function (p) { return (p.kind === "nibp" ? "nibp" : "ask:" + p.id) === e.id; })[0];
+          if (hit) {
+            if (hit.timer != null && typeof askClearTimeout === "function") askClearTimeout(hit.timer);
+            _deliver(hit);
+          }
+        } else _do(e.id);
+      });
+      if (SIM && !SIM.done) {
+        var stillPending = s.pending || [];
+        (typeof ASK_PENDING !== "undefined" ? ASK_PENDING.slice() : []).forEach(function (p) {
+          var key = p.kind === "nibp" ? "nibp" : "ask:" + p.id;
+          if (stillPending.indexOf(key) === -1) {
+            if (p.timer != null && typeof askClearTimeout === "function") askClearTimeout(p.timer);
+            deliverPending(p);
+          }
+        });
+        advanceTo(s.clock);
+      }
+    } finally {
+      replaying = false;
+    }
+    rec = { id: s.id, random: s.random, challenge: s.challenge, ev: (s.ev || []).slice(), clock: SIM ? SIM.clock : s.clock, pending: [], log: [] };
+    save();
+    if (SIM && SIM.done && typeof showDebrief === "function" && $("scnDebrief") && $("scnDebrief").classList.contains("hidden")) {
+      /* ended during replay: leave the simulator's own end screen as it rendered */
+    }
+    if (typeof showScnToast === "function") showScnToast({ label: "Case resumed", event: "Your case was resumed where you left off." });
+    if ($("scnLive")) $("scnLive").textContent = "Case resumed where you left off.";
+  }
+
+  function offerResume() {
+    var raw = (location.hash || "").replace(/^#/, "");
+    var s = readSaved();
+    if (!s || raw) return;
+    if (SIM) return;
+    var wrap = $("scnChooserWrap");
+    if (!wrap || $("scnResumePrompt")) return;
+    var box = document.createElement("section");
+    box.id = "scnResumePrompt";
+    box.className = "scn-resume";
+    box.setAttribute("aria-labelledby", "scnResumeTitle");
+    var title = listTitle(SCN[s.id]);
+    var lines = (s.log || []).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
+    box.innerHTML = "<h2 id='scnResumeTitle'>Resume your last case?</h2>" +
+      "<p><strong>" + esc(title) + "</strong>: " + (s.n || 0) + " action" + ((s.n || 0) === 1 ? "" : "s") + " so far, simulated time " + mmss(s.clock || 0) + ".</p>" +
+      (lines ? "<p class='scn-resume-kicker'>Last events</p><ul class='scn-resume-log'>" + lines + "</ul>" : "") +
+      "<div class='scn-resume-actions'><button type='button' class='scn-resume-go' id='scnResumeGo'>Resume case</button>" +
+      "<button type='button' class='scn-resume-no secondary' id='scnResumeNo'>Start fresh</button></div>";
+    wrap.insertBefore(box, wrap.firstChild);
+    $("scnResumeGo").addEventListener("click", function () {
+      box.remove();
+      replay(s);
+    });
+    $("scnResumeNo").addEventListener("click", function () { clearSaved(); box.remove(); });
+    try { $("scnResumeTitle").setAttribute("tabindex", "-1"); $("scnResumeTitle").focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  window.addEventListener("pagehide", save);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) save(); });
+  setInterval(save, 5000);
+  offerResume();
+  window.__resusResume = { read: readSaved, replay: replay };
+})();
+
 (function bootScenarioPage() {
   if (!$("scnWrap") || $("learnWrap")) return;
   mode = "scenario";

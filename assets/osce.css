@@ -113,8 +113,8 @@
   border-color: var(--ds-orange);
   color: var(--on-accent);
 }
-/* S-287: End station stays wide enough for "Tap again to finish", so it does not jump to a new line. */
-.osce-topbar-controls .osce-btn-accent[data-end-station] {
+/* S-287: Finish & mark stays wide enough for "Tap again to finish", so it does not jump to a new line. */
+.osce-finish-btn[data-end-station] {
   min-width: 168px;
   white-space: nowrap;
 }
@@ -1707,3 +1707,28 @@ html[data-scheme="dark"] .osce-completion-badge.band-pass {
     max-width: 520px;
   }
 }
+
+/* Friday run: pause overlay blocks the station until Resume */
+.osce-pause-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.62);
+}
+.osce-pause-card {
+  width: min(360px, 100%);
+  padding: 18px 18px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface, #fff);
+  color: var(--text, #111);
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35);
+}
+.osce-pause-title { margin: 0 0 6px; font-size: 1.15rem; font-weight: 700; }
+.osce-pause-text { margin: 0 0 14px; font-size: 0.98rem; }
+.osce-pause-resume { min-height: 48px; min-width: 180px; }
