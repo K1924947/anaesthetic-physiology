@@ -1724,6 +1724,47 @@ body.scn-case-running .scn-about .scn-review-note { display: none; }
   body.scn-case-running .scn-last-fb.scn-toast--late { border-style: dotted; }
   .scn-last-fb-kicker { font-weight: 600; color: var(--muted); }
 }
+/* Round 4: phones. The dock starts as one row; More reveals the cycle button and action categories. */
+.pl-dock-more { display: none; }
+@media (max-width: 720px) {
+  body.scn-case-running .graph-card.scn-card-main { gap: 4px; padding-top: 4px; }
+  body.scn-case-running .scn-clock-row,
+  body.scn-case-running .scn-last-fb,
+  body.scn-case-running .scn-card-main > .defib-mon { margin-top: 0; }
+  body.scn-case-running .defib-mon-bar { padding: 2px 10px; }
+  body.scn-case-running .scn-actions-card.pl-dock { padding: 4px 4px; }
+  body.scn-case-running .pl-dock .act-primary { grid-template-columns: minmax(44px, .92fr) repeat(3, minmax(44px, 1.12fr)) minmax(44px, .92fr) 44px; gap: 3px; }
+  body.scn-case-running .pl-dock .act-pads-stack { width: 100%; }
+  body.scn-case-running .pl-dock .act-pads-stack::after { white-space: normal; font-size: 10px; line-height: 1.1; text-align: center; }
+  body.scn-case-running .pl-dock .act-primary .act-btn { min-height: 44px; padding: 3px 1px; font-size: 12px; line-height: 1.15; hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; }
+  body.scn-case-running .pl-dock .act-primary .act-ff-primary { font-size: 15px; margin-top: 1px; grid-column: 1 / -1; }
+  body.scn-case-running .pl-dock .pl-dock-more {
+    grid-column: 6; grid-row: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 44px; padding: 3px 1px; gap: 2px;
+    border: 1.5px solid var(--text); border-radius: 10px; background: var(--surface-2); color: var(--text);
+    font-family: var(--font-sans); font-size: 12px; font-weight: 700; line-height: 1.15; cursor: pointer;
+  }
+  body.scn-case-running .pl-dock .pl-dock-more:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  body.scn-case-running .pl-dock .pl-dock-more-arrow::before { content: "\25B4"; }
+  body.scn-case-running .pl-dock .pl-dock-more-close { display: none; }
+  body.scn-case-running .pl-dock.pl-dock-expanded .pl-dock-more-arrow::before { content: "\25BE"; }
+  body.scn-case-running .pl-dock.pl-dock-expanded .pl-dock-more-open { display: none; }
+  body.scn-case-running .pl-dock.pl-dock-expanded .pl-dock-more-close { display: inline; }
+  body.scn-case-running .pl-dock:not(.pl-dock-expanded) .act-primary .act-ff-primary,
+  body.scn-case-running .pl-dock:not(.pl-dock-expanded):not(.pl-sheet-open) .pl-act-tabs { display: none; }
+  body.scn-case-running .pl-dock.pl-sheet-open .act-group .act-btn { font-size: 14px; }
+
+  body.scn-case-running .defib-mon #scnVitals.defib-mon-nums { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  body.scn-case-running .defib-mon #scnVitals .defib-num { padding: 3px 6px; border-right: 1px solid var(--mon-rule); border-bottom: 1px solid var(--mon-rule); }
+  body.scn-case-running .defib-mon #scnVitals .defib-num-read { margin-top: 0; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 3px; }
+  body.scn-case-running .defib-mon #scnVitals .defib-num-ecg { grid-column: span 2; }
+  body.scn-case-running .defib-mon #scnVitals .defib-num-nibp { grid-column: span 4; border-right: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 6px; }
+  body.scn-case-running .defib-mon #scnVitals .defib-num-spo2,
+  body.scn-case-running .defib-mon #scnVitals .defib-num-rr,
+  body.scn-case-running .defib-mon #scnVitals .defib-num-etco2 { grid-column: span 2; border-bottom: 0; }
+  body.scn-case-running .defib-mon #scnVitals .defib-num-etco2 { border-right: 0; }
+  body.scn-case-running .defib-mon #scnVitals .defib-num-lab { letter-spacing: 0.02em; }
+}
 </style>
 </head>
 <body>

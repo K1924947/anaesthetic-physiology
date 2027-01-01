@@ -936,6 +936,7 @@
 
     var tabs = document.createElement("div");
     tabs.className = "pl-act-tabs";
+    tabs.id = "plActTabs";
     tabs.setAttribute("role", "group");
     tabs.setAttribute("aria-label", "More actions");
     card.appendChild(tabs);
@@ -995,6 +996,19 @@
       mark(); paintTabs();
       if (returnFocus && lastChip && document.body.contains(lastChip)) lastChip.focus({ preventScroll: true });
     }
+    function setDockExpanded(expanded) {
+      card.classList.toggle("pl-dock-expanded", !!expanded);
+      var b = card.querySelector(".pl-dock-more");
+      if (b) b.setAttribute("aria-expanded", expanded ? "true" : "false");
+    }
+    host.addEventListener("click", function (e) {
+      var b = e.target.closest(".pl-dock-more");
+      if (!b) return;
+      var expanded = !card.classList.contains("pl-dock-expanded");
+      if (!expanded) shut(false);
+      setDockExpanded(expanded);
+      measure();
+    });
     tabs.addEventListener("click", function (e) {
       var b = e.target.closest(".pl-act-tab");
       if (!b) return;
@@ -1025,7 +1039,7 @@
     var wasRunning = document.body.classList.contains("scn-case-running");
     new MutationObserver(function () {
       var running = document.body.classList.contains("scn-case-running");
-      if (!running) shut(false);
+      if (!running) { shut(false); setDockExpanded(false); }
       if (running && !wasRunning && isPhone()) {
         var t = document.querySelector(".scn-card-main");
         if (t) requestAnimationFrame(function () { t.scrollIntoView({ block: "start", behavior: "auto" }); });

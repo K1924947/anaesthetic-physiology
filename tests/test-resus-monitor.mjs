@@ -231,6 +231,8 @@ const phoneLayout = await page.evaluate(() => {
     overflow: el.scrollWidth > el.clientWidth + 1,
     font: parseFloat(getComputedStyle(el.querySelector(".stat-val")).fontSize) || 0
   }));
+  const moreDock = document.querySelector(".pl-dock-more");
+  if (moreDock && moreDock.getAttribute("aria-expanded") !== "true") moreDock.click();
   const primaryH = Array.from(document.querySelectorAll(".act-primary .act-btn")).map((b) => b.getBoundingClientRect().height);
   return { overflow, boxOverflow, primaryH };
 });

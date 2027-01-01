@@ -127,6 +127,8 @@ for (const cfg of MATRIX) {
   const s1Res = await page.evaluate(() => {
     const s = window.__scn;
     s.start("s1");
+    const moreDock = document.querySelector(".pl-dock-more");
+    if (moreDock) moreDock.click();
     const primBtns = Array.from(document.querySelectorAll(".pl-dock .act-primary .act-btn")).filter(b => b.getBoundingClientRect().height > 0);
     const tabBtns = Array.from(document.querySelectorAll(".pl-dock .pl-act-tab")).filter(b => b.getBoundingClientRect().height > 0);
     const minPrimH = primBtns.length ? Math.min(...primBtns.map(b => Math.round(b.getBoundingClientRect().height))) : 0;

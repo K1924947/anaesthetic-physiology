@@ -8715,7 +8715,7 @@ function renderActions() {
   var ffClock = !!(ffAct && cprCycleRunning() && deskFf);
   if (ffPrimary || ffClock) skipId.ff = 1;
   skipId.sync = 1;
-  var html = "<div class='act-primary' role='group' aria-label='Common actions'>" + primary.map(function (a) { return actionButtonHtml(a); }).join("") + (ffPrimary ? actionButtonHtml(ffAct, "act-ff-primary") : "") + "</div>";
+  var html = "<div class='act-primary' role='group' aria-label='Common actions'>" + primary.map(function (a) { return actionButtonHtml(a); }).join("") + (ffPrimary ? actionButtonHtml(ffAct, "act-ff-primary") : "") + "<button type='button' class='pl-dock-more' aria-expanded='" + (host.closest(".pl-dock-expanded") ? "true" : "false") + "' aria-controls='plActTabs'><span class='pl-dock-more-arrow' aria-hidden='true'></span><span class='pl-dock-more-open'>More</span><span class='pl-dock-more-close'>Less</span></button></div>";
   html += groups.map(function (g, gi) {
     var acts = ACTIONS.filter(function (a) { return a.g === g && !skipId[a.id]; });
     if (!acts.length) return "";
