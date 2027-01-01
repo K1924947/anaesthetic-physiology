@@ -2153,6 +2153,7 @@
     };
     recomputeEbScore();
     rememberEbFullRecord(item);
+    if (window.PhysioStore && PhysioStore.recordCustomQuiz) PhysioStore.recordCustomQuiz("ECG_Basics", function () { return { item: item || QZ.items[QZ.i], QZ: QZ, PARTS: PARTS, CLICK_PARTS: CLICK_PARTS, partLabel: partLabel, caliperFeedbackRule: caliperFeedbackRule, axisReasoning: axisReasoning, axisLabel: axisLabel, rateEntered: rateEntered }; });
   }
 
   /* Full-round tracking for the Progress page. Retry missed only rebuilds the

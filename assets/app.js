@@ -2187,7 +2187,8 @@
   var GOAL_KEY = "study.weeklyGoal", REVIEW_LS = "physiolab:v1:study.review", GOAL_DEFAULT = 5;
   var REVIEW_QUIZ_SLUGS = ["Arterial_Waveform", "HF_Notes", "MI_Timeline", "ABG_Acid_Base", "Spirometry", "VQ_Oxygen_Delivery",
     "Lung_Mechanics", "Control_Of_Breathing", "Inhalational_MAC", "IV_Kinetics_CSHT", "Neuromuscular_Blockade",
-    "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring"];
+    "Airway_Ventilation", "Local_Anaesthetics", "Capnography_Monitoring",
+    "ECG_Basics", "Cardiac_Action_Potential", "PV_Loop", "Cardiac_Murmurs"];
   function readGoal() {
     var g = Number(get(GOAL_KEY, GOAL_DEFAULT));
     return g >= 1 && g <= 7 ? Math.round(g) : GOAL_DEFAULT;
@@ -2608,7 +2609,7 @@
           }).join("") + "</ul>" + (open.length > 5 ? (st.showAll ? '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="fewer">Show fewer</button></div>' : '<div class="rq-actions"><button type="button" class="ds-btn rq-btn" data-rq="more">Show all ' + open.length + " questions</button></div>") : "");
       }
       if (open.length) html += laterHtml + earlyBtn(laterAll);
-      html += '<details class="rq-help"><summary>How spaced review works</summary><p class="ds-small rq-note">Spaced review uses five boxes. A correct answer moves a question up a box, and it comes back after 1, 3, 7, 14 or 30 days. A wrong answer sends it back to box 1. Saved on this device from these study quizzes: Arterial Waveform, HF Notes, MI Timeline, ABG and Acid-Base, Spirometry, V/Q and Oxygen Delivery, Lung Mechanics, Control of Breathing, Inhalational Agents and MAC, IV Kinetics and CSHT, Neuromuscular Blockade, Airway and Ventilation, Local Anaesthetics, and Capnography and Monitoring. Questions that depend on a chart or trace are shown as text only, so open the tool to see it.</p></details>';
+      html += '<details class="rq-help"><summary>How spaced review works</summary><p class="ds-small rq-note">Spaced review uses five boxes. A correct answer moves a question up a box, and it comes back after 1, 3, 7, 14 or 30 days. A wrong answer sends it back to box 1. Saved on this device from these study quizzes: Arterial Waveform, HF Notes, MI Timeline, ABG and Acid-Base, Spirometry, V/Q and Oxygen Delivery, Lung Mechanics, Control of Breathing, Inhalational Agents and MAC, IV Kinetics and CSHT, Neuromuscular Blockade, Airway and Ventilation, Local Anaesthetics, Capnography and Monitoring, ECG Basics, Cardiac Action Potential, PV Loop, and Cardiac Murmurs. Questions that depend on a chart or trace are shown as text only, so open the tool to see it.</p></details>';
       host.innerHTML = html;
     }
     function saveResult(e, correct, early) {
