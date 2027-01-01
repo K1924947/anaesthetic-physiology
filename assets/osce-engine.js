@@ -378,7 +378,7 @@
     var SR = global.SpeechRecognition || global.webkitSpeechRecognition;
     if (!SR) {
       state.micSupported = false;
-      state.micMessage = "Voice input is not supported in this browser. Type your questions below or use Hint Prompts.";
+      state.micMessage = "Voice input is not supported in this browser. Type your questions below or use Hint prompts.";
       return;
     }
     state.micSupported = true;
@@ -648,7 +648,7 @@
         }
         if (state.remainingSec === 0) {
           playWarningChime();
-          showToast("Time is up (8:00). Select End & Mark Scheme to review your debrief.");
+          showToast("Time is up (8:00). Select Finish & Mark Scheme, or End station, to review your debrief.");
           announce("Time is up.");
         }
         var tEl = document.getElementById("osceTimerVal");
@@ -851,8 +851,8 @@
     var filtered = allStations.filter(function (st) { return stationMatchesFilter(st, state.activeFilter) && stationMatchesQuery(st, state.lobbyQuery); });
 
     var modeHint = state.mode === "practice"
-      ? "Practice mode: Hint Prompts tray starts open, domain tags appear on your questions, and a collapsible Live Domain Progress strip tracks touched areas."
-      : "Exam mode: Hint Prompts start collapsed and domain tags and live progress stay hidden until the end-of-station debrief.";
+      ? "Practice mode: Hint prompts tray starts open, domain tags appear on your questions, and a collapsible Live Domain Progress strip tracks touched areas."
+      : "Exam mode: Hint prompts start collapsed and domain tags and live progress stay hidden until the end-of-station debrief.";
 
     var pillsHtml = FILTER_DEFS.map(function (f) {
       var cnt = allStations.filter(function (st) { return stationMatchesFilter(st, f.id); }).length;
