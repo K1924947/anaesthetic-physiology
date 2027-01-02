@@ -680,6 +680,12 @@
     if (x + w > L.W - 4) x = at[0] - 16 - w;
     if (x < 4) x = 4;
     if (y < 4) y = 4;
+    /* S-347: on phones, put cortical collecting duct drug names below the segment labels. */
+    if (L === NEPHRON_LAYOUTS.phone && segId === "ccd") {
+      y = 225 + stack * (h + 6);
+      x = Math.max(4, at[0] - 16 - w);
+      at = [at[0], 240];
+    }
     var tipX = x > at[0] ? x : x + w;
     svg.appendChild(el("line", {
       x1: at[0], y1: at[1], x2: tipX, y2: y + h / 2,
@@ -1788,6 +1794,7 @@
       var bottom = Math.max(21, flow, base + (lines - 1) * 15 + 4);
       if ((TR_META[t.id] || {}).kind === "pump") bottom = Math.max(bottom, 35);
       if (drugTargets(t)) bottom = Math.max(bottom, base + lines * 15 + 16);
+      if (compact && (TR_META[t.id] || {}).kind === "pump" && drugTargets(t)) bottom = Math.max(bottom, 58);
       if (compact) {
         top = Math.max(top, 26);
         bottom = Math.max(bottom, 26);
@@ -1970,6 +1977,8 @@
         var bw = Math.max(82, badgeTxt.length * (bFs * 0.62) + 16);
         var rectX = isPara ? (cellX + cellW / 2 - bw / 2) : (isApical ? cellX + 22 : cellRight - 22 - bw);
         var badgeY = isPara ? (cy + 10) : (baseTextY + nameLines.length * 15 - 4);
+        /* S-348: on phones, keep the drug tag on its own line below ATP -> ADP. */
+        if (compact && kind === "pump" && !isPara) badgeY = Math.max(badgeY, cy + 38);
         var bInk = isDarkScheme() ? "#121921" : "#FFFFFF";
         node.appendChild(el("rect", { x: rectX, y: badgeY, width: bw, height: 20, rx: 9, fill: bCol }));
         node.appendChild(el("text", { x: rectX + bw / 2, y: badgeY + 14, "text-anchor": "middle", fill: bInk, "font-size": bFs, "font-weight": "700" }, badgeTxt));

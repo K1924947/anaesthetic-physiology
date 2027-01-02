@@ -988,6 +988,8 @@ html[data-scheme="dark"] .a2e-btn--finish { color: var(--on-accent, #1A0E00); }
 
 .a2e-toast {
   position: fixed;
+  box-sizing: border-box;
+  width: max-content;
   bottom: 76px;
   pointer-events: none;
   max-height: 34vh;

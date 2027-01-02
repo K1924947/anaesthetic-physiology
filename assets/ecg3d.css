@@ -844,6 +844,7 @@ html[data-scheme="dark"] .ps-seg.ps-av { border-top-color: var(--primary); color
 /* S-322: the Show panel stays white in the dark theme. */
 html[data-scheme="dark"] .show-panel .show-panel-help { color: #111; }
 html[data-scheme="dark"] .show-panel .show-note { color: #444; }
+html[data-scheme="dark"] .show-panel .show-section-title { color: #111; }
 /* S-340: the Colour key panel is white in both themes, so keep its words dark */
 html[data-scheme="dark"] .key-dialog-panel, html[data-scheme="dark"] .key-dialog-panel .key { color: #111; }
 html[data-scheme="dark"] .key-dialog-panel .key-title { color: #444; }

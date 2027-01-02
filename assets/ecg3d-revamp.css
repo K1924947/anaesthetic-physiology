@@ -762,3 +762,47 @@ body.ecg3d-fs-fallback #tool .lead-closeup-gain {
   .page-ecg3d-revamp .ecg12-about summary,
   .page-ecg3d-revamp .revise-sources summary { min-height: 44px; }
 }
+
+/* S-351: full screen controls and lead hint follow the dark theme. */
+html[data-scheme="dark"] .page-ecg3d-revamp #tool:fullscreen .timeline,
+html[data-scheme="dark"] .page-ecg3d-revamp #tool:-webkit-full-screen .timeline,
+html[data-scheme="dark"] body.ecg3d-fs-fallback #tool .timeline {
+  background: var(--surface, #fff);
+  color: var(--text, #111);
+}
+html[data-scheme="dark"] .page-ecg3d-revamp #tool:fullscreen .fs-lead-hint,
+html[data-scheme="dark"] .page-ecg3d-revamp #tool:-webkit-full-screen .fs-lead-hint,
+html[data-scheme="dark"] body.ecg3d-fs-fallback #tool .fs-lead-hint {
+  color: var(--text, #111);
+}
+
+/* S-352: keep Back and Next on screen in full screen on narrow screens. */
+@media (max-width: 699px) {
+  .page-ecg3d-revamp #tool:fullscreen .timeline-fs-nav,
+  .page-ecg3d-revamp #tool:-webkit-full-screen .timeline-fs-nav,
+  body.ecg3d-fs-fallback #tool .timeline-fs-nav {
+    display: flex;
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .page-ecg3d-revamp #tool:fullscreen .timeline-fs-nav .timeline-step-name,
+  .page-ecg3d-revamp #tool:-webkit-full-screen .timeline-fs-nav .timeline-step-name,
+  body.ecg3d-fs-fallback #tool .timeline-fs-nav .timeline-step-name {
+    order: -1;
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .page-ecg3d-revamp #tool:fullscreen .timeline-fs-nav .step-nav,
+  .page-ecg3d-revamp #tool:-webkit-full-screen .timeline-fs-nav .step-nav,
+  body.ecg3d-fs-fallback #tool .timeline-fs-nav .step-nav {
+    flex: 0 0 auto;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+}

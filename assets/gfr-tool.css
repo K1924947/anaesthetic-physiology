@@ -459,6 +459,10 @@
   color: #FFFFFF;
 }
 
+[data-scheme="dark"] .gf-tgf-node.is-now {
+  color: #0B1620;
+}
+
 .gf-tgf-text {
   margin: 0 0 10px;
   font-size: 0.94rem;

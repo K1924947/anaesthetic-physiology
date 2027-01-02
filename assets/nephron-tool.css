@@ -961,3 +961,12 @@
   .nt-sum-track { grid-column: 1 / -1; grid-row: 2; width: 100%; }
   .nt-sum-val, .nt-sum-ion { font-size: 13px; }
 }
+
+/* S-349: dark text on the pale selected controls and tags in the dark theme. */
+html[data-scheme="dark"] .nt-tool-btn[aria-pressed="true"],
+html[data-scheme="dark"] .nt-pill--drug[aria-pressed="true"],
+html[data-scheme="dark"] .nt-pill--drug-b[aria-pressed="true"],
+html[data-scheme="dark"] .nt-tr-hit,
+html[data-scheme="dark"] .nt-tr-hit--b {
+  color: #121921;
+}

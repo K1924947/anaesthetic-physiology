@@ -963,7 +963,7 @@ var CASES = [
   { id: "c-ve", r: "ve", set: "core" },
   { id: "a-tdp", r: "torsades", set: "advanced", stem: "Inpatient on several QT-prolonging drugs, potassium 3.1 mmol/L, sudden syncope." },
   { id: "a-wpw", r: "wpw", set: "advanced", stem: "20-year-old with recurrent palpitations, currently asymptomatic." },
-  { id: "a-preaf", r: "pre_af", set: "advanced", stem: "25-year-old with palpitations and light-headedness, known 'extra pathway'." },
+  { id: "a-preaf", r: "pre_af", set: "advanced", stem: "25-year-old with sudden fast palpitations and light-headedness." },
   { id: "a-junc", r: "junctional", set: "advanced" },
   { id: "a-pa", r: "pace_a", set: "advanced" },
   { id: "a-pv", r: "pace_v", set: "advanced", stem: "Clinic review: permanent AF, pacemaker fitted years ago." },

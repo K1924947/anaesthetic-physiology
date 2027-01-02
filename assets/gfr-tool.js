@@ -857,8 +857,22 @@
 
     if (window.PhysioTool) {
       window.PhysioTool.initReviseTabs();
+      /* S-350: shuffle each question's options and keep the correct answer with its option. */
+      var shuffledQuiz = QUIZ.map(function (q) {
+        var order = q.options.map(function (_, i) { return i; });
+        for (var i = order.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = order[i];
+          order[i] = order[j];
+          order[j] = tmp;
+        }
+        return Object.assign({}, q, {
+          options: order.map(function (i) { return q.options[i]; }),
+          answer: order.indexOf(q.answer)
+        });
+      });
       window.PhysioTool.initQuiz({
-        questions: QUIZ
+        questions: shuffledQuiz
       });
     }
   });
